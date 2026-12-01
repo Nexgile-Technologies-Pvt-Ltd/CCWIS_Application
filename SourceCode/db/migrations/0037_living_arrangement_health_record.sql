@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."living_arrangement" ADD COLUMN "health_record_id" uuid;

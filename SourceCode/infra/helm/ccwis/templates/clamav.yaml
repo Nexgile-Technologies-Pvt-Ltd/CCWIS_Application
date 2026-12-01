@@ -1,0 +1,49 @@
+{{- if .Values.clamav.enabled }}
+{{- /* Virus scanning for uploaded documents (DOCUMENT_SCANNER=clamav); reachable only inside the namespace. */}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ccwis-clamav
+  labels:
+    {{- include "ccwis.labels" . | nindent 4 }}
+    app.kubernetes.io/name: clamav
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/name: clamav }
+  template:
+    metadata:
+      labels:
+        {{- include "ccwis.labels" . | nindent 8 }}
+        app.kubernetes.io/name: clamav
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: clamav
+          image: {{ .Values.clamav.image }}
+          ports: [{ name: clamd, containerPort: 3310 }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            # The image starts as root to update signatures, then drops to its own user.
+            capabilities: { drop: ["ALL"], add: ["CHOWN", "SETUID", "SETGID", "DAC_OVERRIDE"] }
+            seccompProfile: { type: RuntimeDefault }
+          readinessProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 15
+          startupProbe:
+            tcpSocket: { port: clamd }
+            periodSeconds: 10
+            failureThreshold: 60
+          resources:
+            {{- toYaml .Values.clamav.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ccwis-clamav
+  labels:
+    {{- include "ccwis.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/name: clamav }
+  ports: [{ name: clamd, port: 3310, targetPort: clamd }]
+{{- end }}

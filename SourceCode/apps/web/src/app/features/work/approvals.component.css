@@ -1,0 +1,121 @@
+.panel {
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+/* Mockups 2026-11-06: one filter row: assigned to, search, then More filters and Reset at the end. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.filter {
+  margin: 0;
+}
+.who {
+  flex: 0 1 16rem;
+}
+.who select {
+  width: 100%;
+}
+.find {
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+.filter input {
+  width: 100%;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.tools .ds-btn {
+  min-height: 2.5rem;
+  border-width: 1px;
+  border-color: var(--border);
+  color: var(--text);
+}
+.tools .reset {
+  color: var(--error);
+}
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.more-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.more-filters[hidden] {
+  display: none;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.chip .n {
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  text-align: center;
+}
+.chip[aria-pressed='true'] {
+  color: var(--nav-text);
+  background: var(--primary-darker);
+  border-color: var(--primary-darker);
+}
+.chip[aria-pressed='true'] .n {
+  color: var(--text);
+  background: var(--bg);
+}
+.note-error {
+  color: var(--error);
+  font-weight: 600;
+  margin: 0.25rem 0 0;
+}
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+@media (max-width: 47.99rem) {
+  .who,
+  .find {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .tools {
+    margin-left: 0;
+  }
+}

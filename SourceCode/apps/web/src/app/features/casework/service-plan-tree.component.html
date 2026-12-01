@@ -1,0 +1,281 @@
+@if (problem()) {
+  <p class="ds-error" role="alert">{{ problem() }}</p>
+}
+<h3 class="h3">Goals, objectives and actions</h3>
+@if (editable()) {
+  <ds-alert type="info" heading="Instructions">{{ text.instruction }}</ds-alert>
+}
+<ol class="tree" aria-label="Goals">
+  @for (g of goals(); track g.id) {
+    <li class="goal">
+      <div class="item">
+        <ds-icon name="flag" [size]="18" />
+        <span class="text"
+          ><span class="kind">Goal</span> {{ g.text }}
+          @if (g.status) {
+            <span class="ds-muted"> · Status: {{ codes.label('plan-item-status', g.status) }}</span>
+          }
+        </span>
+        @if (editable()) {
+          <button type="button" class="ds-btn small danger" (click)="remove(g)" [disabled]="busy()">
+            Remove<span class="sr-only"> goal {{ g.text }}</span>
+          </button>
+        }
+      </div>
+      <ol class="sub" aria-label="Objectives">
+        @for (o of children(g); track o.id) {
+          <li class="objective">
+            <div class="item">
+              <span class="text"
+                ><span class="kind">Objective</span> {{ o.text }}
+                @if (o.status) {
+                  <span class="ds-muted"> · Status: {{ codes.label('plan-item-status', o.status) }}</span>
+                }
+                @if (o.relatedNeeds?.length) {
+                  <span class="ds-muted"> · Related needs: {{ labels('need', o.relatedNeeds!) }}</span>
+                }
+                @if (o.relatedStrengths?.length) {
+                  <span class="ds-muted">
+                    · Related strengths: {{ labels('strength', o.relatedStrengths!) }}</span
+                  >
+                }
+              </span>
+              @if (editable()) {
+                <button type="button" class="ds-btn small danger" (click)="remove(o)" [disabled]="busy()">
+                  Remove<span class="sr-only"> objective {{ o.text }}</span>
+                </button>
+              }
+            </div>
+            @let acts = children(o);
+            @if (acts.length) {
+              <div class="grid-wrap" tabindex="0" role="region" [attr.aria-label]="'Actions under ' + o.text">
+                <table class="actions" [attr.aria-label]="'Actions under ' + o.text">
+                  <thead>
+                    <tr>
+                      <th scope="col">Action Name</th>
+                      <th scope="col">Person Benefiting</th>
+                      <th scope="col">Person Responsible</th>
+                      <th scope="col">Start Date</th>
+                      <th scope="col">End Date</th>
+                      <th scope="col">Action Status</th>
+                      <th scope="col">Comments</th>
+                      <th scope="col">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (a of acts; track a.id) {
+                      <tr>
+                        <th scope="row">{{ a.text }}</th>
+                        <td>{{ members(a.beneficiaryPersonIds) || '—' }}</td>
+                        <td>{{ responsibleOf(a) || '—' }}</td>
+                        <td class="nowrap">{{ a.startOn ? date(a.startOn) : '—' }}</td>
+                        <td class="nowrap">{{ a.endOn ? date(a.endOn) : '—' }}</td>
+                        <td class="nowrap">
+                          {{ a.status ? codes.label('plan-item-status', a.status) : '—' }}
+                        </td>
+                        <td>{{ a.comments || '—' }}</td>
+                        <td>
+                          @if (editable()) {
+                            <button
+                              type="button"
+                              class="ds-btn small danger"
+                              (click)="remove(a)"
+                              [disabled]="busy()"
+                            >
+                              Remove<span class="sr-only"> action {{ a.text }}</span>
+                            </button>
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+            @if (editable()) {
+              @let d = draft(o.id);
+              <form class="add action-form" (ngSubmit)="addAction(o)">
+                <fieldset class="ds-form-group">
+                  <legend><ds-icon name="flag" [size]="20" />New action under "{{ o.text }}"</legend>
+                  <div class="row">
+                    <div class="ds-field">
+                      <label [for]="'na-' + o.id">Action Name <span class="ds-req">(required)</span></label>
+                      <input [id]="'na-' + o.id" [name]="'na-' + o.id" [(ngModel)]="d.text" />
+                    </div>
+                    <div class="ds-field responsible">
+                      <label [for]="'nrp-' + o.id"
+                        >Person Responsible <span class="ds-req">(required)</span></label
+                      >
+                      <select [id]="'nrp-' + o.id" [name]="'nrp-' + o.id" [(ngModel)]="d.responsiblePersonId">
+                        <option value="">Choose…</option>
+                        @if (case().worker; as w) {
+                          <option [value]="caseworker">Caseworker: {{ w.name }}</option>
+                        }
+                        @for (m of case().members; track m.personId) {
+                          <option [value]="m.personId">{{ name(m.person) }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ns-' + o.id">Start Date <span class="ds-req">(required)</span></label>
+                      <input
+                        [id]="'ns-' + o.id"
+                        [name]="'ns-' + o.id"
+                        type="date"
+                        [min]="case().plan?.startOn || null"
+                        [max]="case().plan?.endOn || null"
+                        [(ngModel)]="d.startOn"
+                      />
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ne-' + o.id">End Date <span class="ds-req">(required)</span></label>
+                      <input
+                        [id]="'ne-' + o.id"
+                        [name]="'ne-' + o.id"
+                        type="date"
+                        [min]="d.startOn || case().plan?.startOn || null"
+                        [max]="case().plan?.endOn || null"
+                        [(ngModel)]="d.endOn"
+                      />
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'nst-' + o.id">Status <span class="ds-req">(required)</span></label>
+                      <select [id]="'nst-' + o.id" [name]="'nst-' + o.id" [(ngModel)]="d.status">
+                        <option value="">Choose…</option>
+                        @for (s of codes.options('plan-item-status'); track s.key) {
+                          <option [value]="s.key">{{ s.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="ds-field wide">
+                      <label [for]="'nc-' + o.id">Comments</label>
+                      <input [id]="'nc-' + o.id" [name]="'nc-' + o.id" [(ngModel)]="d.comments" />
+                    </div>
+                  </div>
+                  <fieldset class="people">
+                    <legend>Persons Benefiting <span class="ds-req">(required)</span></legend>
+                    @for (m of case().members; track m.personId) {
+                      <label class="ds-check"
+                        ><input
+                          type="checkbox"
+                          [name]="'nb-' + o.id + '-' + m.personId"
+                          [(ngModel)]="d.people[m.personId]"
+                        />
+                        {{ name(m.person) }}</label
+                      >
+                    }
+                  </fieldset>
+                  <div class="ds-row-actions">
+                    <button type="submit" class="ds-btn small primary" [disabled]="busy() || !actionReady(d)">
+                      Save<span class="sr-only"> action under {{ o.text }}</span>
+                    </button>
+                  </div>
+                </fieldset>
+              </form>
+            }
+          </li>
+        }
+      </ol>
+      @if (editable()) {
+        @if (adding() === g.id) {
+          @let od = objective(g.id);
+          <form class="add action-form" (ngSubmit)="addObjective(g)">
+            <fieldset>
+              <legend>New objective under "{{ g.text }}"</legend>
+              <div class="row">
+                <div class="ds-field wide">
+                  <label [for]="'no-' + g.id">Objective <span class="ds-req">(required)</span></label>
+                  <input [id]="'no-' + g.id" [name]="'no-' + g.id" [(ngModel)]="od.text" />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'nos-' + g.id">Status <span class="ds-req">(required)</span></label>
+                  <select [id]="'nos-' + g.id" [name]="'nos-' + g.id" [(ngModel)]="od.status">
+                    <option value="">Choose…</option>
+                    @for (s of codes.options('plan-item-status'); track s.key) {
+                      <option [value]="s.key">{{ s.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <fieldset class="people">
+                <legend>Related Needs</legend>
+                @for (n of codes.options('need'); track n.key) {
+                  <label class="ds-check"
+                    ><input
+                      type="checkbox"
+                      [name]="'nn-' + g.id + '-' + n.key"
+                      [(ngModel)]="od.needs[n.key]"
+                    />
+                    {{ n.label }}</label
+                  >
+                }
+              </fieldset>
+              <fieldset class="people">
+                <legend>Related Strengths</legend>
+                @for (n of codes.options('strength'); track n.key) {
+                  <label class="ds-check"
+                    ><input
+                      type="checkbox"
+                      [name]="'nsg-' + g.id + '-' + n.key"
+                      [(ngModel)]="od.strengths[n.key]"
+                    />
+                    {{ n.label }}</label
+                  >
+                }
+              </fieldset>
+              <div class="ds-row-actions">
+                <button
+                  type="submit"
+                  class="ds-btn small primary"
+                  [disabled]="busy() || od.text.trim().length < 3 || !od.status"
+                >
+                  Save<span class="sr-only"> objective under {{ g.text }}</span>
+                </button>
+                <button type="button" class="ds-btn small" (click)="adding.set('')">Cancel</button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <button type="button" class="ds-btn small add" (click)="adding.set(g.id)">
+            <ds-icon name="add" [size]="16" /> Add objective<span class="sr-only"> under {{ g.text }}</span>
+          </button>
+        }
+      }
+    </li>
+  } @empty {
+    <li class="ds-muted">No goals yet.</li>
+  }
+</ol>
+@if (editable()) {
+  <!-- Increment 151 (CJAMS Goal panel, v3 29m22s): the goal from the goal list, with a Status. -->
+  <form class="inline add" (ngSubmit)="addGoal()">
+    <div class="ds-field">
+      <label for="ng">Select the goal <span class="ds-req">(required)</span></label>
+      <select id="ng" name="ng" [(ngModel)]="newGoal">
+        <option value="">Choose…</option>
+        @for (o of codes.options('service-plan-goal'); track o.key) {
+          <option [value]="o.key">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="ds-field">
+      <label for="ng-st">Status <span class="ds-req">(required)</span></label>
+      <select id="ng-st" name="ngSt" [(ngModel)]="newGoalStatus">
+        <option value="">Choose…</option>
+        @for (o of codes.options('plan-item-status'); track o.key) {
+          <option [value]="o.key">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+    <button
+      type="submit"
+      class="ds-btn icon primary"
+      title="Save goal"
+      [disabled]="busy() || !newGoal || !newGoalStatus"
+    >
+      <ds-icon name="save_alt" [size]="18" /><span class="sr-only">Save goal</span>
+    </button>
+  </form>
+}

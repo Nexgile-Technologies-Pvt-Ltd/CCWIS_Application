@@ -1,0 +1,330 @@
+@if (d(); as d) {
+  <!-- Increment 259 (look kit): the breadcrumb, then the header card with the orange accent. -->
+  <ds-breadcrumb
+    [crumbs]="[
+      { label: 'Workspace', link: '/app/home' },
+      { label: 'IV-E eligibility', link: '/app/eligibility' },
+      { label: d.child?.name ?? 'Determination' },
+    ]"
+  />
+  <ds-record-header
+    accent="highlight"
+    [title]="
+      (d.periodNo ? 'IV-E redetermination ' + d.periodNo : 'IV-E foster care') + ' · ' + (d.child?.name ?? '')
+    "
+    [subtitle]="
+      'Case ' +
+      d.caseNumber +
+      (d.periodStart ? ' · period ' + date(d.periodStart) + ' to ' + date(d.periodEnd ?? d.periodStart) : '')
+    "
+    [meta]="[
+      {
+        label: 'Removed',
+        value: date(d.removal.removedAt) + ' · ' + codes.label('removal-manner', d.removal.manner),
+      },
+      { label: 'Specialist', value: d.specialist?.name || 'Not assigned' },
+      { label: 'Outcome', value: d.outcome ? codes.label('ive-outcome', d.outcome) : 'Not determined' },
+    ]"
+  >
+    <ng-container eyebrow>
+      <ds-badge tone="info">{{ d.periodNo ? 'Redetermination' : 'Initial determination' }}</ds-badge>
+      <ds-status-chip [label]="d.statusLabel" [tone]="d.status === 'approved' ? 'success' : 'info'" />
+    </ng-container>
+    <button type="button" class="ds-btn accent no-print" (click)="printPage()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+  </ds-record-header>
+
+  <!-- Increment 196: section links on the left (page-menu setting), the page, the rail on the right. -->
+  <ds-record-layout stickyRail railLabel="Determination at a glance" [menu]="ui.sectionMenu()">
+    <!-- Increment 188 (IVE-FC-10, FD 11 img44): the CJAMS tabs as section links on one page. -->
+    <ds-section-menu
+      sectionMenu
+      mode="links"
+      label="Determination sections"
+      [numbered]="true"
+      [groups]="[{ items: sections }]"
+      [orientation]="ui.sectionMenu()"
+    />
+    <ccwis-glance-rail
+      rail
+      label="Determination at a glance"
+      [figures]="figures(d)"
+      [alerts]="alerts(d)"
+      [timers]="d.timers"
+      [people]="people(d)"
+      peopleHeading="On this determination"
+      (picked)="jump($event)"
+    />
+
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (x of p.details; track $index) {
+          <p>{{ x.field ? x.field + ': ' : '' }}{{ x.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @if (d.canAssign) {
+      <section class="ds-card ds-banded block" aria-labelledby="as-h">
+        <header><h2 id="as-h">Assign an IV-E specialist</h2></header>
+        <div class="ds-card-body">
+          <form class="inline" (ngSubmit)="assign()">
+            <div class="ds-field">
+              <label for="as-w">IV-E specialist <span class="ds-req">(required)</span></label>
+              <select id="as-w" name="w" [(ngModel)]="assignTo">
+                <option value="">Choose…</option>
+                @for (w of specialists(); track w.id) {
+                  <option [value]="w.id">{{ w.displayName }}</option>
+                }
+              </select>
+            </div>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !assignTo">Assign</button>
+          </form>
+        </div>
+      </section>
+    }
+
+    <!-- Increment 170 (FD 11 img38, img9): every review period of the episode. -->
+    <section class="ds-card ds-banded block" aria-labelledby="rp-h">
+      <header><h2 id="rp-h">Review periods</h2></header>
+      <div class="ds-card-body">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Review periods of the IV-E episode">
+          <table class="results">
+            <caption class="sr-only">
+              Review periods of the IV-E episode
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Period</th>
+                <th scope="col">Period start date</th>
+                <th scope="col">Period end date</th>
+                <th scope="col">Status</th>
+                <th scope="col">Eligibility</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of d.periods ?? []; track p.id) {
+                <tr>
+                  <td>
+                    @if (p.id === d.id) {
+                      <strong>{{ p.period }}{{ p.periodNo ? ' ' + p.periodNo : '' }} (this period)</strong>
+                    } @else {
+                      <a [routerLink]="['/app/eligibility/determinations', p.id]"
+                        >{{ p.period }}{{ p.periodNo ? ' ' + p.periodNo : '' }}</a
+                      >
+                    }
+                  </td>
+                  <td>{{ date(p.periodStart ?? d.inherited?.legal?.removedOn ?? '') }}</td>
+                  <td>{{ p.periodEnd ? date(p.periodEnd) : 'N/A' }}</td>
+                  <td>{{ p.status }}</td>
+                  <td>{{ p.outcome ? codes.label('ive-outcome', p.outcome) : 'Pending' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (d.isSpecialist || d.canAssign) {
+          <button type="button" class="ds-btn" (click)="syncPeriods()" [disabled]="busy()">
+            Bring the review periods up to date
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (d.inherited; as inh) {
+      <ccwis-ive-steps [inherited]="inh" [periodNo]="d.periodNo" />
+    }
+
+    <section class="ds-card ds-banded block" aria-labelledby="res-h">
+      <header>
+        <h2 id="res-h">Eligibility details</h2>
+        @if (d.determinedAt) {
+          <span class="ds-muted">{{ date(d.determinedAt) }}</span>
+        }
+      </header>
+      <div class="ds-card-body">
+        @if (d.components.length) {
+          <ds-data-grid
+            caption="Component status"
+            [columns]="componentColumns"
+            [rows]="d.components"
+            [status]="componentResult"
+            [searchable]="false"
+            [filterable]="false"
+          />
+          @if (d.outcomeBasis; as b) {
+            <p class="ds-muted">Outcome rule {{ b.rule }}: {{ b.citation }}</p>
+          }
+          <!-- Increment 188 (IVE-FC-33): months before a late court finding are not reimbursable. -->
+          @if (lateMonths(d); as late) {
+            <ds-alert type="info" heading="Reimbursable from {{ month(late.from) }}">
+              <p>
+                The court finding was made after the removal month: {{ late.count }}
+                {{ late.count === 1 ? 'month is' : 'months are' }} eligible but not reimbursable.
+              </p>
+            </ds-alert>
+            <details>
+              <summary>Reimbursability by month</summary>
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Reimbursability by month of the first review period">
+                <table class="results">
+                  <caption class="sr-only">
+                    Reimbursability by month of the first review period
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Month</th>
+                      <th scope="col">Eligibility</th>
+                      <th scope="col">Reason</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of d.claimMonths ?? []; track m.month) {
+                      <tr>
+                        <td>{{ month(m.month) }}</td>
+                        <td>{{ codes.label('ive-outcome', m.outcome) }}</td>
+                        <td>{{ m.reason }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          }
+          <p class="ds-muted">Rules: {{ d.ruleRefs.join(', ') }}</p>
+        } @else {
+          <p class="ds-muted">Not determined yet.</p>
+        }
+        @if (d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')) {
+          <button type="button" class="ds-btn" (click)="determine()" [disabled]="busy()">
+            <ds-icon name="check" [size]="18" /> Determine eligibility
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (!d.periodNo) {
+      <ccwis-ive-household
+        [determinationId]="d.id"
+        [version]="d.version"
+        [household]="d.household ?? null"
+        [deemedIncome]="d.deemedIncome ?? null"
+        [editable]="d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')"
+        (saved)="householdSaved($event)"
+      />
+    }
+
+    @if (d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')) {
+      <section class="ds-card ds-banded block" aria-labelledby="ws-h">
+        <header>
+          <h2 id="ws-h">{{ d.periodNo ? 'Redetermination worksheet' : 'Eligibility worksheet' }}</h2>
+        </header>
+        <div class="ds-card-body">
+          @if (form(); as f) {
+            <ds-form-renderer
+              [definition]="f"
+              [options]="options()"
+              [initial]="d.worksheet"
+              [context]="worksheetContext()"
+              [submitLabel]="'Save and confirm'"
+              (submitted)="saveWorksheet($event)"
+            />
+          }
+        </div>
+      </section>
+
+      @let askVpa = d.removal.manner === 'voluntary' && d.voluntaryFrom === 'agreement';
+      @let askExtension =
+        d.periodNo > 0 && d.extensionAge > 18 && eighteenBy(d.child?.birthDate, d.periodEnd ?? d.periodStart);
+      @if (askVpa || askExtension) {
+        <form class="ds-card ds-banded block" aria-labelledby="fx-h" (ngSubmit)="saveFacts()">
+          <header><h2 id="fx-h">Eligibility facts</h2></header>
+          <div class="ds-card-body">
+            @if (askVpa) {
+              <div class="ds-field">
+                <label for="fx-vpa">Voluntary placement agreement signed on</label>
+                <input id="fx-vpa" name="vpaSignedOn" type="date" [(ngModel)]="vpaSignedOn" />
+              </div>
+            }
+            @if (askExtension) {
+              <div class="ds-field">
+                <label for="fx-ext"
+                  >Extended foster care condition the youth meets (to {{ d.extensionAge }})</label
+                >
+                <select id="fx-ext" name="extensionCondition" [(ngModel)]="extensionCondition">
+                  <option value="">None recorded</option>
+                  @for (o of codes.options('ive-extension-condition'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <button type="submit" class="ds-btn" [disabled]="busy()">Save the facts</button>
+          </div>
+        </form>
+      }
+
+      <ccwis-ive-sign
+        heading="Send to the IV-E supervisor"
+        who="IV-E Specialist"
+        [checks]="d.checks"
+        [narrative]="narrative"
+        [busy]="busy()"
+        [canSend]="!!d.outcome"
+        (send)="submit($event)"
+      />
+    }
+
+    @if (d.canReview) {
+      <ccwis-ive-sign
+        heading="IV-E supervisor review"
+        who="IV-E Supervisor"
+        [review]="true"
+        [narrative]="d.narrative ?? ''"
+        [busy]="busy()"
+        [canSend]="true"
+        (send)="review($event)"
+      />
+    }
+
+    @if (d.specialistSignedOn || d.supervisorSignedOn) {
+      <section class="ds-card ds-banded block" aria-labelledby="sg-h">
+        <header><h2 id="sg-h">Signatures</h2></header>
+        <div class="ds-card-body sigs">
+          @if (d.specialistSignature) {
+            <figure>
+              <img [src]="d.specialistSignature" alt="IV-E Specialist signature" />
+              <figcaption>IV-E Specialist · {{ date(d.specialistSignedOn ?? '') }}</figcaption>
+            </figure>
+          }
+          @if (d.supervisorSignature) {
+            <figure>
+              <img [src]="d.supervisorSignature" alt="IV-E Supervisor signature" />
+              <figcaption>IV-E Supervisor · {{ date(d.supervisorSignedOn ?? '') }}</figcaption>
+            </figure>
+          }
+        </div>
+      </section>
+    }
+    @if (d.decisionNote) {
+      <p class="ds-muted">IV-E supervisor's note: {{ d.decisionNote }}</p>
+    }
+
+    <ccwis-ive-records
+      [determinationId]="d.id"
+      [periodNo]="d.periodNo"
+      [canUpload]="d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')"
+      [version]="d.version"
+    />
+  </ds-record-layout>
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="The determination could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}

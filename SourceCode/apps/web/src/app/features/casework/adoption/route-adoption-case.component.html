@@ -1,0 +1,103 @@
+<dialog #dialog class="wide" aria-labelledby="rc-h" aria-describedby="rc-d">
+  <h2 id="rc-h">
+    <span><ds-icon name="group_add" [size]="22" /> Route case</span>
+    <button type="button" class="icon-btn" aria-label="Close" (click)="close()">
+      <ds-icon name="close" [size]="20" />
+    </button>
+  </h2>
+  <p id="rc-d" class="ds-hint">Choose the case worker of the new adoption case. You can choose yourself.</p>
+  @if (problem()) {
+    <p class="ds-error" role="alert">{{ problem() }}</p>
+  }
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="person" [size]="20" /> The new client</legend>
+    <div class="name-row">
+      <div class="ds-field">
+        <label for="rc-given">Given name <span class="ds-req">(required)</span></label>
+        <input
+          id="rc-given"
+          autocomplete="off"
+          [ngModel]="givenName()"
+          (ngModelChange)="givenName.set($event)"
+        />
+      </div>
+      <div class="ds-field">
+        <label for="rc-family">Family name <span class="ds-req">(required)</span></label>
+        <input
+          id="rc-family"
+          autocomplete="off"
+          aria-describedby="rc-family-h"
+          [ngModel]="familyName()"
+          (ngModelChange)="familyName.set($event)"
+        />
+        <p id="rc-family-h" class="ds-hint">
+          The adoptive parent's family name; change it if the child keeps their own.
+        </p>
+      </div>
+    </div>
+  </fieldset>
+  <div class="table-wrap" role="region" aria-labelledby="rc-grid-h" tabindex="0">
+    <h3 id="rc-grid-h" class="h4">Case workers ({{ workers().length }})</h3>
+    <table>
+      <caption class="sr-only">
+        Case workers to route the adoption case to
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Select</span></th>
+          <th scope="col">Name</th>
+          <th scope="col">Case load</th>
+          <th scope="col">Availability</th>
+          <th scope="col">Zip code</th>
+          <th scope="col">Type of worker</th>
+          <th scope="col">Unit</th>
+          <th scope="col">Total cases</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (w of workers(); track w.id) {
+          <tr>
+            <td>
+              <input
+                type="radio"
+                name="rc-worker"
+                [id]="'rc-w-' + w.id"
+                [value]="w.id"
+                [checked]="picked() === w.id"
+                (change)="picked.set(w.id)"
+              />
+            </td>
+            <td>
+              <label [for]="'rc-w-' + w.id">{{ w.displayName }}</label>
+            </td>
+            <td>{{ w.caseLoad }}</td>
+            <td>{{ w.available ? 'Yes' : 'No' }}</td>
+            <td>{{ w.zipCode ?? '—' }}</td>
+            <td>{{ w.workerType || '—' }}</td>
+            <td>{{ w.unit ?? '—' }}</td>
+            <td>{{ w.totalCases }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="ds-muted">No case worker to route to.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="actions">
+    <button type="button" class="ds-btn primary" [disabled]="!ready()" (click)="assign()">
+      <ds-icon name="send" [size]="18" /> Assign
+    </button>
+    <button type="button" class="ds-btn" (click)="close()">Cancel</button>
+  </div>
+</dialog>
+
+<ds-confirm-dialog
+  #confirm
+  heading="Create the adoption case?"
+  confirmLabel="Yes, create it"
+  (confirmed)="proceed()"
+>
+  <p>{{ confirmText }}</p>
+</ds-confirm-dialog>

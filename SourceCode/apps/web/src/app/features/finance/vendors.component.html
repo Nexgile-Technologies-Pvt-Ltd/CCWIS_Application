@@ -1,0 +1,295 @@
+<ds-page-header
+  title="Vendors"
+  subtitle="Payment vendors and their statewide vendor numbers. Tax ids are shown masked."
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Vendors' },
+  ]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, the register form, status tiles and the vendors; the rail on the right. -->
+<ds-dashboard-grid railLabel="Vendors at a glance">
+  @if (listed()) {
+    <ds-kpi-row kpis fit label="Vendors at a glance" [tiles]="figures()" />
+  }
+  @if (canUse()) {
+    <form class="ds-card month search-card" (ngSubmit)="register()">
+      <fieldset class="ds-form-group">
+        <legend><ds-icon name="attach_money" [size]="20" />Register a vendor</legend>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="store" [size]="20" />Vendor</legend>
+          <div class="ds-field">
+            <label for="v-name">Legal name</label>
+            <input id="v-name" name="legalName" maxlength="200" [(ngModel)]="draft.legalName" />
+          </div>
+          <div class="ds-field">
+            <label for="v-type">Tax id type</label>
+            <select id="v-type" name="tinType" [(ngModel)]="draft.tinType">
+              @for (o of codes.options('vendor-tin-type'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="v-tin">Tax id (9 digits)</label>
+            <input
+              id="v-tin"
+              name="tin"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="11"
+              [(ngModel)]="draft.tin"
+            />
+          </div>
+          <!-- Address lookup: the chosen address fills the box below. -->
+          <ccwis-address-search label="Search for the vendor's address" [(line)]="draft.address" />
+          <div class="ds-field">
+            <label for="v-addr">Address</label>
+            <input id="v-addr" name="address" maxlength="500" [(ngModel)]="draft.address" />
+          </div>
+        </fieldset>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="attach_money" [size]="20" />Payments and category</legend>
+          <div class="ds-field">
+            <label for="v-prov">Placement provider it pays (optional)</label>
+            <select id="v-prov" name="providerRefId" [(ngModel)]="draft.providerRefId">
+              <option value="">Not a placement provider</option>
+              @for (p of providers(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="v-rem">Remittance details (optional)</label>
+            <input id="v-rem" name="remittance" maxlength="500" [(ngModel)]="draft.remittance" />
+          </div>
+          <div class="ds-field">
+            <label class="ds-check"
+              ><input type="checkbox" name="reportable1099" [(ngModel)]="draft.reportable1099" /> 1099
+              reportable</label
+            >
+          </div>
+          @if (draft.reportable1099) {
+            <div class="ds-field">
+              <label for="v-1099">1099 type</label>
+              <select id="v-1099" name="type1099" [(ngModel)]="draft.type1099">
+                <option value="">Choose…</option>
+                @for (o of codes.options('form-1099-type'); track o.key) {
+                  @if (o.key !== 'not-applicable') {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                }
+              </select>
+            </div>
+          }
+          <fieldset class="ds-field plain">
+            <legend class="ds-label">Provider category</legend>
+            @for (o of codes.options('provider-category'); track o.key) {
+              <label class="ds-check"
+                ><input type="checkbox" [name]="'v-cat-' + o.key" [(ngModel)]="draft.categories[o.key]" />
+                {{ o.label }}</label
+              >
+            }
+          </fieldset>
+          @if (needsReason) {
+            <div class="ds-field">
+              <label for="v-dup">Why this is not the same vendor</label>
+              <input id="v-dup" name="duplicateReason" maxlength="500" [(ngModel)]="draft.duplicateReason" />
+            </div>
+          }
+        </fieldset>
+        <button
+          type="submit"
+          class="ds-btn primary"
+          [disabled]="
+            busy() ||
+            draft.legalName.trim().length < 2 ||
+            draft.tin.trim().length < 9 ||
+            draft.address.trim().length < 5
+          "
+        >
+          Register the vendor
+        </button>
+      </fieldset>
+    </form>
+  }
+
+  <ds-kpi-tiles compact label="Vendors summary" [tiles]="tiles" [rows]="vendors()" [(chosen)]="chosen" />
+
+  @for (v of shownVendors(); track v.id) {
+    <section class="ds-card ds-banded" [attr.aria-labelledby]="'vn-' + v.id">
+      <header>
+        <h2 [id]="'vn-' + v.id">{{ v.legalName }}</h2>
+        <ds-status-chip
+          [label]="label(v.status)"
+          [tone]="
+            statusOf(v.status === 'active' ? 'approved' : v.status === 'inactive' ? 'returned' : 'submitted')
+              .tone
+          "
+        />
+      </header>
+      <div class="ds-card-body">
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h3><ds-icon name="store" [size]="20" />Vendor</h3>
+            <dl class="ds-dl">
+              <dt>Tax id</dt>
+              <dd>
+                {{ revealed()[v.id] ?? v.tinMasked }} ({{ codes.label('vendor-tin-type', v.tinType) }})
+                @if (canReveal() && !revealed()[v.id]) {
+                  <button type="button" class="ds-btn small" (click)="reveal(v)">
+                    Show the tax id<span class="sr-only"> of {{ v.legalName }}</span>
+                  </button>
+                }
+              </dd>
+              <dt>Address</dt>
+              <dd>{{ v.address }}</dd>
+              <dt>Vendor number</dt>
+              <dd>{{ v.vendorNumber ?? 'Not yet issued' }}</dd>
+              <dt>1099</dt>
+              <dd>{{ v.reportable1099 ? codes.label('form-1099-type', v.type1099) : 'Not reportable' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h3><ds-icon name="label" [size]="20" />Category and status</h3>
+            <dl class="ds-dl">
+              @if (v.providerName) {
+                <dt>Placement provider</dt>
+                <dd>{{ v.providerName }}</dd>
+              }
+              @if (v.inactiveReason) {
+                <dt>Inactive because</dt>
+                <dd>{{ v.inactiveReason }}</dd>
+              }
+              <dt>Provider category</dt>
+              <dd>{{ categoryLabels(v) }}</dd>
+            </dl>
+          </section>
+        </div>
+        @if (canUse()) {
+          @let cats = categoriesFor(v);
+          <form class="month block" (ngSubmit)="saveCategories(v)">
+            <fieldset>
+              <legend>Provider category of {{ v.legalName }}</legend>
+              @for (o of codes.options('provider-category'); track o.key) {
+                <label class="ds-check"
+                  ><input type="checkbox" [name]="'cat-' + v.id + '-' + o.key" [(ngModel)]="cats[o.key]" />
+                  {{ o.label }}</label
+                >
+              }
+              <button type="submit" class="ds-btn small" [disabled]="busy()">
+                Save the categories<span class="sr-only"> of {{ v.legalName }}</span>
+              </button>
+            </fieldset>
+          </form>
+          @let f = form1099For(v);
+          <form class="month block" (ngSubmit)="save1099(v)">
+            <fieldset>
+              <legend>1099 defaults of {{ v.legalName }}</legend>
+              <label class="ds-check"
+                ><input type="checkbox" [name]="'r1099-' + v.id" [(ngModel)]="f.reportable1099" /> 1099
+                reportable</label
+              >
+              @if (f.reportable1099) {
+                <div class="ds-field">
+                  <label [for]="'t1099-' + v.id">1099 type</label>
+                  <select [id]="'t1099-' + v.id" [name]="'t1099-' + v.id" [(ngModel)]="f.type1099">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('form-1099-type'); track o.key) {
+                      @if (o.key !== 'not-applicable') {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    }
+                  </select>
+                </div>
+              }
+              <button
+                type="submit"
+                class="ds-btn small"
+                [disabled]="busy() || (f.reportable1099 && !f.type1099)"
+              >
+                Save the 1099 defaults<span class="sr-only"> of {{ v.legalName }}</span>
+              </button>
+            </fieldset>
+          </form>
+          @if (v.status === 'draft') {
+            <button type="button" class="ds-btn" [disabled]="busy()" (click)="submit(v)">
+              Send to the fiscal supervisor<span class="sr-only"> {{ v.legalName }}</span>
+            </button>
+          }
+          @if (v.status === 'pending-number') {
+            <div class="ds-field">
+              <label [for]="'vnum-' + v.id">Statewide vendor number</label>
+              <input
+                [id]="'vnum-' + v.id"
+                [name]="'num-' + v.id"
+                maxlength="30"
+                [(ngModel)]="numbers[v.id]"
+              />
+            </div>
+            <button
+              type="button"
+              class="ds-btn primary"
+              [disabled]="busy() || !(numbers[v.id] ?? '').trim()"
+              (click)="recordNumber(v)"
+            >
+              Record the number<span class="sr-only"> for {{ v.legalName }}</span>
+            </button>
+          }
+          @if (v.status === 'active') {
+            <div class="ds-field">
+              <label [for]="'vr-' + v.id">Reason to deactivate</label>
+              <input
+                [id]="'vr-' + v.id"
+                [name]="'reason-' + v.id"
+                maxlength="2000"
+                [(ngModel)]="reasons[v.id]"
+              />
+            </div>
+            <button
+              type="button"
+              class="ds-btn"
+              [disabled]="busy() || !(reasons[v.id] ?? '').trim()"
+              (click)="setActive(v, false)"
+            >
+              Deactivate<span class="sr-only"> {{ v.legalName }}</span>
+            </button>
+          }
+          @if (v.status === 'inactive') {
+            <button type="button" class="ds-btn" [disabled]="busy()" (click)="setActive(v, true)">
+              Reactivate<span class="sr-only"> {{ v.legalName }}</span>
+            </button>
+          }
+        }
+      </div>
+    </section>
+  } @empty {
+    <p class="ds-muted fin-empty">No vendors registered.</p>
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="listed()"
+    donutHeading="Vendors by status"
+    unit="Vendors"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [showRecent]="false"
+    (chosen)="jump($event)"
+  />
+</ds-dashboard-grid>

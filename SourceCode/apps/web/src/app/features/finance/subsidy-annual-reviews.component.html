@@ -1,0 +1,287 @@
+@let w = words();
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (x of p.details; track $index) {
+      <p>{{ x.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (view(); as v) {
+  @if (v.agreement; as a) {
+    <section class="reviews" aria-labelledby="ar-list-h">
+      <div class="bar">
+        <h3 id="ar-list-h">Reviews</h3>
+        <div class="bar-actions no-print">
+          @if (canWork()) {
+            <button
+              type="button"
+              class="ds-btn primary"
+              [attr.aria-describedby]="v.addBlockedReason ? 'ar-add-why' : null"
+              [disabled]="busy() || !!v.addBlockedReason"
+              (click)="add()"
+            >
+              <ds-icon name="add" [size]="18" /> Annual review
+            </button>
+          }
+        </div>
+      </div>
+      @if (canWork() && v.addBlockedReason) {
+        <p class="ds-muted" id="ar-add-why">{{ v.addBlockedReason }}</p>
+      }
+      @if (v.rail?.nextDueOn; as due) {
+        <p class="ds-muted">
+          Next review due {{ date(due) }}
+          @if (v.rail?.overdue) {
+            <span class="ds-pill tone-warning">Overdue</span>
+          }
+        </p>
+      }
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Annual reviews">
+        <table class="ds-table">
+          <caption class="sr-only">
+            Annual reviews
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Review date</th>
+              <th scope="col">Approval status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of v.reviews; track r.id) {
+              @let st = status(r.status);
+              <tr>
+                <td>{{ date(r.reviewOn) }}</td>
+                <td>
+                  <span [class]="'ds-pill tone-' + st.tone">{{ st.text }}</span>
+                </td>
+                <td class="acts">
+                  @if (r.approval) {
+                    <button type="button" class="ds-btn small primary" (click)="show(r)">
+                      <ds-icon name="rate_review" [size]="16" /> Review<span class="sr-only">
+                        the annual review of {{ date(r.reviewOn) }}</span
+                      >
+                    </button>
+                  } @else if (canWork() && (r.status === 'incomplete' || r.status === 'denied')) {
+                    <button type="button" class="ds-btn small" [disabled]="busy()" (click)="edit(r)">
+                      <ds-icon name="edit" [size]="16" /> Edit<span class="sr-only">
+                        the annual review of {{ date(r.reviewOn) }}</span
+                      >
+                    </button>
+                  } @else {
+                    <button type="button" class="ds-btn small" (click)="show(r)">
+                      <ds-icon name="visibility" [size]="16" /> View<span class="sr-only">
+                        the annual review of {{ date(r.reviewOn) }}</span
+                      >
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="ds-muted">No annual reviews yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @if (open(); as o) {
+      @let r = current();
+      @if (o.kind === 'view' && r) {
+        <section class="ds-form-group review" aria-labelledby="ar-view-h">
+          <h3 id="ar-view-h">
+            <ds-icon name="fact_check" [size]="20" />{{ w.title }} of {{ date(r.reviewOn) }}
+            <span [class]="'ds-pill tone-' + status(r.status).tone">{{ status(r.status).text }}</span>
+          </h3>
+          <dl class="ds-dl answers">
+            @for (q of r.questions; track q.key; let i = $index) {
+              <dt>{{ i + 1 }}. {{ q.label }}</dt>
+              <dd>{{ answer(q, r.answers[q.key]) }}</dd>
+            }
+            <dt>Completed</dt>
+            <dd>{{ r.completed ? 'Yes' : 'No' }}</dd>
+            @for (s of signers; track s) {
+              <dt>{{ w.signers[s] }} sign date</dt>
+              <dd>{{ r[dateOf[s]] ? date(r[dateOf[s]]!) : 'Not entered' }}</dd>
+            }
+            @if (r.decisionNote) {
+              <dt>Reason for the denial</dt>
+              <dd>{{ r.decisionNote }}</dd>
+            }
+          </dl>
+          <div class="sigs">
+            @for (s of signers; track s) {
+              @if (r.signatures[s]) {
+                <ccwis-gap-agreement-signature
+                  [label]="w.signers[s] + ' signature'"
+                  [readOnly]="true"
+                  [value]="r.signatures[s]"
+                />
+              }
+            }
+          </div>
+          @if (r.approval) {
+            <fieldset class="radios" [disabled]="busy()">
+              <legend>Approval status</legend>
+              <label
+                ><input type="radio" name="ar-verdict" value="approve" [(ngModel)]="verdict" />
+                Approved</label
+              >
+              <label
+                ><input type="radio" name="ar-verdict" value="return" [(ngModel)]="verdict" /> Denied</label
+              >
+            </fieldset>
+            @if (verdict === 'return') {
+              <div class="ds-field">
+                <label for="ar-why">Reason for the denial <span aria-hidden="true">*</span></label>
+                <textarea id="ar-why" rows="2" maxlength="2000" required [(ngModel)]="reason"></textarea>
+              </div>
+            }
+          }
+          <div class="actions no-print">
+            <button type="button" class="ds-btn" (click)="close()">Close</button>
+            <button type="button" class="ds-btn" (click)="print()">
+              <ds-icon name="print" [size]="18" /> Print
+            </button>
+            @if (r.approval) {
+              <button
+                type="button"
+                class="ds-btn primary"
+                [disabled]="busy() || !verdict || (verdict === 'return' && !reason.trim())"
+                (click)="decide(r)"
+              >
+                Submit
+              </button>
+            }
+          </div>
+        </section>
+      } @else {
+        <form class="ds-stack" (ngSubmit)="save(true)" novalidate aria-labelledby="ar-form-h">
+          <h3 id="ar-form-h" class="form-h">{{ w.title }}</h3>
+          @if (r?.decisionNote) {
+            <ds-alert type="warning" heading="Denied by the supervisor">{{ r!.decisionNote }}</ds-alert>
+          }
+          <fieldset class="ds-form-group">
+            <legend><ds-icon name="event" [size]="20" />Review</legend>
+            <div class="ds-field">
+              <label for="ar-date">Review date <span class="ds-req">(required)</span></label>
+              <input
+                id="ar-date"
+                name="reviewOn"
+                type="date"
+                required
+                [(ngModel)]="m.reviewOn"
+                (ngModelChange)="changedField()"
+              />
+            </div>
+          </fieldset>
+          <fieldset class="ds-form-group">
+            <legend><ds-icon name="quiz" [size]="20" />Questions</legend>
+            <p class="ds-hint">Answer every question.</p>
+            @for (q of questions(); track q.key; let i = $index) {
+              <fieldset class="q">
+                <legend>{{ i + 1 }}. {{ q.label }} <span class="ds-req">(required)</span></legend>
+                <div class="ds-radio-row">
+                  @for (o of q.options; track o.key) {
+                    <label
+                      ><input
+                        type="radio"
+                        [name]="'ar-q-' + q.key"
+                        [value]="o.key"
+                        [(ngModel)]="m.answers[q.key]"
+                        (ngModelChange)="changedField()"
+                      />
+                      {{ o.label }}</label
+                    >
+                  }
+                </div>
+              </fieldset>
+            }
+            <label class="check"
+              ><input
+                type="checkbox"
+                name="completed"
+                [(ngModel)]="m.completed"
+                (ngModelChange)="changedField()"
+              />
+              Completed</label
+            >
+          </fieldset>
+          <fieldset class="ds-form-group">
+            <legend><ds-icon name="edit_calendar" [size]="20" />Sign dates</legend>
+            <div class="row">
+              @for (s of signers; track s) {
+                <div class="ds-field">
+                  <label [for]="'ar-d-' + s"
+                    >{{ w.signers[s] }} sign date
+                    @if (s !== 'signer2') {
+                      <span class="ds-req">(required)</span>
+                    }
+                  </label>
+                  <input
+                    [id]="'ar-d-' + s"
+                    [name]="'d-' + s"
+                    type="date"
+                    [(ngModel)]="m[dateOf[s]]"
+                    (ngModelChange)="changedField()"
+                  />
+                </div>
+              }
+            </div>
+          </fieldset>
+          <fieldset class="ds-form-group">
+            <legend><ds-icon name="draw" [size]="20" />Signatures (optional)</legend>
+            <div class="sigs">
+              @for (s of signers; track s) {
+                <ccwis-gap-agreement-signature
+                  [label]="w.signers[s] + ' signature'"
+                  [value]="r?.signatures?.[s]"
+                  (changed)="sign(s, $event)"
+                />
+              }
+            </div>
+          </fieldset>
+          @if (missing().length) {
+            <p class="ds-muted" id="ar-missing">Before it can be sent: {{ missing().join(', ') }}.</p>
+          }
+          <div class="actions no-print">
+            <button type="button" class="ds-btn" (click)="close()">Cancel</button>
+            <button type="button" class="ds-btn" (click)="print()">
+              <ds-icon name="print" [size]="18" /> Print
+            </button>
+            <button type="button" class="ds-btn" [disabled]="busy() || !m.reviewOn" (click)="save(false)">
+              Save as draft
+            </button>
+            <button
+              type="submit"
+              class="ds-btn primary"
+              [disabled]="busy() || missing().length > 0"
+              [attr.aria-describedby]="missing().length ? 'ar-missing' : null"
+            >
+              <ds-icon name="send" [size]="18" /> Submit for approval
+            </button>
+          </div>
+        </form>
+      }
+    }
+  } @else {
+    <ds-empty-state
+      title="No approved subsidy agreement yet"
+      text="Annual reviews are recorded once the subsidy agreement is approved."
+      art="documents"
+    />
+  }
+} @else if (!problem()) {
+  <p class="ds-muted" aria-live="polite">Loading the annual reviews…</p>
+}

@@ -1,0 +1,10 @@
+# Engineering-standard §2: the tech lead owns these paths. Replace @tech-lead with the
+# Bitbucket username once the tech lead is named.
+/db/                          @tech-lead
+/packages/engine-workflow/    @tech-lead
+/packages/engine-rules/       @tech-lead
+/packages/engine-forms/       @tech-lead
+/packages/engine-notify/      @tech-lead
+/apps/api/src/modules/authz/       @tech-lead
+/apps/api/src/modules/finance/     @tech-lead
+/apps/api/src/modules/eligibility/ @tech-lead

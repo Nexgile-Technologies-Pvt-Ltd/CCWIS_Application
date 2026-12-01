@@ -1,0 +1,211 @@
+<dialog #dialog aria-labelledby="ac-h" (cancel)="later($event)" (close)="opened.set(false)">
+  <div class="top">
+    <div class="approved" role="status">
+      <!-- Increment 182: only while open, so a returned or screened-out intake never reads "approved". -->
+      @if (afterApproval() && opened()) {
+        <p><strong>Intake Approved Successfully.</strong></p>
+      }
+      @if (options(); as o) {
+        <p>
+          <strong>{{ created() }} {{ o.caseNumber }}</strong>
+        </p>
+        @if (caseName()) {
+          <p>
+            <strong>Case name: {{ caseName() }}</strong>
+          </p>
+        }
+      }
+    </div>
+    <div class="ds-field unit">
+      <label for="ac-unit">Filter By UNIT</label>
+      <select
+        id="ac-unit"
+        name="unit"
+        [ngModel]="unit()"
+        (ngModelChange)="unit.set($event)"
+        [disabled]="!options()"
+      >
+        <option value="">All units</option>
+        @for (u of options()?.units ?? []; track u.id) {
+          <option [value]="u.id">{{ u.name }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="ds-btn close" aria-label="Close" (click)="later()">×</button>
+  </div>
+
+  <h2 id="ac-h">{{ title() }}</h2>
+  <div class="tabs" role="tablist" aria-label="Assign to">
+    <button
+      type="button"
+      role="tab"
+      id="ac-tab-workers"
+      aria-controls="ac-panel"
+      [attr.aria-selected]="tab() === 'workers'"
+      (click)="tab.set('workers')"
+    >
+      Workers
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="ac-tab-supervisors"
+      aria-controls="ac-panel"
+      [attr.aria-selected]="tab() === 'supervisors'"
+      (click)="tab.set('supervisors')"
+    >
+      Supervisors
+    </button>
+  </div>
+
+  <div
+    id="ac-panel"
+    role="tabpanel"
+    class="wrap"
+    tabindex="0"
+    [attr.aria-labelledby]="tab() === 'workers' ? 'ac-tab-workers' : 'ac-tab-supervisors'"
+  >
+    @if (!options() && !problem()) {
+      <p class="ds-muted">Loading the workers…</p>
+    } @else if (options()) {
+      <table class="grid">
+        <caption class="sr-only">
+          {{
+            tab() === 'workers' ? 'Workers' : 'Supervisors'
+          }}
+          who can take the case
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr-only">Choose</span></th>
+            <th scope="col">Name</th>
+            <th scope="col">Responsibility</th>
+            <th scope="col">Case load</th>
+            <th scope="col">Availability</th>
+            <th scope="col">Zip code</th>
+            <th scope="col">Type of worker</th>
+            <th scope="col">Unit</th>
+            <th scope="col">Total cases</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (tab() === 'workers') {
+            @for (w of workers(); track w.id) {
+              <tr>
+                <td>
+                  <input
+                    type="checkbox"
+                    [id]="'ac-w-' + w.id"
+                    [checked]="picked()[w.id] !== undefined"
+                    (change)="toggle(w.id, $any($event.target).checked)"
+                  />
+                </td>
+                <th scope="row">
+                  <label [for]="'ac-w-' + w.id">{{ w.displayName }}</label>
+                </th>
+                <td>
+                  <select
+                    [attr.aria-label]="'Responsibility for ' + w.displayName"
+                    [disabled]="picked()[w.id] === undefined"
+                    [value]="picked()[w.id] ?? ''"
+                    (change)="setResponsibility(w.id, $any($event.target).value)"
+                  >
+                    <option value="">Responsibility</option>
+                    @for (r of responsibilities(); track r.key) {
+                      <option [value]="r.key">{{ r.label }}</option>
+                    }
+                  </select>
+                </td>
+                <td>{{ w.caseLoad }}</td>
+                <!-- Increment 246: no availability or staff zip code is recorded yet, so "—" (open point). -->
+                <td>—</td>
+                <td>{{ w.zipCode || '—' }}</td>
+                <td>{{ w.workerType || '—' }}</td>
+                <td>{{ w.unit || '—' }}</td>
+                <td>{{ w.totalCases }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9">No worker in this unit. Choose another unit or All units.</td>
+              </tr>
+            }
+          } @else {
+            @for (s of supervisors(); track s.id) {
+              <tr>
+                <td>
+                  <input
+                    type="radio"
+                    name="ac-supervisor"
+                    [id]="'ac-s-' + s.id"
+                    [checked]="supervisorId() === s.id"
+                    (change)="supervisorId.set(s.id)"
+                  />
+                </td>
+                <th scope="row">
+                  <label [for]="'ac-s-' + s.id">{{ s.displayName }}</label>
+                </th>
+                <td>{{ codes.label('assignment-responsibility', 'supervisor') || 'Supervisor' }}</td>
+                <td>{{ s.caseLoad }}</td>
+                <td>—</td>
+                <td>{{ s.zipCode || '—' }}</td>
+                <td>{{ s.workerType || '—' }}</td>
+                <td>{{ s.unit || '—' }}</td>
+                <td>{{ s.totalCases }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9">No other supervisor in this unit. Choose another unit or All units.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <fieldset class="program">
+    <legend>Program Assignment</legend>
+    <div class="ds-field">
+      <label for="ac-area">Program Area <span class="ds-req">(required)</span></label>
+      <select
+        id="ac-area"
+        name="programArea"
+        [ngModel]="programArea()"
+        (ngModelChange)="areaChanged($event)"
+        [disabled]="!options()?.programEditable"
+      >
+        <option value="">Choose…</option>
+        @for (a of options()?.programAreas ?? []; track a.key) {
+          <option [value]="a.key">{{ codes.label('program-area', a.key) }}</option>
+        } @empty {
+          @if (programArea()) {
+            <option [value]="programArea()">{{ codes.label('program-area', programArea()) }}</option>
+          }
+        }
+      </select>
+    </div>
+    <div class="ds-field">
+      <label for="ac-sub">Program Sub Area <span class="ds-req">(required)</span></label>
+      <select
+        id="ac-sub"
+        name="subProgramArea"
+        [ngModel]="subProgramArea()"
+        (ngModelChange)="subProgramArea.set($event)"
+        [disabled]="!options()?.programEditable"
+      >
+        <option value="">Choose…</option>
+        @for (s of subAreas(); track s) {
+          <option [value]="s">{{ codes.label('sub-program-area', s) }}</option>
+        }
+      </select>
+    </div>
+  </fieldset>
+
+  @if (problem(); as p) {
+    <p class="ds-error" role="alert">{{ p }}</p>
+  }
+  <div class="actions">
+    <button type="button" class="ds-btn" [disabled]="busy()" (click)="later()">Assign later</button>
+    <button type="button" class="ds-btn primary" [disabled]="!ready()" (click)="assign()">Assign</button>
+  </div>
+</dialog>

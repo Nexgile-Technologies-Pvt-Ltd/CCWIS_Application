@@ -1,0 +1,394 @@
+<section class="ds-card ds-banded ytp" aria-labelledby="ytp-h">
+  <header class="head no-print">
+    <h2 id="ytp-h">Youth Transition Plan</h2>
+    @if (editable() && youth()?.eligible && !inProgress() && !creating()) {
+      <button type="button" class="ds-btn primary" (click)="creating.set(true)">
+        <ds-icon name="add" [size]="18" /> Youth Transition Plan
+      </button>
+    }
+  </header>
+  <div class="ds-card-body ds-stack">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+    <p class="sr-only" role="status" aria-live="polite">{{ message() }}</p>
+    @if (message()) {
+      <ds-alert type="success" [heading]="message()" />
+    }
+
+    @if (view(); as v) {
+      @if (v.youths.length === 0) {
+        <ds-empty-state
+          art="family"
+          title="No child is on this case."
+          [text]="'A youth transition plan is for youth ' + v.minAge + ' and over.'"
+        />
+      } @else {
+        <div class="ds-field picker no-print">
+          <label for="ytp-youth">Youth <span class="ds-req">(required)</span></label>
+          <select id="ytp-youth" [value]="youthId()" (change)="pickYouth($any($event.target).value)">
+            @for (y of v.youths; track y.personId) {
+              <option [value]="y.personId" [selected]="y.personId === youthId()">
+                {{ y.name }}{{ y.age !== null ? ' (' + y.age + ')' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+        @if (youth(); as y) {
+          @if (!y.eligible) {
+            <p class="ds-muted">
+              A youth transition plan is for youth {{ v.minAge }} and over.
+              {{
+                y.age === null
+                  ? 'Record the date of birth on the person record first.'
+                  : y.name + ' is ' + y.age + '.'
+              }}
+            </p>
+          }
+        }
+
+        @if (creating()) {
+          <fieldset class="create no-print">
+            <legend>Youth Transition Plan Version Generation Filters</legend>
+            <div class="radios" role="radiogroup" aria-label="Range">
+              @for (r of v.rangeTypes; track r.key) {
+                <label class="check">
+                  <input type="radio" name="ytp-range" [value]="r.key" [(ngModel)]="range" />
+                  {{ r.label }}
+                </label>
+              }
+            </div>
+            @if (range === 'period') {
+              <div class="ds-field">
+                <label for="ytp-frame">Period <span class="ds-req">(required)</span></label>
+                <select id="ytp-frame" name="frame" [(ngModel)]="frame">
+                  @for (f of v.timeFrames; track f.frame) {
+                    <option [value]="f.frame">{{ f.label }}</option>
+                  }
+                </select>
+                <p class="ds-muted hint">Counted from the youth's removal date.</p>
+              </div>
+            } @else {
+              <div class="row">
+                <div class="ds-field">
+                  <label for="ytp-start">Start Date <span class="ds-req">(required)</span></label>
+                  <input id="ytp-start" type="date" name="startOn" [(ngModel)]="startOn" />
+                </div>
+                <div class="ds-field">
+                  <label for="ytp-end">End Date</label>
+                  <input id="ytp-end" type="date" name="endOn" [(ngModel)]="endOn" />
+                </div>
+              </div>
+            }
+            <div class="row">
+              <button
+                type="button"
+                class="ds-btn primary"
+                [disabled]="busy() || (range === 'period' ? !frame : !startOn)"
+                (click)="askCreate()"
+              >
+                Create
+              </button>
+              <button type="button" class="ds-btn" (click)="creating.set(false)">Cancel</button>
+            </div>
+          </fieldset>
+        }
+
+        @if (versions().length) {
+          <div class="grid-wrap no-print" tabindex="0" role="region" aria-labelledby="ytp-list-cap">
+            <table class="grid">
+              <caption id="ytp-list-cap">
+                Youth transition plans
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Select Plan</th>
+                  <th scope="col">Child Name</th>
+                  <th scope="col">Creation Date</th>
+                  <th scope="col">Start Date</th>
+                  <th scope="col">End Date</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of versions(); track x.id) {
+                  <tr [class.current]="x.id === selected()?.id">
+                    <td>
+                      <input
+                        type="radio"
+                        name="ytp-select"
+                        [checked]="x.id === selected()?.id"
+                        [attr.aria-label]="'Select plan version ' + x.versionNo"
+                        (change)="pickVersion(x.id)"
+                      />
+                    </td>
+                    <td>{{ x.youthName }}</td>
+                    <td>{{ date(x.createdOn) }}</td>
+                    <td>{{ date(x.periodFrom) }}</td>
+                    <td>{{ x.periodTo ? date(x.periodTo) : '—' }}</td>
+                    <td>
+                      <span [class]="'ds-pill tone-' + tone(x.status)">{{ x.statusLabel }}</span>
+                    </td>
+                    <td class="actions-cell">
+                      <button type="button" class="ds-btn small" (click)="pickVersion(x.id)">
+                        View<span class="sr-only"> version {{ x.versionNo }}</span>
+                      </button>
+                      <button type="button" class="ds-btn small" (click)="download(x.id)">
+                        Download<span class="sr-only"> version {{ x.versionNo }}</span>
+                      </button>
+                      @if (editable() && x.editable) {
+                        <button type="button" class="ds-btn small" (click)="openSend(x.id)">
+                          <ds-icon name="send" [size]="16" /> Send for approval<span class="sr-only">
+                            version {{ x.versionNo }}</span
+                          >
+                        </button>
+                      }
+                      @if (editable() && x.canCopy) {
+                        <button type="button" class="ds-btn small" [disabled]="busy()" (click)="askCopy(x)">
+                          <ds-icon name="content_copy" [size]="16" /> Copy version<span class="sr-only">
+                            {{ x.versionNo }}</span
+                          >
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (youth()?.eligible) {
+          <ds-empty-state art="documents" title="No youth transition plan for this youth yet." />
+        }
+
+        @if (selected(); as s) {
+          <section class="plan" aria-labelledby="ytp-v-h">
+            <h3 id="ytp-v-h">My Youth Transition Plan &amp; Meeting Summary</h3>
+            <p class="meta">
+              <span>Version {{ s.versionNo }} · {{ s.rangeLabel }}</span>
+              <ds-status-chip [label]="s.statusLabel" [tone]="tone(s.status)" />
+            </p>
+            <dl class="dates">
+              <div>
+                <dt>Submission Date</dt>
+                <dd>{{ s.submittedOn ? date(s.submittedOn) : '—' }}</dd>
+              </div>
+              <div>
+                <dt>Approval Date</dt>
+                <dd>{{ s.approvedOn ? date(s.approvedOn) : '—' }}</dd>
+              </div>
+              @if (s.supervisorName) {
+                <div>
+                  <dt>Supervisor</dt>
+                  <dd>{{ s.supervisorName }}</dd>
+                </div>
+              }
+              @if (s.copiedFromVersionNo) {
+                <div>
+                  <dt>Copied from</dt>
+                  <dd>Version {{ s.copiedFromVersionNo }}</dd>
+                </div>
+              }
+            </dl>
+            @if (s.status === 'returned' && s.decisionNote) {
+              <ds-alert type="warning" heading="Returned for changes">{{ s.decisionNote }}</ds-alert>
+            }
+
+            @if (printing()) {
+              <!-- Demo validation of video 15 (B14 Download): the whole plan, every page read-only, for print. -->
+              <div class="print-all">
+                @for (m of v.menu; track m.section) {
+                  <section class="print-page">
+                    <h4>{{ m.label }}</h4>
+                    @if (s.automatic[m.section]?.length) {
+                      <dl class="fields">
+                        @for (f of s.automatic[m.section]; track f.field) {
+                          <div class="field">
+                            <dt>{{ fieldLabel().get(f.field) ?? f.field }}</dt>
+                            <dd>
+                              @if (f.status !== 'ok') {
+                                <span class="ds-muted">{{ emptyText(f.status) }}</span>
+                              } @else if (isDay(f.text)) {
+                                {{ date(f.text!) }}
+                              } @else {
+                                <span class="a">{{ f.text }}</span>
+                              }
+                            </dd>
+                          </div>
+                        }
+                      </dl>
+                    }
+                    @if (printForm(m.section); as def) {
+                      <ds-form-renderer
+                        [definition]="def"
+                        [initial]="s.initial[m.section] ?? {}"
+                        [options]="options()"
+                        [readOnly]="true"
+                        [fieldInfo]="userInfo()"
+                      />
+                    }
+                  </section>
+                }
+              </div>
+            }
+            <div class="layout" [hidden]="printing()">
+              <ds-section-menu
+                orientation="horizontal"
+                more
+                class="no-print"
+                label="Youth transition plan sections"
+                idPrefix="ytp-tab-"
+                panel="ytp-panel"
+                [groups]="menu()"
+                [current]="tab()"
+                (selected)="tab.set($event)"
+              />
+              <div id="ytp-panel" role="tabpanel" class="panel" [attr.aria-labelledby]="'ytp-tab-' + tab()">
+                @if (page(); as pg) {
+                  <h4>{{ pg.label }}</h4>
+                }
+                @if (automatic().length) {
+                  <dl class="fields">
+                    @for (f of automatic(); track f.field) {
+                      <div class="field">
+                        <dt>
+                          {{ fieldLabel().get(f.field) ?? f.field }}
+                          <ds-field-info
+                            [label]="fieldLabel().get(f.field) ?? f.field"
+                            [text]="f.sourceLabel"
+                          />
+                        </dt>
+                        <dd>
+                          @if (f.status !== 'ok') {
+                            <span class="ds-muted">{{ emptyText(f.status) }}</span>
+                          } @else if (isDay(f.text)) {
+                            {{ date(f.text!) }}
+                          } @else {
+                            <span class="a">{{ f.text }}</span>
+                          }
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                }
+                @if (pageDefinition(); as def) {
+                  <ds-form-renderer
+                    [definition]="def"
+                    [initial]="pageInitial()"
+                    [options]="options()"
+                    [readOnly]="!(s.editable && editable())"
+                    [fieldInfo]="userInfo()"
+                    [serverErrors]="serverErrors()"
+                    [busy]="busy()"
+                    submitLabel="Save"
+                    (submitted)="saveSection($event)"
+                  />
+                }
+                @if (tab() === 'meeting') {
+                  <ccwis-transition-plan-documents
+                    [caseId]="case().id"
+                    [plan]="s"
+                    [subcategories]="v.subcategories"
+                    [canEdit]="s.editable && editable()"
+                    (changed)="documentsChanged($event)"
+                  />
+                }
+              </div>
+            </div>
+
+            @if (s.editable && editable()) {
+              <ds-checklist class="no-print" [items]="s.checks" />
+              @if (sending()) {
+                <fieldset class="create no-print">
+                  <legend>Send For Approval</legend>
+                  <div class="ds-field">
+                    <label for="ytp-sup">Supervisor <span class="ds-req">(required)</span></label>
+                    <select id="ytp-sup" name="supervisor" [(ngModel)]="supervisorId">
+                      @for (u of supervisors(); track u.id) {
+                        <option [value]="u.id">{{ u.displayName }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="row">
+                    <button
+                      type="button"
+                      class="ds-btn primary"
+                      [disabled]="busy() || !supervisorId"
+                      (click)="send()"
+                    >
+                      <ds-icon name="send" [size]="18" /> Send for approval
+                    </button>
+                    <button type="button" class="ds-btn" (click)="sending.set(false)">Cancel</button>
+                  </div>
+                </fieldset>
+              } @else {
+                <div class="row no-print">
+                  <button type="button" class="ds-btn primary" (click)="openSend(s.id)">
+                    <ds-icon name="send" [size]="18" /> Send for approval
+                  </button>
+                </div>
+              }
+            }
+            @if (s.approval) {
+              <fieldset class="create no-print">
+                <legend>Supervisor decision</legend>
+                <div class="ds-field">
+                  <label for="ytp-note">Comments (required to return)</label>
+                  <textarea id="ytp-note" name="note" rows="2" [(ngModel)]="verdictNote"></textarea>
+                </div>
+                <div class="row">
+                  <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="askApprove()">
+                    <ds-icon name="check" [size]="18" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [disabled]="busy() || !verdictNote.trim()"
+                    (click)="decide('return')"
+                  >
+                    <ds-icon name="undo" [size]="18" /> Return
+                  </button>
+                </div>
+              </fieldset>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</section>
+
+<ds-confirm-dialog
+  #createDialog
+  heading="Create youth transition plan"
+  confirmLabel="Yes, create"
+  (confirmed)="create()"
+>
+  <p>
+    A new version of the youth transition plan is created as a Draft. Its automatic answers are read from the
+    youth's records: the person record, health information and the permanency plan.
+  </p>
+</ds-confirm-dialog>
+
+<ds-confirm-dialog
+  #approveDialog
+  heading="Confirm decision"
+  confirmLabel="Yes"
+  (confirmed)="decide('approve')"
+>
+  <p>Please confirm decision : Approved</p>
+</ds-confirm-dialog>
+
+<dialog #copyDialog class="copy" aria-labelledby="ytp-copy-h" (cancel)="copyFrom.set(null)">
+  <h2 id="ytp-copy-h">Copy Version</h2>
+  <p>{{ copyText }}</p>
+  <div class="row">
+    <button type="button" class="ds-btn" (click)="closeCopy()">NO</button>
+    <button type="button" class="ds-btn primary" (click)="copy()">Yes</button>
+  </div>
+</dialog>

@@ -1,0 +1,1 @@
+ALTER TABLE "eligibility"."ive_determination" ADD COLUMN "claim_months" jsonb;

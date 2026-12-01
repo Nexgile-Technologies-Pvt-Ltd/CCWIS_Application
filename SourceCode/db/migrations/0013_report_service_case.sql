@@ -1,0 +1,1 @@
+ALTER TABLE "intake"."report" ADD COLUMN "service_case_id" uuid;

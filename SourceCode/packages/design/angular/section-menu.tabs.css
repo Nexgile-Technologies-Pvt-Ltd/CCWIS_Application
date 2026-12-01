@@ -1,0 +1,118 @@
+/* Second-level menus of ds-section-menu: the row of tabs with "More", and the record-detail
+   label wrapping. Split from section-menu.component.css to keep each file under the 8 kB
+   per-style budget (apps/web/angular.json). */
+
+.hbar {
+  display: contents;
+}
+.hbar.on {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.hbar.on > .menu,
+.hbar.on > nav {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hbar.on > .menu,
+.hbar.on > nav > .menu {
+  flex-wrap: nowrap;
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.hbar.on [hidden] {
+  display: none;
+}
+.more {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min, 2.75rem);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.more-btn:hover {
+  background: var(--hover, var(--surface-sunken));
+}
+.more-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  min-width: 15rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-2);
+}
+.more-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--target-min, 2.75rem);
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.more-item:hover,
+.more-item:focus-visible {
+  background: var(--hover, var(--surface-sunken));
+}
+.more-item ds-icon {
+  color: var(--primary-dark, var(--primary));
+}
+
+/* Record-detail navigation: long section names remain readable without widening the menu. */
+.item {
+  min-width: 0;
+}
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.name {
+  line-height: var(--leading-tight, 1.25);
+}
+@media (max-width: 63.99rem) {
+  .menu.vertical .item {
+    max-width: 100%;
+  }
+}
+
+/* Client report 2026-11-17: on the selected item of a horizontal menu (solid primary background) the
+   state words ("Pending", "Complete", "Has errors"), the step number and the required mark used their
+   usual colours and could not be read. They take the on-primary colour there (every theme). */
+.menu:not(.vertical)
+  .item.active
+  :is(.state-text, .state-text.s-error, .state-text.s-complete, .num, .req-mark) {
+  color: var(--on-primary);
+}
+.menu:not(.vertical) .item.active .num {
+  border-color: var(--on-primary);
+}

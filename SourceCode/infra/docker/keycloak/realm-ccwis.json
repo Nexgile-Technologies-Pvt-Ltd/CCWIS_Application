@@ -1,0 +1,309 @@
+{
+  "realm": "ccwis",
+  "displayName": "CCWIS (development, synthetic data only)",
+  "loginTheme": "ccwis",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "passwordPolicy": "length(12) and notUsername and passwordHistory(5)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Administrator",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "intake",
+        "description": "Intake worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "caseworker",
+        "description": "Case worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "casesup",
+        "description": "Case supervisor",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "director",
+        "description": "Director",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "appeal",
+        "description": "Appeal worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "finworker",
+        "description": "Finance worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "fiscalsup",
+        "description": "Fiscal supervisor",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "cofiscal",
+        "description": "Central office fiscal worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "cofiscalsup",
+        "description": "Central office fiscal supervisor",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "ivespec",
+        "description": "IV-E eligibility specialist",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "ivesup",
+        "description": "IV-E supervisor",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "readonly",
+        "description": "Read-only",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "tribal",
+        "description": "Tribal child welfare worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "prev",
+        "description": "Prevention services worker",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "qa",
+        "description": "Quality assurance reviewer",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "state",
+        "description": "State programme administrator",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "it",
+        "description": "Operations engineer",
+        "attributes": {
+          "portal": [
+            "false"
+          ]
+        }
+      },
+      {
+        "name": "portal-reporter",
+        "description": "Public reporter",
+        "attributes": {
+          "portal": [
+            "true"
+          ]
+        }
+      },
+      {
+        "name": "portal-family",
+        "description": "Family member / caregiver",
+        "attributes": {
+          "portal": [
+            "true"
+          ]
+        }
+      },
+      {
+        "name": "portal-provider",
+        "description": "Provider staff",
+        "attributes": {
+          "portal": [
+            "true"
+          ]
+        }
+      },
+      {
+        "name": "dev-expunged-reader",
+        "description": "SYN Expunged records reader (development only)",
+        "attributes": {
+          "portal": [
+            "false"
+          ],
+          "devOnly": [
+            "true"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ccwis-web",
+      "name": "CCWIS staff application",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "ccwis-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ccwis-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ccwis-portal",
+      "name": "CCWIS public portal",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:4300/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4300"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4300/*"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "ccwis-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ccwis-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "ccwis-provider-interface",
+      "name": "Provider interface (provider product and licensing)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "ccwis-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ccwis-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

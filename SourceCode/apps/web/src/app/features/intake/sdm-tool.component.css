@@ -1,0 +1,148 @@
+.sdm {
+  display: grid;
+  gap: 0.75rem;
+}
+.sdm-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.sdm-head h3,
+.groups-h {
+  margin: 0;
+}
+fieldset.questions {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+fieldset.questions > legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+/* Unified pass (U-EXPAND): text answers (e.g. the officer's details) share a responsive grid;
+   questions, choices and notes keep the whole row. */
+fieldset.questions {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  column-gap: var(--space-4);
+}
+fieldset.questions > :not(div.ds-field) {
+  grid-column: 1 / -1;
+}
+fieldset.questions > div.ds-field:has(textarea) {
+  grid-column: 1 / -1;
+}
+fieldset.inline {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+}
+fieldset.inline > legend {
+  flex-basis: 100%;
+  padding: 0;
+}
+/* Unified pass (U-EXPAND): the item groups are shared expanders (details.ds-expander, refresh.css);
+   their items sit in two columns once there is room. */
+.items {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.25rem 0 0.6rem;
+}
+details.ds-expander .items {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-2) var(--space-5);
+  padding: 0;
+}
+.item {
+  align-items: flex-start;
+}
+.nav {
+  display: flex;
+  justify-content: flex-end;
+}
+/* Increment 144: section 1 people lists, greyed derived criteria and the open override reasons. */
+.persons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+.people ul {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.people li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.25rem 0;
+}
+.people-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.derived {
+  color: var(--muted);
+}
+.group.open {
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+}
+/* Phase 2: the read-only answers as a ruled two-column list; long questions no longer squeeze the
+   answers into a narrow column. */
+section.sdm > h3 {
+  margin: 0;
+}
+section.sdm > .ds-dl {
+  grid-template-columns: minmax(0, 3fr) minmax(8rem, 2fr);
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+section.sdm > .ds-dl > dt,
+section.sdm > .ds-dl > dd {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line-soft);
+  line-height: 1.45;
+}
+section.sdm > .ds-dl > dt:first-of-type,
+section.sdm > .ds-dl > dd:first-of-type {
+  border-top: 0;
+}
+section.sdm > .ds-dl > dt {
+  color: var(--text);
+}
+section.sdm > .ds-dl > dt .small {
+  font-size: var(--text-sm);
+}
+@media (max-width: 40rem) {
+  section.sdm > .ds-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  section.sdm > .ds-dl > dd {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+/* CPS-015: the note under the greyed Screen in override takes its own row. */
+fieldset.inline > .screen-in-hint {
+  flex-basis: 100%;
+  margin: 0;
+}

@@ -1,0 +1,73 @@
+# The production images on top of the local stack (docs/plans/aws-deployment-plan.md, phase 1):
+# proves the images and their runtime configuration before any AWS account exists.
+#
+#   docker build -f infra/images/node-service.Dockerfile --build-arg APP=api -t ccwis/api:dev .
+#   docker build -f infra/images/node-service.Dockerfile --build-arg APP=worker -t ccwis/worker:dev .
+#   docker build -f infra/images/static-site.Dockerfile --build-arg SITE=web -t ccwis/web:dev .
+#   docker compose -f infra/docker/compose.yaml -f infra/docker/compose.apps.yaml --env-file .env up -d edge
+#
+# The edge is nginx standing in for the AWS load balancer: /api to the API, everything else to the
+# web image. It listens on 4200 (stop the dev server first) so the sign-in redirect and the live walk
+# work unchanged. Synthetic data only; values come from the git-ignored .env.
+
+x-service-env: &service-env
+  DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  TENANT_AGENCY_ID: ${TENANT_AGENCY_ID:?set in .env}
+  # Tokens carry the issuer the browser used; the keys come from Keycloak inside the network.
+  OIDC_ISSUER: http://localhost:${KEYCLOAK_PORT:-8080}/realms/ccwis
+  OIDC_JWKS_URL: http://keycloak:8080/realms/ccwis/protocol/openid-connect/certs
+  # Presigned upload links go to the browser too, so the object store needs one name for both:
+  # browsers resolve *.localhost to the loopback (the published port); inside Docker the alias
+  # below points s3.localhost at the object-store container.
+  S3_ENDPOINT: http://s3.localhost:8333
+  S3_BUCKET: ${S3_BUCKET:-ccwis-documents}
+  S3_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY}
+  S3_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY}
+  # The real scanner, as in AWS (dev-skip is refused off localhost).
+  DOCUMENT_SCANNER: clamav
+  CLAMAV_HOST: clamav
+  OPENSEARCH_URL: http://opensearch:9200
+  KAFKA_BROKERS: redpanda:9092
+  AFCARS_RECORD_KEY: ${AFCARS_RECORD_KEY:-}
+  VENDOR_TIN_KEY: ${VENDOR_TIN_KEY:-}
+  GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+  ADDRESS_LOOKUP_NEAR: ${ADDRESS_LOOKUP_NEAR:-}
+
+services:
+  object-store:
+    networks:
+      default:
+        aliases: [s3.localhost]
+
+  api:
+    image: ccwis/api:${CCWIS_TAG:-dev}
+    environment: *service-env
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on: [postgres, keycloak, clamav]
+
+  worker:
+    image: ccwis/worker:${CCWIS_TAG:-dev}
+    environment: *service-env
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on: [postgres, redpanda]
+
+  clamav:
+    image: clamav/clamav:1.4
+    # Signature download on first start takes a few minutes.
+
+  web:
+    image: ccwis/web:${CCWIS_TAG:-dev}
+    environment:
+      CCWIS_OIDC_AUTHORITY: http://localhost:${KEYCLOAK_PORT:-8080}/realms/ccwis
+      CCWIS_CONNECT_SRC: http://localhost:${KEYCLOAK_PORT:-8080} http://s3.localhost:8333
+    read_only: true
+    tmpfs: ['/tmp:mode=1777', '/var/cache/nginx:mode=1777', '/etc/nginx/conf.d:mode=1777']
+
+  edge:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    volumes:
+      - ./edge.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ['127.0.0.1:${EDGE_PORT:-4200}:8080']
+    depends_on: [api, web]

@@ -1,0 +1,169 @@
+@let v = view();
+@let p = v.planning;
+@if (p) {
+  <!-- D15: the planning notices inline, only while they apply and only for the worker. -->
+  @if (p.editable && p.notices.length) {
+    <ds-alert type="warning" heading="Before you go on">
+      <ul class="notices">
+        @for (n of p.notices; track n.key) {
+          <li>{{ n.message }}</li>
+        }
+      </ul>
+    </ds-alert>
+  }
+  @if (p.approval.status === 'submitted') {
+    <ds-alert type="info" heading="With the supervisor">
+      <p>The adoption planning was submitted for approval. It is read-only until the supervisor decides.</p>
+    </ds-alert>
+  } @else if (p.approval.status === 'approved') {
+    <ds-alert type="success" heading="Adoption planning approved">
+      <p>The adoption planning is approved and read-only.</p>
+    </ds-alert>
+  } @else if (p.approval.status === 'returned') {
+    <ds-alert type="warning" heading="Denied by the supervisor">
+      <p>{{ p.approval.note || 'Make the changes and submit the adoption planning again.' }}</p>
+    </ds-alert>
+  }
+
+  <ds-section-menu
+    label="Adoption planning sub-steps"
+    idPrefix="psub-"
+    panel="planning-sub"
+    orientation="horizontal"
+    [numbered]="true"
+    [groups]="menu()"
+    [current]="current()"
+    (selected)="pick($event)"
+  />
+
+  <div id="planning-sub" role="tabpanel" [attr.aria-labelledby]="'psub-' + current()" class="sub-panel">
+    @switch (current()) {
+      @case ('efforts') {
+        <ccwis-planning-efforts
+          [view]="v"
+          [editable]="p.editable"
+          (saved)="done($event)"
+          (failed)="failed.emit($event)"
+          (dirty)="dirty.set($event)"
+        />
+      }
+      @case ('ties') {
+        <ccwis-planning-ties
+          [view]="v"
+          [editable]="p.editable"
+          (saved)="done($event)"
+          (failed)="failed.emit($event)"
+          (dirty)="dirty.set($event)"
+        />
+      }
+      @case ('narrative') {
+        <ccwis-planning-narrative
+          [view]="v"
+          [editable]="p.editable"
+          (saved)="done($event)"
+          (failed)="failed.emit($event)"
+          (dirty)="dirty.set($event)"
+        />
+      }
+      @case ('aca') {
+        <!-- ADP2-30, ADP3-12: the IV-E applicable child assessment's status, read from eligibility. -->
+        <section class="ds-detail-group" aria-labelledby="pa-aca-h">
+          <h3 id="pa-aca-h"><ds-icon name="verified" [size]="20" />Applicable child assessment</h3>
+          @if (p.aca; as a) {
+            <dl class="ds-dl">
+              <dt>Current status</dt>
+              <dd>{{ a.statusLabel }}</dd>
+              <dt>Applicability decision</dt>
+              <dd>{{ a.decisionLabel ?? 'Not decided yet' }}</dd>
+              @if (a.approvedByName) {
+                <dt>Approved by</dt>
+                <dd>{{ a.approvedByName }}</dd>
+                <dt>Approved on</dt>
+                <dd>{{ dateTime(a.approvedAt) }}</dd>
+              }
+            </dl>
+          } @else {
+            <p class="ds-muted">The applicable child assessment has not been sent to the IV-E supervisor yet.</p>
+          }
+          <p class="ds-hint">
+            @if (acaStep()?.required) {
+              Your agency needs the IV-E supervisor's approval of the assessment before the adoption planning
+              is submitted.
+            } @else {
+              The IV-E unit decides the assessment; the adoption planning does not wait for it.
+            }
+          </p>
+          <a
+            class="ds-btn"
+            routerLink="/app/eligibility/assistance/new"
+            [queryParams]="{ program: 'adoption', case: v.caseId, child: v.childPersonId }"
+            ><ds-icon name="launch" [size]="18" />
+            {{ p.aca ? 'Open the applicable child assessment' : 'Complete the applicable child assessment' }}</a
+          >
+        </section>
+        @if (p.editable) {
+          <div class="actions">
+            <button type="button" class="ds-btn primary" (click)="pick('disclosure')">
+              <ds-icon name="arrow_forward" [size]="18" /> Continue
+            </button>
+          </div>
+        }
+      }
+      @case ('disclosure') {
+        <ccwis-planning-disclosure
+          [view]="v"
+          [editable]="p.editable"
+          (saved)="done($event)"
+          (failed)="failed.emit($event)"
+          (dirty)="dirty.set($event)"
+          (openSub)="pick($event)"
+        />
+      }
+      @default {
+        <!-- Q12: the product's extra adoption steps, agency settings on by default. -->
+        @if (caseView(); as c) {
+          <ccwis-adoption-section [case]="c" [adoptionId]="v.id" part="steps" (changed)="saved.emit($event)" />
+        }
+      }
+    }
+
+    @if (current() === 'disclosure' && p.approval.status !== 'none') {
+      <!-- ADP3-14, ADP3-18, ADP3-19: the approval footer. -->
+      <section class="ds-detail-group footer" aria-labelledby="pa-ft-h">
+        <h3 id="pa-ft-h"><ds-icon name="send" [size]="20" />Approval</h3>
+        <dl class="ds-dl">
+          <dt>Approval status</dt>
+          <dd>{{ status() }}</dd>
+          <dt>Submitted by</dt>
+          <dd>{{ p.approval.submittedByName ?? '' }}</dd>
+          <dt>Submitted on</dt>
+          <dd>{{ dateTime(p.approval.submittedAt) }}</dd>
+          <dt>{{ p.approval.status === 'returned' ? 'Denied by' : 'Approved by' }}</dt>
+          <dd>{{ p.approval.decidedByName ?? '' }}</dd>
+          <dt>{{ p.approval.status === 'returned' ? 'Denied on' : 'Approved on' }}</dt>
+          <dd>{{ dateTime(p.approval.decidedAt) }}</dd>
+        </dl>
+        @if (p.decision) {
+          <div class="ds-field">
+            <label for="pa-note">Comments</label>
+            <textarea id="pa-note" rows="2" [value]="note()" (input)="note.set(value($event))"></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="confirmApprove.open()">
+              <ds-icon name="check" [size]="18" /> Approve
+            </button>
+            <button type="button" class="ds-btn" [disabled]="busy() || !note().trim()" (click)="decide('return')">
+              <ds-icon name="undo" [size]="18" /> Denied
+            </button>
+          </div>
+          <p class="ds-hint">To deny, say why in the comments.</p>
+        }
+      </section>
+    }
+  </div>
+
+  <ds-confirm-dialog #confirmApprove heading="Approve the adoption planning?" confirmLabel="Approve" (confirmed)="decide('approve')">
+    <p>Approving the disclosure checklist approves the whole adoption planning step. It becomes read-only.</p>
+  </ds-confirm-dialog>
+
+}

@@ -1,0 +1,15 @@
+**/.angular/
+**/dist/
+**/generated/
+.pnpm-store/
+db/migrations/
+docs/README.md
+docs/inputs/
+docs/standards/
+infra/docker/keycloak/realm-ccwis.json
+packages/design/styles/themes.css
+pnpm-lock.yaml
+.claude/
+
+# Helm templates are Go templates, not YAML Prettier can parse.
+infra/helm/**/templates/

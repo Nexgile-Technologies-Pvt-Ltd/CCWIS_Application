@@ -1,0 +1,221 @@
+@let w = words();
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (x of p.details; track $index) {
+      <p>{{ x.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (view(); as v) {
+  @if (v.agreement; as a) {
+    <section class="list" aria-labelledby="ss-list-h">
+      <div class="bar">
+        <h3 id="ss-list-h">{{ w.title }}</h3>
+        <button type="button" class="ds-btn no-print" (click)="print()">
+          <ds-icon name="print" [size]="18" /> Print
+        </button>
+      </div>
+      <p class="ds-muted">
+        Payments stop on the approved dates only. A change waits for the supervisor; until then the approved
+        dates stay in force.
+      </p>
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="w.title">
+        <table class="ds-table">
+          <caption class="sr-only">
+            {{
+              w.title
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Reason</th>
+              <th scope="col">Start date</th>
+              <th scope="col">End date</th>
+              <th scope="col">Notes</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of v.suspensions; track s.id) {
+              @let st = status(s);
+              <tr [class.current]="editing()?.id === s.id">
+                <td>{{ reasonLabel(s.reason) }}</td>
+                <td>
+                  {{ date(s.fromOn) }}
+                  @if (s.change && s.approvedFromOn && s.approvedFromOn !== s.fromOn) {
+                    <span class="ds-muted note">In force: {{ date(s.approvedFromOn) }}</span>
+                  }
+                </td>
+                <td>
+                  {{ s.toOn ? date(s.toOn) : '' }}
+                  @if (s.change && s.approvedToOn !== s.toOn) {
+                    <span class="ds-muted note"
+                      >In force: {{ s.approvedToOn ? date(s.approvedToOn) : 'no end' }}</span
+                    >
+                  }
+                </td>
+                <td>{{ s.notes ?? '' }}</td>
+                <td>
+                  <span [class]="'ds-pill tone-' + st.tone">{{ st.text }}</span>
+                  @if (s.status === 'denied' && s.decisionNote) {
+                    <span class="ds-muted note">Reason: {{ s.decisionNote }}</span>
+                  }
+                </td>
+                <td>
+                  @if (canWork() && s.editable) {
+                    <button type="button" class="ds-btn small" [disabled]="busy()" (click)="edit(s)">
+                      <ds-icon name="edit" [size]="16" /> Edit<span class="sr-only">
+                        the suspension from {{ date(s.fromOn) }}</span
+                      >
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="ds-muted">No suspensions.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @for (s of toDecide(); track s.id) {
+      <section class="ds-form-group decide" [attr.aria-labelledby]="'ss-dec-h-' + s.id">
+        <h3 [id]="'ss-dec-h-' + s.id">
+          <ds-icon name="check_circle" [size]="20" />Approval status: {{ status(s).text }}
+          <span class="ds-muted"
+            >· {{ reasonLabel(s.reason) }}, {{ date(s.fromOn)
+            }}{{ s.toOn ? ' to ' + date(s.toOn) : '' }}</span
+          >
+        </h3>
+        <fieldset class="radios" [disabled]="busy()">
+          <legend>Your decision</legend>
+          <label
+            ><input type="radio" [name]="'sv-' + s.id" value="approve" [(ngModel)]="verdict[s.id]" />
+            Approved</label
+          >
+          <label
+            ><input type="radio" [name]="'sv-' + s.id" value="return" [(ngModel)]="verdict[s.id]" />
+            Denied</label
+          >
+        </fieldset>
+        @if (verdict[s.id] === 'return') {
+          <div class="ds-field">
+            <label [for]="'ss-why-' + s.id">Reason for the denial <span aria-hidden="true">*</span></label>
+            <textarea
+              [id]="'ss-why-' + s.id"
+              rows="2"
+              maxlength="2000"
+              required
+              [(ngModel)]="reason[s.id]"
+            ></textarea>
+          </div>
+        }
+        <button
+          type="button"
+          class="ds-btn primary"
+          [disabled]="
+            busy() || !verdict[s.id] || (verdict[s.id] === 'return' && !(reason[s.id] ?? '').trim())
+          "
+          (click)="decide(s)"
+        >
+          Submit
+        </button>
+      </section>
+    }
+
+    @if (canWork()) {
+      <form class="no-print" (ngSubmit)="submit()" novalidate>
+        <fieldset class="ds-form-group details">
+          <legend>
+            <ds-icon name="do_not_disturb" [size]="20" />Suspension details
+            @if (editing(); as e) {
+              <span class="ds-muted">· changing the suspension from {{ date(e.fromOn) }}</span>
+            }
+          </legend>
+          <div class="row">
+            <div class="ds-field">
+              <label for="ss-reason">Suspension reason <span class="ds-req">(required)</span></label>
+              @if (editing()?.source === 'system') {
+                <input id="ss-reason" readonly [value]="reasonLabel(form.reason)" />
+              } @else {
+                <select id="ss-reason" name="reason" required [(ngModel)]="form.reason">
+                  <option value="">Choose…</option>
+                  @for (o of reasons(); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              }
+            </div>
+            <div class="ds-field">
+              <label for="ss-from">Start date <span class="ds-req">(required)</span></label>
+              <input
+                id="ss-from"
+                name="fromOn"
+                type="date"
+                required
+                [min]="a.startOn ?? ''"
+                [max]="a.endOn ?? ''"
+                [(ngModel)]="form.fromOn"
+              />
+            </div>
+            <div class="ds-field">
+              <label for="ss-to">End date</label>
+              <input
+                id="ss-to"
+                name="toOn"
+                type="date"
+                aria-describedby="ss-to-h"
+                [min]="form.fromOn"
+                [(ngModel)]="form.toOn"
+              />
+              <p class="ds-hint" id="ss-to-h">
+                When the child is home again: on or after the placement exit date.
+              </p>
+            </div>
+          </div>
+          <div class="ds-field">
+            <label for="ss-notes">Notes</label>
+            <textarea
+              id="ss-notes"
+              name="notes"
+              rows="2"
+              maxlength="4000"
+              [(ngModel)]="form.notes"
+            ></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" class="ds-btn" (click)="print()">
+              <ds-icon name="print" [size]="18" /> Print
+            </button>
+            <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancel()">Cancel</button>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !ready()">
+              <ds-icon name="send" [size]="18" /> Submit for approval
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    } @else if (v.addBlockedReason) {
+      <p class="ds-muted">{{ v.addBlockedReason }}</p>
+    }
+  } @else {
+    <ds-empty-state
+      title="No subsidy agreement yet"
+      text="Payments can be suspended once the subsidy agreement is approved."
+      art="documents"
+    />
+  }
+} @else if (!problem()) {
+  <p class="ds-muted" aria-live="polite">Loading the suspensions…</p>
+}

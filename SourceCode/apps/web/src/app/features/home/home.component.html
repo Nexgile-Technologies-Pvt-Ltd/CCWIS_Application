@@ -1,0 +1,157 @@
+@if (problem(); as p) {
+  @if (!queue()) {
+    <h1 class="sr-only">Workspace</h1>
+  }
+  <ds-alert type="error" heading="Your workspace could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}
+@if (intakeHome()) {
+  <!-- Increment 224 (intake redesign, docs/design/intake-mockups-2026-11-05.md screen 1): the intake worker's Workspace. -->
+  @if (queue(); as q) {
+    <ccwis-intake-workspace
+      [queue]="q"
+      [reports]="reports()"
+      [displayName]="session.session()?.displayName ?? ''"
+      [kpi]="kpi()"
+      (picked)="pick($event)"
+      (refresh)="refresh()"
+    >
+      @if (kpi(); as k) {
+        <section drill class="ds-card drill" aria-labelledby="drill-h">
+          <header>
+            <h2 id="drill-h">{{ kpiTitle(k) }}</h2>
+            <button type="button" class="ds-btn small" (click)="kpi.set(null)">Close</button>
+          </header>
+          <div class="ds-card-body">
+            <ds-data-grid
+              [caption]="kpiTitle(k)"
+              [columns]="drillColumns"
+              [rows]="drillRows()"
+              [state]="drillState()"
+              emptyMessage="Nothing here right now."
+            />
+          </div>
+        </section>
+      }
+    </ccwis-intake-workspace>
+  } @else if (!problem()) {
+    <ds-loader label="Loading your workspace…" />
+  }
+} @else {
+  <!-- Increment 252 (look rollout): every other role's Workspace, composed from the look kit. -->
+  @if (queue(); as q) {
+    <ccwis-role-workspace
+      [queue]="q"
+      [displayName]="session.session()?.displayName ?? ''"
+      [tiles]="tiles()"
+      [alerts]="alerts()"
+      [recent]="recent()"
+      [kpi]="kpi()"
+      [casesTab]="isWorker() && !supervisorGrids()"
+      [title]="isSupervisor() ? 'Case Supervisor Workspace' : ''"
+      [describe]="describe"
+      (picked)="pick($event)"
+    >
+      <ng-container ngProjectAs="[actions]">
+        @if (isIntake()) {
+          <a class="ds-btn primary" routerLink="/app/intake/new"
+            ><ds-icon name="add" [size]="18" /> New report</a
+          >
+        }
+        @if (roleAction(); as a) {
+          <a [class]="isIntake() ? 'ds-btn' : 'ds-btn primary'" [routerLink]="a.link"
+            ><ds-icon [name]="a.icon" [size]="18" /> {{ a.label }}</a
+          >
+        }
+        @if (decides()) {
+          <a
+            [class]="isIntake() || roleAction() ? 'ds-btn' : 'ds-btn primary'"
+            routerLink="/app/work/approvals"
+            ><ds-icon name="verified_user" [size]="18" /> Approval queue</a
+          >
+        }
+      </ng-container>
+
+      @if (kpi(); as k) {
+        <section drill class="ds-card drill" aria-labelledby="drill-h">
+          <header>
+            <h2 id="drill-h">{{ kpiTitle(k) }}</h2>
+            <button type="button" class="ds-btn small" (click)="kpi.set(null)">Close</button>
+          </header>
+          <div class="ds-card-body">
+            <ds-data-grid
+              [caption]="kpiTitle(k)"
+              [columns]="drillColumns"
+              [rows]="drillRows()"
+              [state]="drillState()"
+              emptyMessage="Nothing here right now."
+            />
+          </div>
+        </section>
+      }
+
+      <!-- Mockups 2026-11-06 (supervisor): the intake summary and assign inbox under the work card. -->
+      <!-- UI refresh phase 2 (approved layout, every role): the team, caseload and case-list panels sit
+           in the main column under the work card (same panels and data); the rail keeps the
+           time-sensitive items (week, workload, alerts, decisions, recent items, links). -->
+      @if (supervisorGrids() || extras().workers || isWorker() || decides() || isIntake()) {
+        <!-- One projected root, so every block goes to the [below] slot (under the work queue). -->
+        <ng-container ngProjectAs="[below]">
+          @if (supervisorGrids()) {
+            <ccwis-supervisor-dashboard below [pendingReports]="pendingReports()" [openInbox]="inbox()" />
+          }
+          <section below class="team-band" aria-labelledby="team-band-h">
+            <h2 id="team-band-h" class="band-title">
+              {{ extras().workers ? 'Team and caseload' : isWorker() ? 'My caseload' : 'At a glance' }}
+            </h2>
+            <div class="band-grid">
+              <ccwis-team-glance [workers]="extras().workers" />
+              @if (isWorker()) {
+                <ccwis-caseload-glance
+                  [cases]="allCases()"
+                  [serviceCases]="allServiceCases()"
+                  [serviceLoaded]="!serviceFailed()"
+                />
+              }
+              <ccwis-home-panels [cases]="cases()" [serviceCases]="serviceCases()" [supervisor]="decides()" />
+              <!-- Increment 284 (GAP2-2, GAP4-23): the worker's adoption and guardianship notices. -->
+              @if (isWorker()) {
+                <ccwis-subsidy-notices />
+              }
+              @if (isIntake()) {
+                <ds-recent-activity
+                  heading="My intakes"
+                  allLabel="All intakes"
+                  allLink="/app/intake"
+                  [items]="intakeItems()"
+                  empty='No intakes yet. Start with "New report".'
+                />
+              }
+            </div>
+          </section>
+        </ng-container>
+      }
+      <!-- Mockups 2026-11-06: the worker's case lists are the work card's "My Cases" tab. -->
+      @if (isWorker() && !supervisorGrids()) {
+        <ccwis-worker-dashboard
+          caselists
+          [cases]="allCases()"
+          [serviceCases]="allServiceCases()"
+          [serviceState]="serviceFailed() ? 'error' : 'ready'"
+        />
+      }
+
+      <ng-container ngProjectAs="[glance]">
+        <!-- Increment 197: the role's figures (decisions and team; or the worker's caseload). -->
+        @if (decides() && approvalsLoaded()) {
+          <ccwis-approvals-glance [figures]="approvalFigures()" [queueLink]="true" />
+        }
+        <!-- The team, caseload and case-list panels: in the main column (UI refresh phase 2, above). -->
+      </ng-container>
+    </ccwis-role-workspace>
+  } @else if (!problem()) {
+    <h1 class="sr-only">Workspace</h1>
+    <ds-loader label="Loading your workspace…" />
+  }
+}

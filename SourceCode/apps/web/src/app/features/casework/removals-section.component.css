@@ -1,0 +1,312 @@
+.removals {
+  margin-top: 1rem;
+}
+.episode {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+.h3 {
+  font-size: 1rem;
+  margin: 0.25rem 0 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.placements {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.placements caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.3rem;
+}
+.placements th,
+.placements td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.sub {
+  margin-top: 0.75rem;
+}
+.sub fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.sub fieldset > :is(button, a.ds-btn, .ds-btn) {
+  align-self: flex-start;
+}
+.sub legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.reasons {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  width: 100%;
+}
+.h4 {
+  font-size: 0.95rem;
+  margin: 0.75rem 0 0.3rem;
+}
+.away {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+}
+
+.plan-version {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+/* Increment 176: CJAMS Applies / Does not Apply rows and Yes / No answers. */
+.sub fieldset.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  width: 100%;
+}
+.sub fieldset.answer {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.25rem 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  width: 100%;
+}
+.sub fieldset.answer legend {
+  font-weight: 600;
+  padding: 0;
+}
+.signature {
+  border: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* Increment 228: the Child Removal and Placement tabs, the read-only provider block and rate category. */
+.sub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.75rem;
+}
+.sub-tabs [role='tab'] {
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 0.25rem solid transparent;
+  padding: 0.5rem 0.9rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.sub-tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+}
+.sub-tabs [role='tab']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.provider-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+}
+.readonly {
+  margin: 0;
+}
+.chosen {
+  margin: 0 0 0.25rem;
+}
+.add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+.child-grid {
+  margin-bottom: 1rem;
+}
+.placing {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+}
+.placing:focus-visible,
+.search-anchor:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+/* Increment 243 (B6): the provider search results and the Add Provider parts. */
+.placements th[scope='row'] {
+  font-weight: 600;
+}
+.why {
+  display: block;
+  font-weight: 400;
+  color: var(--error);
+}
+.why-line {
+  display: flex;
+  gap: 0.3rem;
+  align-items: flex-start;
+  margin-top: 0.2rem;
+}
+.form-part {
+  width: 100%;
+  margin: 0.5rem 0 0;
+}
+.h4:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+/* Increment 242 (B4): "Please fill required field", the disability band, its confirmation and toast. */
+.missing {
+  border: 2px solid var(--error);
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  margin: 0.5rem 0;
+}
+.missing:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.missing .h4 {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--error);
+  margin: 0.25rem 0;
+}
+.missing a {
+  display: inline-block;
+  min-height: 1.5rem;
+}
+.sub fieldset.multi {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+.sub fieldset.multi legend {
+  grid-column: 1 / -1;
+}
+.toast:empty,
+.ds-error:empty {
+  display: none;
+}
+.toast {
+  border-left: 0.25rem solid var(--success);
+  padding: 0.4rem 0.75rem;
+  margin: 0.25rem 0;
+}
+dialog.confirm {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: 1.25rem;
+  max-width: min(34rem, calc(100vw - 2rem));
+}
+dialog.confirm::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+.review {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+/* ---------- Phase 2 page modernization (appearance only; theme tokens only) ---------- */
+
+/* The removal's own forms (shelter care hearing, exit from care, sex trafficking), the living
+   arrangement form and the health passport form use the shared .ds-form-panel, .ds-form-row and
+   .ds-form-actions (refresh.css). The other forms that share this file (removal, placement,
+   placement plan) keep their layout. Fields nested in the living arrangement's groups and in the
+   hospitalization part sit flush in their grids. */
+:host(ccwis-living-arrangements) form.sub > fieldset .ds-field,
+:host(ccwis-hospitalization-fields) .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+/* Address and hospital details inside the living arrangement: a field grid of their own. */
+:host(ccwis-living-arrangements) form.sub > fieldset > fieldset.answer:has(> .ds-field),
+:host(ccwis-hospitalization-fields) > fieldset.answer {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  border-bottom-color: var(--line-soft);
+  padding-bottom: var(--space-3);
+}
+/* The hospitalization part sits in another component's form: its own frame (a divider under it). */
+:host(ccwis-hospitalization-fields) > fieldset.answer {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) 0 var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+}
+:host(ccwis-hospitalization-fields) > fieldset.answer > legend {
+  padding: 0;
+  font-weight: 600;
+}
+:host(ccwis-hospitalization-fields) > fieldset.answer > :not(.ds-field):not(legend):not(.row) {
+  grid-column: 1 / -1;
+}
+:host(ccwis-hospitalization-fields) > fieldset.answer > .row:has(> .ds-field) {
+  display: contents;
+}
+:host(ccwis-hospitalization-fields) .ds-field:has(textarea) {
+  grid-column: 1 / -1;
+}
+/* A yes / no choice inside it (Overstay): no browser frame, its legend like a field label. */
+:host(ccwis-hospitalization-fields) > fieldset.answer fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:host(ccwis-hospitalization-fields) > fieldset.answer fieldset > legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+:host(ccwis-living-arrangements) form.sub > fieldset > fieldset.answer {
+  border-bottom-color: var(--line-soft);
+}
+/* The health passport heading: room above it, after the living arrangement form. */
+:host(ccwis-health-passport) > .h3:first-child {
+  margin-top: var(--space-5);
+}

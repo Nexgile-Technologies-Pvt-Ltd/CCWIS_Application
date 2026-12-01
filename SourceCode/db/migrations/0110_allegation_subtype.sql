@@ -1,0 +1,1 @@
+ALTER TABLE "intake"."allegation" ADD COLUMN "subtype" text;

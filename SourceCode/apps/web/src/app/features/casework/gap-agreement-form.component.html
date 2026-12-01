@@ -1,0 +1,189 @@
+@let a = agreement();
+<form class="ds-stack" (ngSubmit)="save(false)" novalidate>
+  @if (problem()) {
+    <p class="ds-error" role="alert">{{ problem() }}</p>
+  }
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="verified" [size]="20" />Agreement</legend>
+    <div class="row">
+      <div class="ds-field">
+        <label for="ga-start">Start date</label>
+        <input
+          id="ga-start"
+          readonly
+          [value]="a?.startOn ? date(a!.startOn!) : 'Set from the order of custody and guardianship'"
+          aria-describedby="ga-start-h"
+        />
+        <p class="ds-hint" id="ga-start-h">The date of the court's order of custody and guardianship.</p>
+      </div>
+      <div class="ds-field">
+        <label for="ga-end">End date <span class="ds-req">(required)</span></label>
+        <input
+          id="ga-end"
+          readonly
+          [value]="a?.endOn ? date(a!.endOn!) : 'Set from the date of birth when saved'"
+          aria-describedby="ga-end-h"
+        />
+        <p class="ds-hint" id="ga-end-h">The child's 18th birthday.</p>
+        @if (error('endOn'); as e) {
+          <p class="ds-error" role="alert">{{ e }}</p>
+        }
+      </div>
+      <div class="ds-field">
+        <label for="ga-type">Assistance agreement type <span class="ds-req">(required)</span></label>
+        <select
+          id="ga-type"
+          name="agreementType"
+          [(ngModel)]="m.agreementType"
+          (ngModelChange)="touched('agreementType')"
+          [attr.aria-invalid]="error('agreementType') ? 'true' : null"
+          [attr.aria-describedby]="error('agreementType') ? 'ga-type-e' : null"
+        >
+          <option [ngValue]="null">Choose…</option>
+          @for (t of types(); track t) {
+            <option [ngValue]="t">{{ codes.label('subsidy-agreement-type', t) }}</option>
+          }
+        </select>
+        @if (error('agreementType'); as e) {
+          <p class="ds-error" id="ga-type-e" role="alert">{{ e }}</p>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="event" [size]="20" />Signature dates</legend>
+    <div class="row">
+      @for (s of signers; track s.key) {
+        <div class="ds-field">
+          <label [for]="'ga-d-' + s.key"
+            >{{ s.label }} date
+            @if (s.required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <input
+            [id]="'ga-d-' + s.key"
+            type="date"
+            [name]="s.date"
+            [ngModel]="m[s.date]"
+            (ngModelChange)="$any(m)[s.date] = $event || null; touched(s.date)"
+            [attr.aria-invalid]="error(s.date) ? 'true' : null"
+            [attr.aria-describedby]="error(s.date) ? 'ga-d-e-' + s.key : null"
+          />
+          @if (error(s.date); as e) {
+            <p class="ds-error" [id]="'ga-d-e-' + s.key" role="alert">{{ e }}</p>
+          }
+        </div>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="edit" [size]="20" />Signatures</legend>
+    <div class="row">
+      @for (s of signers; track s.key) {
+        <ccwis-gap-agreement-signature
+          [label]="s.label + ' signature'"
+          [required]="s.required"
+          [value]="signatureOf(s.key)"
+          [error]="error('signatures.' + s.key)"
+          (changed)="signed(s.key, $event)"
+        />
+      }
+    </div>
+    <div class="ds-field">
+      <label>
+        <input type="checkbox" name="signedUploaded" [(ngModel)]="m.signedDocumentUploaded" />
+        Signed document uploaded
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="list" [size]="20" />Finalization checklist</legend>
+    @for (f of fields(); track f.key) {
+      @if (shown(f)) {
+        @let err = error('checklist.' + f.key);
+        @if (f.type === 'radio') {
+          <fieldset class="q ds-field" [attr.aria-describedby]="err ? 'ga-q-e-' + f.key : null">
+            <legend>
+              {{ f.label }}
+              @if (f.required) {
+                <span class="ds-req">(required)</span>
+              }
+            </legend>
+            <div class="ds-radio-row">
+              @for (o of codes.options(f.codeTable ?? ''); track o.key) {
+                <label>
+                  <input
+                    type="radio"
+                    [name]="'q-' + f.key"
+                    [value]="o.key"
+                    [ngModel]="m.checklistAnswers[f.key]"
+                    (ngModelChange)="answer(f.key, $event)"
+                  />
+                  {{ o.label }}
+                </label>
+              }
+            </div>
+            @if (err) {
+              <p class="ds-error" [id]="'ga-q-e-' + f.key" role="alert">{{ err }}</p>
+            }
+          </fieldset>
+        } @else {
+          <div class="ds-field">
+            <label [for]="'ga-q-' + f.key"
+              >{{ f.label }}{{ f.type === 'currency' ? ' ($)' : '' }}
+              @if (f.required) {
+                <span class="ds-req">(required)</span>
+              }
+            </label>
+            @if (f.type === 'currency') {
+              <input
+                [id]="'ga-q-' + f.key"
+                inputmode="decimal"
+                [name]="'q-' + f.key"
+                [ngModel]="dollars(m.checklistAnswers[f.key])"
+                (ngModelChange)="amount(f.key, $event)"
+                [attr.aria-invalid]="err ? 'true' : null"
+                [attr.aria-describedby]="err ? 'ga-q-e-' + f.key : null"
+              />
+            } @else {
+              <input
+                [id]="'ga-q-' + f.key"
+                type="date"
+                [name]="'q-' + f.key"
+                [ngModel]="m.checklistAnswers[f.key]"
+                (ngModelChange)="answer(f.key, $event || null)"
+                [attr.aria-invalid]="err ? 'true' : null"
+                [attr.aria-describedby]="err ? 'ga-q-e-' + f.key : null"
+              />
+            }
+            @if (err) {
+              <p class="ds-error" [id]="'ga-q-e-' + f.key" role="alert">{{ err }}</p>
+            }
+          </div>
+        }
+      }
+    }
+  </fieldset>
+
+  @if (a?.checks?.length) {
+    <section class="ds-form-group" aria-labelledby="ga-cc-h">
+      <h3 class="h3" id="ga-cc-h"><ds-icon name="check_circle" [size]="20" />Completion criteria</h3>
+      <ds-checklist [items]="criteria()" />
+    </section>
+  }
+
+  <div class="actions no-print">
+    @if (a) {
+      <button type="button" class="ds-btn" (click)="cancelled.emit()" [disabled]="busy()">Cancel</button>
+    }
+    <button type="button" class="ds-btn" (click)="print()"><ds-icon name="print" [size]="18" /> Print</button>
+    <button type="submit" class="ds-btn" [disabled]="busy()">Save</button>
+    <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save(true)">
+      <ds-icon name="send" [size]="18" /> Submit for approval
+    </button>
+  </div>
+</form>

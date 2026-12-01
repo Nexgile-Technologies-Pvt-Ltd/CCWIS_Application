@@ -1,0 +1,243 @@
+@let c = court();
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<h3 class="h3">Termination of parental rights</h3>
+<!-- Increment 189 (ADP-12; img20): the child card's TPR Status and TPR Parent 1 / Parent 2 Date. -->
+<ul class="tpr-cards" aria-label="TPR status of each child">
+  @for (k of childCards(); track k.id) {
+    <li class="ds-card">
+      <strong>{{ k.name }}</strong>
+      <dl class="ds-dl">
+        <dt>TPR status</dt>
+        <dd>{{ k.status }}</dd>
+        <dt>TPR parent 1 date</dt>
+        <dd>{{ k.parent1On ? date(k.parent1On) : 'None' }}</dd>
+        <dt>TPR parent 2 date</dt>
+        <dd>{{ k.parent2On ? date(k.parent2On) : 'None' }}</dd>
+      </dl>
+    </li>
+  }
+</ul>
+<ul class="hearings">
+  @for (x of c.parentalRights; track x.id) {
+    <li>
+      <span class="what">
+        <strong
+          >{{ x.parentName }} → {{ x.childName }}:
+          {{ x.decision === 'denied' ? 'TPR denied' : codes.label('tpr-status', x.status) }}</strong
+        >
+        <span class="ds-muted">
+          {{ x.decision === 'denied' ? 'decided' : 'from' }} {{ date(x.effectiveOn) }}
+          {{
+            x.details?.relationship ? ' · ' + codes.label('tpr-relationship', x.details?.relationship) : ''
+          }}
+          {{ x.details?.termination ? ' · ' + codes.label('tpr-termination', x.details?.termination) : '' }}
+          {{ x.details?.appealed ? ' · appealed' : '' }}
+          {{
+            x.details?.appealDecision
+              ? ' (' + codes.label('tpr-appeal-decision', x.details?.appealDecision) + ')'
+              : ''
+          }}
+        </span>
+      </span>
+      @if (c.canRecord && editing() !== x.id) {
+        <button type="button" class="ds-btn small" (click)="startEdit(x)">
+          Record the appeal<span class="sr-only"> of {{ x.parentName }}'s termination</span>
+        </button>
+      }
+    </li>
+    @if (editing() === x.id) {
+      <li class="form-row">
+        <form class="sub" (ngSubmit)="saveAppeal(x)">
+          <fieldset class="ds-form-panel ds-form-group">
+            <legend>
+              <ds-icon name="account_balance" [size]="20" />Appeal of {{ x.parentName }}'s termination
+            </legend>
+            <label class="ds-check"
+              ><input type="checkbox" name="appealed" [(ngModel)]="appeal.appealed" /> Termination
+              appealed</label
+            >
+            @if (appeal.appealed) {
+              <fieldset class="checks">
+                <legend>Appealed by <span class="ds-req">(required)</span></legend>
+                <label class="ds-check"
+                  ><input type="radio" name="by" value="agency" [(ngModel)]="appeal.appealedBy" /> The
+                  agency</label
+                >
+                <label class="ds-check"
+                  ><input type="radio" name="by" value="client" [(ngModel)]="appeal.appealedBy" /> The
+                  client</label
+                >
+              </fieldset>
+              <div class="ds-field">
+                <label [for]="'ap-on-' + x.id">Appeal date <span class="ds-req">(required)</span></label>
+                <input [id]="'ap-on-' + x.id" type="date" name="appealOn" [(ngModel)]="appeal.appealOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'ap-d-' + x.id">Appeal decision</label>
+                <select [id]="'ap-d-' + x.id" name="decision" [(ngModel)]="appeal.appealDecision">
+                  <option value="">Not decided yet</option>
+                  @for (o of codes.options('tpr-appeal-decision'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'ap-dd-' + x.id">Decision date</label>
+                <input
+                  [id]="'ap-dd-' + x.id"
+                  type="date"
+                  name="decisionOn"
+                  [(ngModel)]="appeal.appealDecisionOn"
+                />
+              </div>
+            }
+            <div class="ds-field">
+              <label [for]="'ap-r-' + x.id">Reason</label>
+              <textarea [id]="'ap-r-' + x.id" name="reason" rows="2" [(ngModel)]="appeal.reason"></textarea>
+            </div>
+            <div class="row ds-form-actions">
+              <button type="button" class="ds-btn" (click)="editing.set(null)">Cancel</button>
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="busy() || (!!appeal.appealed && (!appeal.appealedBy || !appeal.appealOn))"
+              >
+                Save
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </li>
+    }
+  } @empty {
+    <li class="ds-muted">No change to parental rights recorded.</li>
+  }
+</ul>
+@if (c.canRecord && c.parents.length) {
+  @let d = draft;
+  <form class="sub" (ngSubmit)="record()">
+    <fieldset class="ds-form-panel ds-form-group">
+      <legend><ds-icon name="account_balance" [size]="20" />Record parental rights</legend>
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="person" [size]="20" />Child and parent</legend>
+        <div class="ds-field">
+          <label for="pr-child">Child <span class="ds-req">(required)</span></label>
+          <select id="pr-child" name="child" [(ngModel)]="d.childPersonId">
+            <option value="">Choose a child…</option>
+            @for (x of c.children; track x.id) {
+              <option [value]="x.id">{{ x.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="pr-parent">Parent <span class="ds-req">(required)</span></label>
+          <select
+            id="pr-parent"
+            name="parent"
+            [ngModel]="d.parentPersonId"
+            (ngModelChange)="pickParent($event)"
+          >
+            <option value="">Choose a parent…</option>
+            @for (x of c.parents; track x.id) {
+              <option [value]="x.id">{{ x.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="pr-rel">Relationship</label>
+          <select id="pr-rel" name="rel" [(ngModel)]="d.relationship">
+            <option value="">Choose…</option>
+            @for (o of codes.options('tpr-relationship'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="row ds-form-row">
+          <div class="ds-field">
+            <label for="pr-served">Date parent served</label>
+            <input id="pr-served" type="date" name="served" [(ngModel)]="d.servedOn" />
+          </div>
+          <div class="ds-field">
+            <label for="pr-method">Method of service</label>
+            <select id="pr-method" name="method" [(ngModel)]="d.methodOfService">
+              <option value="">Choose…</option>
+              @for (o of codes.options('tpr-method-of-service'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="account_balance" [size]="20" />Decision</legend>
+        <fieldset class="checks">
+          <legend>Decision <span class="ds-req">(required)</span></legend>
+          <label class="ds-check"
+            ><input type="radio" name="dec" value="granted" [(ngModel)]="d.decision" /> TPR granted</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="dec" value="denied" [(ngModel)]="d.decision" /> TPR denied</label
+          >
+        </fieldset>
+        <fieldset class="checks">
+          <legend>Contested</legend>
+          <label class="ds-check"
+            ><input type="radio" name="con" value="yes" [(ngModel)]="d.contested" /> TPR contested</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="con" value="no" [(ngModel)]="d.contested" /> TPR uncontested</label
+          >
+        </fieldset>
+        <div class="row ds-form-row">
+          <div class="ds-field">
+            <label for="pr-pet">TPR petition date <span class="ds-req">(required)</span></label>
+            <input id="pr-pet" type="date" name="pet" [(ngModel)]="d.petitionOn" />
+          </div>
+          <div class="ds-field">
+            <label for="pr-dec">TPR decision date <span class="ds-req">(required)</span></label>
+            <input id="pr-dec" type="date" name="decOn" [(ngModel)]="d.decisionOn" />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="verified" [size]="20" />Status and reason</legend>
+        @if (d.decision === 'granted') {
+          <div class="ds-field">
+            <label for="pr-status">Status <span class="ds-req">(required)</span></label>
+            <select id="pr-status" name="status" [(ngModel)]="d.status">
+              <option value="">Choose…</option>
+              @for (x of codes.options('tpr-status'); track x.key) {
+                <option [value]="x.key">{{ x.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="pr-term">Termination</label>
+            <select id="pr-term" name="term" [(ngModel)]="d.termination">
+              <option value="">Choose…</option>
+              @for (o of codes.options('tpr-termination'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="pr-on">Effective on <span class="ds-req">(required)</span></label>
+            <input id="pr-on" type="date" name="on" [(ngModel)]="d.effectiveOn" />
+          </div>
+        }
+        <div class="ds-field">
+          <label for="pr-reason">Reason</label>
+          <textarea id="pr-reason" name="reason" rows="2" [(ngModel)]="d.reason"></textarea>
+        </div>
+      </fieldset>
+      <button type="submit" class="ds-btn" [disabled]="busy() || !complete()">Record parental rights</button>
+    </fieldset>
+  </form>
+}

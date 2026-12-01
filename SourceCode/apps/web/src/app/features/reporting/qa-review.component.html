@@ -1,0 +1,186 @@
+@if (review(); as r) {
+  <ds-breadcrumb
+    [crumbs]="[
+      { label: 'QA case reviews', link: '/app/reporting/qa' },
+      { label: r.cycleName, link: '/app/reporting/qa/' + r.cycleId },
+      { label: r.caseNumber },
+    ]"
+  />
+  <!-- Increment 260 (look kit): the header card with the orange accent, pills and fact strip. -->
+  <ds-record-header
+    accent="highlight"
+    [title]="'QA review · ' + r.caseNumber"
+    [subtitle]="status(r.status).label"
+    [meta]="[
+      { label: 'Cycle', value: r.cycleName },
+      { label: 'Reviewer', value: r.reviewerName ?? 'Not assigned' },
+      { label: 'Period under review', value: period() },
+      { label: 'Instrument', value: r.instrument.key + ' v' + r.instrument.version },
+    ]"
+  >
+    <ng-container eyebrow>
+      <ds-status-chip [label]="status(r.status).label" [tone]="status(r.status).tone" />
+    </ng-container>
+    <button type="button" class="ds-btn accent no-print" (click)="print()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+    @if (r.canDecide) {
+      <button type="button" class="ds-btn primary" (click)="jump('qrv-d')">
+        <ds-icon name="check_circle" [size]="18" /> Go to the decision
+      </button>
+    } @else if (r.canEdit) {
+      <button type="button" class="ds-btn primary" (click)="jump('qrv-i')">
+        <ds-icon name="edit" [size]="18" /> Go to the instrument
+      </button>
+    }
+  </ds-record-header>
+  <!-- Increment 196: the review, with the at-a-glance rail on the right. -->
+  <ds-record-layout stickyRail railLabel="Review at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      mode="links"
+      label="Review sections"
+      [numbered]="true"
+      [groups]="[{ items: sections() }]"
+      [orientation]="ui.sectionMenu()"
+    />
+    <ccwis-glance-rail
+      rail
+      label="Review at a glance"
+      [figures]="glance.figures(r)"
+      [alerts]="glance.alerts(r)"
+      [people]="glance.people(r)"
+      peopleHeading="Review team"
+    >
+      <ccwis-useful-links />
+    </ccwis-glance-rail>
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+    @if (r.status === 'returned' && r.decisionNote) {
+      <ds-alert type="warning" heading="Returned by the QA supervisor">
+        <p>{{ r.decisionNote }}</p>
+      </ds-alert>
+    }
+    @if (canReadCases() && r.cycleStatus === 'sampled') {
+      <p class="block">
+        <a [routerLink]="['/app/casework/cases', r.caseId]">Open the case {{ r.caseNumber }} (read only)</a>
+      </p>
+    }
+
+    @if (r.outcomeRatings) {
+      <section class="ds-card ds-banded block" aria-labelledby="qrv-o">
+        <header><h2 id="qrv-o">Outcome ratings</h2></header>
+        <div class="ds-card-body">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Outcome ratings of this review">
+            <table class="grid">
+              <caption class="sr-only">
+                Outcome ratings of this review
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Rating</th>
+                  <th scope="col">Strengths</th>
+                  <th scope="col">Areas needing improvement</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (o of r.outcomes; track o.key) {
+                  <tr>
+                    <th scope="row">{{ o.label }}</th>
+                    <td>{{ rating(o.key) }}</td>
+                    <td>{{ r.outcomeRatings[o.key]?.strengths ?? 0 }}</td>
+                    <td>{{ r.outcomeRatings[o.key]?.needsImprovement ?? 0 }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="block">
+            Overall outcome: <strong>{{ codes.label('qa-outcome', r.outcome) }}</strong>
+            @if (r.decidedByName && r.status === 'approved') {
+              · approved by {{ r.decidedByName }}
+              @if (r.decidedAt) {
+                on {{ date(r.decidedAt) }}
+              }
+            }
+          </p>
+        </div>
+      </section>
+    }
+
+    @if (r.canDecide) {
+      <section class="ds-card ds-banded block" aria-labelledby="qrv-d">
+        <header><h2 id="qrv-d">Decision</h2></header>
+        <div class="ds-card-body">
+          <div class="ds-field">
+            <label for="qrv-note">Note to the reviewer</label>
+            <textarea id="qrv-note" name="note" rows="3" maxlength="4000" [(ngModel)]="note"></textarea>
+            <p class="ds-hint">Needed when you return the review: say what to change.</p>
+          </div>
+          <div class="month">
+            <button type="button" class="ds-btn primary" (click)="decide('approve')" [disabled]="busy()">
+              Approve the review
+            </button>
+            <button
+              type="button"
+              class="ds-btn"
+              (click)="decide('return')"
+              [disabled]="busy() || note.trim().length === 0"
+            >
+              Return to the reviewer
+            </button>
+          </div>
+        </div>
+      </section>
+    }
+
+    <section class="ds-card ds-banded block" aria-labelledby="qrv-i">
+      <header><h2 id="qrv-i">Instrument</h2></header>
+      <div class="ds-card-body">
+        @if (r.canEdit) {
+          <div class="ds-field">
+            <label for="qrv-outcome">Overall outcome</label>
+            <select id="qrv-outcome" name="outcome" [(ngModel)]="outcome">
+              <option value="">Choose…</option>
+              @for (o of codes.options('qa-outcome'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+            <p class="ds-hint">Needed to submit. Items rated “Area needing improvement” ask why.</p>
+          </div>
+        }
+        <ds-form-renderer
+          [definition]="r.instrument.form"
+          [options]="options()"
+          [initial]="r.answers"
+          [readOnly]="!r.canEdit"
+          [serverErrors]="errors()"
+          [busy]="busy()"
+          submitLabel="Submit for approval"
+          secondaryLabel="Save as draft"
+          (secondary)="saveDraft($event)"
+          (submitted)="submit($event)"
+        />
+      </div>
+    </section>
+  </ds-record-layout>
+} @else if (problem(); as p) {
+  <!-- UI refresh phase 2: a load that failed (e.g. no permission) says so, as the list pages do. -->
+  <h1 class="sr-only">QA review</h1>
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference"
+    ><p>{{ p.message }}</p></ds-alert
+  >
+}

@@ -1,0 +1,159 @@
+<section class="ds-card ds-banded removals" aria-labelledby="cc-h">
+  <header>
+    <h2 id="cc-h">Credit checks</h2>
+  </header>
+  <div class="ds-card-body">
+    <p class="ds-muted">
+      Every youth in care gets a free credit check each year from age 14, reviewed with the youth so that any
+      identity theft is found and disputed.
+    </p>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @for (c of checks(); track c.id) {
+      @let f = formFor(c.id);
+      <article class="episode" [attr.aria-labelledby]="'cc-' + c.id">
+        <h3 class="h3" [id]="'cc-' + c.id">
+          {{ c.youthName }} · {{ date(c.createdAt) }}
+          <ds-status-chip [label]="label(c.status)" [tone]="statusOf(c.status).tone" />
+        </h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="credit_card" [size]="20" />Request</h4>
+            <dl class="ds-dl">
+              <dt>Identity</dt>
+              <dd>
+                {{
+                  c.identityMethod === 'ssn'
+                    ? 'Social Security number on file'
+                    : c.identityMethod === 'alternative'
+                      ? 'Verified another way: ' + c.identityNote
+                      : 'No Social Security number on file'
+                }}
+              </dd>
+              @if (c.submittedOn) {
+                <dt>Sent to the bureaus</dt>
+                <dd>{{ date(c.submittedOn) }}</dd>
+              }
+              @for (r of c.results; track r.bureau) {
+                <dt>{{ codes.label('credit-bureau', r.bureau) }}</dt>
+                <dd>{{ outcome(r.outcome) }} ({{ date(r.receivedOn) }}){{ r.note ? ': ' + r.note : '' }}</dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="check_circle" [size]="20" />Follow-up</h4>
+            <dl class="ds-dl">
+              @if (c.reviewedOn) {
+                <dt>Reviewed with the youth</dt>
+                <dd>{{ date(c.reviewedOn) }}: {{ c.reviewNote }}</dd>
+              }
+              @if (c.disputeFiledOn) {
+                <dt>Dispute filed</dt>
+                <dd>{{ date(c.disputeFiledOn) }}: {{ c.disputeNote }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+
+        @if (working() && c.status === 'blocked') {
+          <form class="sub" (ngSubmit)="verify(c)">
+            <fieldset>
+              <legend>Verify the youth's identity</legend>
+              <div class="ds-field">
+                <label [for]="'cc-m-' + c.id">How</label>
+                <select [id]="'cc-m-' + c.id" name="method" [(ngModel)]="f.method">
+                  <option value="">Choose…</option>
+                  <option value="ssn">The Social Security number is now on the person record</option>
+                  <option value="alternative">Verified another way</option>
+                </select>
+              </div>
+              @if (f.method === 'alternative') {
+                <div class="ds-field">
+                  <label [for]="'cc-n-' + c.id">How it was verified</label>
+                  <input
+                    [id]="'cc-n-' + c.id"
+                    name="identityNote"
+                    maxlength="2000"
+                    [(ngModel)]="f.identityNote"
+                  />
+                </div>
+              }
+              <button
+                type="submit"
+                class="ds-btn"
+                [disabled]="
+                  busy() || !f.method || (f.method === 'alternative' && f.identityNote.trim().length < 10)
+                "
+              >
+                Verify
+              </button>
+            </fieldset>
+          </form>
+        }
+        @if (working() && c.status === 'received') {
+          <form class="sub" (ngSubmit)="review(c)">
+            <fieldset class="ds-form-group">
+              <legend><ds-icon name="credit_card" [size]="20" />Review the reports with the youth</legend>
+              <div class="ds-field">
+                <label [for]="'cc-rd-' + c.id">Reviewed on</label>
+                <input [id]="'cc-rd-' + c.id" name="reviewedOn" type="date" [(ngModel)]="f.reviewedOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'cc-rn-' + c.id">What was found and explained</label>
+                <input [id]="'cc-rn-' + c.id" name="reviewNote" maxlength="4000" [(ngModel)]="f.reviewNote" />
+              </div>
+              <div class="ds-field">
+                <label>
+                  <input type="checkbox" name="dispute" [(ngModel)]="f.dispute" />
+                  A dispute was filed for an inaccuracy
+                </label>
+              </div>
+              @if (f.dispute) {
+                <div class="ds-field">
+                  <label [for]="'cc-df-' + c.id">Dispute filed on</label>
+                  <input
+                    [id]="'cc-df-' + c.id"
+                    name="disputeFiledOn"
+                    type="date"
+                    [(ngModel)]="f.disputeFiledOn"
+                  />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'cc-dn-' + c.id">What was disputed</label>
+                  <input
+                    [id]="'cc-dn-' + c.id"
+                    name="disputeNote"
+                    maxlength="4000"
+                    [(ngModel)]="f.disputeNote"
+                  />
+                </div>
+              }
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="
+                  busy() ||
+                  !f.reviewedOn ||
+                  f.reviewNote.trim().length < 10 ||
+                  (f.dispute && (!f.disputeFiledOn || !f.disputeNote.trim()))
+                "
+              >
+                Record the review
+              </button>
+            </fieldset>
+          </form>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No credit check yet. Checks are created for youth from age 14 in care.</p>
+    }
+  </div>
+</section>

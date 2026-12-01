@@ -1,0 +1,310 @@
+.people,
+.due-list,
+.items,
+.rels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.people {
+  padding: 0.25rem 1rem;
+}
+.people li,
+.due-list li,
+.items li.row {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.due-list {
+  padding: 0.25rem 1rem;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.h3 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.4rem;
+}
+.rels li {
+  padding: 0.25rem 0;
+}
+.rel-form {
+  margin-top: 0.5rem;
+}
+.mark {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-alt);
+  color: var(--info);
+  flex: none;
+}
+.mark.tone-error {
+  color: var(--error);
+}
+.pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--info);
+  background: var(--bg-alt);
+  white-space: nowrap;
+}
+.pill.tone-error {
+  border-color: var(--error);
+}
+.pill.tone-warning {
+  border-color: var(--warning);
+}
+.sections {
+  margin-top: 1rem;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0 1rem;
+}
+.tabs button {
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 0.25rem solid transparent;
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+}
+.items > li {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.narrative {
+  white-space: pre-wrap;
+  margin: 0.35rem 0;
+}
+.block {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: var(--space-4);
+  margin-top: var(--space-4);
+  max-width: 52rem;
+}
+/* Phase 2: the completion request form: even rhythm, the primary action left-aligned at the end. */
+form.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+form.block > .ds-field,
+form.block > .ds-grid-2 > .ds-field {
+  margin: 0;
+}
+form.block > .ds-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+form.block > button[type='submit'] {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+fieldset.plain {
+  border: 0;
+  padding: 0;
+}
+details textarea {
+  width: 100%;
+  font: inherit;
+  padding: 0.5rem;
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  margin: 0.25rem 0;
+}
+details label {
+  display: block;
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+.retention {
+  margin-top: 1rem;
+}
+
+.reassign {
+  margin: 0.75rem 0;
+}
+.reassign summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.6rem 1rem;
+}
+
+/*
+ * Increment 192: the section menu (left), the section (middle) and the case at a glance (right rail,
+ * case-rail.component.ts) come from ds-record-layout.
+ */
+ds-record-layout {
+  margin-top: 1rem;
+}
+ds-record-layout .sections {
+  margin-top: 0;
+}
+.household {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+.household .people {
+  padding: 0;
+}
+.household .ds-card-body {
+  padding: 0;
+}
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.small {
+  font-size: 0.85rem;
+}
+
+/* Increment 152: the CJAMS person card links Removal and Placement. */
+.card-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Increment 153: CJAMS required marker. The asterisk is in the markup, so the shared marker's
+   drawn asterisk is suppressed here (it showed twice). */
+.req {
+  color: var(--error);
+}
+.req::before {
+  content: none;
+}
+
+/* ---------- UI refinement 2026-11-17: Completion ---------- */
+/* Each requirement as a readable row: a little more air, the title and its progress together. */
+:host ::ng-deep ds-checklist .checks > li {
+  padding-block: var(--space-2);
+}
+/* The request form uses the section's width: the deadline reason and the note full width, Status,
+   Disposition and Goes to supervisor in one row; the action at the end, on the right. */
+form.completion-form {
+  max-width: none;
+}
+form.completion-form > .ds-grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+form.completion-form textarea {
+  width: 100%;
+}
+form.completion-form > button[type='submit'] {
+  align-self: flex-end;
+}
+
+/* ---------- UI refinement 2026-11-17: CPS Household (persons, relationships, program assignments) ---------- */
+/* Persons use the full width (cards side by side); Relationships sit under them as their own panel. */
+.household:not(#cp-x) {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+:host ::ng-deep ccwis-persons-groups .people.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+}
+:host ::ng-deep ccwis-persons-groups .tabs button[aria-selected='true'] {
+  color: var(--primary);
+}
+:host ::ng-deep ccwis-person-card .person-card {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+:host ::ng-deep ccwis-person-card .facts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+}
+:host ::ng-deep ccwis-person-card .facts:not(#cp-x) > .wide {
+  grid-column: span 2;
+}
+:host ::ng-deep ccwis-person-card :is(.facts dt, .facts dd) {
+  font-weight: 600;
+}
+:host ::ng-deep ccwis-person-card .extra {
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft, var(--border));
+}
+/* Relationships: the recorded list, then the form in one row: Person, is the, of, caregiver, Record. */
+.household > div:last-child > .ds-card-body:not(#cp-x) {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.rel-form:not(#cp-x) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft, var(--border));
+}
+.rel-form:not(#cp-x) > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+.rel-form:not(#cp-x) > .ds-field > select {
+  width: 100%;
+}
+.rel-form:not(#cp-x) > :is(.ds-check, label.ds-check) {
+  align-self: center;
+}
+.rel-form:not(#cp-x) > button {
+  justify-self: start;
+}
+/* Program assignments grid: roomier cells, dates on one line, row actions together. */
+:host ::ng-deep ccwis-program-assignment-grid .ds-table :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  line-height: 1.4;
+}
+:host ::ng-deep ccwis-program-assignment-grid .ds-table th {
+  font-size: var(--text-xs);
+}
+:host ::ng-deep ccwis-program-assignment-grid .ds-table td:is(:nth-child(5), :nth-child(6)) {
+  white-space: nowrap;
+}
+:host ::ng-deep ccwis-program-assignment-grid .ds-table td:first-child {
+  font-weight: 600;
+}
+:host ::ng-deep ccwis-program-assignments .toolbar {
+  gap: var(--space-2);
+  align-items: center;
+}

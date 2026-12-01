@@ -1,0 +1,90 @@
+/* Increment 224 (intake redesign, screen 3): the section card's heading on a light blue band
+   (increment 251: the kit's .ds-banded). */
+.main > header h2 {
+  font-size: var(--text-lg);
+}
+.wiz-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.wiz-head h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+.wiz-head p {
+  margin: 0.15rem 0 1rem;
+}
+.decision {
+  border-left: 0.35rem solid var(--primary);
+}
+fieldset.ds-field {
+  border: 0;
+  padding: 0;
+}
+.small {
+  font-size: 0.85rem;
+}
+.narrative {
+  white-space: pre-wrap;
+}
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem 1rem 0.75rem;
+}
+.people li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.people li:last-child {
+  border-bottom: 0;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+}
+/* Increment 87: a printable intake (the shell's navigation and actions are left out). */
+@media print {
+  .no-print,
+  .decision,
+  .ds-btn {
+    display: none !important;
+  }
+}
+
+/* Increment 113: the CJAMS "Contact details" header above the intake tabs. */
+.contact-details {
+  margin-bottom: 1rem;
+}
+.contact-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+}
+.contact-details dt {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.contact-details dd {
+  margin: 0.15rem 0 0;
+}
+
+/* Increment 192: the section menu (left), the section and the glance rail (right) come from
+   ds-record-layout, as on the draft (intake-wizard.component.html). */
+.main header h2:focus {
+  outline: none;
+}
+h3.first {
+  margin-top: 0;
+}

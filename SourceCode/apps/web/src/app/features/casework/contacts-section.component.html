@@ -1,0 +1,51 @@
+@if (data().visits.length) {
+  <section class="ds-card ds-banded removals" aria-labelledby="mv-h">
+    <header>
+      <h2 id="mv-h">Monthly caseworker visits</h2>
+    </header>
+    <div class="ds-card-body">
+      <p class="ds-muted">
+        Each child in care is seen in person every month, most visits where the child lives.
+      </p>
+      <ul class="visits">
+        @for (v of data().visits; track v.personId) {
+          <li>
+            <strong>{{ name(v.personId) }}</strong> · {{ monthLabel(v.month) }}
+            @if (v.visitedThisMonth) {
+              <ds-status-chip
+                [label]="
+                  v.inResidenceThisMonth ? 'Visited, in the residence' : 'Visited, not in the residence'
+                "
+                tone="success"
+              />
+            } @else {
+              <ds-status-chip
+                [label]="v.alert ? 'Visit overdue: not visited yet this month' : 'Not visited yet this month'"
+                [tone]="v.alert ? 'error' : 'warning'"
+              />
+            }
+            <span class="ds-muted">
+              Last visit: {{ v.lastVisitAt ? dateTime(v.lastVisitAt) : 'none recorded' }}</span
+            >
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+}
+
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<ccwis-contact-notes
+  [ctx]="ctx()"
+  [notes]="data().contacts"
+  [settings]="data().settings"
+  [canWork]="canWork()"
+  (changed)="saved($event)"
+/>

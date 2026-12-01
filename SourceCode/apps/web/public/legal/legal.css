@@ -1,0 +1,120 @@
+/* CCWIS public information pages (PO 2026-11-11), linked from the sign-in page; no sign-in needed.
+   Palette #0B5CAD #3B9DEF #E53935 #E8F3FF. */
+:root {
+  --blue: #0b5cad;
+  --blue-light: #3b9def;
+  --tint: #e8f3ff;
+  --ink: #1a2330;
+  --muted: #4a5563;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: "Public Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--tint);
+}
+a {
+  color: var(--blue);
+}
+a:focus-visible {
+  outline: 3px solid var(--blue-light);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 2;
+  padding: 0.5rem 1rem;
+  background: #ffffff;
+}
+header {
+  background: linear-gradient(90deg, #0b5cad, #1f74c4);
+  color: #ffffff;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+}
+.bar img {
+  width: 3.25rem;
+  height: auto;
+  padding: 0.2rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  padding-left: 1rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.7);
+}
+.brand strong {
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+nav {
+  margin-left: auto;
+}
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav a {
+  color: #ffffff;
+  font-weight: 600;
+}
+nav a[aria-current="page"] {
+  text-decoration-thickness: 3px;
+}
+main {
+  max-width: 60rem;
+  margin: 1.5rem auto 2rem;
+  padding: 1.5rem 2rem 2rem;
+  background: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 8px 30px rgba(11, 92, 173, 0.12);
+}
+h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  color: #0f1f33;
+}
+.lead {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+h2 {
+  margin: 1.75rem 0 0.5rem;
+  font-size: 1.25rem;
+  color: var(--blue);
+}
+.note {
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--tint);
+}
+footer {
+  max-width: 60rem;
+  margin: 0 auto 2rem;
+  padding: 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

@@ -1,0 +1,9 @@
+# Reviewed exceptions to the container image scan. Each needs a reason, an owner and an expiry; Trivy
+# stops ignoring an entry on its exp: date, so the gate turns strict again by itself.
+
+# zlib1g in the distroless base (gcr.io/distroless/nodejs22-debian13). Debian fixed it in
+# 1:1.3.dfsg+really1.3.1-1+deb13u1, but the base image is not yet rebuilt with it (checked
+# 2026-11-07). Node links its own bundled zlib, so the system library is not on the service path.
+# Dev only. Fix: rebuild on the refreshed base and delete these lines. Owner: tech lead.
+CVE-2026-76844 exp:2026-11-21
+CVE-2026-85091 exp:2026-11-21

@@ -1,0 +1,81 @@
+/* Increment 166: the interface monitor. Tokens only (no hard-coded colours). */
+.block {
+  margin-top: 1rem;
+}
+/* Phase 2: the exchange-log filters in an even grid, every control bottom-aligned, the button on
+   the same baseline as the fields when it fits. */
+.month {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+  margin-bottom: var(--space-4);
+}
+.month .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+.month .ds-field :is(input, select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+  height: var(--control-h, 2.5rem);
+}
+.month > .ds-btn {
+  justify-self: start;
+}
+/* The field-mapping table: quiet header band and soft row lines. */
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid th,
+.grid td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+.grid th {
+  background: var(--bg-alt);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  vertical-align: bottom;
+  border-bottom-color: var(--line);
+}
+.cite {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.replay {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-alt);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.replay h3 {
+  margin-top: 0;
+}
+fieldset.ds-field {
+  border: 0;
+  padding: 0;
+}
+fieldset.ds-field label {
+  display: block;
+}
+/* Unified pass (U-GRID): the exchange-log filters as a full row of the grid toolbar. */
+.month.in-toolbar {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.month.in-toolbar .ds-field :is(input, select) {
+  width: auto;
+  min-width: 8rem;
+}

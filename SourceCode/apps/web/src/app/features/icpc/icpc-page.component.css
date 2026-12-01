@@ -1,0 +1,10 @@
+/* Increment 258 (look kit): the request cards in the Outgoing requests card, a density gap apart. */
+.out {
+  display: flex;
+  flex-direction: column;
+  gap: var(--density-gap);
+}
+.out > ds-alert,
+.out > ds-status-tiles {
+  margin: 0;
+}

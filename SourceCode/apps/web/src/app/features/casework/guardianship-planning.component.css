@@ -1,0 +1,8 @@
+.planning {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.planning > .ds-card {
+  margin: 0;
+}

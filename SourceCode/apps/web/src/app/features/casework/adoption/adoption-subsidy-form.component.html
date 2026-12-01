@@ -1,0 +1,282 @@
+@let a = agreement();
+@let l = list();
+@let pr = parents();
+<form class="ds-stack" (ngSubmit)="save(false)" novalidate>
+  @if (problem()) {
+    <p class="ds-error" role="alert">{{ problem() }}</p>
+  }
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="contact_page" [size]="20" />Adoption subsidy agreement</legend>
+    <div class="row">
+      <div class="ds-field">
+        <label for="as-start">Start date <span class="ds-req">(required)</span></label>
+        <input
+          id="as-start"
+          type="date"
+          name="startOn"
+          [(ngModel)]="m.startOn"
+          (ngModelChange)="touched('startOn')"
+          aria-describedby="as-start-h"
+          [attr.aria-invalid]="error('startOn') ? 'true' : null"
+        />
+        <p class="ds-hint" id="as-start-h">
+          The first day of the payment. The placement exit date should be this day: care and the subsidy may
+          not overlap.
+        </p>
+        @if (error('startOn'); as e) {
+          <p class="ds-error" role="alert">{{ e }}</p>
+        }
+      </div>
+      <div class="ds-field">
+        <label for="as-end">End date <span class="ds-req">(required)</span></label>
+        <input
+          id="as-end"
+          readonly
+          [value]="
+            (a?.endOn ?? l.defaults.endOn)
+              ? date((a?.endOn ?? l.defaults.endOn)!)
+              : 'Record the date of birth'
+          "
+          aria-describedby="as-end-h"
+        />
+        <p class="ds-hint" id="as-end-h">The child's 18th birthday, set automatically.</p>
+        @if (error('endOn'); as e) {
+          <p class="ds-error" role="alert">{{ e }}</p>
+        }
+      </div>
+      <div class="ds-field">
+        <label for="as-type">Assistance agreement type <span class="ds-req">(required)</span></label>
+        <select
+          id="as-type"
+          name="agreementType"
+          [(ngModel)]="m.agreementType"
+          (ngModelChange)="touched('agreementType')"
+          [attr.aria-invalid]="error('agreementType') ? 'true' : null"
+          [attr.aria-describedby]="error('agreementType') ? 'as-type-e' : null"
+        >
+          <option [ngValue]="null">Choose…</option>
+          @for (t of l.types; track t) {
+            <option [ngValue]="t">{{ codes.label('subsidy-agreement-type', t) }}</option>
+          }
+        </select>
+        @if (error('agreementType'); as e) {
+          <p class="ds-error" id="as-type-e" role="alert">{{ e }}</p>
+        }
+      </div>
+    </div>
+    <div class="row">
+      <label class="check"
+        ><input type="checkbox" name="underAppeal" [(ngModel)]="m.underAppeal" /> Subsidy agreement under
+        appeal</label
+      >
+      <label class="check"
+        ><input type="checkbox" name="offered" [(ngModel)]="m.offered" /> Offered adoption subsidy</label
+      >
+      <div class="ds-field">
+        <label for="as-offer">Offer accepted date</label>
+        <input
+          id="as-offer"
+          type="date"
+          name="offerAcceptedOn"
+          [ngModel]="m.offerAcceptedOn"
+          (ngModelChange)="m.offerAcceptedOn = $event || null; touched('offerAcceptedOn')"
+          [attr.aria-invalid]="error('offerAcceptedOn') ? 'true' : null"
+        />
+        @if (error('offerAcceptedOn'); as e) {
+          <p class="ds-error" role="alert">{{ e }}</p>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="people" [size]="20" />Adoptive parents</legend>
+    <div class="row">
+      <div class="ds-field">
+        <span class="label">Provider</span>
+        @if (provider(); as p) {
+          <p class="value">{{ p.name }} · Provider ID {{ providerId(p) }}</p>
+        } @else {
+          <p class="ds-muted">No provider chosen</p>
+        }
+        <button type="button" class="ds-btn small" (click)="openSearch()">
+          <ds-icon name="search" [size]="16" /> Search provider
+        </button>
+        @if (error('provider1RefId'); as e) {
+          <p class="ds-error" role="alert">{{ e }}</p>
+        }
+      </div>
+      <dl class="ds-dl">
+        <dt>Adoptive parent 1</dt>
+        <dd>{{ pr.parent1 ?? (chosen() ? 'Shown when saved' : '—') }}</dd>
+        @if (!single()) {
+          <dt>Provider 2 ID</dt>
+          <dd>{{ pr.provider2Id ?? '—' }}</dd>
+          <dt>Adoptive parent 2</dt>
+          <dd>{{ pr.parent2 ?? (chosen() ? 'Shown when saved' : '—') }}</dd>
+        }
+      </dl>
+      <label class="check"
+        ><input
+          type="checkbox"
+          name="single"
+          [ngModel]="m.singleParent"
+          (ngModelChange)="setSingle($event)"
+        />
+        Single parent adoption</label
+      >
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="event" [size]="20" />Original signature dates</legend>
+    <div class="row">
+      @for (s of shownSigners(); track s.key) {
+        <div class="ds-field">
+          <label [for]="'as-d-' + s.key"
+            >{{ s.label }}
+            @if (s.required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <input
+            [id]="'as-d-' + s.key"
+            type="date"
+            [name]="s.date"
+            [ngModel]="m[s.date]"
+            (ngModelChange)="m[s.date] = $event || null; touched(s.date)"
+            [attr.aria-invalid]="error(s.date) ? 'true' : null"
+            [attr.aria-describedby]="error(s.date) ? 'as-d-e-' + s.key : null"
+          />
+          @if (error(s.date); as e) {
+            <p class="ds-error" [id]="'as-d-e-' + s.key" role="alert">{{ e }}</p>
+          }
+        </div>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="edit" [size]="20" />Signatures</legend>
+    <div class="row">
+      @for (s of shownSigners(); track s.key) {
+        <ccwis-gap-agreement-signature
+          [label]="s.label + ' signature'"
+          [required]="s.required"
+          [value]="signatureOf(s.key)"
+          [error]="error('signatures.' + s.key)"
+          (changed)="signed(s.key, $event)"
+        />
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="attach_money" [size]="20" />Subsidy</legend>
+    <fieldset class="q ds-field">
+      <legend>Adoptive parents say they would only be able to adopt if a subsidy is paid</legend>
+      <div class="ds-radio-row">
+        <label
+          ><input type="radio" name="onlyIf" [value]="true" [(ngModel)]="m.onlyIfSubsidyPaid" /> Yes</label
+        >
+        <label
+          ><input type="radio" name="onlyIf" [value]="false" [(ngModel)]="m.onlyIfSubsidyPaid" /> No</label
+        >
+      </div>
+    </fieldset>
+    <label class="check"
+      ><input type="checkbox" name="medicalOnly" [(ngModel)]="m.medicalOnly" /> Medical assistance only</label
+    >
+    <div class="ds-field">
+      <label for="as-comments">Comments</label>
+      <textarea
+        id="as-comments"
+        name="comments"
+        rows="3"
+        maxlength="4000"
+        [(ngModel)]="m.comments"
+      ></textarea>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="home" [size]="20" />Adoptive placement</legend>
+    <div class="row">
+      <div class="ds-field">
+        <label for="as-from">Child placed from</label>
+        <select id="as-from" name="placedFrom" [(ngModel)]="m.placedFrom">
+          <option [ngValue]="null">Choose…</option>
+          @for (o of codes.options('subsidy-placed-from'); track o.key) {
+            <option [ngValue]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="as-by">Child placed by <span class="ds-req">(required)</span></label>
+        <select
+          id="as-by"
+          name="placedBy"
+          [(ngModel)]="m.placedBy"
+          (ngModelChange)="touched('placedBy')"
+          [attr.aria-invalid]="error('placedBy') ? 'true' : null"
+          [attr.aria-describedby]="error('placedBy') ? 'as-by-e' : null"
+        >
+          <option [ngValue]="null">Choose…</option>
+          @for (o of codes.options('subsidy-placed-by'); track o.key) {
+            <option [ngValue]="o.key">{{ o.label }}</option>
+          }
+        </select>
+        @if (error('placedBy'); as e) {
+          <p class="ds-error" id="as-by-e" role="alert">{{ e }}</p>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  @if (a?.checks?.length) {
+    <section class="ds-form-group" aria-labelledby="as-cc-h">
+      <h3 class="h3" id="as-cc-h"><ds-icon name="check_circle" [size]="20" />Completion criteria</h3>
+      <ds-checklist [items]="criteria()" />
+    </section>
+  }
+  @if (!a) {
+    <p class="ds-muted">Save the adoption subsidy details before adding the documents.</p>
+  }
+
+  <div class="actions no-print">
+    @if (a) {
+      <button type="button" class="ds-btn" (click)="cancelled.emit()" [disabled]="busy()">Cancel</button>
+    }
+    <button type="submit" class="ds-btn" [disabled]="busy()">
+      <ds-icon name="save_alt" [size]="18" /> Save as draft
+    </button>
+    <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save(true)">
+      <ds-icon name="send" [size]="18" /> Send for approval
+    </button>
+  </div>
+</form>
+
+<dialog #search aria-labelledby="as-search-h">
+  <h2 id="as-search-h" class="h3">Search provider</h2>
+  <div class="ds-field">
+    <label for="as-q">Provider name or provider ID</label>
+    <input id="as-q" name="q" autocomplete="off" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+  </div>
+  <ul class="hits">
+    @for (p of hits(); track p.id) {
+      <li>
+        <span
+          >{{ p.name }} <span class="ds-muted">· {{ p.externalId }}</span></span
+        >
+        <button type="button" class="ds-btn small" (click)="pick(p)">
+          Select<span class="sr-only"> {{ p.name }}</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="ds-muted">No provider matches.</li>
+    }
+  </ul>
+  <div class="actions">
+    <button type="button" class="ds-btn" (click)="closeSearch()">Close</button>
+  </div>
+</dialog>

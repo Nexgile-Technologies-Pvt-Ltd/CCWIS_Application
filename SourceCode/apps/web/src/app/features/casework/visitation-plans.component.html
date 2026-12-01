@@ -1,0 +1,225 @@
+<section class="block" aria-labelledby="vp-h">
+  <h3 class="h3" id="vp-h">Visitation plans</h3>
+  @if (needed().length) {
+    <ds-alert type="warning" heading="Visitation plan needed">
+      {{ needed()[0]?.message }}
+      @for (n of needed(); track n.personId) {
+        <span class="who">{{ childName(n.personId) }}</span>
+      }
+    </ds-alert>
+  }
+  @if (problem(); as e) {
+    <p class="ds-error" role="alert">{{ e }}</p>
+  }
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Visitation plans">
+    <table class="ds-table">
+      <caption class="sr-only">
+        Visitation plans
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Client name</th>
+          <th scope="col">Established date</th>
+          <th scope="col">End date</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (v of case().visitationPlans ?? []; track v.id) {
+          <tr>
+            <td>
+              {{ childName(v.childPersonId) }}
+              <span class="ds-muted small">{{ summary(v) }}</span>
+            </td>
+            <td>{{ date(v.establishedOn) }}</td>
+            <td>{{ v.endOn ? date(v.endOn) : '' }}</td>
+            <td>
+              @if (editable()) {
+                <button type="button" class="ds-btn small" (click)="edit(v)">
+                  Edit<span class="sr-only"> the visitation plan of {{ childName(v.childPersonId) }}</span>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4"><ds-empty-state art="calendar" title="No visitation plans." /></td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (editable() && children().length) {
+    @if (!open()) {
+      <button type="button" class="ds-btn" (click)="start()">
+        <ds-icon name="add" [size]="18" /> Add visitation plan
+      </button>
+    } @else {
+      <form class="ds-stack" (ngSubmit)="save()" aria-labelledby="vp-form-h">
+        <h4 class="h4" id="vp-form-h">
+          {{ editing() ? 'Edit visitation plan' : 'Add visitation plan' }}
+        </h4>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="people" [size]="20" />Who is visiting</legend>
+          <div class="row">
+            <div class="ds-field">
+              <label for="vp-child">Client <span class="ds-req">(required)</span></label>
+              <select id="vp-child" name="vpChild" [(ngModel)]="draft.childPersonId" required>
+                <option value="">Choose…</option>
+                @for (m of children(); track m.personId) {
+                  <option [value]="m.personId">{{ name(m.person) }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="vp-from">Established Date <span class="ds-req">(required)</span></label>
+              <input id="vp-from" name="vpFrom" type="date" [(ngModel)]="draft.establishedOn" required />
+            </div>
+            <div class="ds-field">
+              <label for="vp-to">End Date</label>
+              <input id="vp-to" name="vpTo" type="date" [(ngModel)]="draft.endOn" />
+            </div>
+          </div>
+          <fieldset class="ds-field plain">
+            <legend class="ds-label">
+              Person Involved
+              @if (!draft.visitor.trim()) {
+                <span class="ds-req">(required)</span>
+              }
+            </legend>
+            @for (m of others(); track m.personId) {
+              <label class="ds-check"
+                ><input
+                  type="checkbox"
+                  [name]="'vp-p-' + m.personId"
+                  [(ngModel)]="draft.people[m.personId]"
+                />
+                {{ name(m.person) }}</label
+              >
+            }
+          </fieldset>
+          <div class="row">
+            <div class="ds-field">
+              <label for="vp-court">Court Ordered?</label>
+              <select
+                id="vp-court"
+                name="vpCourt"
+                [(ngModel)]="draft.courtOrdered"
+                (ngModelChange)="courtChanged()"
+              >
+                <option value="">Choose…</option>
+                @for (o of codes.options('visit-court-ordered'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <label class="ds-check"
+              ><input type="checkbox" name="vpNone" [(ngModel)]="draft.noVisits" /> No visits allowed?</label
+            >
+          </div>
+        </fieldset>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="event" [size]="20" />Visits</legend>
+          @if (!draft.noVisits) {
+            <div class="row">
+              <fieldset class="ds-field plain">
+                <legend class="ds-label">Conditions</legend>
+                @for (o of codes.options('visit-conditions'); track o.key) {
+                  <label class="ds-check"
+                    ><input type="radio" name="vpCond" [value]="o.key" [(ngModel)]="draft.conditions" />
+                    {{ o.label }}</label
+                  >
+                }
+              </fieldset>
+              <div class="ds-field grow">
+                <label for="vp-cond-c">Comments</label>
+                <textarea
+                  id="vp-cond-c"
+                  name="vpCondC"
+                  rows="2"
+                  [(ngModel)]="draft.conditionsExplanation"
+                ></textarea>
+              </div>
+            </div>
+            <div class="row">
+              <div class="ds-field">
+                <label for="vp-freq">Frequency <span class="ds-req">(required)</span></label>
+                <select id="vp-freq" name="vpFreq" [(ngModel)]="draft.frequency">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('visit-frequency'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label for="vp-dur">Visit Duration</label>
+                <select id="vp-dur" name="vpDur" [(ngModel)]="draft.duration">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('visit-duration'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field grow">
+                <label for="vp-dur-x">Explain</label>
+                <input id="vp-dur-x" name="vpDurX" [(ngModel)]="draft.scheduleExplanation" />
+              </div>
+            </div>
+            <fieldset class="ds-field plain">
+              <legend class="ds-label">Location</legend>
+              @for (o of codes.options('visit-location'); track o.key) {
+                <label class="ds-check"
+                  ><input type="checkbox" [name]="'vp-l-' + o.key" [(ngModel)]="draft.locations[o.key]" />
+                  {{ o.label }}</label
+                >
+              }
+            </fieldset>
+            <div class="row">
+              <div class="ds-field">
+                <label for="vp-ct">Child Transportation</label>
+                <select id="vp-ct" name="vpCt" [(ngModel)]="draft.childTransport">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('visit-transportation'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field grow">
+                <label for="vp-ct-x">Explain child transportation</label>
+                <input id="vp-ct-x" name="vpCtX" [(ngModel)]="draft.childTransportExplanation" />
+              </div>
+            </div>
+            <div class="row">
+              <div class="ds-field">
+                <label for="vp-pt">Visitor Transportation</label>
+                <select id="vp-pt" name="vpPt" [(ngModel)]="draft.parentTransport">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('visit-transportation'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field grow">
+                <label for="vp-pt-x">Explain visitor transportation</label>
+                <input id="vp-pt-x" name="vpPtX" [(ngModel)]="draft.parentTransportExplanation" />
+              </div>
+            </div>
+          }
+          <div class="ds-field">
+            <label for="vp-x">
+              Explain Visit Plan
+              @if (draft.noVisits) {
+                <span class="ds-req">(required)</span>
+              }
+            </label>
+            <textarea id="vp-x" name="vpX" rows="3" [(ngModel)]="draft.details"></textarea>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="ds-btn" [disabled]="busy() || !ready()">Save</button>
+          <button type="button" class="ds-btn" (click)="cancel()">Cancel</button>
+        </div>
+      </form>
+    }
+  }
+</section>

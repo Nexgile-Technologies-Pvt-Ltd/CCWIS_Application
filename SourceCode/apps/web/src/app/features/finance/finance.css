@@ -1,0 +1,318 @@
+.crumbs {
+  font-size: 0.875rem;
+  margin-bottom: 0.4rem;
+}
+.block {
+  margin-top: 1rem;
+}
+.month {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.month .ds-field {
+  margin: 0;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid th,
+.grid td {
+  text-align: left;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.exception {
+  color: var(--error);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+/* Increment 141: the quiet note under a header whose totals include rows not shown. */
+.hidden-note {
+  margin: -0.5rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Increment 169: the provider account's tabs (the selected tab is marked by more than colour). */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.tabs [aria-selected='true'] {
+  border-bottom: 3px solid var(--focus);
+  font-weight: 600;
+}
+
+/* Increment 196: the record layout under a summary header. */
+ds-record-layout {
+  margin-top: 1rem;
+}
+
+/* Increment 196: the line under a summary header (the former page subtitle). */
+.intro {
+  color: var(--muted);
+  margin: 0.5rem 0 0;
+}
+
+/* Increment 259 (look kit): a list's search form as a card in the centre column. */
+.search-card {
+  padding: var(--space-3);
+}
+
+/* ---------- Phase 2 page modernization (appearance only; theme tokens only) ---------- */
+
+/* Scrolling tables: the wrapper is the containing block, so visually hidden text in a cell cannot
+   widen the page on a phone. */
+.table-wrap {
+  position: relative;
+  max-width: 100%;
+}
+
+/* Financial tables: quiet header band, row hover, amounts right-aligned in tabular figures, and
+   dates / ids that never break mid-value. */
+.grid th {
+  background: var(--bg-alt);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--line);
+}
+.grid td {
+  border-bottom-color: var(--line-soft);
+}
+.grid tbody tr:hover > td {
+  background: var(--hover);
+}
+.grid caption,
+.ds-table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding: 0 0 var(--space-2);
+}
+:is(.grid, .ds-table) :is(th, td).num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:is(.grid, .ds-table) :is(th, td).nowrap {
+  white-space: nowrap;
+}
+
+/* Forms built as a fieldset (enter an adjustment, new receivable, register a vendor, receipts...):
+   a bordered panel, a legend that reads as the panel title, fields in a responsive grid, and the
+   action on its own row. */
+form.month {
+  align-items: flex-end;
+}
+form.month > fieldset {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+form.month > fieldset > legend {
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 var(--space-1);
+  padding: 0 0 var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text);
+}
+form.month > fieldset > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+form.month > fieldset > :is(.ds-field:has(textarea), fieldset, p, .ds-hint, ccwis-approver-select) {
+  grid-column: 1 / -1;
+}
+form.month > fieldset > :is(button, .ds-btn) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: var(--space-1);
+}
+form.month > fieldset fieldset {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+}
+/* A fieldset form that is already a card (register a vendor, find a provider): no second border. */
+form.month.search-card > fieldset {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+form.month.search-card > fieldset > legend {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+/* A fieldset form inside a card body sits on the page tint so it reads as its own task. */
+.ds-card-body form.month > fieldset {
+  background: var(--bg-alt);
+}
+
+/* Plain search forms in a card (ancillary, maintenance): fields in a grid, Search at the end. */
+form.month[role='search'] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+form.month[role='search'] > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+form.month[role='search'] > :is(button, .ds-btn) {
+  justify-self: start;
+}
+
+/* Empty lists: a quiet panel instead of a loose line of text. */
+.fin-empty {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Result counts above a list. */
+.fin-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Payments: the month toolbar, run actions and payment areas ---------- */
+.pay-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.pay-tools .month {
+  gap: var(--space-2) var(--space-3);
+}
+.pay-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-soft);
+}
+.pay-group-label {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.pay-actions .pay-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 var(--space-1);
+  background: var(--line);
+}
+.pay-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pay-areas a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pay-areas a:hover {
+  background: var(--hover);
+  border-color: var(--primary);
+}
+.pay-areas a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pay-areas .pay-chev {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+@media (max-width: 40rem) {
+  .pay-actions > .ds-btn {
+    flex: 1 1 100%;
+  }
+  .pay-actions .pay-divider {
+    display: none;
+  }
+}
+
+/* UI refresh phase 2: the "complete these fields" line under New receivable's submit button. */
+.missing-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Unified pass (U-GRID): the payment search criteria read as one compact toolbar row at desktop
+   widths (Payment month, Provider ID, Client ID, then Search), wrapping on narrow screens. These
+   lists are cards per payee, not one grid, so the criteria keep their own card; Search still submits. */
+form.month[role='search'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+form.month[role='search'] > .ds-field {
+  flex: 1 1 10rem;
+  max-width: 18rem;
+}
+form.month[role='search'] > :is(button, .ds-btn) {
+  flex: none;
+}

@@ -1,0 +1,70 @@
+@let p = person();
+<ds-section-card heading="Person summary" dense>
+  <div class="summary">
+    @if (photo(); as src) {
+      <img class="photo" [src]="src" alt="" width="56" height="56" />
+    } @else {
+      <ds-avatar [name]="name()" />
+    }
+    <dl class="facts">
+      <div>
+        <dt>Person ID</dt>
+        <dd>{{ personId() || '—' }}</dd>
+      </div>
+      <div>
+        <dt>Date of birth</dt>
+        <dd>
+          {{ p.birthDate ? date(p.birthDate) : 'Not known'
+          }}{{ p.birthDate && p.birthDateEstimated ? ' (approximate)' : '' }}
+        </dd>
+      </div>
+      <div>
+        <dt>Age</dt>
+        <dd>{{ age(p.birthDate) || 'Not known' }}</dd>
+      </div>
+      <div>
+        <dt>Gender</dt>
+        <dd>{{ p.sex ? codes.label('sex', p.sex) : 'Not recorded' }}</dd>
+      </div>
+      <div>
+        <dt>Living arrangement</dt>
+        <dd>
+          {{
+            p.livingArrangement
+              ? codes.label('person-living-arrangement', p.livingArrangement)
+              : 'Not recorded'
+          }}
+        </dd>
+      </div>
+    </dl>
+  </div>
+</ds-section-card>
+<!-- Increment 255 (look kit): the figures as status tiles; a tile opens its section. -->
+<ds-status-tiles
+  label="Person at a glance figures"
+  [tiles]="figures()"
+  [selected]="current()"
+  (picked)="open.emit($event)"
+/>
+<ds-priority-alerts [alerts]="split().priority" (chosen)="chosen($event)" />
+@if (split().flags.length) {
+  <ds-alerts-widget [alerts]="split().flags" />
+}
+<ds-section-card heading="Quick actions" dense>
+  <div class="quick">
+    @if (canEdit()) {
+      <button type="button" class="ds-btn small primary" (click)="edit.emit()">Edit profile</button>
+    }
+    @for (a of quick(); track a.id) {
+      <button type="button" class="ds-btn small" (click)="open.emit(a.id)">{{ a.label }}</button>
+    }
+  </div>
+</ds-section-card>
+<ds-people-widget heading="Relationships" [people]="relations()" empty="No relationships recorded.">
+  <button actions type="button" class="ds-btn small" (click)="open.emit('relationships')">
+    All<span class="sr-only"> relationships</span>
+  </button>
+</ds-people-widget>
+<ds-section-card heading="Timeline" dense>
+  <ds-timeline label="Person timeline" [entries]="activity()" compact [filterable]="false" [limit]="6" />
+</ds-section-card>

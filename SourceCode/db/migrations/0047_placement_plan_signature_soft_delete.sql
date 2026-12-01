@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."placement_plan_signature" ADD COLUMN "deleted_at" timestamp with time zone;

@@ -1,0 +1,299 @@
+@let i = info();
+<section class="gap-app" aria-labelledby="ga-h">
+  <div class="head">
+    <h3 class="h3" id="ga-h">Guardianship application</h3>
+    <span
+      [class]="
+        'ds-pill tone-' + (status() === 'approved' ? 'success' : status() === 'returned' ? 'warning' : 'info')
+      "
+      >Approval status: {{ approvalLabel(status()) }}</span
+    >
+    <button type="button" class="ds-btn small print-hide" (click)="print()">
+      <ds-icon name="print" [size]="18" />Print
+    </button>
+  </div>
+
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      @for (d of p.details; track $index) {
+        <p>{{ d.message }}</p>
+      } @empty {
+        <p>{{ p.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  <!-- GAP1-18, GAP1-44: the guardians from the placement provider, or chosen with Search provider. -->
+  @if (i) {
+    @if (i.identity.source === 'placement') {
+      <p class="ds-muted">
+        <ds-icon name="info" [size]="18" /> Filled in from the child's current placement ({{
+          structureLabel()
+        }}). The provider's applicant is the primary guardian, the co-applicant the secondary guardian.
+      </p>
+    } @else if (!i.identity.primary) {
+      <p class="notice" role="note">
+        <ds-icon name="warning" [size]="18" />
+        @if (i.identity.placement) {
+          The child's current placement ({{ structureLabel() }}) does not allow guardianship assistance.
+        } @else {
+          The child has no approved placement.
+        }
+        Search for the guardians' provider.
+      </p>
+    }
+    <div class="ds-detail-groups">
+      @for (x of guardians(); track x.key) {
+        <section class="ds-detail-group" [attr.aria-label]="x.heading">
+          <h4><ds-icon name="person" [size]="20" />{{ x.heading }}</h4>
+          @if (x.g; as g) {
+            <dl class="ds-dl">
+              <dt>{{ x.heading }} ID</dt>
+              <dd>{{ g.providerId }} · {{ g.providerName }}</dd>
+              <dt>Address</dt>
+              <dd>{{ address(g) }}</dd>
+              <dt>{{ x.heading }} name</dt>
+              <dd>{{ g.name ?? 'Not sent by the provider' }}</dd>
+              <dt>{{ x.heading }} date of birth</dt>
+              <dd>{{ g.birthDate ? date(g.birthDate) : 'Not recorded' }}</dd>
+              <dt>Social security number</dt>
+              <dd>
+                @if (revealed()[x.key]; as full) {
+                  {{ full }}
+                } @else if (g.ssnLast4) {
+                  <span [attr.aria-label]="'Ending in ' + g.ssnLast4">•••••{{ g.ssnLast4 }}</span>
+                  @if (canReveal()) {
+                    <button
+                      type="button"
+                      class="ds-btn small print-hide"
+                      [disabled]="busy()"
+                      (click)="reveal(x.key)"
+                    >
+                      Show<span class="sr-only"> the {{ x.heading }}'s full number</span>
+                    </button>
+                  }
+                } @else {
+                  Not recorded
+                }
+              </dd>
+            </dl>
+          } @else {
+            <p class="ds-muted pad">
+              {{ x.key === 'primary' ? 'Not chosen yet.' : 'No second caregiver in the provider household.' }}
+            </p>
+          }
+        </section>
+      }
+    </div>
+    @if (i.updatedBy) {
+      <p class="ds-muted">Updated by {{ i.updatedBy }}</p>
+    }
+    @if (editable() && i.searchRemovalId) {
+      <div class="row print-hide">
+        <button type="button" class="ds-btn" [disabled]="busy()" (click)="openSearch('primary')">
+          <ds-icon name="search" [size]="18" />Search provider
+        </button>
+        @if (i.identity.primary) {
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="openSearch('secondary')">
+            <ds-icon name="search" [size]="18" />Choose another provider for the secondary guardian
+          </button>
+        }
+      </div>
+      <dialog #search class="search" aria-labelledby="ga-search-h">
+        <div class="dialog-head">
+          <h2 id="ga-search-h">
+            {{ searchFor() === 'primary' ? 'Provider search' : 'Provider search: secondary guardian' }}
+          </h2>
+          <button type="button" class="ds-btn small" (click)="closeSearch()">
+            <ds-icon name="close" [size]="18" />Close
+          </button>
+        </div>
+        <ccwis-provider-search [removalId]="i.searchRemovalId" [canWork]="true" (chosen)="chosen($event)" />
+      </dialog>
+    }
+  }
+
+  <!-- GAP1-20…1-22: the configurable form. -->
+  @if (form(); as f) {
+    @if (editable()) {
+      <ds-form-renderer
+        [definition]="f"
+        [options]="options(f)"
+        [initial]="answers() ?? defaults"
+        [busy]="busy()"
+        submitLabel="Save the application"
+        secondaryLabel="Save as a draft"
+        (submitted)="save($event, false)"
+        (secondary)="save($event, true)"
+      />
+    } @else if (answers(); as a) {
+      <ds-form-renderer [definition]="f" [options]="options(f)" [initial]="a" [readOnly]="true" />
+    } @else {
+      <p class="ds-muted">Not recorded.</p>
+    }
+  }
+
+  <!-- GAP1-21 (D-1): typed or drawn; the saved drawing is shown to the supervisor too (D4). -->
+  @if (i) {
+    <fieldset class="ds-form-group">
+      <legend><ds-icon name="edit" [size]="20" />Signatures</legend>
+      <div class="signs">
+        @for (s of shownSigners(); track s.key) {
+          @let saved = i.signatures[s.key];
+          <div class="sign">
+            <p class="label">
+              {{ s.label }}
+              @if (s.required) {
+                <span class="ds-req">(required unless signed on paper)</span>
+              }
+            </p>
+            @if (saved) {
+              @if (saved.dataUrl) {
+                <img class="drawn" [src]="saved.dataUrl" [alt]="s.label + ' of ' + saved.typedName" />
+              }
+              <p class="ds-muted">
+                {{ saved.method === 'drawn' ? 'Drawn' : 'Typed' }} by {{ saved.typedName }} ·
+                {{ when(saved.capturedAt) }}
+              </p>
+              @if (editable()) {
+                <button
+                  type="button"
+                  class="ds-btn small print-hide"
+                  [disabled]="busy()"
+                  (click)="clearSignature(s.key)"
+                >
+                  Clear<span class="sr-only"> the {{ s.label }}</span>
+                </button>
+              }
+            } @else if (editable()) {
+              @let c = captureFor(s.key);
+              <div class="ds-field">
+                <label [for]="'ga-name-' + s.key">Signer's name</label>
+                <input
+                  [id]="'ga-name-' + s.key"
+                  [name]="'name-' + s.key"
+                  maxlength="200"
+                  [(ngModel)]="c.typedName"
+                />
+              </div>
+              <div
+                class="checks"
+                role="radiogroup"
+                [attr.aria-label]="'How ' + s.label.toLowerCase() + ' is given'"
+              >
+                <label class="ds-check"
+                  ><input type="radio" [name]="'m-' + s.key" value="drawn" [(ngModel)]="c.method" />
+                  Drawn</label
+                >
+                <label class="ds-check"
+                  ><input type="radio" [name]="'m-' + s.key" value="typed" [(ngModel)]="c.method" /> Typed
+                  name</label
+                >
+              </div>
+              @if (c.method === 'drawn') {
+                <ds-signature-pad [label]="s.label + ' drawing area'" (drawn)="c.drawnImage = $event" />
+              }
+              <button
+                type="button"
+                class="ds-btn small"
+                [disabled]="
+                  busy() || c.typedName.trim().length < 2 || (c.method === 'drawn' && !c.drawnImage)
+                "
+                (click)="sign(s.key)"
+              >
+                Save the signature<span class="sr-only"> ({{ s.label }})</span>
+              </button>
+            } @else {
+              <p class="ds-muted">Not signed on screen.</p>
+            }
+          </div>
+        }
+      </div>
+    </fieldset>
+
+    <!-- GAP1-22, GAP1-46: the signed copy and attachments, once the application was sent. -->
+    @if (i.documentsOpen) {
+      <ccwis-documents-panel
+        heading="Documents"
+        subjectType="casework.gap-application"
+        [subjectId]="g().id"
+        defaultCategory="signed-agreements"
+        [canUpload]="context().caseView.isFamilyWorker && g().status === 'planning'"
+      />
+    } @else {
+      <p class="notice" role="note">
+        <ds-icon name="info" [size]="18" />Send the application for approval before uploading a file.
+      </p>
+    }
+
+    <!-- GAP1-23, GAP1-28, GAP1-32: the approval history. -->
+    @if (i.history.length) {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Application approval history">
+        <table class="ds-table">
+          <caption class="sr-only">
+            Application approval history
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Approved or denied by</th>
+              <th scope="col">Status</th>
+              <th scope="col">Requested on</th>
+              <th scope="col">Requested by</th>
+              <th scope="col">Comments</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (h of i.history; track h.id) {
+              <tr>
+                <td>{{ h.decidedBy ?? '—' }}</td>
+                <td>{{ approvalLabel(h.status) }}{{ h.decidedAt ? ' · ' + when(h.decidedAt) : '' }}</td>
+                <td>{{ when(h.requestedAt) }}</td>
+                <td>{{ h.requestedBy ?? '—' }}</td>
+                <td>{{ h.note ?? '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (canDecide()) {
+      <fieldset class="ds-form-group print-hide">
+        <legend><ds-icon name="verified" [size]="20" />Approval status</legend>
+        <div class="checks">
+          <label class="ds-check"
+            ><input type="radio" name="verdict" value="approve" [(ngModel)]="verdict" /> Approved</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="verdict" value="return" [(ngModel)]="verdict" /> Denied</label
+          >
+        </div>
+        <div class="ds-field">
+          <label for="ga-note"
+            >Comments
+            @if (verdict === 'return') {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <textarea id="ga-note" name="note" rows="3" maxlength="2000" [(ngModel)]="verdictNote"></textarea>
+        </div>
+        <button
+          type="button"
+          class="ds-btn primary"
+          [disabled]="busy() || !verdict || (verdict === 'return' && !verdictNote.trim())"
+          (click)="decide()"
+        >
+          Submit
+        </button>
+      </fieldset>
+    }
+
+    @if (canSend()) {
+      <div class="row end print-hide">
+        <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="submit()">
+          <ds-icon name="send" [size]="18" />Submit for approval
+        </button>
+      </div>
+    }
+  }
+</section>

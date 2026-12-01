@@ -1,0 +1,286 @@
+<section class="ds-card ds-banded removals" aria-labelledby="icpc-h">
+  <header>
+    <h2 id="icpc-h">Interstate placement (ICPC)</h2>
+    @if (loaded()) {
+      <span class="ds-muted">{{ requests().length }} request{{ requests().length === 1 ? '' : 's' }}</span>
+    }
+  </header>
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <!-- Increment 258 (look kit): the numbered menu of the requests beside their record cards. -->
+    <div class="icpc-layout" [class.with-menu]="menu().length > 1">
+      @if (menu().length > 1) {
+        <ds-section-menu
+          orientation="horizontal"
+          more
+          class="icpc-menu"
+          mode="links"
+          label="Interstate placement requests"
+          [numbered]="true"
+          [groups]="[{ items: menu() }]"
+        />
+      }
+      <div class="icpc-records">
+        @for (r of requests(); track r.id) {
+          <article class="episode" [attr.aria-labelledby]="'icpc-' + r.id">
+            <ds-record-header
+              accent="highlight"
+              [level]="3"
+              [headingId]="'icpc-' + r.id"
+              [title]="r.requestNumber"
+              [subtitle]="name(r.childPersonId)"
+              [meta]="facts(r)"
+            >
+              <span eyebrow class="pills">
+                <ds-status-chip [label]="label(r.status)" [tone]="statusOf(r.status).tone" />
+                @if (r.priority) {
+                  <ds-status-chip label="Priority (Regulation 7)" tone="warning" />
+                }
+              </span>
+            </ds-record-header>
+            <div class="ds-detail-groups">
+              <section class="ds-detail-group">
+                <h3><ds-icon name="send" [size]="20" />Request</h3>
+                <dl class="ds-dl">
+                  <dt>Placement resource</dt>
+                  <dd>
+                    {{ r.resourceName ?? 'Not named yet'
+                    }}{{ r.resourceAddress ? ', ' + r.resourceAddress : '' }}
+                  </dd>
+                  @if (r.sentAt) {
+                    <dt>Sent</dt>
+                    <dd>
+                      {{ date(r.sentAt) }}{{ r.sendCount > 1 ? ' (sent ' + r.sendCount + ' times)' : '' }}
+                    </dd>
+                  }
+                </dl>
+              </section>
+              <section class="ds-detail-group">
+                <h3><ds-icon name="verified" [size]="20" />Decision</h3>
+                <dl class="ds-dl">
+                  @if (r.decisionOn) {
+                    <dt>Receiving state's decision</dt>
+                    <dd>{{ date(r.decisionOn) }}: {{ r.decisionNote }}</dd>
+                  } @else if (r.decisionNote && r.status === 'draft') {
+                    <dt>Returned by the compact administrator</dt>
+                    <dd>{{ r.decisionNote }}</dd>
+                  }
+                  @if (r.closedOn) {
+                    <dt>Closed</dt>
+                    <dd>{{ date(r.closedOn) }}: {{ r.closeReason }}</dd>
+                  }
+                </dl>
+              </section>
+            </div>
+
+            <!-- Increment 180: priority (Regulation No. 7), Form 100B and copy. -->
+            <ccwis-icpc-request-extras [request]="r" [canWork]="canWork()" (done)="afterExtras($event)" />
+
+            <h4 class="h4">Required documents</h4>
+            @if (checklistBy() === 'administrator') {
+              <p class="ds-muted">The compact administrator completes this checklist.</p>
+            }
+            <ul class="plain">
+              @for (d of r.documents; track d.key) {
+                <li>
+                  @if (r.status === 'draft' && workerTicks()) {
+                    <label>
+                      <input
+                        type="checkbox"
+                        [checked]="!!d.completedOn"
+                        [disabled]="busy()"
+                        (change)="toggle(r, d.key, $any($event.target).checked)"
+                      />
+                      {{ codes.label('icpc-document', d.key) }}
+                    </label>
+                  } @else {
+                    {{ codes.label('icpc-document', d.key) }}: {{ d.completedOn ? 'complete' : 'missing' }}
+                  }
+                </li>
+              }
+            </ul>
+
+            @if (r.status === 'draft' && canWork()) {
+              @let d = detailsFor(r);
+              <form class="sub" (ngSubmit)="save(r)">
+                <fieldset class="ds-form-panel">
+                  <legend>Receiving state and placement resource</legend>
+                  <div class="ds-field">
+                    <label [for]="'icpc-st-' + r.id">Receiving state</label>
+                    <select [id]="'icpc-st-' + r.id" name="state" [(ngModel)]="d.receivingState">
+                      @for (o of codes.options('us-state'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'icpc-pt-' + r.id">Placement type</label>
+                    <select [id]="'icpc-pt-' + r.id" name="type" [(ngModel)]="d.placementType">
+                      @for (o of codes.options('icpc-placement-type'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'icpc-rn-' + r.id">Resource name</label>
+                    <input
+                      [id]="'icpc-rn-' + r.id"
+                      name="resourceName"
+                      maxlength="200"
+                      [(ngModel)]="d.resourceName"
+                    />
+                  </div>
+                  <!-- Address lookup: the chosen address fills the box below. -->
+                  <ccwis-address-search
+                    label="Search for the resource's address"
+                    [(line)]="d.resourceAddress"
+                  />
+                  <div class="ds-field">
+                    <label [for]="'icpc-ra-' + r.id">Resource address</label>
+                    <input
+                      [id]="'icpc-ra-' + r.id"
+                      name="resourceAddress"
+                      maxlength="500"
+                      [(ngModel)]="d.resourceAddress"
+                    />
+                  </div>
+                  <button type="submit" class="ds-btn" [disabled]="busy()">Save the details</button>
+                </fieldset>
+              </form>
+              <button
+                type="button"
+                class="ds-btn primary"
+                [disabled]="busy() || !ready(r)"
+                (click)="step(r, 'submit')"
+              >
+                Send to the compact administrator
+              </button>
+              @if (!ready(r)) {
+                <p class="ds-hint">Name the placement resource and complete every required document first.</p>
+              }
+            }
+            @if (canWork() && (r.status === 'draft' || r.status === 'approved' || r.status === 'denied')) {
+              <form class="sub" (ngSubmit)="step(r, 'close')">
+                <fieldset class="ds-form-panel">
+                  <legend>Close the request</legend>
+                  <div class="ds-field">
+                    <label [for]="'icpc-cr-' + r.id">Reason</label>
+                    <input
+                      [id]="'icpc-cr-' + r.id"
+                      name="reason"
+                      maxlength="2000"
+                      [(ngModel)]="closeReason[r.id]"
+                    />
+                  </div>
+                  @if (r.status === 'approved') {
+                    <div class="ds-field">
+                      <label [for]="'icpc-cz-' + r.id">Why supervision ended (ICPC-100B)</label>
+                      <select [id]="'icpc-cz-' + r.id" name="closure" [(ngModel)]="closure[r.id]">
+                        <option value="">Choose…</option>
+                        @for (o of codes.options('icpc-closure-reason'); track o.key) {
+                          <option [value]="o.key">{{ o.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'icpc-cs-' + r.id">100B sent to the compact administrator on</label>
+                      <input
+                        [id]="'icpc-cs-' + r.id"
+                        type="date"
+                        name="closureSent"
+                        [(ngModel)]="closureSent[r.id]"
+                      />
+                    </div>
+                  }
+                  <button
+                    type="submit"
+                    class="ds-btn"
+                    [disabled]="
+                      busy() || !closeReason[r.id]?.trim() || (r.status === 'approved' && !closure[r.id])
+                    "
+                  >
+                    Close
+                  </button>
+                </fieldset>
+              </form>
+            }
+            @if (canWork() && r.status === 'closed') {
+              <button type="button" class="ds-btn" [disabled]="busy()" (click)="step(r, 'reopen')">
+                Reopen
+              </button>
+            }
+          </article>
+        } @empty {
+          @if (loaded()) {
+            <ds-empty-state
+              art="documents"
+              title="No interstate placement request on this case."
+              [text]="
+                canWork() && children().length
+                  ? 'Draft one below: choose the children, the receiving state and the placement type.'
+                  : ''
+              "
+            />
+          }
+        }
+
+        @if (canWork() && children().length) {
+          <form class="sub" id="icpc-new" (ngSubmit)="create()">
+            <fieldset class="ds-form-panel">
+              <legend>New interstate placement request</legend>
+              <p class="ds-hint">
+                Each child gets their own request; siblings chosen together are sent as one batch.
+              </p>
+              @for (m of children(); track m.personId) {
+                <div class="ds-field">
+                  <label>
+                    <input
+                      type="checkbox"
+                      [name]="'child-' + m.personId"
+                      [(ngModel)]="draft.children[m.personId]"
+                    />
+                    {{ name(m.personId) }}
+                  </label>
+                </div>
+              }
+              <div class="ds-field">
+                <label for="icpc-new-st">Receiving state</label>
+                <select id="icpc-new-st" name="state" [(ngModel)]="draft.receivingState">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('us-state'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label for="icpc-new-pt">Placement type</label>
+                <select id="icpc-new-pt" name="type" [(ngModel)]="draft.placementType">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('icpc-placement-type'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <button
+                type="submit"
+                class="ds-btn"
+                [disabled]="busy() || !chosen().length || !draft.receivingState || !draft.placementType"
+              >
+                Draft the request
+              </button>
+            </fieldset>
+          </form>
+        }
+      </div>
+    </div>
+  </div>
+</section>

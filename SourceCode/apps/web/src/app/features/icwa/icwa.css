@@ -1,0 +1,115 @@
+.icwa {
+  margin-top: 1rem;
+}
+.child {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+.h3 {
+  font-size: 1.05rem;
+  margin: 0.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.h4 {
+  font-size: 0.95rem;
+  margin: 0.75rem 0 0.3rem;
+}
+.list,
+.recipients {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.list li {
+  margin: 0.25rem 0;
+}
+.list li.ended {
+  color: var(--muted);
+}
+.row,
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0.5rem;
+}
+.sub {
+  margin-top: 0.75rem;
+}
+.sub fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.sub legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.transfer {
+  border-left: 3px solid var(--border);
+  padding-left: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+.checks {
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.checks label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* ---------- Phase 2 page modernization (appearance only; theme tokens only) ---------- */
+
+/* Form panels come from the shared .ds-form-panel (refresh.css). */
+
+/* The per-child sub-sections (compliance, notices, active efforts, preferences, records): framed
+   cards with a header row and a divider. */
+.transfer {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.transfer > .h4:first-child {
+  margin: calc(var(--space-3) * -1) calc(var(--space-4) * -1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-md);
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.transfer form + form {
+  margin-top: var(--space-3);
+}
+/* Transfer of jurisdiction is carded like its siblings; each transfer inside it is a quieter inset. */
+.transfer .transfer {
+  margin: var(--space-3) 0;
+  background: var(--bg-alt);
+  border-color: var(--line-soft);
+}
+.child {
+  border-bottom-color: var(--line);
+}
+@media (max-width: 40rem) {
+  .transfer {
+    padding: var(--space-3);
+  }
+  .transfer > .h4:first-child {
+    margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) var(--space-3);
+    padding: var(--space-3);
+  }
+}

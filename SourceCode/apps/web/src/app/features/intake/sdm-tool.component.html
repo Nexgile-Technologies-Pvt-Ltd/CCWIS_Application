@@ -1,0 +1,343 @@
+@if (form(); as f) {
+  @if (readOnly()) {
+    <section class="sdm" aria-labelledby="sdm-ro-h">
+      <h3 id="sdm-ro-h">Screening tool questions</h3>
+      @if (summary().length && grouped()) {
+        <!-- UI refinement 2026-11-17: the answers by section, a card each; question and answer together. -->
+        <div class="sdm-groups">
+          @for (g of summaryGroups(); track $index) {
+            <section class="sdm-group" [attr.aria-labelledby]="'sdm-g-' + $index">
+              <h4 [id]="'sdm-g-' + $index">{{ g.section }}</h4>
+              <dl>
+                @for (s of g.items; track $index) {
+                  <div class="qa">
+                    <dt>{{ s.label }}</dt>
+                    <dd>{{ s.value }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
+      } @else if (summary().length) {
+        <dl class="ds-dl">
+          @for (s of summary(); track $index) {
+            <dt>
+              {{ s.label }} <span class="ds-muted small">· {{ s.section }}</span>
+            </dt>
+            <dd>{{ s.value }}</dd>
+          }
+        </dl>
+      } @else {
+        <p class="ds-muted">The screening tool was not completed.</p>
+      }
+    </section>
+  } @else {
+    <form class="sdm" (ngSubmit)="save()" aria-labelledby="sdm-h">
+      <div class="sdm-head">
+        <h3 id="sdm-h">Screening tool questions</h3>
+        <p class="ds-muted small" aria-live="polite">
+          {{
+            unanswered() ? unanswered() + ' mandatory question(s) to answer' : 'Mandatory questions answered'
+          }}
+          · {{ markedCount() }} item(s) marked
+        </p>
+      </div>
+
+      @if (problem(); as p) {
+        <ds-alert type="error" heading="The screening tool was not saved" [reference]="p.reference">
+          <p>{{ p.message }}</p>
+          <ul>
+            @for (d of p.details; track $index) {
+              <li>{{ d.message }}</li>
+            }
+          </ul>
+        </ds-alert>
+      }
+
+      @if (hasPersons()) {
+        <!-- Increment 144 (CJAMS section 1): who the report is about, from Persons involved. -->
+        <div class="persons">
+          <section class="people" aria-labelledby="sdm-victims-h">
+            <div class="people-head">
+              <h4 id="sdm-victims-h" class="groups-h">Alleged victim(s)</h4>
+              <button type="button" class="ds-btn small" (click)="reset('allegedVictims')">
+                Reset alleged victim(s)
+              </button>
+            </div>
+            <ul>
+              @for (p of victims(); track p.id) {
+                <li>
+                  <span>{{ p.name }}</span>
+                  <button
+                    type="button"
+                    class="ds-btn small"
+                    [attr.aria-label]="'Remove ' + p.name + ' from the alleged victims'"
+                    (click)="removeVictim(p.id)"
+                  >
+                    <ds-icon name="close" [size]="18" />
+                  </button>
+                </li>
+              } @empty {
+                <li class="ds-muted">No alleged victim listed.</li>
+              }
+            </ul>
+            @if (errorFor('allegedVictims'); as e) {
+              <p class="ds-error">{{ e }}</p>
+            }
+          </section>
+          <section class="people" aria-labelledby="sdm-maltreators-h">
+            <div class="people-head">
+              <h4 id="sdm-maltreators-h" class="groups-h">Alleged maltreator(s)</h4>
+              <button type="button" class="ds-btn small" (click)="reset('allegedMaltreators')">
+                Reset alleged maltreator(s)
+              </button>
+            </div>
+            <ul>
+              @for (p of maltreators(); track p.id) {
+                <li>{{ p.name }}</li>
+              } @empty {
+                <li class="ds-muted">No alleged maltreator listed.</li>
+              }
+            </ul>
+            @if (errorFor('allegedMaltreators'); as e) {
+              <p class="ds-error">{{ e }}</p>
+            }
+          </section>
+        </div>
+      }
+
+      @for (s of questions(); track s.key) {
+        <ng-container *ngTemplateOutlet="block; context: { $implicit: s }" />
+      }
+
+      <h4 class="groups-h">Maltreatment items</h4>
+      @for (g of groups(); track g.key) {
+        <details class="group ds-expander" open>
+          <summary>
+            <span>{{ g.label }}</span>
+            @if (fromAllegations().has(g.key)) {
+              <ds-badge tone="info">From your allegations</ds-badge>
+            }
+            @if (count(g.fields)) {
+              <ds-badge tone="success">{{ count(g.fields) }} marked</ds-badge>
+            }
+          </summary>
+          <ng-container *ngTemplateOutlet="items; context: { $implicit: g.fields }" />
+        </details>
+      }
+
+      <h4 class="groups-h">Overrides</h4>
+      @for (s of overrideChoice(); track s.key) {
+        <ng-container *ngTemplateOutlet="items; context: { $implicit: s.fields }" />
+      }
+      @for (g of overrides(); track g.key) {
+        @if (anyVisible(g.fields)) {
+          <div class="group open">
+            <p class="ds-label">{{ g.label }}</p>
+            <ng-container *ngTemplateOutlet="items; context: { $implicit: g.fields }" />
+          </div>
+        }
+      }
+
+      @for (s of responseTime(); track s.key) {
+        <ng-container *ngTemplateOutlet="block; context: { $implicit: s }" />
+      }
+      @for (s of dangered(); track s.key) {
+        <ng-container *ngTemplateOutlet="block; context: { $implicit: s }" />
+      }
+
+      <h4 class="groups-h">CPS response type</h4>
+      <p class="ds-hint">
+        Any criterion marked here means an investigation (CPS-IR) instead of an alternative response (CPS-AR).
+        The greyed criteria follow from your answers above.
+      </p>
+      @for (g of responseType(); track g.key) {
+        <details class="group ds-expander" [open]="count(g.fields) > 0">
+          <summary>
+            <span>{{ g.label }}</span>
+            @if (count(g.fields)) {
+              <ds-badge tone="success">{{ count(g.fields) }} marked</ds-badge>
+            }
+          </summary>
+          <ng-container *ngTemplateOutlet="items; context: { $implicit: g.fields }" />
+        </details>
+      }
+
+      @for (s of worker(); track s.key) {
+        <fieldset class="questions">
+          <legend>{{ s.label }}</legend>
+          <p class="ds-hint">Your supervisor sees both the screening tool result and your recommendation.</p>
+          @for (q of s.fields; track q.key) {
+            @if (visible(q)) {
+              <ng-container *ngTemplateOutlet="field; context: { $implicit: q }" />
+            }
+          }
+        </fieldset>
+      }
+
+      <div class="nav">
+        <button type="submit" class="ds-btn primary" [disabled]="busy()">
+          <ds-icon name="check" [size]="18" /> Save and calculate
+        </button>
+      </div>
+    </form>
+  }
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="The screening tool could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}
+
+<ng-template #block let-s>
+  <fieldset class="questions">
+    <legend>{{ s.label }}</legend>
+    @for (q of s.fields; track q.key) {
+      @if (visible(q)) {
+        <ng-container *ngTemplateOutlet="field; context: { $implicit: q }" />
+      }
+    }
+  </fieldset>
+</ng-template>
+
+<ng-template #items let-fields>
+  <div class="items">
+    @for (q of fields; track q.key) {
+      @if (visible(q)) {
+        <ng-container *ngTemplateOutlet="field; context: { $implicit: q }" />
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #field let-q>
+  @switch (q.type) {
+    @case ('checkbox') {
+      <label class="ds-check item" [class.derived]="isDerived(q.key)"
+        ><input
+          type="checkbox"
+          [name]="q.key"
+          [disabled]="isDerived(q.key)"
+          [ngModel]="checked(q.key)"
+          (ngModelChange)="set(q.key, $event)"
+        />
+        {{ q.label }}</label
+      >
+    }
+    @case ('multiselect') {
+      <fieldset class="ds-field" [attr.aria-describedby]="errorFor(q.key) ? q.key + '-err' : null">
+        <legend class="ds-label">
+          {{ q.label }}
+          @if (q.required) {
+            <span class="ds-req">(required)</span>
+          }
+        </legend>
+        @for (o of options(q); track o.key) {
+          <label class="ds-check item"
+            ><input
+              type="checkbox"
+              [name]="q.key + '-' + o.key"
+              [ngModel]="has(q.key, o.key)"
+              (ngModelChange)="toggle(q.key, o.key, $event)"
+            />
+            {{ o.label }}</label
+          >
+        }
+        @if (errorFor(q.key); as e) {
+          <p class="ds-error" [id]="q.key + '-err'">{{ e }}</p>
+        }
+      </fieldset>
+    }
+    @case ('radio') {
+      <fieldset
+        class="ds-field inline"
+        [attr.aria-describedby]="
+          errorFor(q.key) ? q.key + '-err' : screenInHint(q.key) ? q.key + '-screen-in-hint' : null
+        "
+      >
+        <!-- CPS-015: the Overrides heading names the override choice; its legend is for screen readers only. -->
+        <legend class="ds-label" [class.sr-only]="q.key === 'overrideChoice'">
+          {{ q.label }}
+          @if (q.required) {
+            <span class="ds-req">(required)</span>
+          }
+        </legend>
+        @for (o of options(q); track o.key) {
+          <label class="ds-check" [class.derived]="optionDisabled(q.key, o.key)"
+            ><input
+              type="radio"
+              [name]="q.key"
+              [value]="o.key"
+              [disabled]="optionDisabled(q.key, o.key)"
+              [ngModel]="value(q.key)"
+              (ngModelChange)="set(q.key, $event)"
+            />
+            {{ o.label }}</label
+          >
+        }
+        @if (screenInHint(q.key)) {
+          <!-- CPS-015: why Screen in is not available, and how to make it available. -->
+          <p class="ds-hint screen-in-hint" [id]="q.key + '-screen-in-hint'">
+            Screen in is available only when no maltreatment type is marked. Unmark the
+            {{ markedCount() }} marked maltreatment item(s) above to choose it.
+          </p>
+        }
+        @if (errorFor(q.key); as e) {
+          <p class="ds-error" [id]="q.key + '-err'">{{ e }}</p>
+        }
+      </fieldset>
+    }
+    @case ('select') {
+      <div class="ds-field">
+        <label [for]="'sdm-' + q.key"
+          >{{ q.label }}
+          @if (q.required) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select
+          [id]="'sdm-' + q.key"
+          [name]="q.key"
+          [ngModel]="value(q.key)"
+          (ngModelChange)="set(q.key, $event)"
+        >
+          <option value="">Choose…</option>
+          @for (o of options(q); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    }
+    @default {
+      <div class="ds-field">
+        <label [for]="'sdm-' + q.key"
+          >{{ q.label }}
+          @if (q.required) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        @if (q.type === 'textarea') {
+          <textarea
+            [id]="'sdm-' + q.key"
+            [name]="q.key"
+            rows="2"
+            [ngModel]="value(q.key)"
+            (ngModelChange)="set(q.key, $event)"
+          ></textarea>
+        } @else {
+          <input
+            [id]="'sdm-' + q.key"
+            [name]="q.key"
+            type="text"
+            [attr.maxlength]="q.maxLength ?? null"
+            [ngModel]="value(q.key)"
+            (ngModelChange)="set(q.key, $event)"
+          />
+        }
+        @if (errorFor(q.key); as e) {
+          <p class="ds-error">{{ e }}</p>
+        }
+      </div>
+    }
+  }
+</ng-template>

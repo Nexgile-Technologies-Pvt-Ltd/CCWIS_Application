@@ -1,0 +1,206 @@
+@if (problem(); as p) {
+  <p class="ds-error" role="alert">{{ p }}</p>
+}
+@if (rows().length) {
+  <h3 class="h3" id="ap-grid-h">Findings by allegation</h3>
+  <div class="table-wrap" role="region" tabindex="0" aria-labelledby="ap-grid-h">
+    <table class="ds-table">
+      <caption class="sr-only">
+        Findings, appeal and expungement by alleged victim, maltreatment type and alleged maltreator
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Victim Name</th>
+          <th scope="col">Maltreatment Type</th>
+          <th scope="col">Alleged Maltreator</th>
+          <th scope="col">Investigation Findings</th>
+          <th scope="col">Modified Findings</th>
+          <th scope="col">Appealed Findings</th>
+          <th scope="col">Approval Status</th>
+          <th scope="col">Retention Ends</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rows(); track r.allegationId) {
+          <tr>
+            <td>{{ who(r.victimPersonId) }}</td>
+            <td>{{ codes.label('maltreatment-type', r.type) }}</td>
+            <td>{{ who(r.maltreatorPersonId) }}</td>
+            <td>{{ finding(r.investigationFinding) }}</td>
+            <td>{{ finding(r.modifiedFinding) }}</td>
+            <td>{{ finding(r.appealedFinding) }}</td>
+            <td>{{ r.finalizeStatus ? codes.label('appeal-finalize-status', r.finalizeStatus) : '' }}</td>
+            <td>{{ r.expungementEligibleOn ? date(r.expungementEligibleOn) : '' }}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="ds-btn small" (click)="open('appeal', r)">
+                  {{ canAppeal() ? 'Appeal' : 'View appeal' }}
+                </button>
+                @if (canAppeal()) {
+                  <button type="button" class="ds-btn small" (click)="open('finalize', r)">Finalize</button>
+                }
+                @if (canExpunge()) {
+                  <button type="button" class="ds-btn small" (click)="open('expunge', r)">Expunge</button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+@if (panel(); as p) {
+  <section class="panel" aria-labelledby="ap-panel-h">
+    @switch (p.kind) {
+      @case ('appeal') {
+        <h3 class="h3" id="ap-panel-h">Appeal: {{ heading(p.row) }}</h3>
+        @for (s of stages(); track s.key) {
+          <details class="stage" [open]="stageOf(p.row, s.key) !== null || $first">
+            <summary>
+              {{ codes.label('appeal-stage', s.key) }}
+              @if (stageOf(p.row, s.key)?.decision; as d) {
+                · {{ codes.label('appeal-stage-decision', d) }}
+              }
+            </summary>
+            <div class="stage-body">
+              @if (forms()[s.formKey]; as def) {
+                <ds-form-renderer
+                  [definition]="def"
+                  [options]="formOptions()"
+                  [initial]="stageOf(p.row, s.key)?.answers ?? null"
+                  [readOnly]="!canAppeal()"
+                  [busy]="busy()"
+                  submitLabel="Save appeal"
+                  (submitted)="saveStage(s.key, $event)"
+                />
+              } @else {
+                <p class="ds-muted">Loading the stage…</p>
+              }
+            </div>
+          </details>
+        }
+        <div class="actions">
+          <button type="button" class="ds-btn" (click)="panel.set(null)">Close</button>
+        </div>
+      }
+      @case ('finalize') {
+        <h3 class="h3" id="ap-panel-h">Finalize: {{ heading(p.row) }}</h3>
+        <dl class="ds-dl">
+          <dt>Alleged Maltreator</dt>
+          <dd>{{ who(p.row.maltreatorPersonId) }}</dd>
+          <dt>Maltreatment</dt>
+          <dd>{{ codes.label('maltreatment-type', p.row.type) }}</dd>
+          <dt>Worker</dt>
+          <dd>{{ caseView().appealWorker?.name }}</dd>
+          <dt>Investigation Finding</dt>
+          <dd>{{ finding(p.row.finding) }}</dd>
+        </dl>
+        <div class="ds-grid-2">
+          <div class="ds-field">
+            <label for="fz-f">Final Finding</label>
+            <select id="fz-f" name="finalFinding" [(ngModel)]="finalize.finalFinding">
+              @for (f of codes.options('finding'); track f.key) {
+                <option [value]="f.key">{{ f.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="fz-d">Finalized Date</label>
+            <input id="fz-d" name="finalizedOn" type="date" [(ngModel)]="finalize.finalizedOn" />
+          </div>
+        </div>
+        <div class="ds-field">
+          <label for="fz-c">Worker Comments</label>
+          <textarea id="fz-c" name="comment" rows="3" [(ngModel)]="finalize.comment"></textarea>
+        </div>
+        <div class="actions">
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="saveFinalize(true)">
+            Approve
+          </button>
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="saveFinalize(false)">Save</button>
+          <button type="button" class="ds-btn" (click)="panel.set(null)">Cancel</button>
+        </div>
+      }
+      @case ('expunge') {
+        <h3 class="h3" id="ap-panel-h">Expungement: {{ heading(p.row) }}</h3>
+        <fieldset class="options">
+          <legend>Expunge (court order)</legend>
+          @for (o of courtOptions(); track o.key) {
+            <label>
+              <input
+                type="radio"
+                name="expunge-action"
+                [value]="o.key"
+                [(ngModel)]="expunge.action"
+                [disabled]="
+                  expunge.doNotExpunge ||
+                  (p.row.expungementAction !== null && p.row.expungementAction !== o.key)
+                "
+              />
+              {{ o.label }}
+            </label>
+          }
+        </fieldset>
+        @if (expungeWarning(p.row); as w) {
+          <p class="ds-muted" role="status">{{ w }}</p>
+        }
+        <div class="options">
+          <label>
+            <input
+              type="checkbox"
+              name="doNotExpunge"
+              [(ngModel)]="expunge.doNotExpunge"
+              [disabled]="p.row.expungementAction !== null"
+            />
+            Do not Expunge
+          </label>
+          <label>
+            <input type="checkbox" name="manualComplete" [(ngModel)]="expunge.manualExpungementComplete" />
+            Manual Expungement Complete
+          </label>
+        </div>
+        <div class="ds-grid-2">
+          <div class="ds-field">
+            <label for="ex-le">Result of law enforcement navigation</label>
+            <textarea id="ex-le" name="le" rows="3" [(ngModel)]="expunge.lawEnforcementResult"></textarea>
+          </div>
+          <div class="ds-field">
+            <label for="ex-nr">Investigation Narrative</label>
+            <textarea id="ex-nr" name="nr" rows="3" [(ngModel)]="expunge.narrative"></textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="saveExpunge()">
+            Save
+          </button>
+          <button type="button" class="ds-btn" (click)="panel.set(null)">Cancel</button>
+        </div>
+      }
+    }
+  </section>
+}
+
+@if (caseView().availableActions.includes('decide-appeal')) {
+  <form class="panel" (ngSubmit)="closeAppeal()">
+    <h3 class="h3">Close the appeal</h3>
+    <p class="ds-muted">
+      Finalize every appealed allegation first. The case's finding follows the allegations' findings.
+    </p>
+    <div class="ds-field">
+      <label for="ad-d">Overall outcome</label>
+      <select id="ad-d" name="d" [(ngModel)]="closing.decision">
+        @for (d of codes.options('appeal-decision'); track d.key) {
+          <option [value]="d.key">{{ d.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="ds-field">
+      <label for="ad-note">Reasoning <span class="ds-req">(required)</span></label>
+      <textarea id="ad-note" name="note" rows="3" [(ngModel)]="closing.note"></textarea>
+    </div>
+    <button type="submit" class="ds-btn primary" [disabled]="busy()">Close the appeal</button>
+  </form>
+}

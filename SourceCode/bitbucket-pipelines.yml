@@ -1,0 +1,144 @@
+# CI gates (engineering-standard §2, §7.2, §8): lint, typecheck, unit, integration, accessibility,
+# secret scan and dependency scan. Every gate blocks the merge. Preview deploy to AWS GovCloud is
+# added once Helm charts exist (next increment); it assumes the OIDC deploy role from
+# infra/terraform (no keys) and needs the AWS account baseline applied first.
+image: node:22.22-bookworm
+
+definitions:
+  caches:
+    pnpm: $BITBUCKET_CLONE_DIR/.pnpm-store
+  services:
+    postgres:
+      image: postgres:16.10-alpine
+      variables:
+        POSTGRES_DB: ccwis_test
+        # Ephemeral CI database with synthetic data only, reachable only inside the build:
+        # trust auth avoids putting any password in the repository.
+        POSTGRES_HOST_AUTH_METHOD: trust
+  steps:
+    - step: &verify
+        name: Lint, typecheck, unit tests, build
+        caches: [pnpm]
+        script:
+          - corepack enable && corepack prepare pnpm@9.15.9 --activate
+          - pnpm config set store-dir $BITBUCKET_CLONE_DIR/.pnpm-store
+          - pnpm install --frozen-lockfile
+          # Generated artefacts must match their generators (never hand-edited).
+          - pnpm generate && git diff --exit-code -- packages/model/src/generated packages/design infra/docker/keycloak apps/web/src/app/features/generated
+          - pnpm format:check
+          - pnpm lint
+          - pnpm typecheck
+          - pnpm test
+          - pnpm build
+        artifacts:
+          - apps/web/dist/**
+          - apps/portal/dist/**
+    - step: &integration
+        name: Integration tests (PostgreSQL 16, RLS)
+        caches: [pnpm]
+        services: [postgres]
+        script:
+          - corepack enable && corepack prepare pnpm@9.15.9 --activate
+          - pnpm config set store-dir $BITBUCKET_CLONE_DIR/.pnpm-store
+          - pnpm install --frozen-lockfile
+          - pnpm --filter "./packages/**" --filter @ccwis/db run build
+          - export DATABASE_URL=postgres://postgres@localhost:5432/ccwis_test
+          - pnpm test:integration
+    - step: &a11y
+        name: Accessibility (axe-core, WCAG 2.1 AA)
+        image: mcr.microsoft.com/playwright:v1.63.0-noble
+        caches: [pnpm]
+        script:
+          - corepack enable && corepack prepare pnpm@9.15.9 --activate
+          - pnpm config set store-dir $BITBUCKET_CLONE_DIR/.pnpm-store
+          - pnpm install --frozen-lockfile
+          - pnpm --filter "./packages/**" run build
+          - pnpm --filter @ccwis/web --filter @ccwis/portal run build
+          - CI=true pnpm test:a11y
+        artifacts:
+          - apps/*/test-results/**
+    - step: &secrets
+        name: Secret scan (gitleaks)
+        image: zricethezav/gitleaks:v8.28.0
+        clone:
+          depth: full
+        script:
+          - git config --global --add safe.directory "$BITBUCKET_CLONE_DIR"
+          - gitleaks git --config .gitleaks.toml --redact --verbose .
+    - step: &dependencies
+        name: Dependency scan (high and critical block)
+        caches: [pnpm]
+        script:
+          - corepack enable && corepack prepare pnpm@9.15.9 --activate
+          - pnpm audit --audit-level=high
+    - step: &infra
+        name: Infrastructure (terraform fmt, validate; Trivy misconfiguration scan)
+        image: hashicorp/terraform:1.13
+        script:
+          - terraform fmt -check -recursive infra/terraform
+          - for env in demo dev dev-database; do (cd infra/terraform/envs/$env && terraform init -backend=false -input=false && terraform validate) || exit 1; done
+    - step: &infra-scan
+        name: Infrastructure security scan (high and critical block)
+        image: aquasec/trivy:0.67.2
+        script:
+          - trivy config --skip-version-check --ignorefile infra/terraform/.trivyignore --severity HIGH,CRITICAL --exit-code 1 infra/terraform/modules
+    - step: &helm
+        name: Helm chart (lint and render; also Trivy on the rendered manifests)
+        image: alpine/helm:3.18.4
+        script:
+          - helm lint infra/helm/ccwis --set hosts.app=ci.example.org --set hosts.portal=portal.ci.example.org --set hosts.sso=sso.ci.example.org --set image.tag=ci
+          - helm template ci infra/helm/ccwis --set hosts.app=ci.example.org --set hosts.portal=portal.ci.example.org --set hosts.sso=sso.ci.example.org --set image.tag=ci > rendered.yaml
+        artifacts:
+          - rendered.yaml
+    - step: &images
+        # docs/plans/aws-deployment-plan.md phase 1: the five images build and carry no high or
+        # critical vulnerabilities. Pushing to ECR comes with the demo account (phase 3, OIDC role).
+        name: Container images (build and scan; high and critical block)
+        services: [docker]
+        size: 2x
+        script:
+          - export DOCKER_BUILDKIT=1
+          - for app in api worker portal-api; do docker build -f infra/images/node-service.Dockerfile --build-arg APP=$app -t ccwis/$app:$BITBUCKET_COMMIT . ; done
+          - for site in web portal; do docker build -f infra/images/static-site.Dockerfile --build-arg SITE=$site -t ccwis/$site:$BITBUCKET_COMMIT . ; done
+          # Bitbucket does not allow the Docker socket in containers: scan saved image archives instead.
+          - for img in api worker portal-api web portal; do docker save -o $img.tar ccwis/$img:$BITBUCKET_COMMIT && docker run --rm -v $BITBUCKET_CLONE_DIR:/work aquasec/trivy:0.67.2 image --skip-version-check --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /work/infra/images/.trivyignore --exit-code 1 --input /work/$img.tar && rm $img.tar ; done
+    - step: &deploy-dev
+        # docs/plans/aws-deployment-plan.md "Dev environment": build, scan, push and deploy with the
+        # pipeline's OIDC token (no AWS keys). Skips until the dev environment exists.
+        name: Deploy to the AWS dev environment
+        image: atlassian/default-image:4
+        services: [docker]
+        size: 2x
+        oidc: true
+        deployment: dev
+        script:
+          - curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscli.zip && unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install
+          - bash tools/deploy-dev.sh
+
+pipelines:
+  pull-requests:
+    '**':
+      - parallel:
+          steps:
+            - step: *verify
+            - step: *integration
+            - step: *a11y
+            - step: *secrets
+            - step: *dependencies
+            - step: *infra
+            - step: *infra-scan
+            - step: *helm
+  branches:
+    Development:
+      - parallel:
+          steps:
+            - step: *verify
+            - step: *integration
+            - step: *a11y
+            - step: *secrets
+            - step: *dependencies
+            - step: *infra
+            - step: *infra-scan
+            - step: *helm
+      - step: *images
+      - step: *deploy-dev

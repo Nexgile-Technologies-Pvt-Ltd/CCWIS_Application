@@ -1,0 +1,641 @@
+<section class="ds-card ds-banded removals" aria-labelledby="pp-h">
+  <header>
+    <h2 id="pp-h">Permanency plans</h2>
+  </header>
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <!-- Increment 235 (OOH-36): the supervisor's "Permanency plan review". -->
+    @if (toReview().length) {
+      <section class="sub" aria-labelledby="pp-review-h">
+        <h3 class="h3" id="pp-review-h">Permanency plan review</h3>
+        @for (item of toReview(); track item.key) {
+          <article class="episode" [attr.aria-label]="'Review: ' + item.plan.childName">
+            <p>
+              {{ item.kind === 'plan' ? 'Permanency plan' : 'Periodic review' }} · {{ item.plan.childName }} ·
+              version {{ item.plan.versionNo }}
+              @if (item.review; as r) {
+                · reviewed {{ date(r.reviewedOn) }} by {{ r.submittedByName }}
+              }
+            </p>
+            <button
+              type="button"
+              class="ds-btn"
+              [attr.aria-expanded]="reviewingItem() === item.key"
+              (click)="openReview(item)"
+            >
+              <ds-icon name="visibility" [size]="18" /> Review
+              <span class="sr-only">{{ item.plan.childName }} version {{ item.plan.versionNo }}</span>
+            </button>
+            @if (reviewingItem() === item.key) {
+              <ng-container *ngTemplateOutlet="planDetails; context: { $implicit: item.plan }" />
+              @if (item.review; as r) {
+                <dl class="ds-dl">
+                  <dt>Is the primary permanency plan remaining the same?</dt>
+                  <dd>{{ r.remainsAppropriate ? 'Yes' : 'No' }}</dd>
+                  <dt>Progress</dt>
+                  <dd>{{ r.progress }}</dd>
+                  @if (r.barriers) {
+                    <dt>Barriers</dt>
+                    <dd>{{ r.barriers }}</dd>
+                  }
+                </dl>
+              }
+              <fieldset class="sub">
+                <legend>Decision</legend>
+                <div class="ds-field">
+                  <label [for]="'pp-note-' + item.key">Comments (required to reject)</label>
+                  <textarea
+                    [id]="'pp-note-' + item.key"
+                    name="note"
+                    rows="2"
+                    [(ngModel)]="verdictNote"
+                  ></textarea>
+                </div>
+                <div class="row">
+                  <button
+                    type="button"
+                    class="ds-btn primary"
+                    [disabled]="busy()"
+                    (click)="decide(item, 'approve')"
+                  >
+                    <ds-icon name="check" [size]="18" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [disabled]="busy() || !verdictNote.trim()"
+                    (click)="decide(item, 'return')"
+                  >
+                    <ds-icon name="close" [size]="18" /> Reject
+                  </button>
+                </div>
+              </fieldset>
+            }
+          </article>
+        }
+      </section>
+    }
+
+    <!-- Increment 265 (GAP1-6, ADP1-7): an inline confirmation, not a modal. -->
+    @if (sent()) {
+      <ds-alert type="success" heading="Sent for review">
+        <p>{{ sent() }}</p>
+      </ds-alert>
+    }
+    <!-- Increment 265 (GAP1-31, GAP4-5, ADP1-3): a plan follows the child's placement. -->
+    @if (canWork() && unplaced().length) {
+      <ds-alert type="info" heading="Add a placement first">
+        <p>Add a placement before a permanency plan: {{ unplacedNames() }}.</p>
+      </ds-alert>
+    }
+
+    <div class="row">
+      @if (children().length > 1) {
+        <div class="ds-field">
+          <label for="pp-child-filter">Child</label>
+          <select
+            id="pp-child-filter"
+            name="childFilter"
+            [ngModel]="child()"
+            (ngModelChange)="child.set($event)"
+          >
+            <option value="">All children</option>
+            @for (m of children(); track m.personId) {
+              <option [value]="m.personId">{{ m.person?.givenName }} {{ m.person?.familyName }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (canWork() && !editing() && canStart().length) {
+        <button type="button" class="ds-btn" (click)="startNew()">
+          <ds-icon name="add" [size]="18" /> Add permanency plan
+        </button>
+      }
+    </div>
+
+    @if (rows().length) {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Permanency plans grid">
+        <table class="ds-table placements">
+          <caption>
+            Permanency plans
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Permanency plan</th>
+              <th scope="col">Concurrent</th>
+              <th scope="col">Plan established date</th>
+              <th scope="col">Plan end date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+              <th scope="col">Plan review due date</th>
+              <th scope="col">Plan review status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of rows(); track p.id) {
+              <tr>
+                <td>
+                  {{ codes.label('permanency-goal', p.primaryGoal) }}
+                  <span class="ds-muted"> · {{ p.childName }} · v{{ p.versionNo }}</span>
+                </td>
+                <td>{{ p.concurrentGoal ? codes.label('permanency-goal', p.concurrentGoal) : '—' }}</td>
+                <td>{{ date(p.goalSetOn) }}</td>
+                <td>{{ p.endedOn ? date(p.endedOn) : '—' }}</td>
+                <td>
+                  <span [class]="'ds-pill tone-' + statusOf(p.status).tone">{{ label(p.status) }}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [attr.aria-expanded]="viewing() === p.id"
+                    (click)="view(p)"
+                  >
+                    View <span class="sr-only">{{ p.childName }} version {{ p.versionNo }}</span>
+                  </button>
+                  @if (canWork() && !editing() && ['draft', 'returned', 'approved'].includes(p.status)) {
+                    <button type="button" class="ds-btn" (click)="edit(p)" [disabled]="busy()">
+                      Edit <span class="sr-only">{{ p.childName }} version {{ p.versionNo }}</span>
+                    </button>
+                  }
+                  <!-- Increment 265 (GAP1-17, GAP1-45, ADP1-12): Proceed into the planning. -->
+                  @if (canWork() && p.proceed; as target) {
+                    <button type="button" class="ds-btn primary" (click)="proceedWith(p)">
+                      <ds-icon name="arrow_forward" [size]="18" /> {{ proceedLabel[target] }}
+                      <span class="sr-only">for {{ p.childName }}</span>
+                    </button>
+                  }
+                  <!-- Increment 276 (GAP2-4, GAP3-7): "(active guardianship assistance)". -->
+                  @if (p.activeGuardianshipOn; as on) {
+                    <span class="ds-pill tone-success"
+                      >(active guardianship assistance since {{ date(on) }})</span
+                    >
+                  }
+                </td>
+                <td>
+                  {{ p.reviewDueOn ? date(p.reviewDueOn) : '—' }}
+                  @if (p.reviewOverdueDays) {
+                    <span class="ds-pill tone-error"
+                      >{{ p.reviewOverdueDays }}
+                      {{ p.reviewOverdueDays === 1 ? 'day' : 'days' }} overdue</span
+                    >
+                  }
+                </td>
+                <td>
+                  @if (p.reviewStatus) {
+                    <span [class]="'ds-pill tone-' + statusOf(p.reviewStatus).tone">{{
+                      reviewStatus(p.reviewStatus)
+                    }}</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ds-empty-state
+        art="documents"
+        title="No permanency plan yet."
+        text="A plan is set for each child in out-of-home care."
+      />
+    }
+
+    @if (canWork() && editing()) {
+      <form class="sub" (ngSubmit)="save()">
+        <fieldset class="ds-form-group">
+          <legend>
+            <ds-icon name="flag" [size]="20" />
+            {{
+              editing() === 'new'
+                ? 'Add Permanency Plan'
+                : ending()
+                  ? 'End the permanency plan'
+                  : 'Edit Permanency Plan'
+            }}
+          </legend>
+          <fieldset class="ds-form-group" data-fg="off">
+            <legend><ds-icon name="flag" [size]="20" />Plans</legend>
+            <div class="ds-field">
+              <label for="pp-child">Child <span class="ds-req">(required)</span></label>
+              <select
+                id="pp-child"
+                name="child"
+                [(ngModel)]="form.childPersonId"
+                [disabled]="editing() !== 'new'"
+              >
+                <option value="">Choose a child…</option>
+                @for (m of children(); track m.personId) {
+                  <option [value]="m.personId">{{ m.person?.givenName }} {{ m.person?.familyName }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="pp-primary">Primary Permanency Plan <span class="ds-req">(required)</span></label>
+              <p class="ds-hint" id="pp-primary-h">
+                In order of preference: reunification, relatives, adoption or guardianship, then another
+                planned permanent living arrangement (youth 14 and over).
+              </p>
+              <select
+                id="pp-primary"
+                name="primary"
+                aria-describedby="pp-primary-h"
+                [(ngModel)]="form.primaryGoal"
+                [disabled]="!!ending()"
+              >
+                <option value="">Choose…</option>
+                @for (o of codes.options('permanency-goal'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="pp-set">Plan Established Date <span class="ds-req">(required)</span></label>
+              <input
+                id="pp-set"
+                type="date"
+                name="set"
+                [ngModel]="form.goalSetOn"
+                (ngModelChange)="primaryDateChanged($event)"
+                [disabled]="!!ending()"
+              />
+            </div>
+            <div class="ds-field">
+              <label for="pp-pc">Comments (primary plan)</label>
+              <textarea
+                id="pp-pc"
+                name="pc"
+                rows="2"
+                [(ngModel)]="form.primaryComments"
+                [disabled]="!!ending()"
+              ></textarea>
+            </div>
+            <div class="ds-field">
+              <label for="pp-concurrent"
+                >Concurrent Permanency Plan <span class="ds-req">(required to submit)</span></label
+              >
+              <select
+                id="pp-concurrent"
+                name="concurrent"
+                [(ngModel)]="form.concurrentGoal"
+                [disabled]="!!ending()"
+              >
+                <option value="">Choose…</option>
+                @for (o of codes.options('permanency-goal'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="pp-cset">Plan Established Date (concurrent plan)</label>
+              <p class="ds-hint" id="pp-cset-h">The primary plan's date unless you change it.</p>
+              <input
+                id="pp-cset"
+                type="date"
+                name="cset"
+                aria-describedby="pp-cset-h"
+                [(ngModel)]="form.concurrentSetOn"
+                [disabled]="!!ending()"
+              />
+            </div>
+            <div class="ds-field">
+              <label for="pp-cc">Comments (concurrent plan)</label>
+              <textarea
+                id="pp-cc"
+                name="cc"
+                rows="2"
+                [(ngModel)]="form.concurrentComments"
+                [disabled]="!!ending()"
+              ></textarea>
+            </div>
+          </fieldset>
+          <fieldset class="ds-form-group" data-fg="off">
+            <legend><ds-icon name="people" [size]="20" />Parents and dates</legend>
+            <div class="ds-field">
+              <label for="pp-p1">Parent 1 Name <span class="ds-req">(required to submit)</span></label>
+              <select id="pp-p1" name="p1" [(ngModel)]="form.parent1PersonId" [disabled]="!!ending()">
+                <option value="">Choose a person…</option>
+                @for (o of parentOptions(); track o.personId) {
+                  <option [value]="o.personId">{{ o.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="pp-p2">Parent 2 Name</label>
+              <select id="pp-p2" name="p2" [(ngModel)]="form.parent2PersonId" [disabled]="!!ending()">
+                <option value="">None</option>
+                @for (o of parentOptions(); track o.personId) {
+                  <option [value]="o.personId">{{ o.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="pp-removal">Removal Date</label>
+              <input
+                id="pp-removal"
+                type="text"
+                name="removal"
+                readonly
+                aria-describedby="pp-removal-h"
+                [value]="removalDateOf(form.childPersonId)"
+              />
+              <p class="ds-hint" id="pp-removal-h">From the child's removal; it cannot be changed here.</p>
+            </div>
+            <div class="ds-field">
+              <label for="pp-achieved">Achieved Date</label>
+              <input id="pp-achieved" type="date" name="achieved" [(ngModel)]="form.achievedOn" />
+            </div>
+          </fieldset>
+          <fieldset class="ds-form-group" data-fg="off">
+            <legend><ds-icon name="event" [size]="20" />Ending</legend>
+            @if (ending()) {
+              <div class="ds-field">
+                <label for="pp-end">End Date <span class="ds-req">(required)</span></label>
+                <input id="pp-end" type="date" name="end" [(ngModel)]="form.endedOn" />
+              </div>
+              <div class="ds-field">
+                <label for="pp-end-r">End Reason <span class="ds-req">(required)</span></label>
+                <select id="pp-end-r" name="endReason" [(ngModel)]="form.endReason">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('permanency-end-reason'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+            } @else {
+              <div class="ds-field">
+                <label for="pp-target">Target date</label>
+                <input id="pp-target" type="date" name="target" [(ngModel)]="form.targetOn" />
+              </div>
+              <div class="ds-field">
+                <label for="pp-why">Why goals higher in the order of preference were ruled out</label>
+                <textarea id="pp-why" name="why" rows="2" [(ngModel)]="form.justification"></textarea>
+              </div>
+              <div class="ds-field">
+                <label for="pp-tpr"
+                  >If no termination of parental rights petition is filed at 15 of 22 months, why</label
+                >
+                <select id="pp-tpr" name="tpr" [(ngModel)]="form.tprException">
+                  <option value="">Not applicable</option>
+                  @for (o of codes.options('tpr-exception'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              @if (form.tprException) {
+                <div class="ds-field">
+                  <label for="pp-tpr-why">Describe the reason <span class="ds-req">(required)</span></label>
+                  <textarea
+                    id="pp-tpr-why"
+                    name="tprWhy"
+                    rows="2"
+                    [(ngModel)]="form.tprExceptionReason"
+                  ></textarea>
+                </div>
+              }
+            }
+          </fieldset>
+          <div class="row">
+            <button
+              type="submit"
+              class="ds-btn primary"
+              [disabled]="
+                busy() ||
+                (ending() ? !form.endedOn || !form.endReason : !form.childPersonId || !form.primaryGoal)
+              "
+            >
+              <ds-icon name="check" [size]="18" /> Save
+            </button>
+            <button type="button" class="ds-btn" (click)="editing.set(null)">Cancel</button>
+          </div>
+        </fieldset>
+      </form>
+    }
+
+    @if (current(); as p) {
+      <article class="episode sub" [attr.aria-labelledby]="'pp-' + p.id">
+        <h3 class="h3" [id]="'pp-' + p.id">
+          {{ p.childName }} · version {{ p.versionNo }}
+          <ds-status-chip [label]="label(p.status)" [tone]="statusOf(p.status).tone" />
+        </h3>
+        @if (p.courtGoal; as cg) {
+          <ds-alert type="warning" heading="The court set a different goal">
+            <p>
+              The court order of {{ date(cg.orderedOn) }} set the goal to
+              {{ codes.label('permanency-goal', cg.goal) }}. Start a new plan version with that goal.
+            </p>
+            @if (canWork()) {
+              <button type="button" class="ds-btn" (click)="startFromCourt(p)">
+                Start a new plan version
+              </button>
+            }
+          </ds-alert>
+        }
+        <ng-container *ngTemplateOutlet="planDetails; context: { $implicit: p }" />
+
+        @if (questionsForm(); as qf) {
+          <section class="sub" aria-labelledby="pp-q-h">
+            <h4 class="h4" id="pp-q-h">Permanency plan questions</h4>
+            @if (canWork() && (p.status === 'draft' || p.status === 'returned')) {
+              <ds-checklist [items]="p.checks" />
+              <ds-form-renderer
+                [definition]="qf"
+                [options]="options(qf)"
+                [initial]="p.questions ?? null"
+                secondaryLabel="Save"
+                submitLabel="Submit"
+                [busy]="busy()"
+                (secondary)="saveQuestions(p, $event)"
+                (submitted)="submitWith(p, $event)"
+              />
+            } @else if (p.questions; as a) {
+              <ds-form-renderer [definition]="qf" [options]="options(qf)" [initial]="a" [readOnly]="true" />
+            } @else {
+              <p class="ds-muted">Not recorded.</p>
+            }
+          </section>
+        }
+
+        @if (canWork() && p.status === 'approved' && p.reviewStatus !== 'submitted') {
+          @let r = reviewFor(p);
+          <div class="sub">
+            <fieldset>
+              <legend>Review the plan</legend>
+              <div class="ds-field">
+                <label [for]="'rv-on-' + p.id">Reviewed on</label>
+                <input [id]="'rv-on-' + p.id" type="date" name="on" [(ngModel)]="r.reviewedOn" />
+              </div>
+              @if (reviewForm(); as f) {
+                <ds-form-renderer
+                  [definition]="f"
+                  [options]="options(f)"
+                  submitLabel="Submit the review"
+                  (submitted)="recordReview(p, $event)"
+                />
+              }
+            </fieldset>
+          </div>
+        }
+
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'Review history of ' + p.childName"
+        >
+          <table class="ds-table placements">
+            <caption>
+              Review history
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Submitted by caseworker</th>
+                <th scope="col">Submitted on</th>
+                <th scope="col">Reviewed by supervisor</th>
+                <th scope="col">Reviewed on</th>
+                <th scope="col">Is the primary permanency plan remaining the same?</th>
+                <th scope="col">Review status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of p.reviews; track r.id) {
+                <tr>
+                  <td>{{ r.submittedByName ?? '—' }}</td>
+                  <td>{{ r.submittedOn ? date(r.submittedOn) : date(r.reviewedOn) }}</td>
+                  <td>{{ r.reviewedByName ?? '—' }}</td>
+                  <td>{{ r.decidedOn ? date(r.decidedOn) : '—' }}</td>
+                  <td>{{ r.remainsAppropriate ? 'Yes' : 'No' }}</td>
+                  <td>
+                    <span [class]="'ds-pill tone-' + statusOf(r.status ?? 'recorded').tone">{{
+                      reviewStatus(r.status ?? 'recorded')
+                    }}</span>
+                    @if (r.decisionNote) {
+                      <span class="ds-muted"> · {{ r.decisionNote }}</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">No review yet.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+
+    <ccwis-record-audit-log
+      [path]="'cases/' + case().id + '/permanency/audit-log'"
+      label="the permanency plans"
+    />
+  </div>
+</section>
+
+<ng-template #planDetails let-p>
+  <div class="ds-detail-groups">
+    <section class="ds-detail-group">
+      <h5><ds-icon name="flag" [size]="20" />Permanency plans</h5>
+      <dl class="ds-dl">
+        <dt>Primary Permanency Plan</dt>
+        <dd>
+          {{ codes.label('permanency-goal', p.primaryGoal) }} (established {{ date(p.goalSetOn)
+          }}{{ p.targetOn ? ', target ' + date(p.targetOn) : '' }})
+        </dd>
+        @if (p.primaryComments) {
+          <dt>Primary plan comments</dt>
+          <dd>{{ p.primaryComments }}</dd>
+        }
+        <dt>Concurrent Permanency Plan</dt>
+        <dd>
+          {{ p.concurrentGoal ? codes.label('permanency-goal', p.concurrentGoal) : 'Not set'
+          }}{{
+            p.concurrentGoal && p.concurrentSetOn ? ' (established ' + date(p.concurrentSetOn) + ')' : ''
+          }}
+        </dd>
+        @if (p.concurrentComments) {
+          <dt>Concurrent plan comments</dt>
+          <dd>{{ p.concurrentComments }}</dd>
+        }
+        @if (p.justification) {
+          <dt>Why not a higher goal</dt>
+          <dd>{{ p.justification }}</dd>
+        }
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h5><ds-icon name="people" [size]="20" />Parents and parental rights</h5>
+      <dl class="ds-dl">
+        <dt>Parent 1 Name</dt>
+        <dd>{{ p.parent1Name ?? 'Not recorded' }}</dd>
+        <dt>Parent 2 Name</dt>
+        <dd>{{ p.parent2Name ?? 'Not recorded' }}</dd>
+        @if (p.tpr; as t) {
+          <dt>TPR Status</dt>
+          <dd>{{ codes.label('permanency-tpr-status', t.status) }}</dd>
+          <dt>TPR Parent 1 Date</dt>
+          <dd>{{ t.parent1?.effectiveOn ? date(t.parent1.effectiveOn) : '—' }}</dd>
+          <dt>TPR Parent 2 Date</dt>
+          <dd>{{ t.parent2?.effectiveOn ? date(t.parent2.effectiveOn) : '—' }}</dd>
+        }
+        @if (p.tprException) {
+          <dt>Why no termination of parental rights petition</dt>
+          <dd>{{ codes.label('tpr-exception', p.tprException) }} · {{ p.tprExceptionReason }}</dd>
+        }
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h5><ds-icon name="calendar_today" [size]="20" />Dates</h5>
+      <dl class="ds-dl">
+        <dt>Removal Date</dt>
+        <dd>{{ p.removalDate ? date(p.removalDate) : 'No removal recorded' }}</dd>
+        <dt>Achieved Date</dt>
+        <dd>{{ p.achievedOn ? date(p.achievedOn) : '—' }}</dd>
+        <dt>End Date</dt>
+        <dd>{{ p.endedOn ? date(p.endedOn) : '—' }}</dd>
+        <dt>End Reason</dt>
+        <dd>{{ p.endReason ? codes.label('permanency-end-reason', p.endReason) : '—' }}</dd>
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h5><ds-icon name="verified" [size]="20" />Review</h5>
+      <dl class="ds-dl">
+        @if (p.decisionNote) {
+          <dt>Supervisor's comments</dt>
+          <dd>{{ p.decisionNote }}</dd>
+        }
+        @if (p.lastReviewedOn) {
+          <dt>Last reviewed</dt>
+          <dd>{{ date(p.lastReviewedOn) }}</dd>
+        }
+      </dl>
+    </section>
+  </div>
+  @if (p.tpr; as t) {
+    <details class="audit">
+      <summary>View more <span class="sr-only">about the termination of parental rights</span></summary>
+      <dl class="ds-dl">
+        <dt>Parent 1</dt>
+        <dd>
+          {{ p.parent1Name ?? 'Not recorded' }}:
+          {{ t.parent1 ? codes.label('tpr-status', t.parent1.status) : 'Rights not ended'
+          }}{{ t.parent1?.appealed ? ' (appealed)' : '' }}
+        </dd>
+        <dt>Parent 2</dt>
+        <dd>
+          {{ p.parent2Name ?? 'Not recorded' }}:
+          {{ t.parent2 ? codes.label('tpr-status', t.parent2.status) : 'Rights not ended'
+          }}{{ t.parent2?.appealed ? ' (appealed)' : '' }}
+        </dd>
+      </dl>
+    </details>
+  }
+</ng-template>

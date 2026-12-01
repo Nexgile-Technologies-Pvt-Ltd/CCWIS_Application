@@ -1,0 +1,2 @@
+CREATE INDEX "person_family_lower_idx" ON "person"."person" USING btree ("agency_id",lower("family_name") text_pattern_ops);--> statement-breakpoint
+CREATE INDEX "person_given_lower_idx" ON "person"."person" USING btree ("agency_id",lower("given_name") text_pattern_ops);

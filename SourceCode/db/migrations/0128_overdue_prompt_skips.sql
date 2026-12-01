@@ -1,0 +1,1 @@
+ALTER TABLE "investigation"."investigation" ADD COLUMN "overdue_prompt_skips" integer DEFAULT 0 NOT NULL;

@@ -1,0 +1,392 @@
+@let c = case();
+<section class="ds-card ds-banded removals" aria-labelledby="rm-h">
+  <header>
+    <h2 id="rm-h">Removal and placement</h2>
+    <span class="ds-muted">{{ c.removals.length }} removal{{ c.removals.length === 1 ? '' : 's' }}</span>
+  </header>
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <!-- Increment 228 (B4, B6): the Child Removal and Placement tabs. -->
+    <div class="sub-tabs" role="tablist" aria-label="Removal and placement" (keydown)="onTabKey($event)">
+      @for (t of tabs; track t[0]) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'rm-tab-' + t[0]"
+          [attr.aria-selected]="tab() === t[0]"
+          [attr.aria-controls]="'rm-panel-' + t[0]"
+          [attr.tabindex]="tab() === t[0] ? 0 : -1"
+          (click)="tab.set(t[0])"
+        >
+          {{ t[1] }}
+        </button>
+      }
+    </div>
+
+    @if (tab() === 'removal') {
+      <div role="tabpanel" id="rm-panel-removal" aria-labelledby="rm-tab-removal">
+        <ccwis-child-cards
+          legend="Children on this case: tick the children to remove"
+          [cards]="cards()"
+          [(selected)]="removalPicked"
+          [selectable]="canStart"
+          disabledReason="This child already has a removal that has not ended."
+          historyKind="removals"
+        />
+        @if (!c.removals.length) {
+          <ds-empty-state art="family" title="No child on this case has been removed from home." />
+        }
+
+        @for (r of c.removals; track r.id) {
+          <article class="episode" [attr.aria-labelledby]="'ep-' + r.id">
+            <h3 class="h3" [id]="'ep-' + r.id">
+              {{ name(r.child) }} · removal {{ r.episodeNo }}
+              <ds-status-chip [label]="r.statusLabel" [tone]="statusOf(r.status).tone" />
+            </h3>
+            <div class="ds-detail-groups">
+              <section class="ds-detail-group">
+                <h4><ds-icon name="home" [size]="20" />Removal</h4>
+                <dl class="ds-dl">
+                  <dt>Removed</dt>
+                  <dd>{{ date(r.removedAt) }} · {{ codes.label('removal-manner', r.manner) }}</dd>
+                  <dt>Circumstances that apply</dt>
+                  <dd>{{ reasonLabels(r) }}</dd>
+                  @if (r.environmentAtRemoval) {
+                    <dt>Environment at removal</dt>
+                    <dd>{{ codes.label('removal-environment', r.environmentAtRemoval) }}</dd>
+                  }
+                  @if (r.placedOnEntry) {
+                    <dt>Placed on entry</dt>
+                    <dd>{{ codes.label('placement-on-entry', r.placedOnEntry) }}</dd>
+                  }
+                  <dt>Removal home</dt>
+                  <dd>
+                    {{
+                      r.caretakerStructure
+                        ? codes.label('caretaker-structure', r.caretakerStructure) + ' · '
+                        : ''
+                    }}
+                    {{ codes.label('legal-custody', r.legalCustody) }}
+                  </dd>
+                </dl>
+              </section>
+              <section class="ds-detail-group">
+                <h4><ds-icon name="check_circle" [size]="20" />Efforts and factors</h4>
+                <dl class="ds-dl">
+                  @if (r.efforts?.made?.length) {
+                    <!-- Increment 242 (B4): the efforts made (multi-select), the reason none could be, the factors. -->
+                    <dt>Reasonable efforts</dt>
+                    <dd>
+                      {{ effortLabels(r) }}
+                      @if (r.efforts?.reasonNotMade) {
+                        · {{ codes.label('no-efforts-reason', r.efforts?.reasonNotMade) }}
+                      }
+                    </dd>
+                    @if (r.efforts?.factors) {
+                      <dt>Factors at Removal</dt>
+                      <dd>{{ r.efforts?.factors }}</dd>
+                    }
+                  } @else if (r.efforts?.reasonableEfforts) {
+                    <dt>Efforts and factors</dt>
+                    <dd>
+                      {{ codes.label('removal-factor', r.efforts?.factor) }} ·
+                      {{ codes.label('reasonable-efforts', r.efforts?.reasonableEfforts) }}
+                    </dd>
+                  }
+                </dl>
+              </section>
+              <section class="ds-detail-group">
+                <h4><ds-icon name="account_balance" [size]="20" />Court and shelter</h4>
+                <dl class="ds-dl">
+                  @if (r.shelterAuthorization; as sa) {
+                    <dt>Shelter authorization</dt>
+                    <dd>
+                      {{ sa.completed === 'yes' ? 'Completed' : 'Not completed' }}
+                      {{ sa.completedBy ? '· ' + codes.label('shelter-completed-by', sa.completedBy) : '' }}
+                    </dd>
+                  }
+                  <dt>Shelter care hearing</dt>
+                  <dd>
+                    @if (r.courtShelter; as cs) {
+                      From the court order of {{ date(cs.orderedOn) }} · contrary to welfare:
+                      {{ cs.contraryToWelfare ? 'yes' : 'no' }} · reasonable efforts:
+                      {{ cs.reasonableEfforts ? 'yes' : 'no' }}
+                    } @else if (r.shelterHearing; as h) {
+                      {{ date(h.on) }} · contrary to welfare: {{ h.contraryToWelfare ? 'yes' : 'no' }} ·
+                      removal necessary: {{ h.removalNecessary ? 'yes' : 'no' }} · reasonable efforts:
+                      {{ h.reasonableEfforts ? 'yes' : 'no' }}
+                    } @else {
+                      Not recorded yet
+                    }
+                  </dd>
+                </dl>
+              </section>
+              <section class="ds-detail-group">
+                <h4><ds-icon name="schedule" [size]="20" />Time in care, exit and review</h4>
+                <dl class="ds-dl">
+                  @if (r.tprTimeline; as tp) {
+                    <dt>{{ tp.thresholdMonths }} of the last {{ tp.windowMonths }} months</dt>
+                    <dd>
+                      {{ tp.monthsInCare }} months in care ·
+                      @if (tp.petitionFiled) {
+                        termination of parental rights petition filed
+                      } @else if (tp.reached && tp.exception) {
+                        reached on {{ date(tp.date) }}; no petition:
+                        {{ codes.label('tpr-exception', tp.exception.code) }}
+                      } @else if (tp.reached) {
+                        <strong
+                          >reached on {{ date(tp.date) }}: file a termination of parental rights petition or
+                          record a compelling reason</strong
+                        >
+                      } @else {
+                        reached on {{ date(tp.date) }} if the child stays in care
+                      }
+                    </dd>
+                  }
+                  @if (r.exit; as e) {
+                    <dt>Exit from care</dt>
+                    <dd>{{ date(e.at) }} · {{ codes.label('discharge-reason', e.reason) }}</dd>
+                  }
+                  @if (r.decisionNote) {
+                    <dt>Supervisor's note</dt>
+                    <dd>{{ r.decisionNote }}</dd>
+                  }
+                </dl>
+              </section>
+            </div>
+            <p class="ds-muted">{{ r.circumstances }}</p>
+
+            <!-- Increment 189 (OOH-6): the CJAMS Audit Log sub-tab. -->
+            <ccwis-removal-audit-log [removalId]="r.id" [label]="'the removal of ' + name(r.child)" />
+            <ccwis-removal-trafficking
+              [removal]="r"
+              [canWork]="canWork() && r.status !== 'ended'"
+              (changed)="changed.emit($event)"
+            />
+            <!-- Increment 242 (B4, OOH-24): the supervisor's Removal Status Review and Removal History. -->
+            @if (canDecide()) {
+              <ccwis-removal-review [removal]="r" (decided)="changed.emit($event)" />
+            }
+
+            @if (canWork()) {
+              @if (r.status === 'draft' || r.status === 'returned') {
+                <h4 class="h4">Before sending for approval</h4>
+                <ds-checklist [items]="visibleChecks(r)" />
+                <div class="row">
+                  <button type="button" class="ds-btn" (click)="editing.set(r)" [disabled]="busy()">
+                    <ds-icon name="edit" [size]="18" /> Change the removal details
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-btn primary"
+                    (click)="confirmSend([r], $event.currentTarget)"
+                    [disabled]="busy() || !ready(r)"
+                  >
+                    <ds-icon name="send" [size]="18" /> Send for approval
+                  </button>
+                </div>
+              }
+              @if (r.status !== 'ended' && r.status !== 'exit-requested' && !r.courtShelter) {
+                @let h = hearingFor(r);
+                <form class="sub" (ngSubmit)="saveHearing(r)">
+                  <fieldset class="ds-form-panel">
+                    <legend>Shelter care hearing</legend>
+                    <div class="ds-field">
+                      <label [for]="'sh-on-' + r.id"
+                        >Hearing date <span class="ds-req">(required)</span></label
+                      >
+                      <input [id]="'sh-on-' + r.id" type="date" name="on" [(ngModel)]="h.on" required />
+                    </div>
+                    <label class="ds-check"
+                      ><input type="checkbox" name="ctw" [(ngModel)]="h.ctw" /> Continuing at home is contrary
+                      to the child's welfare</label
+                    >
+                    <label class="ds-check"
+                      ><input type="checkbox" name="nec" [(ngModel)]="h.necessary" /> Removal was
+                      necessary</label
+                    >
+                    <label class="ds-check"
+                      ><input type="checkbox" name="eff" [(ngModel)]="h.efforts" /> Reasonable efforts were
+                      made to prevent removal</label
+                    >
+                    <button type="submit" class="ds-btn" [disabled]="busy() || !h.on">
+                      Save the hearing findings
+                    </button>
+                  </fieldset>
+                </form>
+              }
+              @if (r.status === 'in-care') {
+                @let e = exitFor(r);
+                <form class="sub" (ngSubmit)="requestExit(r)">
+                  <fieldset class="ds-form-panel">
+                    <legend>Exit from care</legend>
+                    <p class="ds-hint">
+                      Ends the removal directly. A placement exit of type Permanently Leaving Custody &amp;
+                      Care ends the removal too, once approved.
+                    </p>
+                    <div class="ds-field">
+                      <label [for]="'ex-d-' + r.id"
+                        >Exit date and time <span class="ds-req">(required)</span></label
+                      >
+                      <input
+                        [id]="'ex-d-' + r.id"
+                        type="datetime-local"
+                        name="at"
+                        [(ngModel)]="e.exitAt"
+                        required
+                      />
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ex-r-' + r.id">Reason <span class="ds-req">(required)</span></label>
+                      <select [id]="'ex-r-' + r.id" name="reason" [(ngModel)]="e.exitReason" required>
+                        <option value="">Choose a reason…</option>
+                        @for (o of codes.options('discharge-reason'); track o.key) {
+                          <option [value]="o.key">{{ o.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    @if (e.exitReason === 'transfer') {
+                      <div class="ds-field">
+                        <label [for]="'ex-t-' + r.id"
+                          >Transferred to <span class="ds-req">(required)</span></label
+                        >
+                        <select [id]="'ex-t-' + r.id" name="transfer" [(ngModel)]="e.transferAgency">
+                          <option value="">Choose…</option>
+                          @for (o of codes.options('transfer-agency'); track o.key) {
+                            <option [value]="o.key">{{ o.label }}</option>
+                          }
+                        </select>
+                      </div>
+                    }
+                    <div class="ds-field">
+                      <label [for]="'ex-n-' + r.id">Note</label>
+                      <textarea [id]="'ex-n-' + r.id" name="note" rows="2" [(ngModel)]="e.note"></textarea>
+                    </div>
+                    <button type="submit" class="ds-btn" [disabled]="busy() || !e.exitAt || !e.exitReason">
+                      <ds-icon name="logout" [size]="18" /> Request exit from care
+                    </button>
+                  </fieldset>
+                </form>
+              }
+            }
+          </article>
+        }
+
+        @if (canWork() && (removable().length || editing())) {
+          <ccwis-removal-form
+            [case]="c"
+            [removal]="editing()"
+            [childIds]="removalChildIds()"
+            [cards]="cards()"
+            (saved)="saved($event)"
+            (sendRequested)="sendFromForm($event)"
+            (cancelled)="editing.set(null)"
+          />
+        }
+      </div>
+    } @else {
+      <div role="tabpanel" id="rm-panel-placement" aria-labelledby="rm-tab-placement">
+        <ccwis-child-cards
+          legend="Children on this case: tick the children, then Add"
+          [cards]="cards()"
+          [(selected)]="placementPicked"
+          historyKind="placements"
+        />
+        @if (canWork()) {
+          <div class="add-bar">
+            <button
+              type="button"
+              id="rm-add"
+              class="ds-btn primary"
+              [disabled]="!placementChosen().length"
+              aria-describedby="rm-add-h"
+              (click)="openChooser($event)"
+            >
+              <ds-icon name="add" [size]="18" /> Add
+            </button>
+            <p class="ds-hint" id="rm-add-h">
+              Tick one or more children, then Add a living arrangement or a placement. A placement needs an
+              approved removal.
+            </p>
+          </div>
+          <ccwis-placement-add-chooser
+            [names]="chosenNames()"
+            [placementAllowed]="placementAllowed()"
+            (chosen)="chosen($event)"
+          />
+        }
+
+        @if (placingRemovals().length && codesReady()) {
+          @let first = placingRemovals()[0]!;
+          <section class="placing" id="rm-placing" tabindex="-1" aria-labelledby="rm-placing-h">
+            <h3 class="h3" id="rm-placing-h">New placement</h3>
+            <!-- Increment 243 (B6): categories, search, results and Next, then the Add Provider form. -->
+            <ccwis-placement-new
+              [first]="first"
+              [rest]="placingRemovals().slice(1)"
+              [providers]="providers()"
+              [rateCategories]="c.placementRateCategories ?? {}"
+              [canWork]="canWork()"
+              (changed)="changed.emit($event)"
+              (placed)="placedOk($event)"
+            />
+            <div class="row">
+              <button type="button" class="ds-btn" (click)="cancelPlacing()">Cancel the new placement</button>
+            </div>
+          </section>
+        }
+
+        @if (codesReady()) {
+          @for (card of cards(); track card.personId) {
+            <div class="child-grid">
+              <ccwis-child-placements
+                [case]="c"
+                [childPersonId]="card.personId"
+                [childName]="name(card.child)"
+                [canWork]="canWork()"
+                (changed)="changed.emit($event)"
+                (courtRequested)="courtRequested.emit($event)"
+              />
+            </div>
+          }
+        }
+
+        @for (r of planned(); track r.id) {
+          <article
+            class="episode"
+            [attr.aria-label]="'Placement plan for ' + name(r.child) + ', removal ' + r.episodeNo"
+          >
+            <ccwis-placement-plan
+              [removalId]="r.id"
+              [canWork]="canWork() && (r.status === 'in-care' || r.status === 'exit-requested')"
+              (changed)="changed.emit($event)"
+            />
+          </article>
+        }
+
+        @if (codesReady()) {
+          <ccwis-living-arrangements
+            [case]="c"
+            [canWork]="canWork()"
+            [startFor]="arrangementFor()"
+            (changed)="changed.emit($event)"
+          />
+        }
+      </div>
+    }
+  </div>
+</section>
+<ccwis-removal-checklist-dialog (send)="sendChecked($event)" (dismissed)="notSent()" />
+<ccwis-placement-next-steps-dialog (done)="changed.emit(added)" />
+<!-- Increment 178 (Case Connect, FD 16 ¶6-15): the connected CPS cases' contacts and assessments. -->
+@if (c.cpsRecords; as cps) {
+  <ccwis-cps-records [records]="cps" [sdm]="c.sdmScreenings ?? []" />
+}

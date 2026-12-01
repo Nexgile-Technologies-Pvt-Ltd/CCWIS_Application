@@ -1,0 +1,171 @@
+@let h = hospital();
+@let a = address();
+<fieldset class="answer">
+  <legend>Hospitalization</legend>
+  <p class="ds-hint">
+    Type of hospitalization: worked out from the living arrangement
+    {{ arrangementType() ? '(' + codes.label('living-arrangement-type', arrangementType()) + ')' : '' }} when
+    it is sent. The total length of stay is counted from the start to the end of the arrangement.
+  </p>
+  <div class="ds-field">
+    <label for="hz-dmn">Number of days with medical necessity</label>
+    <input id="hz-dmn" name="hdmn" type="number" min="0" max="3650" [(ngModel)]="h.daysMedicalNecessity" />
+  </div>
+  <div class="ds-field">
+    <label for="hz-name">Name of the Hospital <span class="ds-req">(required)</span></label>
+    <input id="hz-name" name="hname" [(ngModel)]="h.hospitalName" />
+  </div>
+  <div class="ds-field">
+    <label for="hz-phone">Hospital Phone Number</label>
+    <input id="hz-phone" name="hphone" type="tel" [(ngModel)]="h.phone" />
+  </div>
+  <div class="row">
+    <div class="ds-field">
+      <label for="hz-room">Hospital room</label>
+      <input id="hz-room" name="hroom" [(ngModel)]="h.room" />
+    </div>
+    <div class="ds-field">
+      <label for="hz-rph">Room phone</label>
+      <input id="hz-rph" name="hrph" type="tel" [(ngModel)]="h.roomPhone" />
+    </div>
+  </div>
+  <!-- Address lookup: the chosen address fills the hospital's address fields. -->
+  <ccwis-address-search
+    label="Search for the hospital's address"
+    [fill]="a"
+    [fields]="{ line1: 'line1', city: 'city', state: 'state', county: 'county', postalCode: 'zip' }"
+  />
+  <div class="ds-field">
+    <label for="hz-a1">Address</label>
+    <input id="hz-a1" name="ha1" [(ngModel)]="a.line1" />
+  </div>
+  <div class="row">
+    <div class="ds-field">
+      <label for="hz-city">City</label>
+      <input id="hz-city" name="hcity" [(ngModel)]="a.city" />
+    </div>
+    <div class="ds-field">
+      <label for="hz-st">State (two letters)</label>
+      <input id="hz-st" name="hst" maxlength="2" [(ngModel)]="a.state" />
+    </div>
+    <div class="ds-field">
+      <label for="hz-co">County</label>
+      <input id="hz-co" name="hco" [(ngModel)]="a.county" />
+    </div>
+    <div class="ds-field">
+      <label for="hz-zip">Zip code</label>
+      <input id="hz-zip" name="hzip" inputmode="numeric" [(ngModel)]="a.zip" />
+    </div>
+  </div>
+  <div class="ds-field">
+    <label for="hz-er">ER visit</label>
+    <select id="hz-er" name="her" [(ngModel)]="h.erVisit">
+      <option value="">Choose…</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>
+  </div>
+  @if (h.erVisit === 'yes') {
+    <div class="ds-field">
+      <label for="hz-ers">ER Visit Start Date and Time <span class="ds-req">(required)</span></label>
+      <input id="hz-ers" name="hers" type="datetime-local" [(ngModel)]="h.erStartAt" />
+    </div>
+  }
+  <div class="ds-field">
+    <label for="hz-in">Inpatient admission</label>
+    <select id="hz-in" name="hin" [(ngModel)]="h.inpatientAdmission">
+      <option value="">Choose…</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>
+  </div>
+  @if (h.inpatientAdmission === 'yes') {
+    <div class="ds-field">
+      <label for="hz-adm">Admission date</label>
+      <input id="hz-adm" name="hadm" type="date" [(ngModel)]="h.admittedOn" />
+    </div>
+  }
+  <div class="ds-field">
+    <label for="hz-reason">Reason for Hospitalization <span class="ds-req">(required)</span></label>
+    <select id="hz-reason" name="hreason" [(ngModel)]="h.reason">
+      <option value="">Choose…</option>
+      @for (o of codes.options('hospitalization-reason'); track o.key) {
+        <option [value]="o.key">{{ o.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="ds-field">
+    <label for="hz-rd">Details (up to 280 characters)</label>
+    <textarea
+      id="hz-rd"
+      name="hrd"
+      rows="2"
+      maxlength="280"
+      aria-describedby="hz-rd-left"
+      [(ngModel)]="h.reasonDetails"
+    ></textarea>
+    <!-- Increment 229 (OOH-D-45): the characters left, announced politely. -->
+    <p class="ds-hint" id="hz-rd-left" aria-live="polite">Remaining: {{ remaining(h.reasonDetails) }}</p>
+  </div>
+  <fieldset class="answer">
+    <legend>Overstay <span class="ds-req">(required)</span></legend>
+    <label class="ds-check"><input type="radio" name="hov" value="yes" [(ngModel)]="h.overstay" /> Yes</label>
+    <label class="ds-check"><input type="radio" name="hov" value="no" [(ngModel)]="h.overstay" /> No</label>
+  </fieldset>
+  @if (h.overstay === 'yes') {
+    <div class="ds-field">
+      <label for="hz-ovs">Overstay start date</label>
+      <input id="hz-ovs" name="hovs" type="date" [(ngModel)]="h.overstayStartOn" />
+    </div>
+    <div class="ds-field">
+      <label for="hz-ovr">Reason for Overstay <span class="ds-req">(required)</span></label>
+      <select id="hz-ovr" name="hovr" [(ngModel)]="h.overstayReason">
+        <option value="">Choose…</option>
+        @for (o of codes.options('overstay-reason'); track o.key) {
+          <option [value]="o.key">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+  }
+  <div class="ds-field">
+    <label for="hz-dis">Discharged</label>
+    <select id="hz-dis" name="hdis" [(ngModel)]="h.discharged">
+      <option value="">Choose…</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>
+  </div>
+  @if (h.discharged === 'yes') {
+    <div class="ds-field">
+      <label for="hz-dison">Discharge date</label>
+      <input id="hz-dison" name="hdison" type="date" [(ngModel)]="h.dischargedOn" />
+    </div>
+  }
+  <div class="ds-field">
+    <label for="hz-drec">Discharge recommendation from the hospital</label>
+    <select id="hz-drec" name="hdrec" [(ngModel)]="h.dischargeRecommendation">
+      <option value="">Choose…</option>
+      @for (o of codes.options('hospital-discharge-recommendation'); track o.key) {
+        <option [value]="o.key">{{ o.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="ds-field">
+    <label for="hz-apl">Actual placement after discharge</label>
+    <select id="hz-apl" name="hapl" [(ngModel)]="h.placementAfterDischarge">
+      <option value="">Choose…</option>
+      @for (o of codes.options('placement-after-discharge'); track o.key) {
+        <option [value]="o.key">{{ o.label }}</option>
+      }
+    </select>
+  </div>
+  <div class="ds-field">
+    <label for="hz-ddx">Discharge diagnoses</label>
+    <textarea id="hz-ddx" name="hddx" rows="2" [(ngModel)]="h.dischargeDiagnoses"></textarea>
+  </div>
+  <div class="ds-field">
+    <label for="hz-dplan">Discharge plan or follow-up</label>
+    <textarea id="hz-dplan" name="hdplan" rows="2" [(ngModel)]="h.dischargePlan"></textarea>
+  </div>
+  <p class="ds-hint">Documents: upload them on the living arrangement once it is sent.</p>
+</fieldset>

@@ -1,0 +1,71 @@
+:host {
+  display: block;
+}
+.changes {
+  display: grid;
+  gap: var(--space-3);
+}
+.changes h3,
+.changes h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.note {
+  display: block;
+  font-size: 0.875rem;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.menu,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actions {
+  justify-content: flex-end;
+}
+.menu [aria-pressed='true'] {
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+.decide,
+.details {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.decide h4 {
+  font-size: 1rem;
+}
+.details legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.details p {
+  margin: 0;
+}
+.row {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.radios {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.radios legend {
+  width: 100%;
+  font-weight: 600;
+  padding: 0;
+}

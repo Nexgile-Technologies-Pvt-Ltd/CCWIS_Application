@@ -1,0 +1,1469 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791406488441,
+      "tag": "0000_platform_tenancy",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791406499222,
+      "tag": "0001_app_role_and_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791414907702,
+      "tag": "0002_authz_config_audit_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791414929264,
+      "tag": "0003_grants_authz_config_audit_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791418112205,
+      "tag": "0004_cps_ir_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791418114233,
+      "tag": "0005_grants_cps_ir_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791418420689,
+      "tag": "0006_workflow_number_sequence",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791418422740,
+      "tag": "0007_grants_number_sequence",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791423366466,
+      "tag": "0008_ar_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791428599255,
+      "tag": "0009_intake_purpose",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791431662638,
+      "tag": "0010_expungement_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791432701219,
+      "tag": "0011_casework_domain",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791432717301,
+      "tag": "0012_grants_casework",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791432799565,
+      "tag": "0013_report_service_case",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1791432977081,
+      "tag": "0014_service_case_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1791462190543,
+      "tag": "0015_removal_placement_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1791462275737,
+      "tag": "0016_grants_removal_placement_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1791462436224,
+      "tag": "0017_service_case_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1791505383336,
+      "tag": "0018_living_arrangement",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1791505385572,
+      "tag": "0019_grants_living_arrangement",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1791506718531,
+      "tag": "0020_person_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1791506720757,
+      "tag": "0021_grants_person_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1791507540789,
+      "tag": "0022_court",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1791507542916,
+      "tag": "0023_grants_court",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1791508520827,
+      "tag": "0024_permanency_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1791508522942,
+      "tag": "0025_grants_permanency_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1791509818096,
+      "tag": "0026_ive_determination",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1791509820318,
+      "tag": "0027_grants_eligibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1791510947355,
+      "tag": "0028_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1791510949459,
+      "tag": "0029_grants_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1791511976447,
+      "tag": "0030_ive_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1791512753848,
+      "tag": "0031_icwa",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1791512756052,
+      "tag": "0032_grants_icwa",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1791514577990,
+      "tag": "0033_safe_care_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1791514580240,
+      "tag": "0034_grants_safe_care_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1791515981708,
+      "tag": "0035_case_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1791515983995,
+      "tag": "0036_grants_case_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1791517774553,
+      "tag": "0037_living_arrangement_health_record",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1791518534097,
+      "tag": "0038_adoption",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1791518536289,
+      "tag": "0039_grants_adoption",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1791520058296,
+      "tag": "0040_icwa_jurisdiction_transfer",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1791520060562,
+      "tag": "0041_grants_icwa_jurisdiction_transfer",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1791520812364,
+      "tag": "0042_placement_matching",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1791585843665,
+      "tag": "0043_permanency_review_form",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1791586841128,
+      "tag": "0044_living_arrangement_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1791587730383,
+      "tag": "0045_placement_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1791587732790,
+      "tag": "0046_grants_placement_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1791587772491,
+      "tag": "0047_placement_plan_signature_soft_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1791587775039,
+      "tag": "0048_revoke_placement_plan_signature_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1791588740015,
+      "tag": "0049_assistance_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1791588742564,
+      "tag": "0050_grants_assistance_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1791631552473,
+      "tag": "0051_afcars_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1791631554903,
+      "tag": "0052_grants_afcars_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1791633373545,
+      "tag": "0053_break_the_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1791650086326,
+      "tag": "0054_tpr_exception",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1791651737581,
+      "tag": "0055_afcars_removal_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1791653778261,
+      "tag": "0056_afcars_wellbeing",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1791655687637,
+      "tag": "0057_adoption_afcars",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1791656569871,
+      "tag": "0058_assistance_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1791656572232,
+      "tag": "0059_grants_assistance_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1791657614640,
+      "tag": "0060_agreement_review_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1791657617046,
+      "tag": "0061_grants_agreement_suspension",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1791658517008,
+      "tag": "0062_agreement_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1791658519555,
+      "tag": "0063_grants_agreement_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1791659644879,
+      "tag": "0064_suspension_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1791660440305,
+      "tag": "0065_guardianship",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1791660442751,
+      "tag": "0066_grants_guardianship",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1791661775158,
+      "tag": "0067_purchase_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1791661777684,
+      "tag": "0068_grants_purchase_authorization",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1791663251425,
+      "tag": "0069_pa_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1791663253870,
+      "tag": "0070_grants_pa_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1791679107094,
+      "tag": "0071_ancillary_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1791679109645,
+      "tag": "0072_grants_ancillary_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1791680333739,
+      "tag": "0073_ancillary_adjustment",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1791680336215,
+      "tag": "0074_grants_ancillary_adjustment",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1791681246403,
+      "tag": "0075_icpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1791681248947,
+      "tag": "0076_grants_icpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1791682566797,
+      "tag": "0077_icpc_incoming",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1791682569317,
+      "tag": "0078_grants_icpc_incoming",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1791683903004,
+      "tag": "0079_credit_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1791683905515,
+      "tag": "0080_grants_credit_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1791685156494,
+      "tag": "0081_qa_case_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1791685159099,
+      "tag": "0082_grants_qa_case_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1791687363119,
+      "tag": "0083_pa_payment_chain",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1791689156906,
+      "tag": "0084_provider_household",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1791689159500,
+      "tag": "0085_grants_provider_household",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1791724831227,
+      "tag": "0086_maintenance_adjustment",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1791724833976,
+      "tag": "0087_grants_maintenance_adjustment",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1791726565574,
+      "tag": "0088_receivables",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1791726568591,
+      "tag": "0089_grants_receivables",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1791728671868,
+      "tag": "0090_icpc_courtesy_case",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1791729546555,
+      "tag": "0091_case_access_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1791729549290,
+      "tag": "0092_grants_case_access_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1791731058565,
+      "tag": "0093_job_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1791731061746,
+      "tag": "0094_grants_job_run",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1791734278935,
+      "tag": "0095_document_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1791734838584,
+      "tag": "0096_esign",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1791734841690,
+      "tag": "0097_grants_esign",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1791736945618,
+      "tag": "0098_vendor",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1791736948435,
+      "tag": "0099_grants_vendor",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1791737977966,
+      "tag": "0100_pa_payment_vendor",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1792064404112,
+      "tag": "0101_receivable_write_off",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1792065948148,
+      "tag": "0102_service_case_county",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1792067381904,
+      "tag": "0103_ive_settings_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1792068294624,
+      "tag": "0104_icwa_tribal_disclosure",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1792068297623,
+      "tag": "0105_grants_icwa_tribal_disclosure",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1792069821603,
+      "tag": "0106_icwa_early_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1792069824595,
+      "tag": "0107_grants_icwa_early_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1792144028179,
+      "tag": "0108_approval_assignee_decision_delay",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1792147871239,
+      "tag": "0109_report_sdm",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1792156693002,
+      "tag": "0110_allegation_subtype",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1792165514211,
+      "tag": "0111_intake_record",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1792167526254,
+      "tag": "0112_person_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1792167538125,
+      "tag": "0113_grants_person_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1792169107321,
+      "tag": "0114_cps_casework",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1792169110463,
+      "tag": "0115_grants_allegation_detail",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1792171096629,
+      "tag": "0116_cps_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1792173515413,
+      "tag": "0117_service_plan_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1792173518676,
+      "tag": "0118_grants_plan_candidacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1792175120597,
+      "tag": "0119_agreement_service_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1792175124008,
+      "tag": "0120_grants_agreement_service_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1792370813774,
+      "tag": "0121_plan_signature_visitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1792370817163,
+      "tag": "0122_grants_plan_signature_visitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1792372462446,
+      "tag": "0123_case_assessment",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1792372465667,
+      "tag": "0124_grants_case_assessment",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1792375269272,
+      "tag": "0125_income_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1792379247038,
+      "tag": "0126_quick_person_intake_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1792379250638,
+      "tag": "0127_grants_quick_person_intake_contact",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1792383144529,
+      "tag": "0128_overdue_prompt_skips",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1792384494616,
+      "tag": "0129_finding_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1792384498110,
+      "tag": "0130_grants_finding_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1792642286847,
+      "tag": "0131_case_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1792642299178,
+      "tag": "0132_grants_case_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1792644822264,
+      "tag": "0133_case_contact_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1792647562279,
+      "tag": "0134_case_assessment_submitted",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1792651599070,
+      "tag": "0135_report_worker_recommendation",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1792651816414,
+      "tag": "0136_intake_comment",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1792651819812,
+      "tag": "0137_grants_intake_comment",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1793248354739,
+      "tag": "0138_outbox_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1793248363296,
+      "tag": "0139_grants_outbox_retry",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1793481885400,
+      "tag": "0140_org_levels",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1793481889312,
+      "tag": "0141_org_levels_grants_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1793490283255,
+      "tag": "0142_audit_row_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1793490286975,
+      "tag": "0143_audit_capture_triggers",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1793509805777,
+      "tag": "0144_person_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1793516178295,
+      "tag": "0145_intake_narrative_decision",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1793517492334,
+      "tag": "0146_assessment_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1793517522182,
+      "tag": "0147_person_profile_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1793517551106,
+      "tag": "0148_contact_notes_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1793519315854,
+      "tag": "0149_service_plan_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1793522577082,
+      "tag": "0150_allegation_findings_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1793524516467,
+      "tag": "0151_education_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1793525290969,
+      "tag": "0152_service_agreement_closure_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1793529243236,
+      "tag": "0153_nytd_extract",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1793531169646,
+      "tag": "0154_finance_calculators",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1793531504064,
+      "tag": "0155_documents_versions_legal_hold",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1793531559724,
+      "tag": "0156_person_merge",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1793531563978,
+      "tag": "0157_grants_person_merge",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1793533647380,
+      "tag": "0158_notify",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1793536795120,
+      "tag": "0159_interfaces_adapters",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1793536863615,
+      "tag": "0160_qa_review_instruments",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1793539609178,
+      "tag": "0161_audit_chain_tenant_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1793585657773,
+      "tag": "0162_adapter_runtime_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1793587202971,
+      "tag": "0163_appeals_per_allegation",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1793592584212,
+      "tag": "0164_finance_fidelity",
+      "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1793592599088,
+      "tag": "0165_finance_fidelity",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1793594834672,
+      "tag": "0166_ive_fidelity",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1793594847136,
+      "tag": "0167_ive_assistance",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1793594888945,
+      "tag": "0168_icwa_mifpa_court",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1793594910289,
+      "tag": "0169_icpc_priority_100b",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1793599246203,
+      "tag": "0170_person_sen_substance_class",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1793599265182,
+      "tag": "0171_increment_176_placement_exit_removal_form",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1793599289113,
+      "tag": "0172_increment_177_court_cjams",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1793599338258,
+      "tag": "0173_increment_178_permanency_gap_connect",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1793610043456,
+      "tag": "0174_increment_182_person_name_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1793611651936,
+      "tag": "0175_increment_183_ive_resubmission_provider_address",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1793620351758,
+      "tag": "0176_increment_189_placement_court_permanency",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1793620404448,
+      "tag": "0177_increment_188_ive_claim_months",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1793621188042,
+      "tag": "0178_increment_190_intake_quick_persons",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1793622792203,
+      "tag": "0179_increment_186_finance_payables",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1793622814707,
+      "tag": "0180_increment_187_finance_rates_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1793798465252,
+      "tag": "0181_increment_201_assessment_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1793799368162,
+      "tag": "0182_increment_213_quick_person_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1793799368163,
+      "tag": "0184_increment_222_staff_phone",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1793808536885,
+      "tag": "0185_increment_214_person_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1793852051684,
+      "tag": "0186_increment_227_legal_custody_edit",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1793851918654,
+      "tag": "0187_increment_230_health_record_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1793857238835,
+      "tag": "0188_increment_237_visitation_service_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1793860613533,
+      "tag": "0189_increment_238_purchase_routing",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1793861305381,
+      "tag": "0190_increment_239_case_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1793865133132,
+      "tag": "0191_increment_240_transition_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1793857025191,
+      "tag": "0192_increment_241_court_case",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1793855279920,
+      "tag": "0193_increment_250_provider_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1793857437488,
+      "tag": "0194_increment_235_permanency_b10",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1793861360626,
+      "tag": "0195_increment_236_service_plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1793865220337,
+      "tag": "0196_increment_229_health_passport",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1793865280337,
+      "tag": "0197_increment_262_branding_unit_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1794453391990,
+      "tag": "0201_increment_271_subsidy_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1794453420210,
+      "tag": "0202_increment_271_subsidy_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1794456092413,
+      "tag": "0204_increment_273_subsidy_payment",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1794456861827,
+      "tag": "0206_increment_280_adoption_stepper",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1794459173461,
+      "tag": "0207_increment_269_guardianship_application",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1794459106050,
+      "tag": "0208_increment_270_home_study_confirmed",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1794465924248,
+      "tag": "0212_increment_276_guardianship_active_on",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1794466015400,
+      "tag": "0216_increment_283_case_planned_end",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1794472537963,
+      "tag": "0219_increment_285_drop_assistance",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1794589345859,
+      "tag": "0220_cps012_incident_address",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1794784632837,
+      "tag": "0221_cps038_allegation_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1794784917332,
+      "tag": "0222_relationship_one_per_pair",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+<section class="ds-card ds-banded removals" aria-labelledby="gd-h">
+  <header>
+    <h2 id="gd-h">Guardianship</h2>
+  </header>
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @for (g of guardianships(); track g.id) {
+      <article class="episode" [attr.aria-labelledby]="'gd-' + g.id">
+        <h3 class="h3" [id]="'gd-' + g.id">
+          {{ name(g.childPersonId) }}
+          <ds-status-chip [label]="label(g.status)" [tone]="statusOf(g.status).tone" />
+        </h3>
+        <!-- Increment 171 (FD 12, FD 13). -->
+        <p>
+          <a
+            routerLink="/app/eligibility/assistance/new"
+            [queryParams]="{ program: 'guardianship', case: case().id, child: g.childPersonId }"
+            >Title IV-E guardianship assistance: send to the IV-E supervisor</a
+          >
+        </p>
+        <dl class="ds-dl">
+          <dt>Guardian's home</dt>
+          <dd>{{ providerName(g.guardianProviderId) }}</dd>
+          @if (g.finalisedOn) {
+            <dt>Granted by the court</dt>
+            <dd>{{ date(g.finalisedOn) }}</dd>
+          }
+          @if (g.withdrawnReason) {
+            <dt>Withdrawn</dt>
+            <dd>{{ g.withdrawnReason }}</dd>
+          }
+        </dl>
+
+        @if (g.status === 'planning' && canWork()) {
+          @let d = detailsFor(g);
+          <form class="sub" (ngSubmit)="save(g)">
+            <fieldset class="ds-form-group">
+              <legend><ds-icon name="person" [size]="20" />Guardian and steps</legend>
+              <div class="ds-field">
+                <label [for]="'gd-p-' + g.id">The relative's home</label>
+                <select [id]="'gd-p-' + g.id" name="provider" [(ngModel)]="d.guardianProviderId">
+                  <option value="">Choose…</option>
+                  @for (p of providers(); track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'gd-a-' + g.id">Signed application received</label>
+                <input [id]="'gd-a-' + g.id" type="date" name="application" [(ngModel)]="d.applicationOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'gd-s-' + g.id">Suitability report and home study completed</label>
+                <input [id]="'gd-s-' + g.id" type="date" name="study" [(ngModel)]="d.homeStudyOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'gd-d-' + g.id">Disclosure checklist completed</label>
+                <input [id]="'gd-d-' + g.id" type="date" name="disclosure" [(ngModel)]="d.disclosureOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'gd-m-' + g.id">Marital status of the guardians</label>
+                <select [id]="'gd-m-' + g.id" name="marital" [(ngModel)]="d.maritalStatus">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('adoptive-marital-status'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <fieldset class="checks">
+                <legend>The child's relationship to the guardians</legend>
+                @for (o of codes.options('adoptive-relationship'); track o.key) {
+                  <label class="ds-check"
+                    ><input type="checkbox" [name]="'gd-r-' + o.key" [(ngModel)]="d.relationship[o.key]" />
+                    {{ o.label }}</label
+                  >
+                }
+              </fieldset>
+              <div class="ds-field">
+                <label [for]="'gd-j-' + g.id">Where the guardians live</label>
+                <select [id]="'gd-j-' + g.id" name="jurisdiction" [(ngModel)]="d.jurisdiction">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('adoption-jurisdiction'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <button type="submit" class="ds-btn" [disabled]="busy()">Save</button>
+            </fieldset>
+          </form>
+          <!-- Increment 270 (Q6): saving the closing checklist grants the guardianship; these are the
+               checks it makes. There is no separate Finalise action. -->
+          <h4 class="h4">What saving the closing checklist checks</h4>
+          <ds-checklist [items]="g.checks" />
+          <a class="ds-btn" [routerLink]="stepRoute(g, 'closing')">
+            <ds-icon name="check_circle" [size]="18" /> Open the closing checklist<span class="sr-only">
+              for {{ name(g.childPersonId) }}</span
+            >
+          </a>
+          <form class="sub" (ngSubmit)="step(g, 'withdraw')">
+            <fieldset>
+              <legend>Withdraw the guardianship plan</legend>
+              <div class="ds-field">
+                <label [for]="'gd-w-' + g.id">Reason <span class="ds-req">(required)</span></label>
+                <textarea
+                  [id]="'gd-w-' + g.id"
+                  name="wd"
+                  rows="2"
+                  [(ngModel)]="withdrawReason[g.id]"
+                ></textarea>
+              </div>
+              <button type="submit" class="ds-btn" [disabled]="busy() || !withdrawReason[g.id]?.trim()">
+                Withdraw
+              </button>
+            </fieldset>
+          </form>
+        }
+        <!-- Increment 268: the application, disclosure and closing checklists moved to the planning
+             page; the tab lists the seven steps with their status and opens each one. -->
+        @if (g.steps?.length) {
+          <nav
+            class="gap-steps"
+            [attr.aria-label]="'Guardianship planning steps for ' + name(g.childPersonId)"
+          >
+            <ol>
+              @for (s of g.steps; track s.key) {
+                @let st = stepStatus(s);
+                <li>
+                  <a [routerLink]="stepRoute(g, s.key)"
+                    ><ds-icon [name]="icon(s.key)" [size]="16" /> {{ s.order }}. {{ s.label }}</a
+                  >
+                  <span [class]="'ds-pill tone-' + tone(st.tone)">{{ st.text }}</span>
+                </li>
+              }
+            </ol>
+          </nav>
+          <a class="ds-btn primary" [routerLink]="stepRoute(g, 'application')">
+            <ds-icon name="arrow_forward" [size]="18" /> Open guardianship planning<span class="sr-only">
+              for {{ name(g.childPersonId) }}</span
+            >
+          </a>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No guardianship on this case.</p>
+    }
+
+    @if (canWork() && children().length) {
+      <form class="sub" (ngSubmit)="start()">
+        <fieldset>
+          <legend>Plan a guardianship</legend>
+          <div class="ds-field">
+            <label for="gd-c">Child in care</label>
+            <select id="gd-c" name="child" [(ngModel)]="startChild">
+              <option value="">Choose…</option>
+              @for (r of children(); track r.id) {
+                <option [value]="r.childPersonId">{{ name(r.childPersonId) }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy() || !startChild">Start planning</button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

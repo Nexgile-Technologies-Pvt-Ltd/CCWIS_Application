@@ -1,0 +1,155 @@
+/* Global styles: tokens come from @ccwis/design (themes.css); no hard-coded colours (engineering-standard §5a). */
+
+/* Typography (2026-11-17): Source Sans, the client's preferred family. Source Sans 3 is used where the
+   computer has it; otherwise Source Sans Pro (the same family, earlier version), loaded from the USWDS
+   package already installed and copied to assets/fonts/source-sans by angular.json (no new
+   dependency, no external request). Four faces: regular, italic, semibold, bold. swap: text shows at once. */
+@font-face {
+  font-family: 'Source Sans Pro';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/source-sans/sourcesanspro-regular-webfont.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans Pro';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/assets/fonts/source-sans/sourcesanspro-italic-webfont.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans Pro';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/assets/fonts/source-sans/sourcesanspro-semibold-webfont.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Sans Pro';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/assets/fonts/source-sans/sourcesanspro-bold-webfont.woff2') format('woff2');
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  /* Increment 199 (WCAG 2.2, 2.4.11 focus not obscured): an element scrolled into view by focus
+     stops clear of the sticky save bar and the floating theme button at the bottom. */
+  scroll-padding-bottom: calc(var(--action-bar-h, 4rem) + 1.5rem);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  /* Increment 224 (intake redesign): white cards on a light grey-blue canvas. */
+  background: var(--canvas, var(--bg));
+  line-height: 1.5;
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 0.25rem solid var(--focus);
+  outline-offset: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Printable pages (increment 76: the signature certificate): the app chrome does not print. */
+@media print {
+  .skip,
+  header.site,
+  ccwis-main-nav,
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Increment 81: the common footer stays at the bottom of short pages. */
+ccwis-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+ccwis-root > main {
+  flex: 1 0 auto;
+}
+
+/* ---------- Typography hierarchy (2026-11-17) ----------
+   One scale for the whole application, in rem so the user's text size setting (html font-size) scales
+   it. Element defaults only: a component that sizes its own text keeps it. Colours unchanged. */
+body {
+  font-size: 1rem; /* 16px body text (Source Sans runs small) */
+  font-weight: 400;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+h1 {
+  font-size: 1.625rem; /* page titles, 26px */
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 1.1875rem; /* section headings, 19px */
+  font-weight: 600;
+  line-height: 1.3;
+}
+h3 {
+  font-size: 1.0625rem; /* subsections, 17px */
+  font-weight: 600;
+  line-height: 1.35;
+}
+h4,
+h5,
+h6 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* Form labels (not the words of a check box or radio) and group legends: 14px semibold. */
+label:not(.ds-check, .check),
+.ds-label,
+legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+/* Tables: 14px content, header row semibold. */
+table {
+  font-size: 0.875rem;
+}
+th {
+  font-weight: 600;
+}
+/* Supporting text: hints and small notes, 13px. */
+.ds-hint,
+small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+/* Controls take the body face rather than the browser's. */
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}

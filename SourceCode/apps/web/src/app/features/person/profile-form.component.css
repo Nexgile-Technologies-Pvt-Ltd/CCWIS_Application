@@ -1,0 +1,166 @@
+.pf {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.pf > fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+.pf legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+/* Unified pass (U-EXPAND): denser responsive field grids (four to six columns on a wide form, one
+   on phones); long text takes two columns once there is room. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+.grid > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+@media (min-width: 40rem) {
+  .grid > .ds-field:has(textarea) {
+    grid-column: span 2;
+  }
+}
+.grid.safety {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.grid + .ds-check,
+.grid + .checks {
+  margin-top: var(--space-3);
+}
+/* Race and similar lists of choices: an even grid of checkboxes. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+}
+.group {
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+/* UI refinement 2026-11-17: a federally reported question carries a small blue information marker
+   after its name (the screen-reader text "(reported federally)" stays in the label); no yellow bar. */
+.federal-key::after,
+.pf .federal > label:not(.ds-check):first-child::after,
+.pf label.ds-check.federal::after,
+.pf fieldset.group.federal > legend::after,
+.pf fieldset.ds-form-group:has(> .choices.federal) > legend .fed-mark::after {
+  content: 'i' / '';
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.35rem;
+  vertical-align: -0.15em;
+  font:
+    italic 700 0.7rem/1 Georgia,
+    'Times New Roman',
+    serif;
+  color: var(--primary);
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.federal-key {
+  display: inline-flex;
+  margin-right: 0.35rem;
+}
+.federal-key::after {
+  margin-left: 0;
+}
+.legend-note {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* UI refinement 2026-11-17 (scoped to this form): every field stacks name, box, then notes from the
+   top of its cell, so a field with notes below its box (Date of birth) no longer pushes its row
+   neighbours (Suffix) down; rows use the width evenly and long text takes the whole row. */
+.pf .grid:not(#pf-x):not(#pf-y) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-row: auto;
+  align-self: start;
+  margin: 0;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field > * {
+  grid-row: auto;
+  align-self: stretch;
+  margin: 0;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field > label:not(.ds-check) {
+  min-height: 1.35em;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field > .ds-check {
+  align-self: flex-start;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field > :is(input:not([type='checkbox'], [type='radio']), select) {
+  width: 100%;
+  min-height: var(--field-h, 2.375rem);
+}
+.pf .grid:not(#pf-x):not(#pf-y) > .ds-field > textarea {
+  width: 100%;
+}
+/* Required: the shared red asterisk and the words "(required)" (consolidated spec 2026-11-17). */
+
+/* Section headers (scoped): compact bar, the status pill (Required done / N required left) carries
+   the state; no coloured edge or amber tint. Subtle hover and a clear focus ring on the bar. */
+.pf fieldset.ds-fg:not(.ds-form-panel):not(#pf-x):not(#pf-y) {
+  --fg-pad: var(--space-3);
+  --fg-head: 2.5rem;
+  padding: 0 var(--fg-pad) var(--space-3);
+  border: 1px solid var(--line-soft, var(--border));
+  border-radius: var(--radius-card, 8px);
+}
+.pf fieldset.ds-fg:not(.ds-form-panel):not(#pf-x):not(#pf-y) > legend {
+  gap: var(--space-2);
+  font-size: var(--text-base, 0.95rem);
+  background: var(--bg-alt);
+  box-shadow: none;
+}
+.pf fieldset.ds-fg:not(.ds-form-panel):not(#pf-x):not(#pf-y) > legend ds-icon {
+  color: var(--primary);
+  flex: none;
+}
+.pf fieldset.ds-fg:not(.ds-form-panel):not(#pf-x):not(#pf-y) > .ds-fg-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.pf {
+  gap: var(--space-3);
+}
+.history {
+  margin-top: 0.5rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+/* The shared footer puts the buttons on the right; Save person stays first, as written. */
+.actions.ds-form-actions {
+  margin-top: 0;
+}

@@ -1,0 +1,96 @@
+@if (p(); as p) {
+  <!-- Increment 255 (look kit): the breadcrumb, then the header card with the orange accent. -->
+  <ds-breadcrumb [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: fullName() }]" />
+  <ds-record-header
+    accent="highlight"
+    [title]="fullName()"
+    [subtitle]="'Person ID ' + personId()"
+    [meta]="facts()"
+  >
+    <ccwis-profile-photo media [person]="p" [canEdit]="canEdit()" (changed)="changed($event)" />
+    @if (p.sealed || p.mergedIntoId) {
+      <ng-container eyebrow>
+        @if (p.sealed) {
+          <ds-badge tone="warning">Sealed</ds-badge>
+        }
+        @if (p.mergedIntoId) {
+          <ds-badge tone="warning">Merged</ds-badge>
+        }
+        <ds-badge tone="neutral">Read-only</ds-badge>
+      </ng-container>
+    }
+    <button type="button" class="ds-btn accent no-print" (click)="print()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+    @if (canEdit()) {
+      <button type="button" class="ds-btn primary" (click)="startEditing()">
+        <ds-icon name="edit" [size]="18" /> Edit profile
+      </button>
+    }
+  </ds-record-header>
+
+  @if (p.sealed) {
+    <ds-alert type="warning" heading="Sealed record">
+      <p>This birth identity was sealed when an adoption broke the link. It is read-only.</p>
+    </ds-alert>
+  }
+  @if (p.mergedIntoId) {
+    <ds-alert type="warning" heading="Merged record">
+      <p>
+        This record was merged into
+        <a [routerLink]="['/app/persons', p.mergedIntoId]">{{
+          p.mergedInto ? p.mergedInto.name + ' (' + idOfMerged(p) + ')' : 'another person'
+        }}</a
+        >. It is kept for history and is read-only; work on the surviving record.
+      </p>
+    </ds-alert>
+  }
+
+  <div aria-live="polite">
+    @if (notice()) {
+      <ds-alert type="success">{{ notice() }}</ds-alert>
+    }
+  </div>
+  @if (problem(); as e) {
+    <ds-alert type="error" heading="That did not work" [reference]="e.reference">
+      <p>{{ e.message }}</p>
+      @for (d of e.details; track $index) {
+        <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  <!-- Increment 192: section menu left (page-menu setting), the section, the widget rail right. -->
+  <ds-record-layout stickyRail railLabel="Person at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      label="Person profile"
+      idPrefix="tab-"
+      panel="profile-panel"
+      [groups]="menu()"
+      [current]="current()?.id ?? ''"
+      [orientation]="ui.sectionMenu()"
+      (selected)="tab.set($any($event))"
+    />
+    <ccwis-person-rail
+      rail
+      [person]="p"
+      [sections]="sections()"
+      [alerts]="alerts()"
+      [current]="current()?.id ?? ''"
+      [canEdit]="canEdit()"
+      (open)="tab.set($event)"
+      (edit)="startEditing()"
+    />
+
+    <div id="profile-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + (current()?.id ?? '')">
+      @if (view(); as v) {
+        <ng-container *ngComponentOutlet="v.type; injector: sectionInjector; inputs: v.inputs" />
+      }
+    </div>
+  </ds-record-layout>
+} @else if (problem(); as e) {
+  <ds-alert type="error" heading="The person could not be loaded" [reference]="e.reference">
+    <p>{{ e.message }}</p>
+  </ds-alert>
+}

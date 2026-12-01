@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored). Create the bucket once, for example:
+#   aws s3api create-bucket --bucket <your-state-bucket> --region us-east-1
+#   aws s3api put-bucket-versioning --bucket <your-state-bucket> --versioning-configuration Status=Enabled
+bucket = "<your-state-bucket>"
+key    = "ccwis/dev/terraform.tfstate"
+region = "us-east-1"

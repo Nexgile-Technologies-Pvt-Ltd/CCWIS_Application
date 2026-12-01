@@ -1,0 +1,125 @@
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+  </ds-alert>
+}
+<div class="ds-stack">
+  <div class="ds-detail-groups">
+    <section class="ds-detail-group">
+      <h3><ds-icon name="person" [size]="20" />Child</h3>
+      <dl class="ds-dl">
+        <dt>Name</dt>
+        <dd>{{ childName() || '—' }}</dd>
+        <dt>Date of birth</dt>
+        <dd>{{ childBirth() ? date(childBirth()!) : 'Not recorded' }}</dd>
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h3><ds-icon name="shield" [size]="20" />Guardians</h3>
+      <dl class="ds-dl">
+        @for (g of guardians(); track g.position) {
+          <dt>{{ g.position === 'primary' ? 'Primary guardian' : 'Secondary guardian' }}</dt>
+          <dd>{{ g.name ?? '—' }}{{ g.birthDate ? ' · born ' + date(g.birthDate) : '' }}</dd>
+        } @empty {
+          <dt>Guardians</dt>
+          <dd>Not recorded yet</dd>
+        }
+        <dt>Guardian provider ID</dt>
+        <dd>{{ context().guardianship.disclosureInfo?.providerId ?? '—' }}</dd>
+      </dl>
+    </section>
+  </div>
+
+  @if (rows().length) {
+    <div class="wrap" tabindex="0" role="region" aria-label="Guardianship agreements">
+      <table class="ds-table grid">
+        <caption>
+          Guardianship agreements
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Start date</th>
+            <th scope="col">End date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of rows(); track a.id) {
+            <tr [attr.aria-current]="a.id === current()?.id ? 'true' : null">
+              <td>{{ a.startOn ? date(a.startOn) : 'From the court order' }}</td>
+              <td>{{ a.endOn ? date(a.endOn) : '—' }}</td>
+              <td>{{ status(a.status) }}</td>
+              <td>
+                <span class="actions">
+                  <button type="button" class="ds-btn small" (click)="view(a.id)">
+                    <ds-icon name="visibility" [size]="16" /> View<span class="sr-only"> the agreement</span>
+                  </button>
+                  @if (canEditRow(a)) {
+                    <button type="button" class="ds-btn small" (click)="edit(a.id)">
+                      <ds-icon name="edit" [size]="16" /> Edit<span class="sr-only"> the agreement</span>
+                    </button>
+                  }
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (list()) {
+    @let a = current();
+    @if (showForm()) {
+      <ccwis-gap-agreement-form
+        [caseId]="context().caseView.id"
+        [childPersonId]="context().guardianship.childPersonId"
+        [agreement]="a"
+        [types]="list()!.types"
+        [checklist]="checklist()"
+        (done)="changed($event)"
+        (cancelled)="editing.set(false)"
+      />
+    } @else if (a) {
+      <ccwis-gap-agreement-review [agreement]="a" [checklist]="checklist()" (decided)="changed($event)" />
+    } @else {
+      <p class="ds-muted">No guardianship agreement has been drafted yet.</p>
+    }
+
+    @if (a) {
+      @if (a.submittedAt) {
+        <ccwis-documents-panel
+          subjectType="finance.subsidy-agreement"
+          [subjectId]="a.id"
+          [canUpload]="canEdit()"
+          heading="Agreement documents"
+          defaultCategory="case-records"
+        />
+        <section class="ds-form-group" aria-labelledby="ga-trail-h">
+          <h3 class="h3" id="ga-trail-h"><ds-icon name="history" [size]="20" />Approval history</h3>
+          <ccwis-approval-trail
+            subjectType="finance.subsidy-agreement"
+            [subjectId]="a.id"
+            caption="Approval history of the guardianship agreement"
+            [reload]="a.version"
+          />
+        </section>
+      } @else {
+        <p class="ds-muted">Submit the agreement for approval before uploading the signed document.</p>
+      }
+      <!-- Increment 279: switch the guardian and extension past 18, once the agreement is approved. -->
+      @if (a.status === 'approved' || a.status === 'ended') {
+        <ccwis-subsidy-agreement-changes
+          [caseId]="context().caseView.id"
+          [childPersonId]="context().guardianship.childPersonId"
+          program="guardianship"
+          [editable]="changesEditable()"
+          [announce]="false"
+          [rateLink]="rateLink()"
+          (changed)="changed($event)"
+        />
+      }
+    }
+  }
+</div>

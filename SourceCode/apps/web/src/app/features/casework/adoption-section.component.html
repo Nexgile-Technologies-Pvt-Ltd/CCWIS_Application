@@ -1,0 +1,300 @@
+<!-- Increment 280: `part` shows one adoption's planning or break the link on the adoption planning page. -->
+@let p = part();
+<section
+  class="ds-card ds-banded removals"
+  [attr.aria-labelledby]="p === 'all' ? 'ad-h' : null"
+  [attr.aria-label]="
+    p === 'all'
+      ? null
+      : p === 'break'
+        ? 'Break the link'
+        : p === 'steps'
+          ? 'Agency adoption steps'
+          : 'Adoption planning'
+  "
+>
+  @if (p === 'all') {
+    <header>
+      <h2 id="ad-h">Adoption</h2>
+    </header>
+  }
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @for (a of shown(); track a.id) {
+      <article class="episode" [attr.aria-labelledby]="'ad-' + a.id">
+        <h3 class="h3" [id]="'ad-' + a.id">
+          {{ name(a.childPersonId) }}
+          <ds-status-chip [label]="label(a.status)" [tone]="statusOf(a.status).tone" />
+        </h3>
+        @if (p === 'all') {
+          <!-- Increment 280: the adoption planning page (stepper) for this child. -->
+          <p>
+            <a
+              class="ds-btn"
+              [routerLink]="['/app/casework/cases', case().id, 'adoption', a.id, 'tpr-recommendation']"
+              ><ds-icon name="arrow_forward" [size]="18" /> Open adoption planning</a
+            >
+          </p>
+        }
+        <!-- Increment 171 (FD 12, FD 13). -->
+        <p>
+          <a
+            routerLink="/app/eligibility/assistance/new"
+            [queryParams]="{ program: 'adoption', case: case().id, child: a.childPersonId }"
+            >Applicable Child Assessment: send to the IV-E supervisor</a
+          >
+        </p>
+        <dl class="ds-dl">
+          <dt>Adoptive family</dt>
+          <dd>{{ providerName(a.adoptiveProviderId) }}</dd>
+          <dt>Disclosure</dt>
+          <dd>
+            {{ disclosureLabel(a.disclosureStatus) }}{{ a.disclosureNote ? ' · ' + a.disclosureNote : '' }}
+          </dd>
+          @if (a.finalisedOn) {
+            <dt>Finalised</dt>
+            <dd>{{ date(a.finalisedOn) }}</dd>
+          }
+          @if (a.withdrawnReason) {
+            <dt>Withdrawn</dt>
+            <dd>{{ a.withdrawnReason }}</dd>
+          }
+        </dl>
+
+        @if (canWork() && p !== 'break') {
+          @if (a.status === 'planning') {
+            @let m = matchingFor(a);
+            <form class="sub" (ngSubmit)="saveMatching(a)">
+              <fieldset class="ds-form-group">
+                <legend><ds-icon name="person" [size]="20" />Finding the family</legend>
+                <div class="ds-field">
+                  <label [for]="'ad-ds-' + a.id">Diligent relative search completed on</label>
+                  <input [id]="'ad-ds-' + a.id" type="date" name="ds" [(ngModel)]="m.diligentSearchOn" />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'ad-mr-' + a.id">Matching review held on</label>
+                  <input [id]="'ad-mr-' + a.id" type="date" name="mr" [(ngModel)]="m.matchingReviewOn" />
+                </div>
+                <fieldset class="reasons">
+                  <legend>Recruitment used</legend>
+                  @for (o of codes.options('adoption-recruitment'); track o.key) {
+                    <label class="ds-check"
+                      ><input type="checkbox" [name]="'rc-' + o.key" [(ngModel)]="m.recruitment[o.key]" />
+                      {{ o.label }}</label
+                    >
+                  }
+                </fieldset>
+                <div class="ds-field">
+                  <label [for]="'ad-pv-' + a.id">Adoptive family</label>
+                  <select [id]="'ad-pv-' + a.id" name="pv" [(ngModel)]="m.adoptiveProviderId">
+                    <option value="">Choose…</option>
+                    @for (p of providers(); track p.id) {
+                      <option [value]="p.id">{{ p.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="ds-field">
+                  <label [for]="'ad-hs-' + a.id">Home study approved on</label>
+                  <input [id]="'ad-hs-' + a.id" type="date" name="hs" [(ngModel)]="m.homeStudyApprovedOn" />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'ad-sel-' + a.id">Family selected on</label>
+                  <input [id]="'ad-sel-' + a.id" type="date" name="sel" [(ngModel)]="m.selectedOn" />
+                </div>
+                <button type="submit" class="ds-btn" [disabled]="busy()">Save search and matching</button>
+              </fieldset>
+            </form>
+            <ds-checklist [items]="a.checks.match" />
+            <button
+              type="button"
+              class="ds-btn primary"
+              (click)="step(a, 'match')"
+              [disabled]="busy() || !a.checks.match.every((c) => c.met)"
+            >
+              <ds-icon name="check" [size]="18" /> Confirm the adoptive family
+            </button>
+          }
+
+          @if (a.status === 'matched') {
+            <ds-checklist [items]="a.checks.place" />
+            <button
+              type="button"
+              class="ds-btn primary"
+              (click)="step(a, 'place')"
+              [disabled]="busy() || !a.checks.place.every((c) => c.met)"
+            >
+              <ds-icon name="check" [size]="18" /> Confirm the pre-adoptive placement
+            </button>
+          }
+
+          @if ((a.status === 'matched' || a.status === 'placed') && p !== 'steps') {
+            @if (a.disclosureStatus === 'none' || a.disclosureStatus === 'returned') {
+              @if (disclosureForm(); as f) {
+                <ds-form-renderer
+                  [definition]="f"
+                  [options]="options(f)"
+                  [initial]="a.disclosure"
+                  submitLabel="Save the disclosure"
+                  (submitted)="saveDisclosure(a, $event)"
+                />
+              }
+              <button
+                type="button"
+                class="ds-btn"
+                (click)="submitDisclosure(a)"
+                [disabled]="busy() || !a.disclosure"
+              >
+                <ds-icon name="send" [size]="18" /> Send the disclosure to my supervisor
+              </button>
+            }
+          }
+
+          @if (a.status === 'placed') {
+            <h4 class="h4">Finalisation</h4>
+            <ds-checklist [items]="a.checks.finalise" />
+            <button
+              type="button"
+              class="ds-btn primary"
+              (click)="step(a, 'finalise')"
+              [disabled]="busy() || !a.checks.finalise.every((c) => c.met)"
+            >
+              <ds-icon name="check" [size]="18" /> Finalise the adoption
+            </button>
+          }
+
+          @if (
+            a.status === 'matched' ||
+            a.status === 'placed' ||
+            (a.status === 'finalised' && a.breakStatus !== 'approved')
+          ) {
+            @let fam = familyFor(a);
+            <form class="sub" (ngSubmit)="saveFamily(a)">
+              <fieldset>
+                <legend>Adoptive family (federal reporting)</legend>
+                <div class="ds-field">
+                  <label [for]="'af-m-' + a.id">Marital status</label>
+                  <select [id]="'af-m-' + a.id" name="marital" [(ngModel)]="fam.maritalStatus">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('adoptive-marital-status'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <fieldset class="checks">
+                  <legend>The child's relationship to the family</legend>
+                  @for (o of codes.options('adoptive-relationship'); track o.key) {
+                    <label class="ds-check"
+                      ><input
+                        type="checkbox"
+                        [name]="'af-r-' + o.key"
+                        [(ngModel)]="fam.relationship[o.key]"
+                      />
+                      {{ o.label }}</label
+                    >
+                  }
+                </fieldset>
+                <div class="ds-field">
+                  <label [for]="'af-j-' + a.id">Where the family lives</label>
+                  <select [id]="'af-j-' + a.id" name="jurisdiction" [(ngModel)]="fam.jurisdiction">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('adoption-jurisdiction'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <button type="submit" class="ds-btn" [disabled]="busy()">Save the family details</button>
+              </fieldset>
+            </form>
+          }
+        }
+        <!-- Increment 283: break the link lives on the adoption planning page's Break the link step. -->
+        @if (a.status === 'finalised' && p === 'all') {
+          <h4 class="h4">Break the link</h4>
+          <p>
+            {{ breakLabel(a.breakStatus) }}. The request, the supervisor's approval and creating the adoption
+            case are on the adoption planning page.
+          </p>
+          <a
+            class="ds-btn"
+            [routerLink]="['/app/casework/cases', case().id, 'adoption', a.id, 'break-the-link']"
+          >
+            <ds-icon name="link_off" [size]="18" /> Open break the link
+          </a>
+        }
+        @if (canWork() && p !== 'break') {
+          @if (a.status === 'planning' || a.status === 'matched' || a.status === 'placed') {
+            <form class="sub" (ngSubmit)="step(a, 'withdraw')">
+              <fieldset>
+                <legend>Withdraw the adoption plan</legend>
+                <div class="ds-field">
+                  <label [for]="'ad-wd-' + a.id">Reason <span class="ds-req">(required)</span></label>
+                  <textarea
+                    [id]="'ad-wd-' + a.id"
+                    name="wd"
+                    rows="2"
+                    [(ngModel)]="withdrawReason[a.id]"
+                  ></textarea>
+                </div>
+                <button type="submit" class="ds-btn" [disabled]="busy() || !withdrawReason[a.id]?.trim()">
+                  Withdraw
+                </button>
+              </fieldset>
+            </form>
+          }
+        }
+        <!-- Increment 178: the CJAMS adoption planning steps. -->
+        @if (p === 'break' && a.status !== 'finalised') {
+          <p class="ds-muted">Break the link opens once the adoption is finalised.</p>
+        }
+        @if (a.tprRecommendation && p !== 'break' && p !== 'steps') {
+          @if (p === 'all') {
+            <h4 class="h4">TPR recommendation (from the records)</h4>
+            <ds-checklist [items]="a.tprRecommendation" />
+          }
+          <ccwis-case-form-panel
+            formKey="casework.adoption-planning"
+            heading="Adoption planning"
+            [initial]="a.planning ?? null"
+            [savePath]="'adoptions/' + a.id + '/planning'"
+            [version]="a.version"
+            [editable]="canWork() && a.status !== 'finalised' && a.status !== 'withdrawn'"
+            (changed)="reloadWith($event)"
+          />
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted" [hidden]="p !== 'all'">
+        No adoption in progress. Start one for a child in care whose approved permanency plan has adoption as
+        a goal.
+      </p>
+    }
+
+    @if (canWork() && startable().length && p === 'all') {
+      <form class="sub" (ngSubmit)="start()">
+        <fieldset>
+          <legend>Start an adoption</legend>
+          <div class="ds-field">
+            <label for="ad-child">Child <span class="ds-req">(required)</span></label>
+            <select id="ad-child" name="child" [(ngModel)]="childPersonId">
+              <option value="">Choose a child…</option>
+              @for (m of startable(); track m.personId) {
+                <option [value]="m.personId">{{ name(m.personId) }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy() || !childPersonId">
+            <ds-icon name="add" [size]="18" /> Start the adoption
+          </button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

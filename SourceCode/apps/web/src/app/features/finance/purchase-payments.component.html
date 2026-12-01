@@ -1,0 +1,239 @@
+<ds-page-header
+  title="Purchase payments"
+  subtitle="Vendor invoices paid against approved purchase authorizations."
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Purchase payments' },
+  ]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, approvals, status tiles and the authorizations in the centre. -->
+<ds-dashboard-grid railLabel="Purchases at a glance">
+  <!-- Increment 196/199: figures counted from the rows below, once the list has loaded. -->
+  @if (listed()) {
+    <ds-kpi-row kpis fit label="Purchase authorizations at a glance" [tiles]="figures()" />
+  }
+  <!-- Increment 238 (OOH-44): the Funding approval and Payment approval sub-tabs. -->
+  <ccwis-purchase-approvals />
+
+  <form class="ds-card month search-card" role="search" aria-label="Purchase payments" (ngSubmit)="load()">
+    <div class="ds-field">
+      <label for="pp-s-v">Vendor ID</label>
+      <input id="pp-s-v" name="vendorId" maxlength="60" [(ngModel)]="vendorId" />
+    </div>
+    <div class="ds-field">
+      <label for="pp-s-c">Client ID</label>
+      <input id="pp-s-c" name="clientId" maxlength="60" [(ngModel)]="clientId" />
+    </div>
+    <button type="submit" class="ds-btn">Search</button>
+  </form>
+
+  @if (listed()) {
+    <ds-kpi-tiles
+      compact
+      label="Approved purchase authorizations by invoice status"
+      [tiles]="tiles"
+      [rows]="items()"
+      [(chosen)]="chosen"
+    />
+  }
+  @for (pa of shown(); track pa.id) {
+    <section class="ds-card ds-banded" [attr.aria-labelledby]="'pa-' + pa.id">
+      <header>
+        <h2 [id]="'pa-' + pa.id">{{ pa.authorizationNumber }} · {{ pa.vendor }}</h2>
+      </header>
+      <div class="ds-card-body">
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h3><ds-icon name="store" [size]="20" />Vendor</h3>
+            <dl class="ds-dl">
+              <dt>Vendor ID</dt>
+              <dd>{{ pa.payee?.vendorNumber ?? 'Not recorded' }}</dd>
+              <dt>Tax ID</dt>
+              <dd><ccwis-tax-id [payee]="pa.payee" [name]="pa.vendor" /></dd>
+              <dt>Mail code</dt>
+              <dd>{{ pa.mailCode ?? 'Not recorded' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h3><ds-icon name="shopping_basket" [size]="20" />Purchase</h3>
+            <dl class="ds-dl">
+              <dt>Case</dt>
+              <dd>{{ pa.caseNumber }}</dd>
+              @if (pa.clientId) {
+                <dt>Client</dt>
+                <dd>{{ pa.clientId }} · {{ pa.clientName }}</dd>
+              }
+              <dt>Service</dt>
+              <dd>{{ pa.service }}</dd>
+              <dt>Cost not to exceed</dt>
+              <dd>{{ money(pa.amountCents) }}</dd>
+              <dt>Left to pay</dt>
+              <dd>{{ money(pa.remainingCents) }}</dd>
+            </dl>
+          </section>
+        </div>
+        @if (pa.payments.length) {
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="'Invoices for ' + pa.authorizationNumber"
+          >
+            <ds-data-grid
+              [caption]="'Invoices for ' + pa.authorizationNumber"
+              [columns]="invoiceColumns"
+              [rows]="pa.payments"
+              [searchable]="false"
+              [filterable]="false"
+            />
+          </div>
+          @for (p of pa.payments; track p.id) {
+            <div class="month block">
+              <button type="button" class="ds-btn small" (click)="openPayment(pa, p)">
+                Payment information<span class="sr-only"> {{ p.paymentNumber }}</span>
+              </button>
+              @if (canEnter() && p.status === 'paid' && p.paymentNumber) {
+                <ccwis-check-status-form [paymentNumber]="p.paymentNumber" (changed)="checkStatusChanged()" />
+              }
+            </div>
+            <details class="block">
+              <summary>Documents of payment {{ p.paymentNumber }}</summary>
+              <ccwis-documents-panel
+                subjectType="finance.pa-payment"
+                [subjectId]="p.id"
+                [canUpload]="canEnter()"
+                [heading]="'Receipts and invoices of payment ' + p.paymentNumber"
+              />
+            </details>
+          }
+        }
+        @if (canEnter() && pa.remainingCents > 0) {
+          @let i = invoiceFor(pa.id);
+          <form class="month block" (ngSubmit)="enter(pa)">
+            <fieldset class="ds-form-group">
+              <legend><ds-icon name="attach_money" [size]="20" />Enter an invoice</legend>
+              <div class="ds-field">
+                <label [for]="'inv-v-' + pa.id">Vendor paid</label>
+                <select [id]="'inv-v-' + pa.id" name="vendor" [(ngModel)]="i.vendorId">
+                  <option value="">Choose an active vendor…</option>
+                  @for (v of vendors(); track v.id) {
+                    <option [value]="v.id">{{ v.legalName }} ({{ v.vendorNumber }})</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-n-' + pa.id">Invoice number</label>
+                <input [id]="'inv-n-' + pa.id" name="number" [(ngModel)]="i.invoiceNumber" maxlength="60" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-d-' + pa.id">Invoice date</label>
+                <input [id]="'inv-d-' + pa.id" name="invoiceOn" type="date" [(ngModel)]="i.invoiceOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-s-' + pa.id">Service delivered on</label>
+                <input [id]="'inv-s-' + pa.id" name="serviceOn" type="date" [(ngModel)]="i.serviceOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-a-' + pa.id">Actual cost (dollars)</label>
+                <input
+                  [id]="'inv-a-' + pa.id"
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [(ngModel)]="i.amount"
+                />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-m-' + pa.id">Payment method</label>
+                <select [id]="'inv-m-' + pa.id" name="paymentMethod" [(ngModel)]="i.paymentMethod">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('pa-payment-method'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'inv-r-' + pa.id">Store receipt ID (optional)</label>
+                <input
+                  [id]="'inv-r-' + pa.id"
+                  name="storeReceiptId"
+                  maxlength="60"
+                  [(ngModel)]="i.storeReceiptId"
+                />
+              </div>
+              <div class="ds-field">
+                <label class="ds-check">
+                  <input type="checkbox" name="reportable1099" [(ngModel)]="i.reportable1099" />
+                  1099 reportable
+                </label>
+              </div>
+              @if (i.reportable1099) {
+                <div class="ds-field">
+                  <label [for]="'inv-t-' + pa.id">1099 type</label>
+                  <select [id]="'inv-t-' + pa.id" name="type1099" [(ngModel)]="i.type1099">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('form-1099-type'); track o.key) {
+                      @if (o.key !== 'not-applicable') {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    }
+                  </select>
+                </div>
+              }
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="
+                  busy() ||
+                  !i.vendorId ||
+                  !i.invoiceNumber.trim() ||
+                  !i.invoiceOn ||
+                  !i.serviceOn ||
+                  !i.amount ||
+                  !i.paymentMethod ||
+                  (i.reportable1099 && !i.type1099)
+                "
+              >
+                Send to the fiscal supervisor
+              </button>
+            </fieldset>
+          </form>
+        }
+      </div>
+    </section>
+  } @empty {
+    <p class="ds-muted fin-empty">No approved purchase authorization found.</p>
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="listed()"
+    donutHeading="Invoice status"
+    donutLabel="Approved purchase authorizations by invoice status"
+    unit="Authorizations"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [recent]="recent()"
+    recentHeading="Latest invoices"
+    recentEmpty="No invoice entered yet."
+    (chosen)="jump()"
+  />
+</ds-dashboard-grid>
+<ccwis-purchase-payment-dialog />

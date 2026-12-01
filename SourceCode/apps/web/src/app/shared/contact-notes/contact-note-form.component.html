@@ -1,0 +1,454 @@
+<section class="ds-card note" [attr.aria-labelledby]="id + '-h'">
+  <header>
+    <h3 [id]="id + '-h'" class="h3">
+      {{ editing() === 'new' ? 'Add notes' : editing() === 'edit' ? 'Edit notes' : 'View notes' }}
+    </h3>
+  </header>
+  <form class="ds-card-body" (ngSubmit)="save()" novalidate>
+    @if (problems().length) {
+      <!-- CW-ASMT-007: the app's error alert (as on the intake); focus moves here on Save. -->
+      <div class="problems" tabindex="-1" [id]="id + '-problems'">
+        <ds-alert type="error" heading="The note was not saved">
+          @for (p of problems(); track $index) {
+            <p>{{ p }}</p>
+          }
+        </ds-alert>
+      </div>
+    }
+    @if (notice(); as n) {
+      <p role="status" class="ds-notice">{{ n }}</p>
+    }
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="forum" [size]="20" />Contact</legend>
+      <fieldset
+        class="ds-field plain"
+        [attr.aria-invalid]="bad('purposes') ? 'true' : null"
+        [attr.aria-describedby]="bad('purposes') ? id + '-e-purposes' : null"
+      >
+        <legend class="ds-label">
+          Contact purpose
+          @if (req('purposes')) {
+            <span class="ds-req">(required)</span>
+          }
+        </legend>
+        <div class="checks">
+          @for (o of purposeOptions(); track o.key) {
+            <label class="ds-check"
+              ><input
+                type="checkbox"
+                [name]="'pur-' + o.key"
+                [disabled]="readonly()"
+                [(ngModel)]="d.purposes[o.key]"
+                (ngModelChange)="touch()"
+              />
+              {{ o.label }}</label
+            >
+          }
+        </div>
+        @if (bad('purposes')) {
+          <p class="ds-error" [id]="id + '-e-purposes'">Choose the contact purpose.</p>
+        }
+      </fieldset>
+      <div class="grid">
+        <div class="ds-field">
+          <label [for]="id + '-type'"
+            >Contact type
+            @if (req('type')) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <select
+            [id]="id + '-type'"
+            name="type"
+            [disabled]="readonly()"
+            [attr.aria-invalid]="bad('type') ? 'true' : null"
+            [attr.aria-describedby]="bad('type') ? id + '-e-type' : null"
+            [(ngModel)]="d.type"
+            (ngModelChange)="touch()"
+          >
+            <option value="">Select</option>
+            @for (t of codes.options('contact-type'); track t.key) {
+              <option [value]="t.key">{{ t.label }}</option>
+            }
+          </select>
+          @if (bad('type')) {
+            <p class="ds-error" [id]="id + '-e-type'">Choose the contact type.</p>
+          }
+        </div>
+        <div class="ds-field">
+          <label [for]="id + '-loc'"
+            >Contact location
+            @if (req('location')) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <select
+            [id]="id + '-loc'"
+            name="loc"
+            [disabled]="readonly()"
+            [attr.aria-invalid]="bad('location') ? 'true' : null"
+            [attr.aria-describedby]="bad('location') ? id + '-e-location' : null"
+            [(ngModel)]="d.locationCode"
+            (ngModelChange)="touch()"
+          >
+            <option value="">Select</option>
+            @for (o of codes.options('contact-location'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+          @if (bad('location')) {
+            <p class="ds-error" [id]="id + '-e-location'">Choose the contact location.</p>
+          }
+        </div>
+        @if (!readonly()) {
+          <!-- Address lookup: the chosen address fills the box below. -->
+          <ccwis-address-search label="Search for the address" [(line)]="d.location" (lineChange)="touch()" />
+        }
+        <div class="ds-field">
+          <label [for]="id + '-where'">Address or place details</label>
+          <input
+            [id]="id + '-where'"
+            name="where"
+            maxlength="200"
+            [disabled]="readonly()"
+            [(ngModel)]="d.location"
+            (ngModelChange)="touch()"
+          />
+        </div>
+      </div>
+      <div class="grid">
+        <div class="ds-field">
+          <label [for]="id + '-date'">Contact date <span class="ds-req">(required)</span></label>
+          <input
+            [id]="id + '-date'"
+            name="date"
+            type="date"
+            [disabled]="readonly()"
+            [attr.aria-invalid]="bad('date') ? 'true' : null"
+            [attr.aria-describedby]="bad('date') ? id + '-e-date' : null"
+            [(ngModel)]="d.date"
+            (ngModelChange)="touch()"
+          />
+          @if (bad('date')) {
+            <p class="ds-error" [id]="id + '-e-date'">Enter the contact date.</p>
+          }
+        </div>
+        <div class="ds-field">
+          <label [for]="id + '-start'">Start time <span class="ds-req">(required)</span></label>
+          <input
+            [id]="id + '-start'"
+            name="start"
+            type="time"
+            [disabled]="readonly()"
+            [attr.aria-invalid]="bad('start') ? 'true' : null"
+            [attr.aria-describedby]="bad('start') ? id + '-e-start' : null"
+            [(ngModel)]="d.start"
+            (ngModelChange)="touch()"
+          />
+          @if (bad('start')) {
+            <p class="ds-error" [id]="id + '-e-start'">Enter the start time.</p>
+          }
+        </div>
+        <div class="ds-field">
+          <label [for]="id + '-end'"
+            >End time
+            @if (req('end-time')) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <input
+            [id]="id + '-end'"
+            name="end"
+            type="time"
+            [disabled]="readonly()"
+            [attr.aria-invalid]="bad('end-time') ? 'true' : null"
+            [attr.aria-describedby]="bad('end-time') ? id + '-e-end-time' : null"
+            [(ngModel)]="d.end"
+            (ngModelChange)="touch()"
+          />
+          @if (bad('end-time')) {
+            <p class="ds-error" [id]="id + '-e-end-time'">Enter the end time.</p>
+          }
+        </div>
+        <div class="ds-field">
+          <span class="ds-label" [id]="id + '-dur'">Contact duration</span>
+          <output [attr.aria-labelledby]="id + '-dur'">{{ duration() || '—' }}</output>
+        </div>
+      </div>
+      <fieldset class="ds-field plain">
+        <legend class="ds-label">Travel duration</legend>
+        <div class="pair">
+          <label [for]="id + '-th'">Hours</label>
+          <input
+            [id]="id + '-th'"
+            name="th"
+            type="number"
+            min="0"
+            max="24"
+            inputmode="numeric"
+            [disabled]="readonly()"
+            [(ngModel)]="d.travelH"
+            (ngModelChange)="touch()"
+          />
+          <label [for]="id + '-tm'">Minutes</label>
+          <input
+            [id]="id + '-tm'"
+            name="tm"
+            type="number"
+            min="0"
+            max="59"
+            inputmode="numeric"
+            [disabled]="readonly()"
+            [(ngModel)]="d.travelM"
+            (ngModelChange)="touch()"
+          />
+        </div>
+      </fieldset>
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="groups" [size]="20" />People and notes</legend>
+      <div class="grid">
+        <fieldset
+          class="ds-field plain"
+          [attr.aria-invalid]="bad('participants') ? 'true' : null"
+          [attr.aria-describedby]="bad('participants') ? id + '-e-participants' : null"
+        >
+          <legend class="ds-label">
+            Involved persons
+            @if (req('participants')) {
+              <span class="ds-req">(required)</span>
+            }
+          </legend>
+          @for (p of ctx().people; track p.personId) {
+            <label class="ds-check"
+              ><input
+                type="checkbox"
+                [name]="'p-' + p.personId"
+                [disabled]="readonly()"
+                [(ngModel)]="d.people[p.personId]"
+                (ngModelChange)="touch()"
+              />
+              {{ p.name }}
+              @if (p.roles) {
+                <span class="ds-muted">· Role: {{ p.roles }}</span>
+              }
+            </label>
+          }
+          @if (bad('participants')) {
+            <p class="ds-error" [id]="id + '-e-participants'">Choose the involved persons.</p>
+          }
+          @for (o of d.others; track $index; let i = $index) {
+            <div class="other">
+              <div class="ds-field">
+                <label [for]="id + '-on-' + i"
+                  >Other person's name <span class="ds-req">(required)</span></label
+                >
+                <input
+                  [id]="id + '-on-' + i"
+                  [name]="'on-' + i"
+                  maxlength="200"
+                  [disabled]="readonly()"
+                  [(ngModel)]="o.name"
+                  (ngModelChange)="touch()"
+                />
+              </div>
+              <div class="ds-field">
+                <label [for]="id + '-or-' + i">Role or relationship</label>
+                <input
+                  [id]="id + '-or-' + i"
+                  [name]="'or-' + i"
+                  maxlength="100"
+                  [disabled]="readonly()"
+                  [(ngModel)]="o.role"
+                  (ngModelChange)="touch()"
+                />
+              </div>
+              @if (!readonly()) {
+                <button type="button" class="ds-btn small danger" (click)="removeOther(i)">
+                  Remove<span class="sr-only"> other person {{ i + 1 }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (!readonly()) {
+            <button type="button" class="ds-btn small" (click)="addOther()">
+              <ds-icon name="add" [size]="18" /> Other person
+            </button>
+          }
+        </fieldset>
+        <fieldset
+          class="ds-field plain"
+          [attr.aria-invalid]="bad('subjects') ? 'true' : null"
+          [attr.aria-describedby]="bad('subjects') ? id + '-e-subjects' : null"
+        >
+          <legend class="ds-label">
+            Who is the subject of the contact?
+            @if (req('subjects')) {
+              <span class="ds-req">(required)</span>
+            }
+          </legend>
+          <p class="ds-hint">The people this note is about.</p>
+          @for (p of ctx().people; track p.personId) {
+            <label class="ds-check"
+              ><input
+                type="checkbox"
+                [name]="'s-' + p.personId"
+                [disabled]="readonly()"
+                [(ngModel)]="d.subjects[p.personId]"
+                (ngModelChange)="touch()"
+              />
+              {{ p.name }}</label
+            >
+          }
+          @if (bad('subjects')) {
+            <p class="ds-error" [id]="id + '-e-subjects'">Choose who the contact is about.</p>
+          }
+        </fieldset>
+      </div>
+      <div class="grid">
+        <fieldset
+          class="ds-field plain"
+          [attr.aria-invalid]="bad('direction') ? 'true' : null"
+          [attr.aria-describedby]="bad('direction') ? id + '-e-direction' : null"
+        >
+          <legend class="ds-label">
+            Contact was initiated/received
+            @if (req('direction')) {
+              <span class="ds-req">(required)</span>
+            }
+          </legend>
+          @for (o of codes.options('contact-direction'); track o.key) {
+            <label class="ds-check"
+              ><input
+                type="radio"
+                name="dir"
+                [value]="o.key"
+                [disabled]="readonly()"
+                [(ngModel)]="d.direction"
+                (ngModelChange)="touch()"
+              />
+              {{ o.label }}</label
+            >
+          }
+          @if (bad('direction')) {
+            <p class="ds-error" [id]="id + '-e-direction'">
+              Say whether the contact was initiated or received.
+            </p>
+          }
+        </fieldset>
+        <fieldset
+          class="ds-field plain"
+          [attr.aria-invalid]="bad('outcome') ? 'true' : null"
+          [attr.aria-describedby]="bad('outcome') ? id + '-e-outcome' : null"
+        >
+          <legend class="ds-label">
+            Contact was attempted/completed
+            @if (req('outcome')) {
+              <span class="ds-req">(required)</span>
+            }
+          </legend>
+          <label class="ds-check"
+            ><input
+              type="radio"
+              name="outcome"
+              value="attempted"
+              [disabled]="readonly()"
+              [(ngModel)]="d.outcome"
+              (ngModelChange)="touch()"
+            />
+            Attempted</label
+          >
+          <label class="ds-check"
+            ><input
+              type="radio"
+              name="outcome"
+              value="completed"
+              [disabled]="readonly()"
+              [(ngModel)]="d.outcome"
+              (ngModelChange)="touch()"
+            />
+            Completed</label
+          >
+          @if (bad('outcome')) {
+            <p class="ds-error" [id]="id + '-e-outcome'">
+              Say whether the contact was attempted or completed.
+            </p>
+          }
+        </fieldset>
+      </div>
+      @if (ctx().childSeenAlone) {
+        <label class="ds-check"
+          ><input
+            type="checkbox"
+            name="alone"
+            [disabled]="readonly()"
+            [(ngModel)]="d.childSeenAlone"
+            (ngModelChange)="touch()"
+          />
+          The child was seen alone</label
+        >
+      }
+      @if (ctx().inResidence) {
+        <label class="ds-check"
+          ><input
+            type="checkbox"
+            name="residence"
+            [disabled]="readonly()"
+            [(ngModel)]="d.inResidence"
+            (ngModelChange)="touch()"
+          />
+          The visit was where the child lives</label
+        >
+      }
+      <div class="ds-field">
+        <span class="ds-label" [id]="id + '-src'">Source</span>
+        <p class="value">{{ source() }}</p>
+      </div>
+      <div class="ds-field">
+        <span class="ds-label" [id]="id + '-nl'"
+          >Notes
+          @if (req('notes')) {
+            <span class="ds-req">(required)</span>
+          }
+        </span>
+        <ccwis-rich-text-editor
+          [id]="id + '-notes'"
+          [labelledBy]="id + '-nl'"
+          [required]="req('notes')"
+          [invalid]="bad('notes')"
+          [readonly]="readonly()"
+          [initial]="{ note: d.notes, text: d.text }"
+          (changed)="edited($event)"
+        />
+        @if (bad('notes')) {
+          <p class="ds-error" [id]="id + '-e-notes'">Write the notes.</p>
+        }
+      </div>
+    </fieldset>
+    @if (noteId(); as nid) {
+      <ccwis-documents-panel
+        [subjectType]="ctx().documentSubject"
+        [subjectId]="nid"
+        [canUpload]="!readonly()"
+        [heading]="'Documents on this note'"
+      />
+    } @else {
+      <p class="ds-muted">Save the note to upload documents to it.</p>
+    }
+    <div class="row ds-form-actions">
+      <button type="button" class="ds-btn" (click)="back()">Back</button>
+      @if (!readonly()) {
+        <button type="submit" class="ds-btn primary" [disabled]="busy()">Save</button>
+      }
+    </div>
+    @if (lastSaved() && noteId()) {
+      <p class="saved" role="status">
+        @if (autosaveProblem(); as a) {
+          {{ a }}
+        } @else {
+          Contact notes last saved successfully at {{ lastSavedText() }}
+        }
+      </p>
+    }
+  </form>
+</section>

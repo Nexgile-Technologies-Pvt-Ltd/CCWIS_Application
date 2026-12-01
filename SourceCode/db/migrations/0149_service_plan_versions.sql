@@ -1,0 +1,2 @@
+ALTER TABLE "casework"."service_plan" ADD COLUMN "beneficiary_person_ids" uuid[] DEFAULT '{}' NOT NULL;--> statement-breakpoint
+ALTER TABLE "casework"."service_plan" ADD COLUMN "deleted_at" timestamp with time zone;

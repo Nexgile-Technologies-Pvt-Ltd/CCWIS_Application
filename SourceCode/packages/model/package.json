@@ -1,0 +1,31 @@
+{
+  "name": "@ccwis/model",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Artefacts generated from the phase 4 prototype model (model2.json) and the data model",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "generate": "node ../../tools/gen-model.mjs",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ccwis/contracts": "workspace:*",
+    "@ccwis/engine-workflow": "workspace:*",
+    "@ccwis/engine-rules": "workspace:*",
+    "@ccwis/engine-forms": "workspace:*"
+  }
+}

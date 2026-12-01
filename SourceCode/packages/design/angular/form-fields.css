@@ -1,0 +1,119 @@
+/*
+ * Increment 203: the field look the form renderer uses, shared by its stepper-mode parts (rating
+ * scale, documents checklist, per-person entries). Tokens only; targets at least 24px (WCAG 2.2
+ * 2.5.8) and --target-min where space allows.
+ */
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend,
+label {
+  font-weight: 600;
+  padding: 0;
+}
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.req {
+  font-weight: 400;
+  color: var(--muted);
+}
+.hint {
+  color: var(--muted);
+  font-weight: 400;
+  margin: 0.25rem 0;
+}
+.error {
+  color: var(--error);
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+  min-height: var(--target-min);
+}
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin: 0;
+}
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  min-height: var(--target-min);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+input.prefilled {
+  background: var(--bg-alt);
+}
+.btn {
+  /* The shared button system (refresh.css section 38): secondary look, one height, radius and weight. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: var(--control-radius, var(--radius));
+  padding: 0.45rem 1rem;
+  min-height: var(--control-h, var(--target-min));
+  cursor: pointer;
+  background: var(--surface, var(--bg));
+  color: var(--primary);
+  border: 1px solid var(--primary);
+}
+.btn:hover {
+  background: var(--hover);
+}
+.btn.small {
+  padding: 0.25rem 0.75rem;
+  min-height: 2rem;
+}
+/* CW-ASMT-008: "Clear selection" under a question's choices. */
+fieldset .clear {
+  margin-top: 0.25rem;
+}
+.has-error {
+  border-left: 0.25rem solid var(--error);
+  padding-left: 0.75rem;
+}
+
+/* Shared form-control polish. These rules complement, rather than replace, validation states. */
+label,
+legend {
+  line-height: var(--leading-tight, 1.25);
+}
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  box-sizing: border-box;
+}
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+textarea {
+  min-height: 6rem;
+  resize: vertical;
+}

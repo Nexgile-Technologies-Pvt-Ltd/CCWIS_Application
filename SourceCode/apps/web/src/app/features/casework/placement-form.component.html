@@ -1,0 +1,289 @@
+@let r = removal();
+@let f = form;
+<div aria-live="polite">
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      @for (l of lines(p); track l) {
+        <p>{{ l }}</p>
+      }
+      @if (overlapLink(p); as link) {
+        <p>
+          <a [routerLink]="link" [queryParams]="{ child: r.childPersonId }">Open the suspensions</a>
+        </p>
+      }
+    </ds-alert>
+  }
+  @if (missing().length) {
+    <ds-alert type="error" heading="Complete the placement">
+      <ul>
+        @for (m of missing(); track m.field) {
+          <li>{{ m.message }}</li>
+        }
+      </ul>
+    </ds-alert>
+  }
+</div>
+<form class="sub" novalidate (ngSubmit)="save()">
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="location_on" [size]="20" />{{ legend() }}</legend>
+    <!-- B6 PLACEMENT DETAILS (read-only), the outside-jurisdiction check box and Referral Sent Date. -->
+    <section class="provider-block" [attr.aria-labelledby]="'pf-pd-' + r.id">
+      <h4 class="h4" [id]="'pf-pd-' + r.id">Placement details</h4>
+      @if (details(); as d) {
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h5><ds-icon name="store" [size]="20" />Provider</h5>
+            <dl class="ds-dl">
+              <dt>Provider ID</dt>
+              <dd>{{ d.externalId }}</dd>
+              <dt>Provider name</dt>
+              <dd>{{ d.name }}</dd>
+              <dt>Provider organization name</dt>
+              <dd>{{ d.organizationName || 'Not recorded' }}</dd>
+              <dt>Description</dt>
+              <dd>{{ d.description || 'Not recorded' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h5><ds-icon name="phone" [size]="20" />Contact</h5>
+            <dl class="ds-dl">
+              <dt>Address</dt>
+              <dd>{{ d.address || 'Not recorded' }}</dd>
+              <dt>Primary worker / licensing co-ordinator</dt>
+              <dd>{{ d.primaryWorker || 'Not recorded' }}</dd>
+              <dt>Phone number</dt>
+              <dd>{{ d.phone || 'Not recorded' }}</dd>
+            </dl>
+          </section>
+        </div>
+      } @else if (f.providerId) {
+        <p class="ds-muted" role="status">Loading the provider's details…</p>
+      } @else {
+        <p class="ds-muted">Select a provider in the search results, then Next.</p>
+      }
+      <label class="ds-check"
+        ><input type="checkbox" name="outside" [id]="id('outside')" [(ngModel)]="f.outsideJurisdiction" />
+        Child has been placed with a provider outside his/her jurisdiction</label
+      >
+      @if (f.outsideJurisdiction) {
+        <div class="row">
+          <div class="ds-field">
+            <label [for]="id('location')"
+              >Where the placement is <span class="ds-req">(required)</span></label
+            >
+            <select
+              [id]="id('location')"
+              name="location"
+              [attr.aria-invalid]="invalid('location') || null"
+              [(ngModel)]="f.location"
+            >
+              <option value="">Choose…</option>
+              @for (o of outsideLocations(); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label [for]="id('jurisdiction')"
+              >State, tribal service area or country <span class="ds-req">(required)</span></label
+            >
+            <input
+              [id]="id('jurisdiction')"
+              name="jurisdiction"
+              [attr.aria-invalid]="invalid('jurisdiction') || null"
+              [(ngModel)]="f.jurisdiction"
+            />
+          </div>
+        </div>
+      }
+      <p class="readonly">
+        <strong>Referral sent date <span class="ds-req">(required)</span>:</strong> {{ referralOn }}
+        <span class="ds-muted">(automatic: the day the referral is sent)</span>
+      </p>
+    </section>
+
+    <!-- B6 RESPONSE. -->
+    <h4 class="h4 form-part">Response</h4>
+    <fieldset class="answer">
+      <legend>Response accepted <span class="ds-req">(required)</span></legend>
+      <label class="ds-check"
+        ><input
+          type="radio"
+          name="resp"
+          value="yes"
+          [id]="id('resp')"
+          [attr.aria-invalid]="invalid('resp') || null"
+          [(ngModel)]="f.responseAccepted"
+        />
+        Yes</label
+      >
+      <label class="ds-check"
+        ><input type="radio" name="resp" value="no" [(ngModel)]="f.responseAccepted" /> No</label
+      >
+    </fieldset>
+    @if (f.responseAccepted === 'no') {
+      <p class="ds-hint">A provider that does not accept is saved as declined; no placement is made.</p>
+      <div class="ds-field">
+        <label [for]="id('decline')">Reason for decline <span class="ds-req">(required)</span></label>
+        <select
+          [id]="id('decline')"
+          name="decline"
+          [attr.aria-invalid]="invalid('decline') || null"
+          [(ngModel)]="f.declineReason"
+        >
+          <option value="">Choose…</option>
+          @for (o of codes.options('placement-decline-reason'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="ds-field">
+      <label [for]="id('rc')"
+        >Comments
+        @if (f.responseAccepted === 'no') {
+          <span class="ds-req">(required)</span>
+        }
+      </label>
+      <textarea
+        [id]="id('rc')"
+        name="rc"
+        rows="2"
+        [attr.aria-invalid]="invalid('rc') || null"
+        [(ngModel)]="f.responseComments"
+      ></textarea>
+    </div>
+    <div class="ds-field">
+      <label [for]="id('structure')">Placement structure <span class="ds-req">(required)</span></label>
+      <p class="ds-hint" [id]="id('structure-h')">Filled in from the provider; change it if needed.</p>
+      <select
+        [id]="id('structure')"
+        name="structure"
+        [attr.aria-describedby]="id('structure-h')"
+        [attr.aria-invalid]="invalid('structure') || null"
+        [(ngModel)]="f.structure"
+      >
+        <option value="">Choose…</option>
+        @for (o of codes.options('placement-structure'); track o.key) {
+          <option [value]="o.key">{{ o.label }}</option>
+        }
+      </select>
+    </div>
+    <!-- Increment 228 (OOH-D-25, Q-4): read-only, from the structure (casework.placement-rate-category). -->
+    @if (f.structure) {
+      <p class="readonly">
+        <strong>Rate category:</strong> {{ rateText(rateCategories()[f.structure]) }}
+        <span class="ds-muted">(automatic, from the placement structure)</span>
+      </p>
+    }
+
+    @if (f.responseAccepted !== 'no') {
+      <!-- B6 PLACEMENT ENTRY. -->
+      <h4 class="h4 form-part">Placement entry</h4>
+      <p class="ds-hint" [id]="id('at-h')">On or after the removal date and time.</p>
+      <div class="row">
+        <div class="ds-field">
+          <label [for]="id('startOn')">Begin date <span class="ds-req">(required)</span></label>
+          <input
+            [id]="id('startOn')"
+            type="date"
+            name="startOn"
+            [min]="r.removedAt.slice(0, 10)"
+            [attr.aria-describedby]="id('at-h')"
+            [attr.aria-invalid]="invalid('startOn') || null"
+            [(ngModel)]="f.startOn"
+          />
+        </div>
+        <div class="ds-field">
+          <label [for]="id('startTime')">Begin time <span class="ds-req">(required)</span></label>
+          <input
+            [id]="id('startTime')"
+            type="time"
+            name="startTime"
+            [attr.aria-describedby]="id('at-h')"
+            [attr.aria-invalid]="invalid('startTime') || null"
+            [(ngModel)]="f.startTime"
+          />
+        </div>
+        <div class="ds-field">
+          <label [for]="id('rel')">Relationship to child</label>
+          <select [id]="id('rel')" name="rel" [(ngModel)]="f.relationshipToChild">
+            <option value="">Choose…</option>
+            @for (o of codes.options('placement-relationship'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="ds-field">
+        <label [for]="id('justification')"
+          >Explain why this is the least restrictive placement for the child
+          <span class="ds-req">(required)</span></label
+        >
+        <textarea
+          [id]="id('justification')"
+          name="justification"
+          rows="2"
+          [attr.aria-invalid]="invalid('justification') || null"
+          [(ngModel)]="f.justification"
+        ></textarea>
+      </div>
+
+      <!-- B6 LUGGAGE: the new-luggage question only after No. -->
+      <h4 class="h4 form-part">Luggage</h4>
+      <fieldset class="answer">
+        <legend>
+          Did the child have luggage at the time of their placement? <span class="ds-req">(required)</span>
+        </legend>
+        <label class="ds-check"
+          ><input
+            type="radio"
+            name="lh"
+            value="yes"
+            [id]="id('luggage')"
+            [attr.aria-invalid]="invalid('luggage') || null"
+            [(ngModel)]="f.luggageHad"
+          />
+          Yes</label
+        >
+        <label class="ds-check"
+          ><input type="radio" name="lh" value="no" [(ngModel)]="f.luggageHad" /> No</label
+        >
+      </fieldset>
+      @if (f.luggageHad === 'no') {
+        <fieldset class="answer">
+          <legend>Was new luggage provided at the time of their placement?</legend>
+          <label class="ds-check"
+            ><input type="radio" name="ln" value="yes" [(ngModel)]="f.luggageNew" /> Yes</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="ln" value="no" [(ngModel)]="f.luggageNew" /> No</label
+          >
+        </fieldset>
+      }
+      @if (f.exception) {
+        <div class="ds-field">
+          <label [for]="id('exception')"
+            >Why the supervisor should approve this provider as an exception
+            <span class="ds-req">(required)</span></label
+          >
+          <textarea
+            [id]="id('exception')"
+            name="exception"
+            rows="2"
+            [attr.aria-invalid]="invalid('exception') || null"
+            [(ngModel)]="f.exceptionReason"
+          ></textarea>
+        </div>
+      }
+    }
+    <div class="row">
+      <button type="button" class="ds-btn" [id]="id('back')" (click)="backToSearch()">
+        <ds-icon name="arrow_back" [size]="18" /> Back to search results
+      </button>
+      <button type="submit" class="ds-btn primary" [disabled]="busy()">
+        <ds-icon name="send" [size]="18" /> Send for approval
+      </button>
+    </div>
+  </fieldset>
+</form>

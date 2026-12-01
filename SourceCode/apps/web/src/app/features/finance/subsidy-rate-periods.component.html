@@ -1,0 +1,250 @@
+@let w = words();
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (x of p.details; track $index) {
+      <p>{{ x.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (view(); as v) {
+  @if (v.agreement; as a) {
+    <div class="ds-detail-groups">
+      <section class="ds-detail-group">
+        <h3><ds-icon name="event" [size]="20" />Agreement dates</h3>
+        <dl class="ds-dl">
+          <dt>{{ w.start }}</dt>
+          <dd>
+            {{ a.startOn ? date(a.startOn) : 'Not set yet' }}
+            @if (!adoption()) {
+              <span class="ds-muted note">Taken from the court order of custody and guardianship.</span>
+            }
+          </dd>
+          <dt>{{ w.end }}</dt>
+          <dd>{{ a.endOn ? date(a.endOn) : 'Not set yet' }}</dd>
+        </dl>
+      </section>
+      <section class="ds-detail-group">
+        <h3><ds-icon name="person" [size]="20" />{{ adoption() ? 'Adoptive parents' : 'Guardians' }}</h3>
+        <dl class="ds-dl">
+          @for (p of a.providers; track p.id; let i = $index) {
+            <dt>{{ w.parent }} {{ i + 1 }}</dt>
+            <dd>{{ p.name }} · Provider ID {{ p.providerId }}</dd>
+          } @empty {
+            <dt>Provider</dt>
+            <dd>Not recorded</dd>
+          }
+        </dl>
+      </section>
+      @if (v.cap?.capCents !== null && v.cap?.capCents !== undefined) {
+        <section class="ds-detail-group">
+          <h3><ds-icon name="account_balance" [size]="20" />Foster care rate</h3>
+          <dl class="ds-dl">
+            <dt>Last placement's monthly rate</dt>
+            <dd>{{ usd(v.cap!.capCents!) }}</dd>
+            <dt>Above it</dt>
+            <dd>{{ v.cap!.aboveCap === 'refuse' ? 'Not allowed' : 'Needs state office approval' }}</dd>
+          </dl>
+        </section>
+      }
+    </div>
+
+    <section class="rates" aria-labelledby="sr-list-h">
+      <div class="bar">
+        <h3 id="sr-list-h">{{ w.title }}</h3>
+        <div class="bar-actions no-print">
+          <button type="button" class="ds-btn" (click)="print()">
+            <ds-icon name="print" [size]="18" /> Print
+          </button>
+          @if (canWork()) {
+            <button
+              type="button"
+              class="ds-btn primary"
+              [attr.aria-describedby]="v.addBlockedReason ? 'sr-add-why' : null"
+              [disabled]="busy() || !!v.addBlockedReason"
+              (click)="add()"
+            >
+              <ds-icon name="add" [size]="18" /> Add
+            </button>
+          }
+        </div>
+      </div>
+      @if (canWork() && v.addBlockedReason) {
+        <p class="ds-muted" id="sr-add-why">{{ v.addBlockedReason }}</p>
+      }
+      <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="w.title">
+        <table class="ds-table">
+          <caption class="sr-only">
+            {{
+              w.title
+            }}
+          </caption>
+          <thead>
+            <tr>
+              @if (adoption()) {
+                <th scope="col">Transaction date</th>
+              }
+              <th scope="col">Provider ID</th>
+              <th scope="col">{{ w.begin }}</th>
+              <th scope="col">{{ w.finish }}</th>
+              <th scope="col" class="num">Monthly amount</th>
+              <th scope="col" class="num">Daily rate</th>
+              <th scope="col">Rate override</th>
+              <th scope="col">Approval date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of v.periods; track p.id) {
+              @let st = status(p);
+              <tr>
+                @if (adoption()) {
+                  <td>{{ p.transactionOn ? date(p.transactionOn) : '' }}</td>
+                }
+                <td>{{ p.provider?.providerId ?? '' }}</td>
+                <td>{{ date(p.beginOn) }}</td>
+                <td>
+                  {{ date(p.endOn) }}
+                  @if (p.endEarly && p.approvedEndOn) {
+                    <span class="ds-muted note">Pays to {{ date(p.approvedEndOn) }} until approved</span>
+                  }
+                </td>
+                <td class="num">{{ usd(p.monthlyCents) }}</td>
+                <td class="num">{{ usd(p.dailyCents) }}</td>
+                <td>{{ p.rateOverride ? 'Yes' : 'No' }}</td>
+                <td>{{ p.approvalOn ? date(p.approvalOn) : '' }}</td>
+                <td>
+                  <span [class]="'ds-pill tone-' + st.tone">{{ st.text }}</span>
+                </td>
+                <td class="acts">
+                  <button type="button" class="ds-btn small" (click)="show(p)">
+                    <ds-icon name="visibility" [size]="16" /> View<span class="sr-only">
+                      the rate from {{ date(p.beginOn) }}</span
+                    >
+                  </button>
+                  @if (canWork() && (p.status === 'incomplete' || p.status === 'denied')) {
+                    <button type="button" class="ds-btn small" [disabled]="busy()" (click)="edit(p)">
+                      <ds-icon name="edit" [size]="16" /> Edit<span class="sr-only">
+                        the rate from {{ date(p.beginOn) }}</span
+                      >
+                    </button>
+                    <button type="button" class="ds-btn small primary" [disabled]="busy()" (click)="send(p)">
+                      <ds-icon name="send" [size]="16" /> Send for approval<span class="sr-only">
+                        the rate from {{ date(p.beginOn) }}</span
+                      >
+                    </button>
+                  }
+                  @if (canWork() && p.status === 'approved' && !pending()) {
+                    <button type="button" class="ds-btn small" [disabled]="busy()" (click)="openEnd(p)">
+                      <ds-icon name="schedule" [size]="16" /> End early<span class="sr-only">
+                        the rate from {{ date(p.beginOn) }}</span
+                      >
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="adoption() ? 10 : 9" class="ds-muted">No rate periods yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @for (p of toDecide(); track p.id) {
+      <section class="ds-form-group decide" [attr.aria-labelledby]="'sr-dec-h-' + p.id">
+        <h3 [id]="'sr-dec-h-' + p.id">
+          <ds-icon name="check_circle" [size]="20" />Approval status: {{ status(p).text }}
+          <span class="ds-muted"
+            >· {{ date(p.beginOn) }} to {{ date(p.endOn) }}, {{ usd(p.monthlyCents) }} a month</span
+          >
+        </h3>
+        <fieldset class="radios" [disabled]="busy()">
+          <legend>Your decision</legend>
+          <label
+            ><input type="radio" [name]="'v-' + p.id" value="approve" [(ngModel)]="verdict[p.id]" />
+            Approved</label
+          >
+          <label
+            ><input type="radio" [name]="'v-' + p.id" value="return" [(ngModel)]="verdict[p.id]" />
+            Denied</label
+          >
+        </fieldset>
+        @if (verdict[p.id] === 'return') {
+          <div class="ds-field">
+            <label [for]="'sr-why-' + p.id">Reason for the denial <span aria-hidden="true">*</span></label>
+            <textarea
+              [id]="'sr-why-' + p.id"
+              rows="2"
+              maxlength="2000"
+              required
+              [(ngModel)]="reason[p.id]"
+            ></textarea>
+          </div>
+        }
+        <button
+          type="button"
+          class="ds-btn primary"
+          [disabled]="
+            busy() || !verdict[p.id] || (verdict[p.id] === 'return' && !(reason[p.id] ?? '').trim())
+          "
+          (click)="decide(p)"
+        >
+          Submit
+        </button>
+      </section>
+    }
+
+    <ccwis-subsidy-rate-dialog [view]="v" (saved)="done($event)" />
+
+    <dialog #endDialog class="end-dlg" aria-labelledby="sr-end-h">
+      @if (ending(); as e) {
+        <h2 id="sr-end-h">End the rate early</h2>
+        <p>
+          The rate from {{ date(e.beginOn) }} pays to {{ date(e.approvedEndOn ?? e.endOn) }}. Choose the new
+          end date; the supervisor approves it and the next rate period can begin the day after.
+        </p>
+        <form (ngSubmit)="endEarly()">
+          <div class="ds-field">
+            <label for="sr-early">New end date <span aria-hidden="true">*</span></label>
+            <input id="sr-early" name="endOn" type="date" required [min]="e.beginOn" [(ngModel)]="endOn" />
+          </div>
+          <div class="ds-field">
+            <label for="sr-early-notes">Notes</label>
+            <textarea
+              id="sr-early-notes"
+              name="notes"
+              rows="2"
+              maxlength="4000"
+              [(ngModel)]="endNotes"
+            ></textarea>
+          </div>
+          <div class="actions">
+            <button type="button" class="ds-btn" (click)="closeEnd()">Cancel</button>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !endOn">
+              Send for approval
+            </button>
+          </div>
+        </form>
+      }
+    </dialog>
+  } @else {
+    <ds-empty-state
+      title="No subsidy agreement yet"
+      text="Rate periods are added once the subsidy agreement is sent with its start date."
+      art="documents"
+    />
+  }
+} @else if (!problem()) {
+  <p class="ds-muted" aria-live="polite">Loading the subsidy rates…</p>
+}

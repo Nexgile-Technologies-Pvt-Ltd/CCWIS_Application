@@ -1,0 +1,129 @@
+@let c = court();
+<!-- Increment 258 (look kit): the agency's hearing banners (court.hearing-alerts) as priority
+     alerts; choosing one moves to the hearing grid. -->
+<ds-priority-alerts heading="Upcoming hearings" [level]="3" wrap [alerts]="alerts()" (chosen)="toGrid()" />
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (c.canRecord) {
+  <div class="custody-actions">
+    <button type="button" class="ds-btn" (click)="openCourtCases()">
+      <ds-icon name="folder" [size]="18" /> Court case numbers
+      @if (c.courtCases?.length) {
+        <span class="sr-only">({{ c.courtCases?.length }} recorded)</span>
+      }
+    </button>
+  </div>
+  <ccwis-court-case-dialog [court]="c" (saved)="saved.emit($event)" />
+
+  @if (openPetitions().length) {
+    <form class="sub" (ngSubmit)="add()">
+      <fieldset class="ds-form-panel ds-form-group">
+        <legend><ds-icon name="event" [size]="20" />Schedule hearing</legend>
+        <div class="ds-field">
+          <label for="hs-petition">Court petition <span class="ds-req">(required)</span></label>
+          <select
+            id="hs-petition"
+            name="petition"
+            [ngModel]="f.petitionId"
+            (ngModelChange)="choosePetition($event)"
+          >
+            <option value="">Choose a petition…</option>
+            @for (p of openPetitions(); track p.id) {
+              <option [value]="p.id">{{ petitionLabel(p) }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="hs-cc">Court case number</label>
+          <select
+            id="hs-cc"
+            name="courtCase"
+            aria-describedby="hs-cc-hint"
+            [(ngModel)]="f.courtCaseId"
+            [disabled]="!f.petitionId"
+          >
+            <option value="">None</option>
+            @for (cc of courtCasesFor(f.petitionId); track cc.id) {
+              <option [value]="cc.id">{{ cc.courtCaseNumber }} · {{ cc.clientName }}</option>
+            }
+          </select>
+          <p id="hs-cc-hint" class="ds-hint">
+            The numbers of the clients on the petition. Record a new one with Court case numbers.
+          </p>
+        </div>
+        <div class="ds-field">
+          <label for="hs-type">Scheduled hearing type <span class="ds-req">(required)</span></label>
+          <select id="hs-type" name="type" [(ngModel)]="f.type">
+            <option value="">Choose…</option>
+            @for (x of codes.options('hearing-type'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="row ds-form-row">
+          <div class="ds-field">
+            <label for="hs-on">Hearing date <span class="ds-req">(required)</span></label>
+            <input id="hs-on" type="date" name="on" [(ngModel)]="f.on" />
+          </div>
+          <div class="ds-field">
+            <label for="hs-time">Hearing time <span class="ds-req">(required)</span></label>
+            <input id="hs-time" type="time" name="time" [(ngModel)]="f.time" />
+          </div>
+        </div>
+        <div class="ds-field">
+          <label for="hs-notice">Date notice of hearing was sent to all parties</label>
+          <input id="hs-notice" type="date" name="notice" [(ngModel)]="f.noticeSentOn" />
+        </div>
+        <label class="ds-check"
+          ><input type="checkbox" name="cop" [(ngModel)]="f.changeOfPermanency" /> Change of permanency will
+          be requested during this hearing</label
+        >
+        <div class="row ds-form-actions">
+          <button type="button" class="ds-btn" (click)="clear()">
+            <ds-icon name="undo" [size]="18" /> Clear
+          </button>
+          <button type="submit" class="ds-btn primary" [disabled]="busy() || !complete()">
+            <ds-icon name="add" [size]="18" /> Add hearing
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  }
+}
+
+@if (rows().length) {
+  <div class="table-wrap" id="hearing-grid" role="region" aria-label="Hearings" tabindex="0">
+    <ds-data-grid
+      caption="Hearings"
+      [columns]="columns()"
+      [rows]="rows()"
+      [searchable]="false"
+      [filterable]="false"
+      emptyMessage="No hearings yet."
+    />
+  </div>
+} @else {
+  <ds-empty-state
+    art="calendar"
+    title="No hearings yet."
+    [text]="c.canRecord && openPetitions().length ? 'Use Schedule hearing to add the first one.' : ''"
+  />
+}
+
+@if (updating(); as u) {
+  <div id="hearing-update" tabindex="-1">
+    <ccwis-hearing-outcome
+      [hearing]="u.hearing"
+      [clients]="clientsOf(u.petition)"
+      (saved)="updated($event)"
+      (cancelled)="updating.set(null)"
+    />
+  </div>
+}

@@ -1,0 +1,229 @@
+<section class="ds-card ds-banded" aria-labelledby="sa-h">
+  <header>
+    <h2 id="sa-h">Service agreement</h2>
+    @if (canAdd() && editing() === null) {
+      <button type="button" class="ds-btn primary" (click)="add()">
+        <ds-icon name="add" [size]="18" /> Add agreement
+      </button>
+    }
+  </header>
+  <div class="ds-card-body ds-stack">
+    @if (problem(); as e) {
+      <p class="ds-error" role="alert">{{ e }}</p>
+    }
+    <div class="wrap" tabindex="0" role="region" aria-labelledby="sa-grid-cap">
+      <table>
+        <caption id="sa-grid-cap" class="sr-only">
+          Service agreements
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Agreement date</th>
+            <th scope="col">Sign obtained</th>
+            <th scope="col">Approval status</th>
+            <th scope="col">Approved date</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of rows(); track a.id) {
+            <tr>
+              <th scope="row">{{ date(a.agreementOn) }}</th>
+              <td>{{ a.signatureObtained ? 'Yes' : 'No' }}</td>
+              <td>{{ status(a.status) }}</td>
+              <td>{{ a.approvedOn ? date(a.approvedOn) : '' }}</td>
+              <td>
+                <span class="actions">
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [attr.aria-label]="'View the agreement of ' + date(a.agreementOn)"
+                    [attr.aria-pressed]="viewing()?.id === a.id"
+                    (click)="view(a)"
+                  >
+                    View
+                  </button>
+                  @if (
+                    editable() && a.id === latest()?.id && (a.status === 'draft' || a.status === 'returned')
+                  ) {
+                    <button
+                      type="button"
+                      class="ds-btn"
+                      [attr.aria-label]="'Edit the agreement of ' + date(a.agreementOn)"
+                      (click)="edit(a)"
+                    >
+                      Edit
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [attr.aria-label]="'Download the agreement of ' + date(a.agreementOn)"
+                    (click)="download(a)"
+                  >
+                    Download
+                  </button>
+                </span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="ds-muted">No agreements recorded.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (viewing(); as a) {
+      <div class="ds-detail-groups" role="group" aria-label="Service agreement details">
+        <section class="ds-detail-group">
+          <h3><ds-icon name="edit" [size]="20" />Agreement</h3>
+          <dl class="ds-dl">
+            <dt>Agreement date</dt>
+            <dd>{{ date(a.agreementOn) }}</dd>
+            <dt>Signature obtained</dt>
+            <dd>
+              {{ a.signatureObtained ? 'Yes' + (a.signedOn ? ', signed ' + date(a.signedOn) : '') : 'No' }}
+            </dd>
+            <dt>Why the family came to the attention of the agency</dt>
+            <dd class="pre">{{ a.reason }}</dd>
+          </dl>
+        </section>
+        <section class="ds-detail-group">
+          <h3><ds-icon name="groups" [size]="20" />People</h3>
+          <dl class="ds-dl">
+            <dt>Family members</dt>
+            <dd>{{ names(case(), a.familyMemberIds) || '—' }}</dd>
+            <dt>Collaterals</dt>
+            <dd>{{ names(case(), a.collateralIds) || a.collateral || '—' }}</dd>
+            <dt>Head of household</dt>
+            <dd>{{ hoh() }}</dd>
+          </dl>
+        </section>
+        <section class="ds-detail-group">
+          <h3><ds-icon name="verified_user" [size]="20" />Staff and approval</h3>
+          <dl class="ds-dl">
+            <dt>Worker</dt>
+            <dd>{{ a.workerName || '—' }}</dd>
+            <dt>Case associate</dt>
+            <dd>{{ a.caseAssociateName || '—' }}</dd>
+            <dt>Approval status</dt>
+            <dd>{{ status(a.status) }}{{ a.decidedByName ? ' · ' + a.decidedByName : '' }}</dd>
+            @if (a.decisionNote) {
+              <dt>Supervisor note</dt>
+              <dd>{{ a.decisionNote }}</dd>
+            }
+          </dl>
+        </section>
+      </div>
+    }
+
+    @if (editing() !== null) {
+      <form class="ds-stack" aria-labelledby="sa-form-h" (ngSubmit)="send()">
+        <h3 id="sa-form-h">Service agreement</h3>
+        <div class="row">
+          <div class="ds-field">
+            <label for="sa-on">Agreement date <span class="ds-req">(required)</span></label>
+            <input id="sa-on" name="saOn" type="date" [(ngModel)]="draft.agreementOn" required />
+          </div>
+          <label class="ds-check"
+            ><input type="checkbox" name="saSig" [(ngModel)]="draft.signatureObtained" /> Signature
+            obtained</label
+          >
+          @if (draft.signatureObtained) {
+            <div class="ds-field">
+              <label for="sa-signed">Signed date <span class="ds-req">(required)</span></label>
+              <input id="sa-signed" name="saSigned" type="date" [(ngModel)]="draft.signedOn" />
+            </div>
+          }
+        </div>
+        <fieldset class="ds-field plain">
+          <legend class="ds-label">Participant</legend>
+          <fieldset class="ds-field plain">
+            <legend class="ds-label">Family member <span class="ds-req">(required)</span></legend>
+            @for (m of familyOptions(); track m.personId) {
+              <label class="ds-check"
+                ><input
+                  type="checkbox"
+                  [name]="'sa-m-' + m.personId"
+                  [(ngModel)]="draft.members[m.personId]"
+                />
+                {{ name(m.person) }}</label
+              >
+            }
+          </fieldset>
+          <fieldset class="ds-field plain">
+            <legend class="ds-label">Collateral</legend>
+            @for (m of collateralOptions(); track m.personId) {
+              <label class="ds-check"
+                ><input
+                  type="checkbox"
+                  [name]="'sa-c-' + m.personId"
+                  [(ngModel)]="draft.collaterals[m.personId]"
+                />
+                {{ name(m.person) }}</label
+              >
+            } @empty {
+              <p class="ds-muted">No collaterals on the case.</p>
+            }
+          </fieldset>
+        </fieldset>
+        <div class="ds-field">
+          <label for="sa-why"
+            >Why the family came to the attention of the agency <span class="ds-req">(required)</span></label
+          >
+          <textarea id="sa-why" name="saWhy" rows="5" [(ngModel)]="draft.reason" required></textarea>
+        </div>
+        <dl class="ds-dl">
+          <dt>Head of household</dt>
+          <dd>{{ hoh() }}</dd>
+          <dt>Worker</dt>
+          <dd>{{ case().worker?.name || '—' }}</dd>
+        </dl>
+        <div class="row">
+          <div class="ds-field">
+            <label for="sa-assoc">Select case associate</label>
+            <select id="sa-assoc" name="saAssoc" [(ngModel)]="draft.caseAssociateId">
+              <option value="">None</option>
+              @for (u of staff(); track u.id) {
+                <option [value]="u.id">{{ u.displayName }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="sa-sup">Select supervisor <span class="ds-req">(required)</span></label>
+            <select id="sa-sup" name="saSup" [(ngModel)]="draft.supervisorId" required>
+              <option value="" disabled>Choose</option>
+              @for (u of supervisors(); track u.id) {
+                <option [value]="u.id">{{ u.displayName }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancel()">Cancel</button>
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="save()">Save as draft</button>
+          <button
+            type="submit"
+            class="ds-btn primary"
+            [disabled]="busy() || !draft.supervisorId"
+            [attr.aria-describedby]="draft.supervisorId ? null : 'sa-send-why'"
+          >
+            Send for approval
+          </button>
+        </div>
+        <!-- Increment 182: say why SEND FOR APPROVAL cannot be used yet. -->
+        @if (!draft.supervisorId) {
+          <p id="sa-send-why" class="ds-muted">
+            {{
+              supervisors().length
+                ? 'Send for approval is available once a supervisor is chosen in Select supervisor.'
+                : 'Send for approval is available once a supervisor is listed in Select supervisor.'
+            }}
+          </p>
+        }
+      </form>
+    }
+  </div>
+</section>

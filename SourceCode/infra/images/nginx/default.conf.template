@@ -1,0 +1,43 @@
+# Static Angular site (docs/plans/aws-deployment-plan.md phase 1). The official image fills ${...}
+# from the environment at start-up. CCWIS_CONNECT_SRC lists the identity provider origin the
+# browser may call besides this site (for example https://sso.demo.example.org).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ${CCWIS_CONNECT_SRC}; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${CCWIS_CONNECT_SRC}" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # The runtime configuration and the page itself are never cached; hashed bundles are.
+    location = /config.json {
+        alias /tmp/ccwis-config.json;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        default_type application/json;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ${CCWIS_CONNECT_SRC}; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${CCWIS_CONNECT_SRC}" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+    location ~* \.(?:js|css|woff2?|svg|png|ico)$ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+    # Client-side routes fall back to the application.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+}

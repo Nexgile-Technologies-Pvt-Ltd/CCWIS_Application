@@ -1,0 +1,13 @@
+:host {
+  display: block;
+}
+#adoption-stop > section > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ds-hint {
+  margin-top: 0;
+}

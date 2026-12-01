@@ -1,0 +1,77 @@
+/*
+ * Phase 2 page modernization (appearance only; theme tokens only): youth credit checks (each check a record card; the result form a section panel).
+ * - Form panels and action rows come from the shared .ds-form-panel / .ds-form-actions (refresh.css).
+ * - Each check is a record card with the status chip beside the title.
+ */
+/* Record cards (an incoming request): framed, the title and chips on one wrapping line. */
+article.block {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-card);
+}
+article.block > form {
+  margin-top: var(--space-3);
+}
+article.block > h3,
+.ds-card > header > h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+.ds-card > header > h3 {
+  margin: 0;
+}
+form.block {
+  margin-top: var(--space-5);
+}
+@media (max-width: 40rem) {
+  article.block {
+    padding: var(--space-3);
+  }
+}
+/* The checks list: record cards a density gap apart; the empty list as a quiet framed panel. */
+.ds-card-body > article.block {
+  margin-top: 0;
+}
+.ds-card-body > article.block + article.block {
+  margin-top: var(--density-gap);
+}
+article.block > ul.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+article.block > ul.plain > li {
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-alt);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+article.block > .ds-btn {
+  margin-top: var(--space-3);
+}
+.ds-card-body > p.ds-muted {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-alt);
+}
+p.ds-hint {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--warning);
+  background: var(--warning-subtle);
+  border-radius: var(--control-radius);
+  color: var(--text);
+}

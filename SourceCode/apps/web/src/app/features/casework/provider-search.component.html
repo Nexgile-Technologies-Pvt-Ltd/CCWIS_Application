@@ -1,0 +1,261 @@
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (l of lines(p); track l) {
+      <p>{{ l }}</p>
+    }
+  </ds-alert>
+}
+<form class="sub" (ngSubmit)="search()" [hidden]="!showCriteria()">
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="search" [size]="20" />Search provider</legend>
+    <fieldset class="checks">
+      <legend>Public or private <span class="ds-req">(required)</span></legend>
+      <p class="ds-hint" id="ps-sector-h">
+        Public: kinship homes and agency resource homes. Private: treatment foster care, group homes and
+        residential treatment centres.
+      </p>
+      <label class="ds-check"
+        ><input
+          type="radio"
+          id="ps-sector-public"
+          name="sector"
+          value="public"
+          aria-describedby="ps-sector-h"
+          [(ngModel)]="q.sector"
+        />
+        Public</label
+      >
+      <label class="ds-check"
+        ><input
+          type="radio"
+          name="sector"
+          value="private"
+          aria-describedby="ps-sector-h"
+          [(ngModel)]="q.sector"
+        />
+        Private</label
+      >
+    </fieldset>
+    @if (q.sector === 'private') {
+      <div class="ds-field">
+        <label for="ps-pn">Provider name</label>
+        <input id="ps-pn" name="pn" [(ngModel)]="q.providerName" />
+      </div>
+    } @else {
+      <div class="row">
+        <div class="ds-field">
+          <label for="ps-fn">First name</label>
+          <input id="ps-fn" name="fn" [(ngModel)]="q.firstName" />
+        </div>
+        <div class="ds-field">
+          <label for="ps-mn">Middle name</label>
+          <input id="ps-mn" name="mn" [(ngModel)]="q.middleName" />
+        </div>
+        <div class="ds-field">
+          <label for="ps-ln">Last name</label>
+          <input id="ps-ln" name="ln" [(ngModel)]="q.lastName" />
+        </div>
+      </div>
+    }
+    <div class="row">
+      <div class="ds-field">
+        <label for="ps-cc">Child characteristics</label>
+        <select id="ps-cc" name="cc" [(ngModel)]="q.childCharacteristic">
+          <option value="">Any</option>
+          @for (o of codes.options('placement-child-characteristic'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-st">Placement structure</label>
+        <select id="ps-st" name="st" [(ngModel)]="q.placementStructure">
+          <option value="">Any</option>
+          @for (o of codes.options('placement-structure'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-ao">Agency office</label>
+        <input id="ps-ao" name="ao" [(ngModel)]="q.agencyOffice" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="ds-field">
+        <label for="ps-bs">Bundled placement services</label>
+        <select id="ps-bs" name="bs" [(ngModel)]="q.bundledService">
+          <option value="">Any</option>
+          @for (o of codes.options('bundled-placement-service'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-zip">Zip code</label>
+        <input id="ps-zip" name="zip" inputmode="numeric" maxlength="10" [(ngModel)]="q.zip" />
+      </div>
+      <div class="ds-field">
+        <label for="ps-id">Provider ID</label>
+        <input id="ps-id" name="pid" [(ngModel)]="q.providerId" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="ds-field">
+        <label for="ps-y">Youngest</label>
+        <select id="ps-y" name="y" [(ngModel)]="q.youngestAge">
+          <option value="">Any</option>
+          @for (a of ages; track a) {
+            <option [value]="'' + a">{{ a }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-o">Oldest</label>
+        <select id="ps-o" name="o" [(ngModel)]="q.oldestAge">
+          <option value="">Any</option>
+          @for (a of ages; track a) {
+            <option [value]="'' + a">{{ a }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-g">Gender</label>
+        <select id="ps-g" name="g" [(ngModel)]="q.gender">
+          <option value="">Any</option>
+          @for (o of codes.options('sex'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="ps-age">Choose age</label>
+        <select id="ps-age" name="age" [(ngModel)]="q.age">
+          <option value="">Any</option>
+          @for (a of ages; track a) {
+            <option [value]="'' + a">{{ a }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="ds-btn" (click)="clear()">
+        <ds-icon name="close" [size]="18" /> Clear
+      </button>
+      <button type="submit" class="ds-btn primary" [disabled]="!q.sector" aria-describedby="ps-sector-h">
+        <ds-icon name="search" [size]="18" /> Search
+      </button>
+    </div>
+  </fieldset>
+</form>
+@if (results(); as r) {
+  <section class="results" aria-labelledby="ps-res-h">
+    <h4 class="h4" id="ps-res-h" tabindex="-1">Search results</h4>
+    <div class="row">
+      <button type="button" class="ds-btn" [disabled]="true" aria-describedby="ps-map-h">
+        <ds-icon name="map" [size]="18" /> View map
+      </button>
+      <p class="ds-hint" id="ps-map-h">The map is not available yet: it needs a map service.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Search results">
+      <table class="placements">
+        <caption class="sr-only">
+          Search results
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Select</th>
+            <th scope="col">Provider ID</th>
+            <th scope="col">Provider name</th>
+            <th scope="col">Program name</th>
+            <th scope="col">Preferred</th>
+            <th scope="col">Vacancy</th>
+            <th scope="col">Placement structure</th>
+            <th scope="col">Provider category</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of r; track m.providerId) {
+            <tr>
+              <td>
+                <input
+                  type="radio"
+                  name="ps-pick"
+                  [value]="m.providerId"
+                  [checked]="picked() === m.providerId"
+                  [disabled]="!m.selectable || !canWork()"
+                  [attr.aria-label]="'Select ' + m.name"
+                  [attr.aria-describedby]="m.selectable ? null : 'ps-why-' + m.providerId"
+                  (change)="picked.set(m.providerId)"
+                />
+              </td>
+              <td>{{ m.externalId }}</td>
+              <th scope="row">
+                {{ m.name }}
+                @if (!m.selectable) {
+                  <span class="why" [id]="'ps-why-' + m.providerId">
+                    @for (c of m.conditions; track $index) {
+                      <span class="why-line"><ds-icon name="error" [size]="16" /> {{ c.message }}</span>
+                    }
+                  </span>
+                }
+              </th>
+              <td>{{ m.programName || '—' }}</td>
+              <td>{{ m.preferred ? 'Yes' : 'No' }}</td>
+              <td>{{ m.vacancy ?? m.available }}</td>
+              <td>{{ structures(m) }}</td>
+              <td>{{ category(m) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="ds-btn small"
+                  [attr.aria-expanded]="open() === m.providerId"
+                  [attr.aria-controls]="open() === m.providerId ? 'ps-more-' + m.providerId : null"
+                  (click)="toggle(m.providerId)"
+                >
+                  {{ open() === m.providerId ? 'Hide' : 'View' }}<span class="sr-only"> {{ m.name }}</span>
+                </button>
+              </td>
+            </tr>
+            @if (open() === m.providerId) {
+              <tr [id]="'ps-more-' + m.providerId">
+                <td colspan="9">
+                  <dl class="ds-dl">
+                    <dt>Address</dt>
+                    <dd>{{ m.address || 'Not recorded' }}</dd>
+                    <dt>Agency office</dt>
+                    <dd>{{ m.agencyOffice || m.county || 'Not recorded' }}</dd>
+                    <dt>Phone number</dt>
+                    <dd>{{ m.phone || 'Not recorded' }}</dd>
+                    <dt>Primary worker / licensing co-ordinator</dt>
+                    <dd>{{ m.primaryWorker || 'Not recorded' }}</dd>
+                  </dl>
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="9" class="ds-muted">No provider meets the search.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="row">
+      <button type="button" class="ds-btn" (click)="backToSearch()">
+        <ds-icon name="arrow_back" [size]="18" /> Back to search
+      </button>
+      <button
+        type="button"
+        class="ds-btn primary"
+        [disabled]="!pickedRow()"
+        aria-describedby="ps-next-h"
+        (click)="next()"
+      >
+        Next <ds-icon name="arrow_forward" [size]="18" />
+      </button>
+      <p class="ds-hint" id="ps-next-h">Select a provider, then Next.</p>
+    </div>
+  </section>
+}

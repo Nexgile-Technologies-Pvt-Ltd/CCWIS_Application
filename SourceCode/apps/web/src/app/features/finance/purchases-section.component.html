@@ -1,0 +1,206 @@
+<!-- Increment 259 (look kit): the banded section card, as on the case section pages. -->
+<section class="ds-card ds-banded removals" aria-labelledby="pa-h">
+  <header>
+    <h2 id="pa-h">Purchases</h2>
+  </header>
+  <div class="ds-card-body">
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @if (view()?.authorizations?.length) {
+      <ds-data-grid
+        caption="Purchase authorizations"
+        [columns]="columns"
+        [rows]="view()?.authorizations ?? []"
+        [searchable]="false"
+        [filterable]="false"
+      />
+    }
+
+    @for (p of view()?.authorizations ?? []; track p.id) {
+      <article class="episode" [id]="'pa-card-' + p.id" [attr.aria-labelledby]="'pa-' + p.id">
+        <h3 class="h3" [id]="'pa-' + p.id">
+          {{ p.authorizationNumber ? p.authorizationNumber + ' · ' : '' }}{{ p.service }}
+          <ds-status-chip [label]="p.statusLabel ?? p.status" [tone]="statusOf(p.status).tone" />
+        </h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="shopping_basket" [size]="20" />Purchase</h4>
+            <dl class="ds-dl">
+              <dt>Cost not to exceed</dt>
+              <dd>{{ money(p.amountCents) }}</dd>
+              <dt>For</dt>
+              <dd>{{ name(p.childPersonId) }}</dd>
+              <dt>Plan action</dt>
+              <dd>{{ action(p.planItemId) }}</dd>
+              <dt>Service log</dt>
+              <dd>{{ serviceLog(p.serviceLogId) }}</dd>
+              @if (p.startOn || p.endOn) {
+                <dt>Service dates</dt>
+                <dd>
+                  {{ p.startOn ? date(p.startOn) : 'Not given' }} to
+                  {{ p.endOn ? date(p.endOn) : 'not given' }}
+                </dd>
+              }
+              @if (p.neededOn) {
+                <dt>Needed by</dt>
+                <dd>{{ date(p.neededOn) }}</dd>
+              }
+              @if (p.fiscalCategory) {
+                <dt>Fiscal category code</dt>
+                <dd>{{ codes.label('fiscal-category', p.fiscalCategory) }}</dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="store" [size]="20" />Vendor and payment</h4>
+            <dl class="ds-dl">
+              <dt>Vendor Name</dt>
+              <dd>{{ p.vendor }}</dd>
+              <dt>Vendor #</dt>
+              <dd>{{ p.vendorNumber || 'Not recorded' }}</dd>
+              @if (p.paymentMethod) {
+                <dt>Payment method</dt>
+                <dd>{{ codes.label('pa-payment-method', p.paymentMethod) }}</dd>
+              }
+              @if (p.assignedToName) {
+                <dt>Sent to</dt>
+                <dd>{{ p.assignedToName }}</dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="comment" [size]="20" />Request</h4>
+            <dl class="ds-dl">
+              @if (p.justification) {
+                <dt>Justification</dt>
+                <dd>{{ p.justification }}</dd>
+              }
+              @if (p.supervisorNote) {
+                <dt>Note to the case supervisor</dt>
+                <dd>{{ p.supervisorNote }}</dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="verified" [size]="20" />Approvals</h4>
+            <dl class="ds-dl">
+              <dt>Funding Approval Status</dt>
+              <dd>{{ p.fundingStatus ?? 'Not recorded' }}</dd>
+              <dt>Payment Approval Status</dt>
+              <dd>{{ p.paymentStatus ?? 'Not recorded' }}</dd>
+              <dt>Approvals</dt>
+              <dd>
+                <ol class="pa-chain">
+                  @for (l of p.levels; track l; let i = $index) {
+                    <li>
+                      {{ level(l) }}:
+                      @if (i < p.approvedLevels) {
+                        approved
+                      } @else if (l === p.nextLevel) {
+                        waiting
+                      } @else {
+                        not yet
+                      }
+                    </li>
+                  }
+                </ol>
+              </dd>
+              @if (p.decisionNote && (p.status === 'returned' || p.status === 'denied')) {
+                <dt>{{ p.status === 'denied' ? 'Denied because' : 'Returned because' }}</dt>
+                <dd>{{ p.decisionNote }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+        @if (p.history.length) {
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="'Approval history of ' + p.service"
+          >
+            <table class="ds-table">
+              <caption>
+                Approval history
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Forwarded from</th>
+                  <th scope="col">Approver role</th>
+                  <th scope="col">Approved or denied by</th>
+                  <th scope="col">Decided on</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (h of p.history; track $index) {
+                  <tr>
+                    <td>{{ h.at ? date(h.at) : '' }}</td>
+                    <td>{{ h.forwardedFrom ?? '' }}</td>
+                    <td>{{ level(h.level) }}</td>
+                    <td>{{ h.decidedBy ?? '' }}</td>
+                    <td>{{ h.decidedAt ? date(h.decidedAt) : '' }}</td>
+                    <td>
+                      <span [class]="'ds-pill tone-' + statusOf(h.status).tone">{{ h.status }}</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <!-- Increment 238 (part B13): the invoices and receipts of the saved request. -->
+        <details class="block">
+          <summary>Documents of {{ p.authorizationNumber ?? p.service }}</summary>
+          <ccwis-documents-panel
+            subjectType="finance.purchase-authorization"
+            [subjectId]="p.id"
+            defaultCategory="purchase-invoices"
+            [canUpload]="canRequest() && (p.status === 'draft' || p.status === 'submitted')"
+            [heading]="'Invoices and receipts of ' + (p.authorizationNumber ?? p.service)"
+          />
+        </details>
+        @if (p.canDecide) {
+          <ccwis-purchase-decision [purchase]="p" (decided)="decided($event)" />
+        }
+        <button type="button" class="ds-btn" (click)="print(p)">Print purchase authorization</button>
+        @if (p.status === 'draft' && canRequest()) {
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="submit(p)">
+            Send for approval
+          </button>
+        }
+        @if ((p.status === 'submitted' || p.status === 'draft') && canRequest()) {
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="withdraw(p)">
+            Withdraw the request
+          </button>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No purchases requested on this case.</p>
+    }
+
+    @if (canRequest() && view(); as v) {
+      <ccwis-purchase-request-form
+        [caseId]="case().id"
+        [choices]="v"
+        [children]="children()"
+        [serviceLogId]="serviceLogId()"
+        (done)="refreshed($event)"
+      />
+    }
+  </div>
+</section>

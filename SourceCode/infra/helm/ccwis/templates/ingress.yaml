@@ -1,0 +1,50 @@
+{{- if .Values.ingress.enabled }}
+{{- /* One AWS Application Load Balancer (shared group) for three hosts: the app (web at /, api at
+     /api), the portal, and sign-in. TLS ends at the load balancer with an ACM certificate; WAF in
+     front. GovCloud has no CloudFront (docs/plans/aws-deployment-plan.md §3). */}}
+{{- $hosts := dict "app" .Values.hosts.app "portal" .Values.hosts.portal "sso" .Values.hosts.sso }}
+{{- range $key, $host := $hosts }}
+{{- if $host }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ccwis-{{ $key }}
+  labels:
+    {{- include "ccwis.labels" $ | nindent 4 }}
+  annotations:
+    alb.ingress.kubernetes.io/group.name: {{ $.Release.Name }}
+    alb.ingress.kubernetes.io/scheme: {{ $.Values.ingress.scheme }}
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06
+    {{- with $.Values.ingress.certificateArn }}
+    alb.ingress.kubernetes.io/certificate-arn: {{ . }}
+    {{- end }}
+    {{- with $.Values.ingress.wafAclArn }}
+    alb.ingress.kubernetes.io/wafv2-acl-arn: {{ . }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className }}
+  rules:
+    - host: {{ $host }}
+      http:
+        paths:
+          {{- if eq $key "sso" }}
+          - { path: /, pathType: Prefix, backend: { service: { name: ccwis-keycloak, port: { name: http } } } }
+          {{- else }}
+          {{- /* Longer paths first so /api and /portal win over /. */}}
+          {{- range $name, $c := $.Values.components }}
+          {{- if and $c.enabled $c.ingressPath (ne $c.ingressPath "/") (eq ($c.ingressHost | default "app") $key) }}
+          - { path: {{ $c.ingressPath }}, pathType: Prefix, backend: { service: { name: ccwis-{{ $name }}, port: { name: http } } } }
+          {{- end }}
+          {{- end }}
+          {{- range $name, $c := $.Values.components }}
+          {{- if and $c.enabled (eq ($c.ingressPath | default "") "/") (eq ($c.ingressHost | default "app") $key) }}
+          - { path: /, pathType: Prefix, backend: { service: { name: ccwis-{{ $name }}, port: { name: http } } } }
+          {{- end }}
+          {{- end }}
+          {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

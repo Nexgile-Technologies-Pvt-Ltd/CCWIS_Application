@@ -1,0 +1,1 @@
+ALTER TABLE "investigation"."investigation" ADD COLUMN "summary_response_id" uuid;

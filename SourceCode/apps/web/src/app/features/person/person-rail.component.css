@@ -1,0 +1,62 @@
+.summary {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.photo {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--border);
+  flex: none;
+}
+/* Phase 2: label and value columns line up (a subgrid row per fact); a soft rule between rows. */
+.facts {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  margin: 0;
+  min-width: 0;
+}
+.facts div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.facts div:last-child {
+  border-bottom: 0;
+}
+.facts dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+/* Quick actions (UI refinement 2026-11-17): a compact two-column grid of equal buttons; an odd last
+   button takes the whole row, so the group ends on a straight edge. */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.quick .ds-btn {
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+.quick .ds-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

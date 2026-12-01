@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."service_case" ADD COLUMN "case_type" text DEFAULT 'in-home' NOT NULL;

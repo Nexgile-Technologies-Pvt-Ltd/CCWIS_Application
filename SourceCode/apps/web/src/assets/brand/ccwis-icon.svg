@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="ccwisBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CC4F2"/>
+      <stop offset="1" stop-color="#2F6DB5"/>
+    </linearGradient>
+    <linearGradient id="ccwisRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F0404A"/>
+      <stop offset="1" stop-color="#C8161F"/>
+    </linearGradient>
+  </defs>
+  <!-- continuity-of-care ring (echoes the SMZ circular arrows) -->
+  <g fill="none" stroke="url(#ccwisBlue)" stroke-width="7" stroke-linecap="round">
+    <path d="M14.9 43.6 A48 48 0 0 1 105.1 43.6"/>
+    <path d="M105.1 76.4 A48 48 0 0 1 14.9 76.4"/>
+  </g>
+  <g fill="url(#ccwisBlue)">
+    <path d="M107.8 51.1 L110 39.6 L98.8 43.8 Z"/>
+    <path d="M12.2 68.9 L10 80.3 L21.2 76.2 Z"/>
+  </g>
+  <!-- protective roof -->
+  <path d="M35 60 L60 38 L85 60" fill="none" stroke="url(#ccwisBlue)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- heart: care for the child -->
+  <path d="M60 86 C45 76 40 69 43.5 62.5 C47 56 55 56.5 60 62.5 C65 56.5 73 56 76.5 62.5 C80 69 75 76 60 86 Z" fill="url(#ccwisRed)"/>
+</svg>

@@ -1,0 +1,246 @@
+/* The Child Removal section's 2026-11-17 refinements, split from removals-section.component.css (8 kB
+   style budget). Loaded after it (styleUrls), so the cascade is as before. */
+
+/* ---------- UI refinement 2026-11-17: Child Removal (spacing, alignment, hierarchy; colours as before) ---------- */
+.removals > header {
+  align-items: baseline;
+}
+.removals > header .ds-muted {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+/* Tabs: the shared flat tab standard (refresh.css section 39). */
+.sub-tabs {
+  margin-bottom: var(--space-3);
+}
+
+/* Children on this case: a wider card; the facts in a compact two-column grid (label above value);
+   the safety recommendation as a softly tinted notice in its existing colour; links on one row. */
+:host ::ng-deep ccwis-child-cards .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-3);
+}
+:host ::ng-deep ccwis-child-cards .card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+:host ::ng-deep ccwis-child-cards .card > * {
+  margin: 0;
+}
+:host ::ng-deep ccwis-child-cards .pick {
+  min-height: 2rem;
+}
+:host ::ng-deep ccwis-child-cards .pick .who {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+:host ::ng-deep ccwis-child-cards .facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+:host ::ng-deep ccwis-child-cards .facts dt {
+  grid-row: auto;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: none;
+}
+:host ::ng-deep ccwis-child-cards .facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Each fact is a label/value pair: put the pairs on the grid as two-row cells. */
+:host ::ng-deep ccwis-child-cards .facts {
+  grid-template-rows: repeat(2, auto auto);
+}
+:host ::ng-deep ccwis-child-cards .facts dt:nth-of-type(1) {
+  grid-area: 1 / 1;
+}
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(1) {
+  grid-area: 2 / 1;
+}
+:host ::ng-deep ccwis-child-cards .facts dt:nth-of-type(2) {
+  grid-area: 1 / 2;
+}
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(2) {
+  grid-area: 2 / 2;
+}
+:host ::ng-deep ccwis-child-cards .facts dt:nth-of-type(3) {
+  grid-area: 3 / 1;
+}
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(3) {
+  grid-area: 4 / 1;
+}
+:host ::ng-deep ccwis-child-cards .facts dt:nth-of-type(4) {
+  grid-area: 3 / 2;
+}
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(4) {
+  grid-area: 4 / 2;
+}
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(odd),
+:host ::ng-deep ccwis-child-cards .facts dd:nth-of-type(even) {
+  margin-bottom: var(--space-1);
+}
+:host ::ng-deep ccwis-child-cards .safety {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--control-radius, var(--radius));
+  background: color-mix(in srgb, currentColor 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, currentColor 30%, var(--surface));
+  font-weight: 600;
+}
+:host ::ng-deep ccwis-child-cards .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft, var(--border));
+}
+
+/* The removal's detail cards: an even responsive grid (two a row in the case column, four on a
+   very wide one, one on phones); every card is a header bar (icon, title, chevron on the right)
+   with its facts below, so headers line up and content sets the height. */
+.episode {
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.episode .ds-detail-groups:not(#rm-x) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+@media (min-width: 110rem) {
+  .episode .ds-detail-groups:not(#rm-x) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* The collapsible header and chevron: the shared standard (refresh.css section 40). */
+.episode .ds-detail-group:not(#rm-x) > h4 {
+  min-height: 2.5rem;
+  padding: var(--space-2) 2.75rem var(--space-2) var(--space-3);
+  font-size: var(--text-base, 0.95rem);
+  line-height: 1.3;
+}
+.episode .ds-detail-group:not(#rm-x) > .ds-dl {
+  padding: var(--space-2) var(--space-3) var(--space-2);
+}
+.episode .ds-detail-group:not(#rm-x) > .ds-dl:empty::before,
+.episode .ds-detail-group:not(#rm-x) > .ds-dl:not(:has(dt))::before {
+  content: 'Nothing recorded yet.';
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  padding: var(--space-1) 0;
+}
+.episode .ds-detail-group:not(#rm-x) dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.episode .ds-detail-group:not(#rm-x) dd {
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+/* ---------- UI refinement 2026-11-17: Placement tab (living arrangements, health passport) ---------- */
+/* A section heading of a form group always spans the group's whole row (in a field grid it took the
+   first cell and pushed the fields aside); fields stack name, box and note from the top of their
+   cell and fill it; address and contact fields fill their columns. */
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub
+  fieldset.ds-form-group:not(#pl-x)
+  > legend {
+  grid-column: 1 / -1;
+}
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub
+  fieldset:not(.ds-check-group):not(#pl-x):not(#pl-y)
+  > .ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-row: auto;
+  align-self: start;
+  margin: 0;
+  min-width: 0;
+}
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub
+  fieldset:not(#pl-x):not(#pl-y)
+  > .ds-field
+  > * {
+  grid-row: auto;
+  align-self: stretch;
+  margin: 0;
+}
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub:not(#pl-x):not(#pl-y)
+  :is(fieldset, .row)
+  .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select) {
+  width: 100%;
+  max-width: none;
+}
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub:not(#pl-x):not(#pl-y)
+  :is(fieldset, .row)
+  .ds-field
+  > textarea {
+  width: 100%;
+}
+/* Sections of the living arrangement form: one even gap between them. */
+:host(ccwis-living-arrangements) form.sub > fieldset.ds-form-panel > fieldset.ds-form-group {
+  margin-bottom: var(--space-3);
+}
+/* No living arrangement yet: the shared empty-state pattern (ds-empty-state). */
+/* Placements and living arrangements grid: even cell padding; dates on one line. */
+:host(:is(ccwis-child-placements, ccwis-living-arrangements, ccwis-health-passport)) .placements :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+:host(:is(ccwis-child-placements, ccwis-living-arrangements)) .placements td:has(> time),
+:host(:is(ccwis-child-placements, ccwis-living-arrangements)) .placements td.date {
+  white-space: nowrap;
+}
+
+/* Permanency (UI refinement 2026-11-17): the same field grid as the placement forms (above); the
+   Primary Permanency Plan, with its long note on the order of preference, and the termination-of-
+   parental-rights question take two columns so their text does not wrap line by line; comments and
+   explanations take the whole row. */
+:host(ccwis-permanency-section)
+  form.sub
+  fieldset.ds-form-group:not(#pl-x):not(#pl-y)
+  > .ds-field:has(> #pp-primary),
+:host(ccwis-permanency-section)
+  form.sub
+  fieldset.ds-form-group:not(#pl-x):not(#pl-y)
+  > .ds-field:has(> #pp-tpr) {
+  grid-column: span 2;
+}
+:host(ccwis-permanency-section)
+  form.sub
+  fieldset.ds-form-group:not(#pl-x):not(#pl-y)
+  > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+:host(ccwis-permanency-section) form.sub fieldset.ds-form-group:not(#pl-x):not(#pl-y) > .ds-field > .ds-hint {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+:host(ccwis-permanency-section) form.sub > fieldset.ds-form-group > fieldset.ds-form-group {
+  margin-bottom: var(--space-3);
+}
+/* Even space between field rows in these forms (the shared row bands used none). */
+:host(:is(ccwis-living-arrangements, ccwis-health-passport, ccwis-permanency-section))
+  form.sub
+  fieldset.ds-form-group:not(#pl-x):not(#pl-y) {
+  row-gap: var(--space-3);
+}

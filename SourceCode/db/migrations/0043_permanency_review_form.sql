@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."permanency_review" ADD COLUMN "response_id" uuid;

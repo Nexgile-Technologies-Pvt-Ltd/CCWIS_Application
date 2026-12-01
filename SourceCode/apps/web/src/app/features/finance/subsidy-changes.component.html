@@ -1,0 +1,316 @@
+@let w = words();
+<section class="changes" aria-labelledby="sc-h">
+  <h3 id="sc-h"><ds-icon name="update" [size]="20" />Agreement changes</h3>
+  <div aria-live="polite">
+    @if (notice()) {
+      <ds-alert type="success">{{ notice() }}</ds-alert>
+    }
+  </div>
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      @for (x of p.details; track $index) {
+        <p>{{ x.message }}</p>
+      } @empty {
+        <p>{{ p.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  @if (view(); as v) {
+    @if (v.agreement; as a) {
+      @if (v.nextRate; as n) {
+        <ds-alert type="info" heading="Next step: add a rate period for the new primary {{ w.person }}">
+          <p>
+            The switch was approved and the rate period ended on the effective date. Add a new rate period for
+            {{
+              n.provider
+                ? n.provider.name + ' (provider ID ' + n.provider.providerId + ')'
+                : 'the new primary'
+            }}
+            from {{ date(n.beginOn) }}.
+          </p>
+          @if (rateLink(); as l) {
+            <p><a [routerLink]="l">Open the subsidy rates</a></p>
+          }
+        </ds-alert>
+      }
+
+      <div class="ds-detail-groups">
+        <section class="ds-detail-group" aria-labelledby="sc-who-h">
+          <h4 id="sc-who-h"><ds-icon name="people" [size]="20" />Who is paid</h4>
+          <dl class="ds-dl">
+            <dt>Primary {{ w.person }}</dt>
+            <dd>
+              {{ a.primary ? a.primary.name + ' · provider ID ' + a.primary.providerId : 'Not recorded' }}
+            </dd>
+            <dt>Secondary {{ w.person }}</dt>
+            <dd>
+              {{
+                a.secondary
+                  ? a.secondary.name + ' · provider ID ' + a.secondary.providerId
+                  : 'No provider ID of their own'
+              }}
+            </dd>
+          </dl>
+          @if (a.switchBlockedReason) {
+            <p class="ds-muted">{{ a.switchBlockedReason }}</p>
+          }
+        </section>
+        <section class="ds-detail-group" aria-labelledby="sc-end-h">
+          <h4 id="sc-end-h"><ds-icon name="event" [size]="20" />Agreement end</h4>
+          <dl class="ds-dl">
+            <dt>Ends on</dt>
+            <dd>{{ a.endOn ? date(a.endOn) : 'Not set' }}</dd>
+            @if (a.extendedTo && a.originalEndOn) {
+              <dt>Extended from</dt>
+              <dd>{{ date(a.originalEndOn) }}</dd>
+            }
+            @if (a.latestExtensionEnd) {
+              <dt>Latest extension end</dt>
+              <dd>
+                {{ date(a.latestExtensionEnd) }} (the day before the birthday at age {{ a.maxExtendedAge }})
+              </dd>
+            }
+          </dl>
+          <p class="ds-muted">{{ v.redetermination }}</p>
+        </section>
+      </div>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Change requests">
+        <table class="ds-table">
+          <caption class="sr-only">
+            Change requests
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Change</th>
+              <th scope="col">Effective date</th>
+              <th scope="col">Details</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of v.changes; track c.id) {
+              @let st = status(c.status);
+              <tr>
+                <td>{{ kind(c) }}</td>
+                <td>{{ date(c.effectiveOn) }}</td>
+                <td>
+                  @if (c.kind === 'extension') {
+                    Ends on {{ c.extendTo ? date(c.extendTo) : '' }}
+                  } @else {
+                    From {{ c.from?.name ?? '—' }} to {{ c.to?.name ?? '—' }}
+                  }
+                  @if (c.notes) {
+                    <span class="ds-muted note">{{ c.notes }}</span>
+                  }
+                </td>
+                <td>{{ reasonLabel(c) }}</td>
+                <td>
+                  <span [class]="'ds-pill tone-' + st.tone">{{ st.text }}</span>
+                  @if (c.status === 'denied' && c.decisionNote) {
+                    <span class="ds-muted note">Reason: {{ c.decisionNote }}</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="ds-muted">No changes requested.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @for (c of toDecide(); track c.id) {
+        <section class="ds-form-group decide" [attr.aria-labelledby]="'sc-dec-h-' + c.id">
+          <h4 [id]="'sc-dec-h-' + c.id">
+            <ds-icon name="check_circle" [size]="20" />Approval status: {{ status(c.status).text }}
+            <span class="ds-muted">· {{ kind(c) }}, {{ date(c.effectiveOn) }}</span>
+          </h4>
+          @if (c.kind === 'switch-payee') {
+            <p class="ds-muted">
+              Approving ends the current rate period on {{ date(c.effectiveOn) }} and makes
+              {{ c.to?.name ?? 'the secondary ' + w.person }} the primary {{ w.person }}.
+            </p>
+          }
+          <fieldset class="radios" [disabled]="busy()">
+            <legend>Your decision</legend>
+            <label
+              ><input type="radio" [name]="'scv-' + c.id" value="approve" [(ngModel)]="verdict[c.id]" />
+              Approved</label
+            >
+            <label
+              ><input type="radio" [name]="'scv-' + c.id" value="return" [(ngModel)]="verdict[c.id]" />
+              Denied</label
+            >
+          </fieldset>
+          @if (verdict[c.id] === 'return') {
+            <div class="ds-field">
+              <label [for]="'sc-why-' + c.id">Reason for the denial <span aria-hidden="true">*</span></label>
+              <textarea
+                [id]="'sc-why-' + c.id"
+                rows="2"
+                maxlength="2000"
+                required
+                [(ngModel)]="reason[c.id]"
+              ></textarea>
+            </div>
+          }
+          <button
+            type="button"
+            class="ds-btn primary"
+            [disabled]="
+              busy() || !verdict[c.id] || (verdict[c.id] === 'return' && !(reason[c.id] ?? '').trim())
+            "
+            (click)="decide(c)"
+          >
+            Submit
+          </button>
+        </section>
+      }
+
+      @if (canWork()) {
+        <nav class="menu no-print" aria-label="Request a change">
+          <button
+            type="button"
+            class="ds-btn"
+            [attr.aria-pressed]="mode() === 'switch'"
+            [disabled]="!a.switchAllowed"
+            (click)="open('switch')"
+          >
+            <ds-icon name="autorenew" [size]="18" /> {{ w.switchTitle }}
+          </button>
+          <button
+            type="button"
+            class="ds-btn"
+            [attr.aria-pressed]="mode() === 'extension'"
+            [disabled]="!a.latestExtensionEnd"
+            (click)="open('extension')"
+          >
+            <ds-icon name="event" [size]="18" /> Extend past 18
+          </button>
+        </nav>
+
+        @if (mode() === 'switch') {
+          <form class="no-print" (ngSubmit)="submitSwitch()" novalidate>
+            <fieldset class="ds-form-group details">
+              <legend><ds-icon name="autorenew" [size]="20" />{{ w.switchTitle }}</legend>
+              <p class="ds-muted">
+                Approval ends the current rate period on the effective date; then add a new rate period for
+                the new primary {{ w.person }}.
+              </p>
+              <div class="row">
+                <div class="ds-field">
+                  <label for="sc-from">From (current primary)</label>
+                  <input id="sc-from" readonly [value]="a.primary?.name + ' · ' + a.primary?.providerId" />
+                </div>
+                <div class="ds-field">
+                  <label for="sc-to">To (new primary)</label>
+                  <input id="sc-to" readonly [value]="a.secondary?.name + ' · ' + a.secondary?.providerId" />
+                </div>
+                <div class="ds-field">
+                  <label for="sc-effective">Effective date <span class="ds-req">(required)</span></label>
+                  <input
+                    id="sc-effective"
+                    name="effectiveOn"
+                    type="date"
+                    required
+                    [min]="a.startOn ?? ''"
+                    [max]="a.endOn ?? ''"
+                    [(ngModel)]="switchForm.effectiveOn"
+                  />
+                </div>
+                <div class="ds-field">
+                  <label for="sc-reason">Reason <span class="ds-req">(required)</span></label>
+                  <select id="sc-reason" name="reason" required [(ngModel)]="switchForm.reason">
+                    <option value="">Choose…</option>
+                    @for (o of reasons(); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div class="ds-field">
+                <label for="sc-notes">Notes</label>
+                <textarea
+                  id="sc-notes"
+                  name="notes"
+                  rows="2"
+                  maxlength="4000"
+                  [(ngModel)]="switchForm.notes"
+                ></textarea>
+              </div>
+              <div class="actions">
+                <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                <button type="submit" class="ds-btn primary" [disabled]="busy() || !switchReady()">
+                  <ds-icon name="send" [size]="18" /> Submit for approval
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        } @else if (mode() === 'extension') {
+          <form class="no-print" (ngSubmit)="submitExtension()" novalidate>
+            <fieldset class="ds-form-group details">
+              <legend><ds-icon name="event" [size]="20" />Extension past 18</legend>
+              <div class="row">
+                <div class="ds-field">
+                  <label for="sc-extend">New end date <span class="ds-req">(required)</span></label>
+                  <input
+                    id="sc-extend"
+                    name="extendTo"
+                    type="date"
+                    required
+                    aria-describedby="sc-extend-h"
+                    [min]="a.endOn ?? ''"
+                    [max]="a.latestExtensionEnd ?? ''"
+                    [(ngModel)]="extensionForm.extendTo"
+                  />
+                  <p class="ds-hint" id="sc-extend-h">
+                    After {{ a.endOn ? date(a.endOn) : 'the current end' }} and on or before
+                    {{
+                      a.latestExtensionEnd ? date(a.latestExtensionEnd) : 'the day before the 21st birthday'
+                    }}.
+                  </p>
+                </div>
+                <div class="ds-field">
+                  <label for="sc-ext-reason">Reason</label>
+                  <input
+                    id="sc-ext-reason"
+                    name="extReason"
+                    maxlength="500"
+                    [(ngModel)]="extensionForm.reason"
+                  />
+                </div>
+              </div>
+              <div class="ds-field">
+                <label for="sc-ext-notes">Notes</label>
+                <textarea
+                  id="sc-ext-notes"
+                  name="extNotes"
+                  rows="2"
+                  maxlength="4000"
+                  [(ngModel)]="extensionForm.notes"
+                ></textarea>
+              </div>
+              <p class="ds-muted">{{ v.redetermination }}</p>
+              <div class="actions">
+                <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                <button type="submit" class="ds-btn primary" [disabled]="busy() || !extensionReady()">
+                  <ds-icon name="send" [size]="18" /> Submit for approval
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      } @else if (v.blockedReason && v.canWork) {
+        <p class="ds-muted">{{ v.blockedReason }}</p>
+      }
+    } @else {
+      <p class="ds-muted">Changes can be requested once the subsidy agreement is approved.</p>
+    }
+  } @else if (!problem()) {
+    <p class="ds-muted" aria-live="polite">Loading the agreement changes…</p>
+  }
+</section>

@@ -1,0 +1,174 @@
+@let h = hearing();
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<form class="sub" (ngSubmit)="confirming.set(true)">
+  <fieldset class="ds-form-panel ds-form-group">
+    <legend>
+      <ds-icon name="account_balance" [size]="20" />Order of the
+      {{ codes.label('hearing-type', h.type).toLowerCase() }} hearing
+    </legend>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="account_balance" [size]="20" />Order</legend>
+      <fieldset class="checks">
+        <legend>Hearing outcome <span class="ds-req">(required, one or more)</span></legend>
+        @for (x of codes.options('hearing-outcome'); track x.key) {
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'ho-' + x.key" [(ngModel)]="f.outcomes[x.key]" />
+            {{ x.label }}</label
+          >
+        }
+      </fieldset>
+      <div class="ds-field">
+        <label [for]="'or-d-' + h.id">Court order date <span class="ds-req">(required)</span></label>
+        <input [id]="'or-d-' + h.id" type="date" name="on" [(ngModel)]="f.orderedOn" required />
+      </div>
+      @if (removals().length) {
+        <div class="ds-field">
+          <label [for]="'or-re-' + h.id">Removal episode</label>
+          <select [id]="'or-re-' + h.id" name="removal" [(ngModel)]="f.removalId">
+            <option value="">Not linked</option>
+            @for (r of removals(); track r.id) {
+              <option [value]="r.id">{{ r.label }}</option>
+            }
+          </select>
+        </div>
+      }
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="check_circle" [size]="20" />Findings and checklist</legend>
+      <fieldset class="checks">
+        <legend>Court ordered language details</legend>
+        @for (x of codes.options('court-order-language'); track x.key) {
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'ol-' + x.key" [(ngModel)]="f.language[x.key]" />
+            {{ x.label }}</label
+          >
+          @if (f.language[x.key]) {
+            <div class="ds-field">
+              <label [for]="'old-' + x.key + '-' + h.id">Details: {{ x.label }}</label>
+              <input
+                [id]="'old-' + x.key + '-' + h.id"
+                [name]="'old-' + x.key"
+                [(ngModel)]="f.languageDetails[x.key]"
+              />
+            </div>
+          }
+        }
+        <div class="ds-field">
+          <label [for]="'or-g-' + h.id">Permanency plan</label>
+          <select [id]="'or-g-' + h.id" name="goal" [(ngModel)]="f.goal">
+            <option value="">Not set by this order</option>
+            @for (x of codes.options('permanency-goal'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <label class="ds-check"
+          ><input type="checkbox" name="delay" [(ngModel)]="f.delay" /> Court order delay removal</label
+        >
+        @if (f.delay) {
+          <div class="ds-field">
+            <label [for]="'or-dd-' + h.id">Court order delay timeframe (days)</label>
+            <input [id]="'or-dd-' + h.id" type="number" min="0" name="delayDays" [(ngModel)]="f.delayDays" />
+          </div>
+        }
+      </fieldset>
+      @if (f.language['no-efforts-prevent']) {
+        <ds-alert type="warning" heading="Title IV-E eligibility">
+          <p>A finding of no reasonable efforts to prevent removal affects Title IV-E eligibility.</p>
+        </ds-alert>
+        <label class="ds-check"
+          ><input type="checkbox" name="ack" [(ngModel)]="f.acknowledged" /> I confirm the court found no
+          reasonable efforts</label
+        >
+      }
+      <div class="ds-field">
+        <label [for]="'or-q-' + h.id">QRTP placement</label>
+        <select [id]="'or-q-' + h.id" name="qrtp" [(ngModel)]="f.qrtp">
+          <option value="">Not a QRTP placement</option>
+          @for (x of codes.options('qrtp-decision'); track x.key) {
+            <option [value]="x.key">{{ x.label }}</option>
+          }
+        </select>
+      </div>
+      <fieldset class="checks">
+        <legend>Checklist</legend>
+        @for (x of codes.options('court-order-checklist'); track x.key) {
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'oc-' + x.key" [(ngModel)]="f.checklist[x.key]" />
+            {{ x.label }}</label
+          >
+        }
+        @if (f.checklist['visitation']) {
+          <div class="ds-field">
+            <label [for]="'or-vd-' + h.id">Visitation details</label>
+            <input [id]="'or-vd-' + h.id" name="visitation" [(ngModel)]="f.visitationDetails" />
+          </div>
+        }
+      </fieldset>
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="medical_services" [size]="20" />Details and health care decisions</legend>
+      <div class="ds-field">
+        <label [for]="'or-det-' + h.id">Court order details <span class="ds-req">(required)</span></label>
+        <textarea [id]="'or-det-' + h.id" name="details" rows="3" [(ngModel)]="f.details"></textarea>
+      </div>
+      <fieldset class="checks">
+        <legend>Health care decision maker for psychotropic medication</legend>
+        <div class="ds-field">
+          <label [for]="'hc-r-' + h.id">Decision maker</label>
+          <select [id]="'hc-r-' + h.id" name="hcdmRole" [(ngModel)]="f.hcdmRole">
+            <option value="">Choose…</option>
+            @for (x of codes.options('hcdm-role'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <label class="ds-check"
+          ><input type="checkbox" name="hcdmAuth" [(ngModel)]="f.hcdmAuthorized" /> Authorized health care
+          decision maker</label
+        >
+        <div class="ds-field">
+          <label [for]="'hc-n-' + h.id">Name</label>
+          <input [id]="'hc-n-' + h.id" name="hcdmName" [(ngModel)]="f.hcdmName" />
+        </div>
+        <div class="ds-field">
+          <label [for]="'hc-e-' + h.id">Email</label>
+          <input [id]="'hc-e-' + h.id" type="email" name="hcdmEmail" [(ngModel)]="f.hcdmEmail" />
+        </div>
+        <div class="ds-field">
+          <label [for]="'hc-p-' + h.id">Phone</label>
+          <input [id]="'hc-p-' + h.id" type="tel" name="hcdmPhone" [(ngModel)]="f.hcdmPhone" />
+        </div>
+        <!-- Address lookup: the chosen address fills the box below. -->
+        <ccwis-address-search label="Search for the address" [(line)]="f.hcdmAddress" />
+        <div class="ds-field">
+          <label [for]="'hc-a-' + h.id">Address</label>
+          <input [id]="'hc-a-' + h.id" name="hcdmAddress" [(ngModel)]="f.hcdmAddress" />
+        </div>
+      </fieldset>
+    </fieldset>
+    @if (confirming()) {
+      <div class="confirm" role="alertdialog" aria-labelledby="or-cf-h">
+        <p id="or-cf-h"><strong>Save this court order?</strong> It cannot be changed afterwards.</p>
+        <div class="row">
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save()">Yes</button>
+          <button type="button" class="ds-btn" (click)="confirming.set(false)">No</button>
+        </div>
+      </div>
+    } @else {
+      <div class="row ds-form-actions">
+        <button type="button" class="ds-btn" (click)="cancelled.emit()">Cancel</button>
+        <button type="submit" class="ds-btn primary" [disabled]="busy() || !complete()">
+          Save the order
+        </button>
+      </div>
+    }
+  </fieldset>
+</form>

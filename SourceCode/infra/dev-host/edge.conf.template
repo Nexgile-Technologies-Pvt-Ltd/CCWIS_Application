@@ -1,0 +1,44 @@
+# The dev host's front door. Only CloudFront reaches port 80 (security group), and CloudFront adds a
+# secret header so another CloudFront distribution cannot use this host as its origin. One public
+# address serves the web app (/), the API (/api) and sign-in (/realms, /resources). The Keycloak
+# admin console is not public: use a Session Manager tunnel to port 8080.
+map $http_x_origin_verify $from_our_cloudfront {
+    default 0;
+    "${ORIGIN_VERIFY}" 1;
+}
+
+server {
+    listen 8080;
+    # Docker's DNS, re-resolved every 10 s: containers get new addresses when they are recreated,
+    # and nginx would otherwise keep the address it saw at start-up.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $api_upstream http://api:3000;
+    set $web_upstream http://web:8080;
+    set $keycloak_upstream http://keycloak:8080;
+    client_max_body_size 25m;
+
+    if ($from_our_cloudfront = 0) {
+        return 403;
+    }
+
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Port 443;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    location /api/ {
+        proxy_pass $api_upstream;
+    }
+
+    location /admin/ {
+        return 403;
+    }
+    location ~ ^/(realms|resources)/ {
+        proxy_pass $keycloak_upstream;
+        proxy_buffer_size 128k;
+        proxy_buffers 4 256k;
+    }
+
+    location / {
+        proxy_pass $web_upstream;
+    }
+}

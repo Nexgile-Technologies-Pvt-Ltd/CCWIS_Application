@@ -1,0 +1,336 @@
+<section class="ds-card ds-banded block" aria-labelledby="hh-h">
+  <header><h2 id="hh-h">Income summary: removal home, deemed income and assets</h2></header>
+  <div class="ds-card-body">
+    <p class="ds-muted">
+      The household in the month of removal under the 1996 AFDC rules: who is in the assistance unit, their
+      income and the disregards, and the income deemed from a stepparent or grandparent.
+    </p>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (x of p.details; track $index) {
+          <p>{{ x.field ? x.field + ': ' : '' }}{{ x.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @if (editable()) {
+      <form (ngSubmit)="save()">
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="event" [size]="20" />Eligibility month</legend>
+          <div class="inline">
+            <div class="ds-field">
+              <label for="hh-month">AFDC eligibility month <span class="ds-req">(required)</span></label>
+              <input id="hh-month" name="month" type="month" [(ngModel)]="month" />
+            </div>
+            <div class="ds-field">
+              <label class="check">
+                <input type="checkbox" name="recent" [(ngModel)]="recent" />
+                The unit received AFDC in one of the four months before
+              </label>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="groups" [size]="20" />Household members</legend>
+          @for (m of members; track m.key; let i = $index) {
+            <fieldset class="member">
+              <legend>Member {{ i + 1 }}{{ m.label ? ': ' + m.label : '' }}</legend>
+              <div class="inline">
+                <div class="ds-field">
+                  <label [for]="'hh-l-' + i">Name or description</label>
+                  <input
+                    [id]="'hh-l-' + i"
+                    [(ngModel)]="m.label"
+                    [ngModelOptions]="{ standalone: true }"
+                    maxlength="120"
+                  />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'hh-r-' + i">Relationship to the child</label>
+                  <select [id]="'hh-r-' + i" [(ngModel)]="m.role" [ngModelOptions]="{ standalone: true }">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('afdc-member-role'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <label class="check">
+                  <input type="checkbox" [(ngModel)]="m.inUnit" [ngModelOptions]="{ standalone: true }" />
+                  In the assistance unit
+                </label>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="m.fullTimeStudent"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                  Full-time student
+                </label>
+                <label class="check">
+                  <input type="checkbox" [(ngModel)]="m.deemed" [ngModelOptions]="{ standalone: true }" />
+                  Is income deemed
+                </label>
+              </div>
+              @if (m.role === 'stepparent' || m.role === 'minor-parent-parent') {
+                <div class="inline">
+                  <div class="ds-field">
+                    <label [for]="'hh-dep-' + i">Their dependents in the home, not in the unit</label>
+                    <input
+                      [id]="'hh-dep-' + i"
+                      type="number"
+                      min="0"
+                      [(ngModel)]="m.dependentsOutsideUnit"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-paid-' + i">Support paid outside the home (dollars a month)</label>
+                    <input
+                      [id]="'hh-paid-' + i"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [(ngModel)]="m.paidOut"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                </div>
+              }
+              @for (x of m.incomes; track $index; let j = $index) {
+                <p class="ds-muted">
+                  Entry Date: {{ x.enteredOn ? date(x.enteredOn) : 'on save' }} · Entered By:
+                  {{ x.enteredBy || 'you, on save' }} · Data Source:
+                  {{ codes.label('ive-income-data-source', x.dataSource || 'ccwis') }}
+                </p>
+                <div class="inline">
+                  <div class="ds-field">
+                    <label [for]="'hh-s-' + i + '-' + j">Income source</label>
+                    <select
+                      [id]="'hh-s-' + i + '-' + j"
+                      [(ngModel)]="x.source"
+                      (ngModelChange)="sourceChanged(x)"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      <option value="">Choose…</option>
+                      @for (o of codes.options('income-source'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <label class="check">
+                    <input type="checkbox" [(ngModel)]="x.earned" [ngModelOptions]="{ standalone: true }" />
+                    Earned
+                  </label>
+                  <div class="ds-field">
+                    <label [for]="'hh-f-' + i + '-' + j">How often</label>
+                    <select
+                      [id]="'hh-f-' + i + '-' + j"
+                      [(ngModel)]="x.frequency"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      @for (o of codes.options('income-frequency'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-a-' + i + '-' + j">Amount (dollars)</label>
+                    <input
+                      [id]="'hh-a-' + i + '-' + j"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [(ngModel)]="x.amount"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                </div>
+                <div class="inline">
+                  <div class="ds-field">
+                    <label [for]="'hh-v-' + i + '-' + j"
+                      >Verification <span class="ds-req">(required)</span></label
+                    >
+                    <select
+                      [id]="'hh-v-' + i + '-' + j"
+                      [(ngModel)]="x.verification"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      <option value="">Choose…</option>
+                      @for (o of codes.options('ive-income-verification'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-dg-' + i + '-' + j">Disregard</label>
+                    <select
+                      [id]="'hh-dg-' + i + '-' + j"
+                      [(ngModel)]="x.disregard"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      <option value="">None</option>
+                      @for (o of codes.options('ive-income-disregard'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-st-' + i + '-' + j">Start Date</label>
+                    <input
+                      [id]="'hh-st-' + i + '-' + j"
+                      type="date"
+                      [(ngModel)]="x.startOn"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-en-' + i + '-' + j">End Date</label>
+                    <input
+                      [id]="'hh-en-' + i + '-' + j"
+                      type="date"
+                      [(ngModel)]="x.endOn"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-n-' + i + '-' + j">Note</label>
+                    <input
+                      [id]="'hh-n-' + i + '-' + j"
+                      maxlength="500"
+                      [(ngModel)]="x.note"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <button type="button" class="ds-btn danger" (click)="m.incomes.splice(j, 1)">
+                    Remove the income
+                  </button>
+                </div>
+              }
+              <ccwis-ive-assets [assets]="m.assets" [prefix]="'hh-' + i" />
+              @for (c of m.dependentCare; track $index; let j = $index) {
+                <div class="inline">
+                  <div class="ds-field">
+                    <label [for]="'hh-ca-' + i + '-' + j">Age of the dependent in care</label>
+                    <input
+                      [id]="'hh-ca-' + i + '-' + j"
+                      type="number"
+                      min="0"
+                      max="21"
+                      [(ngModel)]="c.childAge"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'hh-cc-' + i + '-' + j">Dependent care paid (dollars a month)</label>
+                    <input
+                      [id]="'hh-cc-' + i + '-' + j"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [(ngModel)]="c.cost"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  <button type="button" class="ds-btn danger" (click)="m.dependentCare.splice(j, 1)">
+                    Remove the care cost
+                  </button>
+                </div>
+              }
+              <div class="inline">
+                <button type="button" class="ds-btn" (click)="addIncome(m)">
+                  <ds-icon name="add" [size]="18" /> Add income
+                </button>
+                <button type="button" class="ds-btn" (click)="addCare(m)">
+                  <ds-icon name="add" [size]="18" /> Add dependent care
+                </button>
+                <button type="button" class="ds-btn danger" (click)="removeMember(i)">
+                  Remove the member
+                </button>
+              </div>
+            </fieldset>
+          }
+        </fieldset>
+        <div class="inline">
+          <button type="button" class="ds-btn" (click)="prefill()" [disabled]="busy()">
+            Fill from the case
+          </button>
+          <button type="button" class="ds-btn" (click)="addMember()">
+            <ds-icon name="add" [size]="18" /> Add a member
+          </button>
+          <button
+            type="button"
+            class="ds-btn"
+            (click)="preview()"
+            [disabled]="busy() || !month || !members.length"
+          >
+            Calculate
+          </button>
+          <button type="submit" class="ds-btn primary" [disabled]="busy() || !month || !members.length">
+            Save the household
+          </button>
+        </div>
+      </form>
+    }
+
+    <div aria-live="polite">
+      @if (result(); as r) {
+        <h3 class="h3">Deemed income for {{ r.month }}{{ previewed() ? ' (calculated, not saved)' : '' }}</h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="groups" [size]="20" />Assistance unit</h4>
+            <dl class="ds-dl">
+              <dt>Assistance unit</dt>
+              <dd>{{ r.unitSize }}</dd>
+              <dt>Need standard</dt>
+              <dd>{{ money(r.needStandardCents) || 'None for this size' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="attach_money" [size]="20" />Income</h4>
+            <dl class="ds-dl">
+              <dt>Gross income</dt>
+              <dd>
+                {{ money(r.grossIncomeCents) }} of at most {{ money(r.grossLimitCents) }}:
+                {{ r.grossTestMet === false ? 'over the limit' : 'within the limit' }}
+              </dd>
+              <dt>Deemed income</dt>
+              <dd>{{ money(r.deemedIncomeCents) }}</dd>
+              <dt>Countable income</dt>
+              <dd>
+                {{ money(r.countableIncomeCents) }}:
+                {{ r.incomeTestMet === false ? 'above the need standard' : 'within the need standard' }}
+              </dd>
+            </dl>
+          </section>
+        </div>
+        <table class="results">
+          <caption class="ds-muted">
+            How the income was calculated
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Member</th>
+              <th scope="col">Step</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of r.trace; track $index) {
+              <tr>
+                <td>{{ l.member ?? 'Unit' }}</td>
+                <td>{{ l.label }}</td>
+                <td>{{ money(l.amountCents) }}</td>
+                <td>{{ l.ref }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="ds-muted">Rules: {{ r.ruleRefs.join(', ') }}</p>
+      } @else if (!editable()) {
+        <p class="ds-muted">No household recorded; the worksheet's countable income is used.</p>
+      }
+    </div>
+  </div>
+</section>

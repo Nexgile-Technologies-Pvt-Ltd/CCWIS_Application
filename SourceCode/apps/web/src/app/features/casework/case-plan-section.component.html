@@ -1,0 +1,316 @@
+<section class="ds-card ds-banded" aria-labelledby="cp-h">
+  <header class="head">
+    <h2 id="cp-h">Case plan</h2>
+    @if (editable() && child()?.inCare && !inProgress() && !creating()) {
+      <button type="button" class="ds-btn primary" (click)="creating.set(true)">
+        <ds-icon name="add" [size]="18" /> Create case plan version
+      </button>
+    }
+  </header>
+  <div class="ds-card-body ds-stack">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+    <p class="sr-only" role="status" aria-live="polite">{{ message() }}</p>
+    @if (message()) {
+      <ds-alert type="success" [heading]="message()" />
+    }
+
+    @if (view(); as v) {
+      @if (v.children.length === 0) {
+        <ds-empty-state
+          art="family"
+          title="No child is on this case."
+          text="Add the child to the case to make a case plan."
+        />
+      } @else {
+        <div class="ds-field picker">
+          <label for="cp-child">Child <span class="ds-req">(required)</span></label>
+          <select id="cp-child" [value]="childId()" (change)="pickChild($any($event.target).value)">
+            @for (c of v.children; track c.personId) {
+              <option [value]="c.personId" [selected]="c.personId === childId()">{{ c.name }}</option>
+            }
+          </select>
+        </div>
+        @if (child(); as c) {
+          @if (!c.inCare) {
+            <p class="ds-muted">
+              This child has no current removal. A case plan is made for a child in out-of-home care.
+            </p>
+          } @else {
+            <p class="ds-muted">Removed from home on {{ date(c.removalOn) }}.</p>
+          }
+        }
+
+        @if (creating()) {
+          <fieldset class="create">
+            <legend>Create case plan version</legend>
+            <div class="ds-field">
+              <label for="cp-frame">Time frame <span class="ds-req">(required)</span></label>
+              <select id="cp-frame" name="frame" [(ngModel)]="frame">
+                @for (f of v.timeFrames; track f.frame) {
+                  <option [value]="f.frame">{{ f.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="row">
+              <button
+                type="button"
+                class="ds-btn primary"
+                [disabled]="busy() || !frame"
+                (click)="askCreate()"
+              >
+                Create
+              </button>
+              <button type="button" class="ds-btn" (click)="creating.set(false)">Cancel</button>
+            </div>
+          </fieldset>
+        }
+
+        @if (versions().length) {
+          <div class="grid-wrap" tabindex="0" role="region" aria-label="Case plan versions">
+            <table class="grid">
+              <caption>
+                Case plan versions
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Version</th>
+                  <th scope="col">Time frame</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Approved</th>
+                  <th scope="col">Review due</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of versions(); track x.id) {
+                  <tr [class.current]="x.id === selected()?.id">
+                    <td>{{ x.versionNo }}</td>
+                    <td>{{ x.timeFrameLabel }}</td>
+                    <td>{{ date(x.periodFrom) }} – {{ x.periodTo ? date(x.periodTo) : 'open' }}</td>
+                    <td>
+                      <span [class]="'ds-pill tone-' + tone(x.status)">{{ x.statusLabel }}</span>
+                    </td>
+                    <td>{{ x.decidedOn && x.status !== 'returned' ? date(x.decidedOn) : '—' }}</td>
+                    <td>
+                      @if (x.reviewDueOn) {
+                        {{ date(x.reviewDueOn) }}
+                        @if (x.reviewStatus === 'overdue') {
+                          <span class="overdue"><ds-icon name="warning" [size]="16" /> Overdue</span>
+                        }
+                      } @else {
+                        —
+                      }
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="ds-btn small"
+                        [attr.aria-pressed]="x.id === selected()?.id"
+                        (click)="pickVersion(x.id)"
+                      >
+                        View <span class="sr-only">version {{ x.versionNo }}</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (child()?.inCare) {
+          <ds-empty-state art="documents" title="No case plan for this child yet." />
+        }
+
+        @if (selected(); as s) {
+          <section class="plan" aria-labelledby="cp-v-h">
+            <h3 id="cp-v-h">
+              Case plan version {{ s.versionNo }} · {{ s.timeFrameLabel }}
+              <ds-status-chip [label]="s.statusLabel" [tone]="tone(s.status)" />
+            </h3>
+            <p class="ds-muted">
+              From the case record on {{ date(s.snapshotOn)
+              }}{{ s.editable ? '; read again on every save' : '' }}.
+              @if (s.submittedOn) {
+                Sent by {{ s.submittedByName }} on {{ date(s.submittedOn) }}.
+              }
+              @if (s.decidedOn) {
+                {{ s.status === 'returned' ? 'Returned' : 'Decided' }} by {{ s.decidedByName }} on
+                {{ date(s.decidedOn) }}.
+              }
+            </p>
+            @if (s.status === 'returned' && s.decisionNote) {
+              <ds-alert type="warning" heading="Returned for changes">{{ s.decisionNote }}</ds-alert>
+            }
+            @if (s.reviewDueOn) {
+              <p>Next case plan review due {{ date(s.reviewDueOn) }} (every 6 months).</p>
+            }
+
+            <div class="layout">
+              <ds-section-menu
+                orientation="horizontal"
+                more
+                label="Case plan sections"
+                idPrefix="cp-tab-"
+                panel="cp-panel"
+                [groups]="[{ items: menu() }]"
+                [current]="tab()"
+                (selected)="tab.set($event)"
+              />
+              <div id="cp-panel" role="tabpanel" class="panel" [attr.aria-labelledby]="'cp-tab-' + tab()">
+                @if (section(); as sec) {
+                  <h4>{{ sec.label }}</h4>
+                }
+                @if (tab() === 'questions') {
+                  @for (q of questions(); track q.key) {
+                    <div class="ds-field q">
+                      <div class="label-row">
+                        @if (s.editable && editable()) {
+                          <label [for]="'cp-' + q.key">{{ q.label }}</label>
+                        } @else {
+                          <span class="qlabel" [id]="'cp-' + q.key">{{ q.label }}</span>
+                        }
+                        <ng-container
+                          [ngTemplateOutlet]="info"
+                          [ngTemplateOutletContext]="{ key: 'q.' + q.key, label: q.label, source: userInput }"
+                        />
+                      </div>
+                      @if (s.editable && editable()) {
+                        <textarea
+                          [id]="'cp-' + q.key"
+                          [name]="q.key"
+                          rows="3"
+                          [maxLength]="q.maxLength ?? 8000"
+                          [(ngModel)]="answers[q.key]"
+                        ></textarea>
+                      } @else {
+                        <p class="a">{{ answerOf(s, q.key) || '—' }}</p>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <dl class="fields">
+                    @for (f of fields(); track f.field) {
+                      <div class="field">
+                        <dt>
+                          {{ f.label }}
+                          <ng-container
+                            [ngTemplateOutlet]="info"
+                            [ngTemplateOutletContext]="{
+                              key: tab() + '.' + f.field,
+                              label: f.label,
+                              source: f.sourceLabel,
+                            }"
+                          />
+                        </dt>
+                        <dd>
+                          @if (f.status !== 'ok') {
+                            <span class="ds-muted">{{ emptyText(f.status) }}</span>
+                          } @else if (f.items.length) {
+                            <ul class="items">
+                              @for (i of f.items; track $index) {
+                                <li>
+                                  {{ i.label }}
+                                  @if (i.detail) {
+                                    · {{ i.detail }}
+                                  }
+                                  @if (i.on) {
+                                    · {{ date(i.on) }}{{ i.until ? ' – ' + date(i.until) : '' }}
+                                  }
+                                </li>
+                              }
+                            </ul>
+                          } @else {
+                            <span class="a">{{ f.text }}</span>
+                          }
+                        </dd>
+                      </div>
+                    } @empty {
+                      <p class="ds-muted">Nothing in this section.</p>
+                    }
+                  </dl>
+                }
+              </div>
+            </div>
+
+            @if (s.editable && editable()) {
+              <ds-checklist [items]="s.checks" />
+              <div class="row actions">
+                <button type="button" class="ds-btn" [disabled]="busy()" (click)="save()">
+                  <ds-icon name="edit" [size]="18" /> Save
+                </button>
+                <button
+                  type="button"
+                  class="ds-btn primary"
+                  [disabled]="busy()"
+                  aria-label="Send for supervisor approval"
+                  (click)="send()"
+                >
+                  <ds-icon name="send" [size]="18" /> Send for approval
+                </button>
+              </div>
+            }
+            @if (s.approval) {
+              <fieldset class="create">
+                <legend>Supervisor decision</legend>
+                <div class="ds-field">
+                  <label for="cp-note">Comments (required to return)</label>
+                  <textarea id="cp-note" name="note" rows="2" [(ngModel)]="verdictNote"></textarea>
+                </div>
+                <div class="row">
+                  <button
+                    type="button"
+                    class="ds-btn primary"
+                    [disabled]="busy()"
+                    (click)="decide('approve')"
+                  >
+                    <ds-icon name="check" [size]="18" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [disabled]="busy() || !verdictNote.trim()"
+                    (click)="decide('return')"
+                  >
+                    <ds-icon name="undo" [size]="18" /> Return
+                  </button>
+                </div>
+              </fieldset>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</section>
+
+<ng-template #info let-key="key" let-label="label" let-source="source">
+  <span class="info">
+    <button
+      type="button"
+      class="info-btn"
+      [attr.aria-expanded]="infoOpen() === key"
+      [attr.aria-label]="'Data source: ' + label"
+      (click)="toggleInfo(key)"
+    >
+      <ds-icon name="info_outline" [size]="18" />
+    </button>
+    @if (infoOpen() === key) {
+      <span class="tip" role="status">{{ source }}</span>
+    }
+  </span>
+</ng-template>
+
+<ds-confirm-dialog heading="Create case plan version" confirmLabel="Yes, create" (confirmed)="create()">
+  <p>
+    The case plan pulls information from the whole case record: the social history, placements, assessments,
+    the permanency plan, the service plan, court records and the youth transition plan. The new version starts
+    as a Draft.
+  </p>
+</ds-confirm-dialog>

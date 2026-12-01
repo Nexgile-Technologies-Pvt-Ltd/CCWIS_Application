@@ -1,0 +1,28 @@
+.visits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.visits li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.narrative {
+  white-space: pre-wrap;
+  margin: 0.25rem 0 0.5rem;
+}
+.addendum {
+  border-left: 3px solid var(--border);
+  padding-left: 0.6rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.people {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

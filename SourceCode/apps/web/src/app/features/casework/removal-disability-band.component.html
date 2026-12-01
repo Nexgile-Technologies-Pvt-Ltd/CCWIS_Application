@@ -1,0 +1,149 @@
+@let f = form();
+<fieldset class="band">
+  <legend>Disability Details</legend>
+  <div class="row">
+    <button
+      type="button"
+      class="ds-btn"
+      (click)="history()"
+      [disabled]="busy() || childIds().length !== 1"
+      [attr.aria-describedby]="childIds().length > 1 ? 'rf-dis-one' : null"
+    >
+      <ds-icon name="history" [size]="18" /> Get history
+    </button>
+    @if (childIds().length > 1) {
+      <span class="ds-hint" id="rf-dis-one">Get history reads one child's profile: tick one child.</span>
+    }
+  </div>
+  <fieldset class="answer">
+    <legend>
+      Does the child have a health, behavioral, or mental health condition diagnosed?
+      <span class="ds-req">(required)</span>
+    </legend>
+    @for (o of codes.options('disability-diagnosed'); track o.key; let first = $first) {
+      <label class="ds-check"
+        ><input
+          type="radio"
+          name="rf-dx"
+          [id]="first ? 'rf-dx-first' : 'rf-dx-' + o.key"
+          [value]="o.key"
+          [ngModel]="f.diagnosed"
+          (ngModelChange)="setDiagnosed($event)"
+        />
+        {{ o.label }}</label
+      >
+    }
+  </fieldset>
+  @if (f.diagnosed) {
+    <p class="ds-hint" id="rf-dis-h">{{ text('disability-instruction') }}</p>
+    @for (o of codes.options('afcars-condition'); track o.key) {
+      <fieldset class="answer">
+        <legend>{{ o.label }}</legend>
+        @for (a of answers; track a[0]) {
+          <label class="ds-check"
+            ><input
+              type="radio"
+              [id]="'dc-' + o.key + '-' + a[0]"
+              [name]="'dc-' + o.key"
+              [value]="a[0]"
+              [(ngModel)]="f.conditions[o.key]"
+              (ngModelChange)="itemChanged($event)"
+            />
+            {{ a[1] }}</label
+          >
+        }
+        @if (f.conditions[o.key] === 'yes') {
+          @let d = detail(o.key);
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'dp-' + o.key" [(ngModel)]="d.permanentlyDisabled" /> Permanently
+            disabled</label
+          >
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'du-' + o.key" [(ngModel)]="d.startDateUnknown" /> Start date
+            unknown</label
+          >
+          <div class="ds-field">
+            <label [for]="'ds-' + o.key">Condition</label>
+            <select [id]="'ds-' + o.key" [name]="'ds-' + o.key" [(ngModel)]="d.status">
+              <option value="existing">Existing condition</option>
+              <option value="previous">Previous condition</option>
+              <option value="does-not-apply">Does not apply</option>
+            </select>
+          </div>
+          <div class="ds-field">
+            <label [for]="'dd-' + o.key"
+              >Start or diagnosis date
+              @if (!d.startDateUnknown) {
+                <span class="ds-req">(required)</span>
+              }
+            </label>
+            <input [id]="'dd-' + o.key" type="date" [name]="'dd-' + o.key" [(ngModel)]="d.startOn" />
+          </div>
+          <div class="ds-field">
+            <label [for]="'de-' + o.key">End or resolution date</label>
+            <input [id]="'de-' + o.key" type="date" [name]="'de-' + o.key" [(ngModel)]="d.endOn" />
+          </div>
+          <div class="ds-field">
+            <label [for]="'dv-' + o.key">Evaluator or clinician name</label>
+            <input [id]="'dv-' + o.key" [name]="'dv-' + o.key" [(ngModel)]="d.evaluator" />
+          </div>
+          <div class="ds-field">
+            <label [for]="'dx-' + o.key">Evaluation date</label>
+            <input [id]="'dx-' + o.key" type="date" [name]="'dx-' + o.key" [(ngModel)]="d.evaluatedOn" />
+          </div>
+          <div class="ds-field">
+            <label [for]="'dh-' + o.key">Personal hygiene</label>
+            <select [id]="'dh-' + o.key" [name]="'dh-' + o.key" [(ngModel)]="d.hygiene">
+              <option value="">Choose…</option>
+              @for (x of codes.options('disability-hygiene'); track x.key) {
+                <option [value]="x.key">{{ x.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label [for]="'dn-' + o.key">Special needs</label>
+            <select [id]="'dn-' + o.key" [name]="'dn-' + o.key" [(ngModel)]="d.specialNeeds">
+              <option value="">Choose…</option>
+              @for (x of codes.options('disability-special-needs'); track x.key) {
+                <option [value]="x.key">{{ x.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label [for]="'dm-' + o.key">Comments</label>
+            <textarea
+              [id]="'dm-' + o.key"
+              [name]="'dm-' + o.key"
+              rows="2"
+              [(ngModel)]="d.comments"
+            ></textarea>
+          </div>
+        }
+      </fieldset>
+    }
+  }
+  @if (canSave()) {
+    <div class="row">
+      <button type="button" class="ds-btn" (click)="save()" [disabled]="busy() || !childIds().length">
+        <ds-icon name="check" [size]="18" /> Save
+      </button>
+    </div>
+  }
+  <p class="ds-error" role="alert">{{ error() }}</p>
+  <p class="toast" role="status">{{ status() }}</p>
+</fieldset>
+
+<dialog
+  #confirm
+  class="confirm"
+  aria-labelledby="rf-reset-h"
+  aria-describedby="rf-reset-t"
+  (cancel)="confirmReset(false)"
+>
+  <h2 id="rf-reset-h" class="h4">Reset the disabilities?</h2>
+  <p id="rf-reset-t">{{ text('disability-reset-confirm') }}</p>
+  <div class="row">
+    <button type="button" class="ds-btn" (click)="confirmReset(false)">Cancel</button>
+    <button type="button" class="ds-btn primary" (click)="confirmReset(true)">Yes</button>
+  </div>
+</dialog>

@@ -1,0 +1,11 @@
+ALTER TABLE "casework"."guardianship" ADD COLUMN "active_on" date;
+-- Increment 276 (reviewed, hand-written below this line): guardianship activation (GAP3-18…3-20).
+-- Needs a second human review (engineering-standard §10.1: migrations).
+--
+-- active_on is the day the guardianship became active (its start: the agreement start, the custody
+-- and guardianship order date), set by casework when `casework.guardianship-activation` says so
+-- (default: the supervisor approves the first subsidy rate period). Nullable: every existing
+-- guardianship reads "not active" until then; no existing guardianship has an approved subsidy rate
+-- period of the new model (Q1: synthetic Northstar data is discarded and reseeded), so nothing is
+-- back-filled. No new table: casework.guardianship keeps its tenant isolation policy, grants and
+-- row-audit trigger.

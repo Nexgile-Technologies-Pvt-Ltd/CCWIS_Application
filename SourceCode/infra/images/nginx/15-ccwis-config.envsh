@@ -1,0 +1,15 @@
+#!/bin/sh
+# Sourced by the nginx entrypoint (.envsh) before the template step, so the export below reaches it.
+# Writes config.json for the web app from the environment (same image in every environment).
+# Only public values belong here: the identity provider and the client id are visible to every
+# browser anyway. Nothing secret is ever written.
+# /tmp, because the root filesystem is read-only in Kubernetes; nginx serves it as /config.json.
+CONFIG=/tmp/ccwis-config.json
+if [ -n "${CCWIS_OIDC_AUTHORITY:-}" ]; then
+  printf '{"auth":"oidc","authority":"%s","clientId":"%s","apiBase":"%s"}\n' \
+    "$CCWIS_OIDC_AUTHORITY" "${CCWIS_OIDC_CLIENT_ID:-ccwis-web}" "${CCWIS_API_BASE:-/api/v1}" > "$CONFIG"
+else
+  printf '{}\n' > "$CONFIG"
+fi
+# The CSP template needs the variable to exist.
+export CCWIS_CONNECT_SRC="${CCWIS_CONNECT_SRC:-}"

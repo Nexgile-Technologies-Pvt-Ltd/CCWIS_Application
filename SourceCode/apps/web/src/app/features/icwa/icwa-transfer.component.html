@@ -1,0 +1,170 @@
+<div class="transfer">
+  <h4 class="h4">Transfer of jurisdiction to tribal court</h4>
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      <p>{{ p.message }}</p>
+      @for (d of p.details; track $index) {
+        <p>{{ d.message }}</p>
+      }
+    </ds-alert>
+  }
+  @for (t of transfers(); track t.id) {
+    <div class="transfer">
+      <p>
+        <strong>{{ codes.label('tribe', t.tribe) }}</strong> · asked by
+        {{ codes.label('transfer-requester', t.requestedBy) }} on {{ date(t.requestedOn) }}
+        @if (t.outcome) {
+          <ds-status-chip [label]="codes.label('transfer-outcome', t.outcome)" tone="info" />
+        } @else if (t.status === 'pending') {
+          <ds-status-chip label="Ordered; waiting for the tribal court" tone="warning" />
+        } @else {
+          <ds-status-chip label="Waiting for the court" tone="warning" />
+        }
+      </p>
+      @if (t.objection) {
+        <p class="ds-muted">Objection by {{ t.objectedBy }}: {{ t.objection }}</p>
+      }
+      @if (t.findingsOn) {
+        <p class="ds-muted">
+          Court findings {{ date(t.findingsOn) }}:
+          {{ t.goodCauseToDeny ? 'good cause to deny the transfer' : 'no good cause to deny the transfer' }}
+          {{ t.goodCauseReason ? '(' + codes.label('transfer-good-cause', t.goodCauseReason) + ')' : '' }}
+          {{ t.findingsNote ? '· ' + t.findingsNote : '' }}
+        </p>
+      }
+      @if (canWork() && t.status === 'requested') {
+        @let f = findingsFor(t);
+        <form class="sub" (ngSubmit)="saveFindings(t)">
+          <fieldset class="ds-form-panel ds-form-group">
+            <legend><ds-icon name="account_balance" [size]="20" />Objections and the court's findings</legend>
+            <div class="ds-field">
+              <label [for]="'tf-by-' + t.id">Objection by</label>
+              <input [id]="'tf-by-' + t.id" name="by" [(ngModel)]="f.objectedBy" />
+            </div>
+            <div class="ds-field">
+              <label [for]="'tf-ob-' + t.id">Objection</label>
+              <textarea [id]="'tf-ob-' + t.id" name="ob" rows="2" [(ngModel)]="f.objection"></textarea>
+            </div>
+            <div class="ds-field">
+              <label [for]="'tf-on-' + t.id">Findings on <span class="ds-req">(required)</span></label>
+              <input [id]="'tf-on-' + t.id" type="date" name="on" [(ngModel)]="f.findingsOn" />
+            </div>
+            @if (hearings().length) {
+              <div class="ds-field">
+                <label [for]="'tf-h-' + t.id">At the hearing</label>
+                <select [id]="'tf-h-' + t.id" name="h" [(ngModel)]="f.hearingId">
+                  <option value="">Not linked</option>
+                  @for (h of hearings(); track h.id) {
+                    <option [value]="h.id">{{ h.label }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="ds-field">
+              <label [for]="'tf-gc-' + t.id">The court found <span class="ds-req">(required)</span></label>
+              <select [id]="'tf-gc-' + t.id" name="gc" [(ngModel)]="f.goodCause">
+                <option value="">Choose…</option>
+                <option value="false">No good cause to deny the transfer</option>
+                <option value="true">Good cause to deny the transfer</option>
+              </select>
+            </div>
+            @if (f.goodCause === 'true') {
+              <div class="ds-field">
+                <label [for]="'tf-gr-' + t.id"
+                  >Ground of good cause <span class="ds-req">(required)</span></label
+                >
+                <select [id]="'tf-gr-' + t.id" name="gr" [(ngModel)]="f.goodCauseReason">
+                  <option value="">Choose…</option>
+                  @for (x of codes.options('transfer-good-cause'); track x.key) {
+                    <option [value]="x.key">{{ x.label }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="ds-field">
+              <label [for]="'tf-n-' + t.id">Notes</label>
+              <textarea [id]="'tf-n-' + t.id" name="n" rows="2" [(ngModel)]="f.note"></textarea>
+            </div>
+            <button
+              type="submit"
+              class="ds-btn"
+              [disabled]="
+                busy() || !f.findingsOn || !f.goodCause || (f.goodCause === 'true' && !f.goodCauseReason)
+              "
+            >
+              Save the findings
+            </button>
+          </fieldset>
+        </form>
+      }
+      <!-- Increment 179: an ordered (pending) transfer still takes its outcome. -->
+      @if (canWork() && (t.status === 'requested' || t.status === 'pending')) {
+        @let o = outcomeFor(t);
+        <form class="sub" (ngSubmit)="decide(t)">
+          <fieldset class="ds-form-panel">
+            <legend>Outcome</legend>
+            <div class="ds-field">
+              <label [for]="'to-o-' + t.id">Outcome <span class="ds-req">(required)</span></label>
+              <select [id]="'to-o-' + t.id" name="o" [(ngModel)]="o.outcome">
+                <option value="">Choose…</option>
+                @for (x of codes.options('transfer-outcome'); track x.key) {
+                  <option [value]="x.key">{{ x.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label [for]="'to-on-' + t.id">On</label>
+              <input [id]="'to-on-' + t.id" type="date" name="on" [(ngModel)]="o.outcomeOn" />
+            </div>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !o.outcome">
+              Record the outcome
+            </button>
+          </fieldset>
+        </form>
+      }
+    </div>
+  } @empty {
+    <p class="ds-muted">No transfer requested.</p>
+  }
+  @if (canWork() && !open()) {
+    <form class="sub" (ngSubmit)="submitRequest()">
+      <fieldset class="ds-form-panel">
+        <legend>Record a transfer request</legend>
+        <div class="ds-field">
+          <label [for]="'tr-t-' + childId()">Tribe <span class="ds-req">(required)</span></label>
+          <select [id]="'tr-t-' + childId()" name="t" [(ngModel)]="request.tribe">
+            <option value="">Choose…</option>
+            @for (x of codes.options('tribe'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label [for]="'tr-by-' + childId()">Asked by <span class="ds-req">(required)</span></label>
+          <select [id]="'tr-by-' + childId()" name="by" [(ngModel)]="request.requestedBy">
+            <option value="">Choose…</option>
+            @for (x of codes.options('transfer-requester'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label [for]="'tr-m-' + childId()">How it was asked</label>
+          <select [id]="'tr-m-' + childId()" name="method" [(ngModel)]="request.requestMethod">
+            <option value="">Not recorded</option>
+            @for (x of codes.options('transfer-request-method'); track x.key) {
+              <option [value]="x.key">{{ x.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label [for]="'tr-on-' + childId()">Asked on</label>
+          <input [id]="'tr-on-' + childId()" type="date" name="on" [(ngModel)]="request.requestedOn" />
+        </div>
+        <button type="submit" class="ds-btn" [disabled]="busy() || !request.tribe || !request.requestedBy">
+          Record the request
+        </button>
+      </fieldset>
+    </form>
+  }
+</div>

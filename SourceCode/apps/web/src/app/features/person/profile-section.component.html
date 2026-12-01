@@ -1,0 +1,189 @@
+@let d = def();
+<section class="ds-card ds-banded section" [attr.aria-labelledby]="d.key + '-h'">
+  <header>
+    <h2 [id]="d.key + '-h'">{{ d.title }}</h2>
+    @if (d.sensitive) {
+      <span class="ds-muted">Sensitive · views are recorded</span>
+    }
+  </header>
+  <div class="ds-card-body">
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (e of p.details; track $index) {
+          <p>{{ e.field ? e.field + ': ' : '' }}{{ e.message }}</p>
+        }
+      </ds-alert>
+    }
+    @if (section().restricted) {
+      <p class="ds-muted">You do not have access to {{ d.title.toLowerCase() }}.</p>
+    } @else {
+      <ul class="items">
+        @for (item of items(); track item.id) {
+          <li [class.ended]="!!item['toOn']">
+            @if (d.key === 'addresses') {
+              <label class="ds-check current"
+                ><input
+                  type="radio"
+                  name="current-address"
+                  [checked]="item['isCurrent'] === true"
+                  [disabled]="!canEdit() || busy()"
+                  (change)="makeCurrent(item)"
+                />
+                Current address<span class="sr-only">: {{ summary(item) }}</span></label
+              >
+            }
+            <span class="what">
+              <strong>{{ summary(item) }}</strong>
+              @if (revealed()[item.id]; as full) {
+                <span> · {{ full }}</span>
+              }
+              <span class="ds-muted">
+                {{ period(item) }}{{ item['toOn'] ? ' · ended' : ''
+                }}{{ item['note'] ? ' · ' + item['note'] : '' }}
+              </span>
+            </span>
+            @if (d.key === 'identifiers' && !revealed()[item.id]) {
+              <button type="button" class="ds-btn small" (click)="reveal(item)" [disabled]="busy()">
+                Show the number<span class="sr-only"> for {{ summary(item) }}</span>
+              </button>
+            }
+            @if (canEdit()) {
+              <button type="button" class="ds-btn small" (click)="startEdit(item)" [disabled]="busy()">
+                Change<span class="sr-only"> {{ summary(item) }}</span>
+              </button>
+              <button type="button" class="ds-btn small" (click)="removing.set(item.id)" [disabled]="busy()">
+                Entered in error<span class="sr-only">: {{ summary(item) }}</span>
+              </button>
+            }
+          </li>
+          @if (removing() === item.id) {
+            <li class="remove">
+              <form class="inline" (ngSubmit)="remove(item)">
+                <div class="ds-field">
+                  <label [for]="d.key + '-rm-' + item.id"
+                    >Why remove it <span class="ds-req">(required)</span></label
+                  >
+                  <input [id]="d.key + '-rm-' + item.id" name="reason" [(ngModel)]="removeReason" required />
+                </div>
+                <button
+                  type="submit"
+                  class="ds-btn danger"
+                  [disabled]="busy() || removeReason.trim().length < 5"
+                >
+                  Remove
+                </button>
+                <button type="button" class="ds-btn" (click)="removing.set(null)">Keep it</button>
+              </form>
+            </li>
+          }
+        } @empty {
+          <li class="ds-muted">None recorded.</li>
+        }
+      </ul>
+
+      @if (canEdit()) {
+        @if (editing()) {
+          <form class="sub" (ngSubmit)="save()">
+            <fieldset>
+              <legend>{{ editing() === 'new' ? 'Add ' : 'Change ' }}{{ d.item }}</legend>
+              @if (d.addressLookup) {
+                <ccwis-address-search (picked)="fillAddress($event)" />
+              }
+              @for (f of d.fields; track f.key) {
+                @switch (f.kind) {
+                  @case ('bool') {
+                    <label class="ds-check"
+                      ><input type="checkbox" [name]="f.key" [(ngModel)]="draft[f.key]" />
+                      {{ f.label }}</label
+                    >
+                  }
+                  @case ('code') {
+                    <div class="ds-field">
+                      <label [for]="fid(f)"
+                        >{{ f.label }}
+                        @if (f.required) {
+                          <span class="ds-req">(required)</span>
+                        }
+                      </label>
+                      <select [id]="fid(f)" [name]="f.key" [(ngModel)]="draft[f.key]">
+                        <option value="">Choose…</option>
+                        @for (o of options(f); track o.key) {
+                          <option [value]="o.key">{{ o.label }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+                  @case ('textarea') {
+                    <div class="ds-field">
+                      <label [for]="fid(f)">{{ f.label }}</label>
+                      <textarea [id]="fid(f)" [name]="f.key" rows="2" [(ngModel)]="draft[f.key]"></textarea>
+                    </div>
+                  }
+                  @default {
+                    <div class="ds-field">
+                      <label [for]="fid(f)"
+                        >{{ f.label }}
+                        @if (f.required) {
+                          <span class="ds-req">(required)</span>
+                        }
+                      </label>
+                      @if (f.hint) {
+                        <p class="ds-hint" [id]="fid(f) + '-hint'">{{ f.hint }}</p>
+                      }
+                      <input
+                        [id]="fid(f)"
+                        [name]="f.key"
+                        [type]="
+                          f.kind === 'date'
+                            ? 'date'
+                            : f.kind === 'money' || f.kind === 'number'
+                              ? 'number'
+                              : 'text'
+                        "
+                        [attr.step]="f.kind === 'money' ? '0.01' : null"
+                        [attr.maxlength]="f.maxLength ?? null"
+                        [attr.aria-describedby]="f.hint ? fid(f) + '-hint' : null"
+                        [(ngModel)]="draft[f.key]"
+                      />
+                    </div>
+                  }
+                }
+              }
+              @if (replacing(); as r) {
+                <div
+                  role="alertdialog"
+                  aria-labelledby="replace-primary-h"
+                  aria-describedby="replace-primary-d"
+                >
+                  <ds-alert type="warning" heading="Replace the primary?">
+                    <p id="replace-primary-h">{{ r.question }}</p>
+                    <p id="replace-primary-d">{{ r.detail }}</p>
+                    <div class="row">
+                      <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save(true)">
+                        Yes, replace the primary
+                      </button>
+                      <button type="button" class="ds-btn" (click)="keepPrimary()">
+                        No, keep the current primary
+                      </button>
+                    </div>
+                  </ds-alert>
+                </div>
+              }
+              <div class="row">
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">
+                  <ds-icon name="check" [size]="18" /> Save
+                </button>
+                <button type="button" class="ds-btn" (click)="cancel()">Cancel</button>
+              </div>
+            </fieldset>
+          </form>
+        } @else {
+          <button type="button" class="ds-btn" (click)="startAdd()">
+            <ds-icon name="add" [size]="18" /> Add {{ d.item }}
+          </button>
+        }
+      }
+    }
+  </div>
+</section>

@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."case_assessment" ADD COLUMN "submitted_at" timestamp with time zone;

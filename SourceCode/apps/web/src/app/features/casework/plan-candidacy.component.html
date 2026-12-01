@@ -1,0 +1,205 @@
+@if (problem(); as e) {
+  <p class="ds-error" role="alert">{{ e }}</p>
+}
+<section class="block" aria-labelledby="cd-h">
+  <div class="head">
+    <h3 class="h3" id="cd-h">Candidacy Determination</h3>
+    <button
+      type="button"
+      class="ds-btn small"
+      [attr.aria-expanded]="showHistory()"
+      (click)="showHistory.set(!showHistory())"
+    >
+      History
+    </button>
+  </div>
+  @if (showHistory()) {
+    <ccwis-candidacy-history [case]="case()" />
+  }
+  <!-- Increment 236 (spec part B, B12): the banner and the texts word for word. -->
+  <ds-alert type="warning">{{ text.cans }}</ds-alert>
+  <h4 class="h4">Prevention Services Eligibility</h4>
+  <p>{{ text.prevention }}</p>
+  <h4 class="h4">Traditional Eligibility Definition</h4>
+  <p>{{ text.traditional }}</p>
+  <p class="ff">{{ text.attestation }}</p>
+  @if (inCare().length) {
+    <p class="ds-hint" data-testid="cd-in-care">
+      Candidacy is for children still at home. In out-of-home care, no determination needed:
+      @for (m of inCare(); track m.personId) {
+        {{ name(m.person) }}
+        @if (!$last) {
+          ,
+        }
+      }
+    </p>
+  }
+  <div class="wrap" tabindex="0" role="region" aria-labelledby="cd-grid">
+    <table class="grid">
+      <caption id="cd-grid" class="sr-only">
+        Candidacy of each child
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Child Name</th>
+          <th scope="col">Determination <span class="ds-req">(required)</span></th>
+          <th scope="col">Candidacy Determination Criteria <span class="ds-req">(required)</span></th>
+          <th scope="col">EBP Referral Made? <span class="ds-req">(required)</span></th>
+          <th scope="col">Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of children(); track m.personId) {
+          @let c = cand(m.personId);
+          @let s = saved(m.personId);
+          @let who = name(m.person);
+          @let auto = autoReason(m.personId);
+          <tr>
+            <td>{{ (m.person && personId(m.person)) || '—' }}</td>
+            <th scope="row">{{ who }}</th>
+            <td>
+              @if (editable()) {
+                <select
+                  [name]="'ca-' + m.personId"
+                  [attr.aria-label]="'Determination for ' + who"
+                  [(ngModel)]="c.candidate"
+                >
+                  <option value="">Choose…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              } @else {
+                {{ s ? (s.candidate ? 'Yes' : 'No') : '—' }}
+              }
+            </td>
+            <td>
+              @if (editable()) {
+                <fieldset class="plain">
+                  <legend class="sr-only">Candidacy Determination Criteria for {{ who }}</legend>
+                  @for (o of codes.options('candidacy-criterion'); track o.key) {
+                    <!-- CJAMS shows "Other" greyed out (v3 27m50s); why is an open question. -->
+                    <label class="ds-check"
+                      ><input
+                        type="checkbox"
+                        [name]="'cr-' + m.personId + '-' + o.key"
+                        [disabled]="o.key === 'other'"
+                        [(ngModel)]="c.criteria[o.key]"
+                      />
+                      {{ o.label }}</label
+                    >
+                  }
+                </fieldset>
+              } @else {
+                {{ s ? criteriaText(s) || '—' : '—' }}
+              }
+            </td>
+            <td>
+              @if (editable()) {
+                <select
+                  [name]="'eb-' + m.personId"
+                  [attr.aria-label]="'EBP Referral Made? for ' + who"
+                  [(ngModel)]="c.ebpReferral"
+                >
+                  <option value="">Choose…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+                @if (c.ebpReferral === 'yes') {
+                  <select
+                    class="below"
+                    [name]="'eu-' + m.personId"
+                    [attr.aria-label]="'EBP Utilization? for ' + who"
+                    [(ngModel)]="c.ebpUtilization"
+                  >
+                    <option value="">EBP Utilization?…</option>
+                    @for (o of codes.options('ebp-utilization'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                }
+              } @else {
+                {{ s ? (s.ebpReferral ? 'Yes' : 'No') : '—' }}
+                @if (s?.ebpUtilization) {
+                  <span class="ds-muted block">{{ codes.label('ebp-utilization', s!.ebpUtilization!) }}</span>
+                }
+              }
+            </td>
+            <td>
+              @if (auto) {
+                {{ codes.label('ebp-reason', auto) }}
+                <span class="ds-muted block">Set from the child's age</span>
+              } @else if (editable() && c.ebpReferral === 'yes' && c.ebpUtilization === 'not-utilized') {
+                <select
+                  [name]="'er-' + m.personId"
+                  [attr.aria-label]="'Reason for ' + who"
+                  [(ngModel)]="c.ebpReason"
+                >
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('ebp-reason'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              } @else {
+                {{ s?.ebpReason ? codes.label('ebp-reason', s!.ebpReason!) : '—' }}
+              }
+            </td>
+          </tr>
+          @if (editable()) {
+            <tr class="more">
+              <td colspan="6">
+                <div class="row">
+                  <fieldset class="ds-field plain">
+                    <legend class="ds-label">
+                      Eligibility <span class="ds-req">(required)</span
+                      ><span class="sr-only"> for {{ who }}</span>
+                    </legend>
+                    @for (o of codes.options('candidacy-track'); track o.key) {
+                      <label class="ds-check"
+                        ><input
+                          type="radio"
+                          [name]="'tr-' + m.personId"
+                          [value]="o.key"
+                          [(ngModel)]="c.track"
+                        />
+                        {{ o.label }}</label
+                      >
+                    }
+                  </fieldset>
+                  <div class="ds-field">
+                    <label [for]="'dt-' + m.personId"
+                      >Date of Eligibility <span class="ds-req">(required)</span
+                      ><span class="sr-only"> for {{ who }}</span></label
+                    >
+                    <input
+                      [id]="'dt-' + m.personId"
+                      [name]="'dt-' + m.personId"
+                      type="date"
+                      [(ngModel)]="c.determinedOn"
+                    />
+                  </div>
+                  <label class="ds-check"
+                    ><input type="checkbox" [name]="'ff-' + m.personId" [(ngModel)]="c.familyFirstAttested" />
+                    Family First prevention services are appropriate for {{ who }}</label
+                  >
+                  <button
+                    type="button"
+                    class="ds-btn small"
+                    [disabled]="busy() || !ready(c)"
+                    (click)="saveCandidacy(m.personId)"
+                  >
+                    Save<span class="sr-only"> candidacy for {{ who }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="6" class="ds-muted">No Child Records found</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

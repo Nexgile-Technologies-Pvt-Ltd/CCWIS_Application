@@ -1,0 +1,6 @@
+# Reviewed exceptions to the infrastructure scan. Each needs a reason and an owner; remove when fixed.
+
+# EKS node egress to 0.0.0.0/0 (terraform-aws-modules/eks default). Nodes pull images and reach AWS
+# APIs through the NAT gateways today. Fix: VPC interface endpoints (ECR, STS, Secrets Manager, logs,
+# S3 gateway) and an egress allow-list. Owner: tech lead. Target: before any non-synthetic data.
+AVD-AWS-0104

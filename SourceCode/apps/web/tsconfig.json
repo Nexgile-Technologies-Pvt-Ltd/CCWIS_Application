@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "dom"],
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "declaration": false,
+    "declarationMap": false,
+    "noPropertyAccessFromIndexSignature": true,
+    "paths": {
+      "@ccwis/design/angular": ["../../packages/design/angular/index.ts"],
+      "@ccwis/design/time": ["../../packages/design/angular/due.ts"],
+      "@ccwis/design/menu": ["../../packages/design/angular/section-menu.ts"],
+      "@ccwis/design/look": ["../../packages/design/angular/look.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

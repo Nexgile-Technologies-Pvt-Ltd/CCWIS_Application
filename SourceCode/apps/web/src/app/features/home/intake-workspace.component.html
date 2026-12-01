@@ -1,0 +1,47 @@
+<!-- Increment 251: the intake Workspace composed from the look kit (docs/design/look-kit.md). -->
+<ds-greeting-header [name]="displayName()" [now]="now()">
+  <a class="ds-btn primary" routerLink="/app/intake/new"><ds-icon name="add" [size]="18" /> New report</a>
+</ds-greeting-header>
+
+<ds-dashboard-grid railLabel="Your week at a glance">
+  <ds-kpi-row kpis [tiles]="tiles()" selectable [selected]="kpi()" (picked)="pick($event)" />
+  <ng-container ngProjectAs="[drill]"><ng-content select="[drill]" /></ng-container>
+
+  <ds-work-queue
+    heading="Next up"
+    headingId="next-up"
+    headingHidden
+    idPrefix="ws"
+    [tabs]="tabs"
+    tabsLabel="Your work"
+    [(tab)]="tab"
+    refreshLabel="Refresh your work"
+    (refresh)="reload()"
+    [chips]="tab() === 'queue' ? chips() : []"
+    chipsLabel="Show in My work queue"
+    [(chip)]="chip"
+    [sorts]="tab() === 'queue' ? sorts : []"
+    [(sort)]="sort"
+    [rows]="rows()"
+    [view]="view"
+    [groups]="groups()"
+    [paged]="tab() !== 'reports'"
+    pagerLabel="Pages of My work queue"
+    [empty]="empty()"
+  />
+
+  <div rail class="ds-rail-stack">
+    <!-- Unified pass: what needs you now comes first in the rail (hidden when there are no alerts). -->
+    <ds-priority-alerts [alerts]="alerts()" />
+    <ds-week-glance [days]="week()" [(offset)]="weekOffset" note="Open work due each day." />
+    <ds-donut-card heading="Workload summary" unit="Total tasks" [slices]="loadSlices()" />
+    <ds-recent-activity
+      heading="Recent reports"
+      allLabel="All reports"
+      allLink="/app/intake"
+      [items]="recent()"
+      empty='No reports yet. Start with "New report".'
+    />
+    <ccwis-useful-links />
+  </div>
+</ds-dashboard-grid>

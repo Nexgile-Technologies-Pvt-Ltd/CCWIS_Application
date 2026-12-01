@@ -1,0 +1,182 @@
+<section class="ds-card ds-banded" aria-labelledby="sh-h">
+  <header class="head">
+    <h2 id="sh-h">Social history</h2>
+    @if (childId()) {
+      <button type="button" class="ds-btn small" (click)="openSelect()">
+        <ds-icon name="add" [size]="16" /><span class="caps">History</span>
+      </button>
+    }
+  </header>
+  <div class="ds-card-body ds-stack">
+    @if (problem(); as e) {
+      <p class="ds-error" role="alert">{{ e }}</p>
+    }
+    @if (children().length === 0) {
+      <ds-empty-state
+        art="family"
+        title="No child is on this case."
+        text="Add the child to the case to record a social history."
+      />
+    } @else {
+      <div class="ds-field picker">
+        <label for="sh-child">Child <span class="ds-req">(required)</span></label>
+        <select id="sh-child" [value]="childId()" (change)="pickChild($any($event.target).value)">
+          @for (m of children(); track m.personId) {
+            <option [value]="m.personId" [selected]="m.personId === childId()">{{ name(m) }}</option>
+          }
+        </select>
+      </div>
+      <p class="ds-muted" aria-live="polite">{{ summary() }}</p>
+      @if (viewing(); as v) {
+        <ds-alert type="info" heading="Earlier version (read-only)">
+          {{ versionLabel(v) }}.
+          <button type="button" class="ds-btn small" (click)="viewing.set(null)">
+            Back to the current record
+          </button>
+        </ds-alert>
+      }
+      @if (errors().length) {
+        <div #summaryBox tabindex="-1">
+          <ds-alert type="error" heading="Check the social history">
+            <ul>
+              @for (e of errors(); track $index) {
+                <li>
+                  <a [href]="'#sh-' + (e.field ?? '')" (click)="goTo($event, e.field ?? '')">{{
+                    e.message
+                  }}</a>
+                </li>
+              }
+            </ul>
+          </ds-alert>
+        </div>
+      }
+      @if (form()) {
+        <div class="layout">
+          <ds-section-menu
+            orientation="horizontal"
+            more
+            label="Social history sections"
+            idPrefix="sh-tab-"
+            panel="sh-panel"
+            [groups]="[{ items: menu() }]"
+            [current]="tab()"
+            (selected)="tab.set($event)"
+          />
+          <div id="sh-panel" role="tabpanel" class="panel" [attr.aria-labelledby]="'sh-tab-' + tab()">
+            @if (current(); as s) {
+              <h3>{{ s.label }}</h3>
+              @for (f of s.fields; track f.key) {
+                @if (f.type === 'grid') {
+                  <div class="grid-wrap" tabindex="0" role="region" [attr.aria-label]="f.label">
+                    <table class="grid">
+                      <caption>
+                        {{
+                          f.label
+                        }}
+                      </caption>
+                      <thead>
+                        <tr>
+                          @for (c of f.columns ?? []; track c.key) {
+                            <th scope="col">{{ c.label }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (row of rowsFor(f); track $index) {
+                          <tr>
+                            @for (c of f.columns ?? []; track c.key) {
+                              <td>{{ cell(row, c) }}</td>
+                            }
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td [attr.colspan]="(f.columns ?? []).length">{{ emptyText(f) }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else if (canEdit()) {
+                  <div class="ds-field">
+                    <label [for]="'sh-' + f.key"
+                      >{{ f.label }}
+                      @if (f.required) {
+                        <span class="ds-req">(required)</span>
+                      }
+                    </label>
+                    <textarea
+                      [id]="'sh-' + f.key"
+                      rows="8"
+                      [attr.maxlength]="f.maxLength ?? null"
+                      [attr.aria-required]="f.required ? 'true' : null"
+                      [attr.aria-invalid]="errorOf(f.key) ? 'true' : null"
+                      [attr.aria-describedby]="errorOf(f.key) ? 'sh-' + f.key + '-err' : null"
+                      [value]="draft()[f.key] ?? ''"
+                      (input)="edit(f.key, $any($event.target).value)"
+                    ></textarea>
+                    @if (errorOf(f.key); as m) {
+                      <p class="ds-error" [id]="'sh-' + f.key + '-err'">{{ m }}</p>
+                    }
+                  </div>
+                } @else {
+                  <p class="q">{{ f.label }}</p>
+                  <p class="a">{{ shown()[f.key] || 'Not recorded' }}</p>
+                }
+              }
+            }
+          </div>
+        </div>
+        @if (canEdit()) {
+          <ds-action-bar label="Social history actions" [status]="status()">
+            <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancel()">Cancel</button>
+            <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save()">Save</button>
+          </ds-action-bar>
+        }
+      }
+    }
+  </div>
+</section>
+
+<dialog #select aria-labelledby="sh-select-h" class="select">
+  <h2 id="sh-select-h">Select Record</h2>
+  <p class="ds-muted">Social history of {{ childName() }}. An earlier version opens read-only.</p>
+  @if (versions().length) {
+    <div class="grid-wrap" tabindex="0" role="region" aria-label="Social history versions">
+      <table class="grid">
+        <caption class="sr-only">
+          Social history versions of
+          {{
+            childName()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col">Recorded on</th>
+            <th scope="col">Record</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of versions(); track v.id; let i = $index) {
+            <tr>
+              <td>{{ versions().length - i }}</td>
+              <td>{{ date(v.completedAt) }}</td>
+              <td>{{ v.id === latest()?.id ? 'Current' : isLegacy(v) ? 'Whole case' : 'Earlier' }}</td>
+              <td>
+                <button type="button" class="ds-btn small" (click)="open(v)">
+                  Open<span class="sr-only"> version {{ versions().length - i }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p>No social history is recorded for this child yet.</p>
+  }
+  <div class="actions">
+    <button type="button" class="ds-btn" (click)="closeSelect()">Close</button>
+  </div>
+</dialog>

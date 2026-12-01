@@ -1,0 +1,163 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+}
+.picker select,
+.create select {
+  max-width: 24rem;
+}
+.create {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.create legend {
+  font-weight: 700;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.grid-wrap {
+  overflow-x: auto;
+}
+.grid-wrap:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.grid caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-2);
+}
+.grid th,
+.grid td {
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+}
+.grid th {
+  background: var(--surface-sunken);
+}
+.grid tr.current td {
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+.overdue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--error);
+  font-weight: 700;
+}
+.plan h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+.layout {
+  display: grid;
+  /* PO 2026-11-11: the sections are tabs above the content (second-level menu). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.panel h4 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+.panel textarea {
+  width: 100%;
+}
+.label-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.qlabel {
+  font-weight: 700;
+}
+.a {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.fields {
+  margin: 0;
+}
+.field {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.field dt {
+  font-weight: 700;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.field dd {
+  margin: var(--space-1) 0 0;
+}
+.items {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.info {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.info-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.tip {
+  font-weight: 400;
+  font-size: var(--text-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+}
+.actions {
+  justify-content: flex-end;
+}

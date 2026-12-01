@@ -1,0 +1,100 @@
+/* The search criteria in one aligned grid: every control the same height, the labels' bottoms
+   aligned (a label that wraps grows upward), Search at the end of the last row. */
+.search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+.search > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+.search > .ds-field > :is(input, select) {
+  width: 100%;
+  min-height: var(--control-h);
+}
+.go {
+  display: flex;
+  align-items: flex-end;
+}
+.go > .ds-btn {
+  min-height: var(--control-h);
+}
+.h {
+  font-size: var(--text-md);
+  margin: var(--space-4) 0 var(--space-2);
+}
+.h .ds-muted {
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
+/* Possible matches: one framed list, a divider between rows. */
+.matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.matches li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+.matches li:last-child {
+  border-bottom: 0;
+}
+.matches li.ds-muted {
+  display: block;
+  padding: var(--space-3);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.who .ds-muted {
+  font-size: var(--text-sm);
+}
+/* The fit score as a tone pill (warning below 90, success at 90 and over). */
+.fit {
+  --tone: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--surface));
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  color: color-mix(in srgb, var(--tone) 45%, var(--text));
+  border-radius: var(--radius-pill, 999px);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+}
+.fit.high {
+  --tone: var(--success);
+}
+:host-context([data-theme='contrast']) .fit {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.create {
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-top: var(--space-3);
+  background: var(--bg-alt);
+}
+.create p {
+  margin: 0 0 var(--space-2);
+}
+.sex {
+  max-width: 14rem;
+}

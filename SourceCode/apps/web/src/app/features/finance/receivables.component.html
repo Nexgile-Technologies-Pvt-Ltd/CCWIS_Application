@@ -1,0 +1,433 @@
+<ds-page-header
+  title="Receivables"
+  subtitle="Money providers owe the agency, and how it is collected."
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Receivables' },
+  ]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, status tiles and the receivables in the centre; the rail on the right. -->
+<ds-dashboard-grid railLabel="Receivables summary">
+  <!-- Increment 196/199: figures counted from the rows below, once the list has loaded. -->
+  @if (view()) {
+    <ds-kpi-row kpis fit label="Receivables at a glance" [tiles]="figures()" />
+  }
+  <form class="ds-card month search-card" role="search" (ngSubmit)="findProviders()">
+    <fieldset>
+      <legend>Find a provider's account</legend>
+      <div class="ds-field">
+        <label for="ar-search">Provider name or ID</label>
+        <input id="ar-search" name="search" maxlength="100" [(ngModel)]="search" />
+      </div>
+      <button type="submit" class="ds-btn">Go</button>
+    </fieldset>
+  </form>
+  @if (providers(); as list) {
+    <div class="table-wrap block" tabindex="0" role="region" aria-label="Providers with receivables">
+      <table class="ds-table">
+        <caption>
+          Providers with receivables
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Provider ID</th>
+            <th scope="col">Provider name</th>
+            <th scope="col" class="num">Total overpayments</th>
+            <th scope="col" class="num">Total balance due</th>
+            <th scope="col" class="num">Pending approval</th>
+            <th scope="col">Tax ID</th>
+            <th scope="col">Mail code</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of list; track p.providerRefId) {
+            <tr>
+              <td>
+                <a [routerLink]="['/app/finance/receivables/providers', p.providerRefId]">{{
+                  p.externalId
+                }}</a>
+              </td>
+              <td>{{ p.name }}</td>
+              <td class="num">{{ money(p.totalOverpaymentCents) }}</td>
+              <td class="num">{{ money(p.totalBalanceCents) }}</td>
+              <td class="num">{{ money(p.pendingApprovalCents) }}</td>
+              <td>{{ p.tinMasked ?? 'No vendor record' }}</td>
+              <td>{{ p.mailCode ?? 'Not recorded' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7">No provider with receivables matches.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (canEnter() && view(); as v) {
+    <form class="month block" (ngSubmit)="create()">
+      <fieldset class="ds-form-group">
+        <legend><ds-icon name="attach_money" [size]="20" />New receivable</legend>
+        <div class="ds-field">
+          <label for="ar-payee">Provider <span class="ds-req">(required)</span></label>
+          <select
+            id="ar-payee"
+            name="payee"
+            [ngModel]="draft.providerRefId"
+            (ngModelChange)="providerChosen($event)"
+          >
+            <option value="">Choose…</option>
+            @for (p of v.payees; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ar-original">Original payment</label>
+          <select id="ar-original" name="original" [(ngModel)]="draft.original">
+            <option value="">Not linked to a payment</option>
+            @for (o of originals(); track o.id) {
+              <option [value]="o.type + '|' + o.id">
+                {{ codes.label('receivable-payment-type', o.type) }} · {{ date(o.paidOn) }} ·
+                {{ money(o.amountCents) }} · {{ o.clientName }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ar-cs">Collection status <span class="ds-req">(required)</span></label>
+          <select id="ar-cs" name="collectionStatus" [(ngModel)]="draft.collectionStatus">
+            <option value="">Choose…</option>
+            @for (o of codes.options('collection-status'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ar-identified">Date identified (optional)</label>
+          <input
+            id="ar-identified"
+            name="identifiedOn"
+            type="date"
+            [max]="today"
+            [(ngModel)]="draft.identifiedOn"
+          />
+        </div>
+        <div class="ds-field">
+          <label for="ar-reason">Receivable type <span class="ds-req">(required)</span></label>
+          <select id="ar-reason" name="reason" [(ngModel)]="draft.reason">
+            <option value="">Choose…</option>
+            @for (o of codes.options('receivable-reason'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ar-amount">Amount owed (dollars) <span class="ds-req">(required)</span></label>
+          <input
+            id="ar-amount"
+            name="amount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            [(ngModel)]="draft.amount"
+          />
+        </div>
+        <div class="ds-field">
+          <label for="ar-note">Reason <span class="ds-req">(required)</span></label>
+          <textarea id="ar-note" name="note" rows="2" maxlength="2000" [(ngModel)]="draft.note"></textarea>
+        </div>
+        <div class="ds-field">
+          <label for="ar-notes">Notes (optional)</label>
+          <textarea id="ar-notes" name="notes" rows="2" maxlength="2000" [(ngModel)]="draft.notes"></textarea>
+        </div>
+        <ccwis-approver-select inputId="ar-to" [(value)]="draft.approverId" />
+        <button
+          type="submit"
+          class="ds-btn primary"
+          [attr.aria-describedby]="receivableMissing().length ? 'ar-missing' : null"
+          [disabled]="
+            busy() ||
+            !draft.providerRefId ||
+            !draft.reason ||
+            !draft.amount ||
+            !draft.collectionStatus ||
+            !draft.note.trim()
+          "
+        >
+          Send for approval
+        </button>
+        <!-- UI refresh phase 2: say why "Send for approval" is unavailable (same rule as [disabled] above). -->
+        <p id="ar-missing" class="ds-hint missing-hint" aria-live="polite">
+          @if (receivableMissing().length) {
+            To send for approval, complete: {{ receivableMissing().join(', ') }}.
+          }
+        </p>
+      </fieldset>
+    </form>
+  }
+
+  @if (view(); as v) {
+    <ds-kpi-tiles
+      compact
+      label="Receivables by status"
+      [tiles]="tiles()"
+      [rows]="v.receivables"
+      [(chosen)]="chosen"
+    />
+  }
+  @for (r of shown(); track r.id) {
+    <section class="ds-card ds-banded" [attr.aria-labelledby]="'ar-' + r.id">
+      <header>
+        <h2 [id]="'ar-' + r.id">{{ r.receivableNumber ?? 'New receivable' }} · {{ r.providerName }}</h2>
+        <ds-status-chip [label]="label(r.status)" [tone]="statusOf(r.status).tone" />
+      </header>
+      <div class="ds-card-body">
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h3><ds-icon name="attach_money" [size]="20" />Receivable</h3>
+            <dl class="ds-dl">
+              <!-- Increment 187 (FIN-AR-12): the coded type, the free-text reason, and the optional notes. -->
+              <dt>Receivable type</dt>
+              <dd>{{ codes.label('receivable-reason', r.reason) }}</dd>
+              <dt>Reason</dt>
+              <dd>{{ r.note }}</dd>
+              @if (r.notes) {
+                <dt>Notes</dt>
+                <dd>{{ r.notes }}</dd>
+              }
+              <dt>Owed</dt>
+              <dd>{{ money(r.originalCents) }}</dd>
+              <dt>Balance</dt>
+              <dd>{{ money(r.balanceCents) }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h3><ds-icon name="account_balance" [size]="20" />Collection</h3>
+            <dl class="ds-dl">
+              @if (r.collectionStatus) {
+                <dt>Collection status</dt>
+                <dd>{{ codes.label('collection-status', r.collectionStatus) }}</dd>
+              }
+              <dt>Provider account</dt>
+              <dd>
+                <a [routerLink]="['/app/finance/receivables/providers', r.providerRefId]"
+                  >Accounts receivable of {{ r.providerName }}</a
+                >
+              </dd>
+              @if (r.status === 'returned' && r.decisionNote) {
+                <dt>Returned because</dt>
+                <dd>{{ r.decisionNote }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+        @if (r.collections.length) {
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="'Collections of ' + (r.receivableNumber ?? r.providerName)"
+          >
+            <ds-data-grid
+              [caption]="'Collections of ' + (r.receivableNumber ?? r.providerName)"
+              [columns]="collectionColumns"
+              [rows]="r.collections"
+              [searchable]="false"
+              [filterable]="false"
+            />
+          </div>
+        }
+        @if (canEnter() && r.status === 'open') {
+          @let d = receiptFor(r.id);
+          <form class="month block" (ngSubmit)="receipt(r)">
+            <fieldset class="ds-form-group">
+              <legend><ds-icon name="attach_money" [size]="20" />Record a receipt</legend>
+              <div class="ds-field">
+                <label [for]="'rc-a-' + r.id">Amount (dollars)</label>
+                <input
+                  [id]="'rc-a-' + r.id"
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [(ngModel)]="d.amount"
+                />
+              </div>
+              <div class="ds-field">
+                <label [for]="'rc-d-' + r.id">Received on</label>
+                <input
+                  [id]="'rc-d-' + r.id"
+                  name="receivedOn"
+                  type="date"
+                  [max]="today"
+                  [(ngModel)]="d.receivedOn"
+                />
+              </div>
+              <div class="ds-field">
+                <label [for]="'rc-m-' + r.id">Method</label>
+                <select [id]="'rc-m-' + r.id" name="method" [(ngModel)]="d.method">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('receipt-method'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'rc-p-' + r.id">Payment type</label>
+                <select [id]="'rc-p-' + r.id" name="paymentType" [(ngModel)]="d.paymentType">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('receivable-payment-type'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'rc-r-' + r.id">Reference (optional)</label>
+                <input [id]="'rc-r-' + r.id" name="reference" maxlength="100" [(ngModel)]="d.reference" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'rc-n-' + r.id">Notes (optional)</label>
+                <input [id]="'rc-n-' + r.id" name="note" maxlength="2000" [(ngModel)]="d.note" />
+              </div>
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="busy() || !d.amount || !d.receivedOn || !d.method || !d.paymentType"
+              >
+                Record the receipt
+              </button>
+            </fieldset>
+          </form>
+          @if (!waitingWriteOff(r)) {
+            @let w = writeOffFor(r.id);
+            <form class="month block" (ngSubmit)="writeOff(r)">
+              <fieldset>
+                <legend>Write off</legend>
+                <div class="ds-field">
+                  <label [for]="'wo-a-' + r.id">Amount to write off (dollars)</label>
+                  <input
+                    [id]="'wo-a-' + r.id"
+                    name="amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    [(ngModel)]="w.amount"
+                  />
+                </div>
+                <div class="ds-field">
+                  <label [for]="'wo-r-' + r.id">Reason</label>
+                  <select [id]="'wo-r-' + r.id" name="reason" [(ngModel)]="w.reason">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('receivable-write-off-reason'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="ds-field">
+                  <label [for]="'wo-n-' + r.id">Note</label>
+                  <input [id]="'wo-n-' + r.id" name="note" maxlength="2000" [(ngModel)]="w.note" />
+                </div>
+                <p class="ds-hint">A write-off above your agency's amount goes to the finance supervisor.</p>
+                <ccwis-approver-select [inputId]="'wo-to-' + r.id" [(value)]="w.approverId" />
+                <button
+                  type="submit"
+                  class="ds-btn"
+                  [disabled]="busy() || !w.amount || !w.reason || w.note.trim().length < 10"
+                >
+                  Write off
+                </button>
+              </fieldset>
+            </form>
+          }
+        }
+        @if (canEnter() && postedReceipts(r).length) {
+          @let v = reversalFor(r.id);
+          <form class="month block" (ngSubmit)="reverse(r)">
+            <fieldset>
+              <legend>Reverse a receipt</legend>
+              <div class="ds-field">
+                <label [for]="'rv-r-' + r.id">Receipt</label>
+                <select [id]="'rv-r-' + r.id" name="receipt" [(ngModel)]="v.receiptId">
+                  <option value="">Choose…</option>
+                  @for (c of postedReceipts(r); track c.id) {
+                    <option [value]="c.id">
+                      {{ date(c.receivedOn) }} · {{ money(c.amountCents) }} · {{ c.reference ?? '' }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'rv-a-' + r.id">Amount to reverse (dollars)</label>
+                <input
+                  [id]="'rv-a-' + r.id"
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [attr.aria-describedby]="'rv-ah-' + r.id"
+                  [(ngModel)]="v.amount"
+                />
+                <p class="ds-hint" [id]="'rv-ah-' + r.id">All of the receipt or a part of it.</p>
+              </div>
+              <div class="ds-field">
+                <label [for]="'rv-c-' + r.id">Reason for reversal</label>
+                <select [id]="'rv-c-' + r.id" name="reason" [(ngModel)]="v.reason">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('receipt-reversal-reason'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'rv-n-' + r.id">Notes (optional)</label>
+                <input [id]="'rv-n-' + r.id" name="note" maxlength="2000" [(ngModel)]="v.note" />
+              </div>
+              <ccwis-approver-select [inputId]="'rv-to-' + r.id" [(value)]="v.approverId" />
+              <button
+                type="submit"
+                class="ds-btn"
+                [disabled]="busy() || !v.receiptId || !v.amount || !v.reason"
+              >
+                Send for approval
+              </button>
+            </fieldset>
+          </form>
+        }
+      </div>
+    </section>
+  } @empty {
+    @if (view()) {
+      <p class="ds-muted fin-empty">No receivables.</p>
+    }
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="view() !== null"
+    donutHeading="Receivables by status"
+    unit="Receivables"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [recent]="recent()"
+    recentHeading="Latest receivables"
+    recentEmpty="No receivables."
+    (chosen)="jump()"
+  />
+</ds-dashboard-grid>

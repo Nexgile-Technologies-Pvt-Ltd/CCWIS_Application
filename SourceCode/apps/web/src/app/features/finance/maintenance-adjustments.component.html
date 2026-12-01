@@ -1,0 +1,255 @@
+<ds-page-header
+  title="Maintenance payments"
+  subtitle="Approved board payments by payee, their check status, and their supplements or recoveries."
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Maintenance payments' },
+  ]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, status tiles and the payees in the centre; the rail on the right. -->
+<ds-dashboard-grid railLabel="Maintenance at a glance">
+  <!-- Increment 196/199: figures counted from the rows below, once the list has loaded. -->
+  @if (items()) {
+    <ds-kpi-row kpis fit label="Maintenance payments at a glance" [tiles]="figures()" />
+  }
+  <div class="ds-card">
+    <div class="ds-card-body">
+      <form class="month" role="search" aria-label="Maintenance payments" (ngSubmit)="load()">
+        <div class="ds-field">
+          <label for="mt-month">Payment month</label>
+          <input id="mt-month" name="month" type="month" [(ngModel)]="month" />
+        </div>
+        <div class="ds-field">
+          <label for="mt-provider">Provider ID</label>
+          <input id="mt-provider" name="providerId" maxlength="60" [(ngModel)]="providerId" />
+        </div>
+        <div class="ds-field">
+          <label for="mt-client">Client ID</label>
+          <input id="mt-client" name="clientId" maxlength="60" [(ngModel)]="clientId" />
+        </div>
+        <button type="submit" class="ds-btn" [disabled]="!month && !providerId.trim() && !clientId.trim()">
+          Search
+        </button>
+      </form>
+    </div>
+  </div>
+  @if (items(); as rows) {
+    <ds-kpi-tiles
+      compact
+      label="Paid months by check status"
+      [tiles]="tiles()"
+      [rows]="rows"
+      [(chosen)]="chosen"
+    />
+  }
+
+  @for (g of payees(); track g.providerRefId) {
+    <section class="ds-card ds-banded" [attr.aria-labelledby]="'mt-p-' + g.providerRefId">
+      <header>
+        <h2 [id]="'mt-p-' + g.providerRefId">{{ g.providerId }} · {{ g.providerName }}</h2>
+      </header>
+      <div class="ds-card-body">
+        <dl class="ds-dl">
+          <dt>Mail code</dt>
+          <dd>{{ g.mailCode ?? 'Not recorded' }}</dd>
+          <dt>Tax ID</dt>
+          <dd><ccwis-tax-id [payee]="g.payee" [name]="g.providerName" /></dd>
+        </dl>
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'Payments to ' + g.providerName"
+        >
+          <table class="grid">
+            <caption>
+              Payments to
+              {{
+                g.providerName
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Payment ID</th>
+                <th scope="col">Service period start</th>
+                <th scope="col">Service period end</th>
+                <th scope="col">Payment type</th>
+                <th scope="col">Payment status</th>
+                <th scope="col">Check status</th>
+                <th scope="col">Gross amount</th>
+                <th scope="col">Offset amount</th>
+                <th scope="col">Net amount</th>
+                @if (canEnter()) {
+                  <th scope="col">Action</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (pay of g.payments; track pay.paymentNumber) {
+                <tr>
+                  <td>
+                    <button type="button" class="ds-btn link" (click)="statement().open(pay.paymentNumber)">
+                      {{ pay.paymentNumber }}
+                    </button>
+                  </td>
+                  <td>{{ date(pay.serviceFrom) }}</td>
+                  <td>{{ date(pay.serviceTo) }}</td>
+                  <td>{{ codes.label('finance-payment-type', pay.paymentType) }}</td>
+                  <td>
+                    <span [class]="'ds-pill tone-' + statusOf(pay.status).tone">{{
+                      statusLabel(pay.status)
+                    }}</span>
+                  </td>
+                  <td>{{ pay.checkStatus ? codes.label('check-status', pay.checkStatus) : '' }}</td>
+                  <td>{{ money(pay.grossCents) }}</td>
+                  <td>{{ money(pay.offsetCents) }}</td>
+                  <td>{{ money(pay.netCents) }}</td>
+                  @if (canEnter()) {
+                    <td>
+                      <ccwis-check-status-form
+                        [paymentNumber]="pay.paymentNumber"
+                        (changed)="checkStatusChanged()"
+                      />
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @for (p of g.lines; track p.id) {
+          <section class="block" [attr.aria-labelledby]="'mt-' + p.id">
+            <h3 [id]="'mt-' + p.id">{{ p.providerName }} · {{ p.childName }}</h3>
+            <div class="ds-detail-groups">
+              <section class="ds-detail-group">
+                <h4><ds-icon name="attach_money" [size]="20" />Payment</h4>
+                <dl class="ds-dl">
+                  <dt>Payment detail ID</dt>
+                  <dd>{{ p.detailNumber }}</dd>
+                  <dt>Funding</dt>
+                  <dd>{{ codes.label('funding-source', p.fundingSource) }}</dd>
+                  <dt>Paid</dt>
+                  <dd>{{ money(p.amountCents) }}</dd>
+                  <dt>After adjustments</dt>
+                  <dd>{{ money(p.netCents) }}</dd>
+                </dl>
+              </section>
+              <section class="ds-detail-group">
+                <h4><ds-icon name="person" [size]="20" />Client and service</h4>
+                <dl class="ds-dl">
+                  <dt>Client ID</dt>
+                  <dd>
+                    <a [routerLink]="['/app/finance/clients', p.childPersonId]"
+                      >{{ p.clientId }}<span class="sr-only"> payment history</span></a
+                    >
+                  </dd>
+                  <dt>Case</dt>
+                  <dd>{{ p.caseNumber }}</dd>
+                  <dt>Service</dt>
+                  <dd>{{ date(p.serviceFrom) }} to {{ date(p.serviceTo) }} ({{ p.days }} days)</dd>
+                </dl>
+              </section>
+            </div>
+            @if (p.adjustments.length) {
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="'Adjustments for ' + p.childName"
+              >
+                <ds-data-grid
+                  [caption]="'Adjustments for ' + p.childName"
+                  [columns]="adjustmentColumns"
+                  [rows]="p.adjustments"
+                  [searchable]="false"
+                  [filterable]="false"
+                />
+              </div>
+            }
+            @if (canEnter()) {
+              @let d = draftFor(p.id);
+              <form class="month block" (ngSubmit)="enter(p)">
+                <fieldset>
+                  <legend>Enter an adjustment</legend>
+                  <div class="ds-field">
+                    <label [for]="'mt-adj-d-' + p.id">Kind</label>
+                    <select [id]="'mt-adj-d-' + p.id" name="direction" [(ngModel)]="d.direction">
+                      <option value="">Choose…</option>
+                      <option value="supplement">Supplement (pay the provider more)</option>
+                      <option value="recovery">Recovery (take back an overpayment)</option>
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'mt-adj-a-' + p.id">Amount (dollars)</label>
+                    <input
+                      [id]="'mt-adj-a-' + p.id"
+                      name="amount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      [(ngModel)]="d.amount"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'mt-adj-r-' + p.id">Reason</label>
+                    <select [id]="'mt-adj-r-' + p.id" name="reason" [(ngModel)]="d.reason">
+                      <option value="">Choose…</option>
+                      @for (o of codes.options('adjustment-reason'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label [for]="'mt-adj-n-' + p.id">Note</label>
+                    <input [id]="'mt-adj-n-' + p.id" name="note" maxlength="2000" [(ngModel)]="d.note" />
+                  </div>
+                  <button
+                    type="submit"
+                    class="ds-btn primary"
+                    [disabled]="busy() || !d.direction || !d.amount || !d.reason || d.note.trim().length < 10"
+                  >
+                    Send to the fiscal supervisor
+                  </button>
+                </fieldset>
+              </form>
+            }
+          </section>
+        }
+      </div>
+    </section>
+  } @empty {
+    @if (items()) {
+      <p class="ds-muted fin-empty">No approved maintenance payment found.</p>
+    }
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="items() !== null"
+    donutHeading="Check status"
+    donutLabel="Paid months by check status"
+    unit="Paid months"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [showRecent]="false"
+    (chosen)="jump()"
+  />
+</ds-dashboard-grid>
+<ccwis-payment-statement-dialog />

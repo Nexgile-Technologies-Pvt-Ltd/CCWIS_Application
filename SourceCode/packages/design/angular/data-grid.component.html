@@ -1,0 +1,299 @@
+<div class="grid-shell" [class.dense]="dense()">
+  <!-- Unified pass (U-GRID): status buttons on their own row, above the search. -->
+  @if (statuses().length > 1) {
+    <div class="statuses" role="group" [attr.aria-label]="'Filter ' + caption() + ' by status'">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="chosenStatus() === null"
+        (click)="pickStatus(null)"
+      >
+        All <span class="n">{{ rows().length }}</span>
+      </button>
+      @for (s of statuses(); track s.label) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="chosenStatus() === s.label"
+          (click)="pickStatus(s.label)"
+        >
+          {{ s.label }} <span class="n">{{ s.count }}</span>
+        </button>
+      }
+    </div>
+  }
+  <div class="toolbar" [class.bare]="!searchable()">
+    <div class="find">
+      @if (searchable()) {
+        <label class="search">
+          <span class="sr-only">Search {{ caption() }}</span>
+          <ds-icon class="search-icon" name="search" [size]="18" />
+          <input
+            type="search"
+            [value]="search()"
+            [placeholder]="'Search ' + lower(caption()) + '…'"
+            (input)="onSearch($event)"
+          />
+        </label>
+        <button type="button" class="tool" (click)="reset()">
+          Reset<span class="sr-only"> {{ caption() }} search, filters, sort and view</span>
+        </button>
+      }
+      <!-- Unified pass (U-GRID): the page's own filters (month, provider, supervisor) sit beside the search. -->
+      <ng-content select="[toolbar]" />
+    </div>
+    @if (searchable()) {
+      <div class="tools">
+        <label class="mobile-sort">
+          Sort by
+          <select (change)="onSortSelect($event)">
+            <option value="">As listed</option>
+            @for (col of columns(); track col.key) {
+              @if (sortable(col)) {
+                <option [value]="col.key + ':1'">{{ col.label }}, ascending</option>
+                <option [value]="col.key + ':-1'">{{ col.label }}, descending</option>
+              }
+            }
+          </select>
+        </label>
+        @if (hasFilterInputs()) {
+          <button
+            type="button"
+            class="tool filters-toggle"
+            [attr.aria-expanded]="filtersShown()"
+            [attr.aria-controls]="uid + '-filters'"
+            (click)="toggleFilters()"
+          >
+            <ds-icon name="filter_list" [size]="18" />Filters
+            @if (activeFilters()) {
+              <span class="n"
+                ><span class="sr-only">, </span>{{ activeFilters()
+                }}<span class="sr-only"> active</span></span
+              >
+            }
+          </button>
+        }
+        @if (narrowed() && !filteredOut()) {
+          <button type="button" class="tool quiet" (click)="clearFilters()">
+            Clear filters<span class="sr-only"> of {{ caption() }}</span>
+          </button>
+        }
+        <div class="menu">
+          <button type="button" class="tool" [attr.aria-expanded]="columnsOpen()" (click)="toggleColumns()">
+            <ds-icon name="visibility" [size]="18" />Columns
+          </button>
+          @if (columnsOpen()) {
+            <fieldset #columnsPanel class="menu-panel" [class.start]="panelStart()">
+              <legend>Show columns</legend>
+              @for (col of columns(); track col.key) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="!hidden().includes(col.key)"
+                    (change)="toggleColumn(col.key)"
+                  />
+                  {{ col.label }}
+                </label>
+              }
+            </fieldset>
+          }
+        </div>
+        <button type="button" class="tool" [attr.aria-pressed]="dense()" (click)="toggleDense()">
+          Compact rows
+        </button>
+        @if (exportable()) {
+          <button type="button" class="tool" (click)="exportCsv()">
+            <ds-icon name="file_download" [size]="18" />Export CSV<span class="sr-only">
+              of {{ caption() }}</span
+            >
+          </button>
+        }
+        <span class="count" aria-live="polite">{{ countLabel() }}</span>
+      </div>
+    }
+  </div>
+  <!-- Unified pass (U-GRID): edge shadows show more columns to either side of a wide table. -->
+  <div class="frame" [class.more-start]="moreStart()" [class.more-end]="moreEnd()">
+    <div #scroller class="wrap" role="region" [attr.aria-label]="caption()" tabindex="0">
+      <table>
+        <caption>
+          {{
+            caption()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            @for (col of shown(); track col.key) {
+              <th
+                scope="col"
+                [attr.aria-sort]="ariaSort(col)"
+                [class.num]="col.align === 'end'"
+                [class.act]="!!col.action"
+                [class.sorted]="sort()?.key === col.key"
+                [style.min-width]="col.minWidth ?? null"
+                [class.sized]="!!col.minWidth"
+              >
+                @if (sortable(col)) {
+                  <button type="button" (click)="sortBy(col.key)">
+                    {{ col.label
+                    }}<span class="arrow" aria-hidden="true"
+                      ><ds-icon [name]="sortIcon(col.key)" [size]="16"
+                    /></span>
+                  </button>
+                } @else {
+                  {{ col.label }}
+                }
+              </th>
+            }
+          </tr>
+          @if (filterable() && filtersShown()) {
+            <tr class="filters" [id]="uid + '-filters'">
+              @for (col of shown(); track col.key) {
+                <th scope="col">
+                  @if (col.filterable !== false && !col.action) {
+                    @if (narrow()) {
+                      <span class="filter-label" aria-hidden="true">{{ col.label }}</span>
+                    }
+                    <input
+                      type="text"
+                      [attr.aria-label]="'Filter ' + col.label"
+                      placeholder="Filter"
+                      [value]="filters()[col.key] ?? ''"
+                      (input)="onFilter(col.key, $event)"
+                    />
+                  }
+                </th>
+              }
+            </tr>
+          }
+        </thead>
+        <tbody aria-live="polite">
+          @switch (state()) {
+            @case ('loading') {
+              <tr>
+                <td [attr.colspan]="shown().length" class="state">
+                  <div class="state-box"><ds-loader [label]="'Loading ' + lower(caption()) + '…'" /></div>
+                </td>
+              </tr>
+            }
+            @case ('error') {
+              <tr>
+                <td [attr.colspan]="shown().length" class="state error">
+                  <div class="state-box">{{ errorMessage() }}</div>
+                </td>
+              </tr>
+            }
+            @default {
+              @for (row of page(); track $index) {
+                <tr>
+                  @for (col of shown(); track col.key) {
+                    <td
+                      [attr.data-label]="col.label"
+                      [class.num]="col.align === 'end'"
+                      [class.act]="!!col.action"
+                      [class.nowrap]="cellNoWrap(col)"
+                      [class.sized]="!!col.minWidth"
+                    >
+                      @if (col.action; as act) {
+                        <button
+                          type="button"
+                          class="row-action"
+                          [disabled]="act.disabled?.(row) ?? false"
+                          [attr.aria-label]="act.ariaLabel?.(row) ?? null"
+                          (click)="act.run(row)"
+                        >
+                          {{ act.label(row) }}
+                        </button>
+                      } @else if (col.link && col.link(row)) {
+                        <a [routerLink]="route(col.link(row))">
+                          @for (p of parts(col.value(row)); track $index) {
+                            @if (p.match) {
+                              <mark>{{ p.text }}</mark>
+                            } @else {
+                              {{ p.text }}
+                            }
+                          }
+                        </a>
+                      } @else if (col.pill?.(row); as tone) {
+                        <span [class]="'pill tone-' + tone">
+                          @for (p of parts(col.value(row)); track $index) {
+                            @if (p.match) {
+                              <mark>{{ p.text }}</mark>
+                            } @else {
+                              {{ p.text }}
+                            }
+                          }
+                        </span>
+                      } @else {
+                        @if (col.icon?.(row); as icon) {
+                          <ds-icon class="cell-icon" [name]="icon" [size]="16" />
+                        }
+                        @for (p of parts(col.value(row)); track $index) {
+                          @if (p.match) {
+                            <mark>{{ p.text }}</mark>
+                          } @else {
+                            {{ p.text }}
+                          }
+                        }
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="shown().length" class="empty">
+                    <!-- Unified pass (U-GRID): centred in the visible part of a wide table. -->
+                    <div class="state-box">
+                      @if (filteredOut()) {
+                        Nothing matches the search or filters.
+                        <button type="button" class="tool" (click)="clearFilters()">Clear filters</button>
+                      } @else {
+                        {{ emptyMessage() }}
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+  @if (state() === 'ready' && visible().length > (pageSizes()[0] ?? 10)) {
+    <nav class="pager" [attr.aria-label]="'Pages of ' + caption()">
+      <label class="size">
+        Rows per page
+        <select [value]="size()" (change)="onSize($event)">
+          @for (n of pageSizes(); track n) {
+            <option [value]="n" [selected]="n === size()">{{ n }}</option>
+          }
+        </select>
+      </label>
+      <span class="where">{{ rangeLabel() }}{{ narrowed() ? ' (filtered)' : '' }}</span>
+      <span class="buttons">
+        <button type="button" [disabled]="current() === 1" (click)="go(1)" aria-label="First page">«</button>
+        <button
+          type="button"
+          [disabled]="current() === 1"
+          (click)="go(current() - 1)"
+          aria-label="Previous page"
+        >
+          ‹
+        </button>
+        <span aria-current="page">Page {{ current() }} of {{ pages() }}</span>
+        <button
+          type="button"
+          [disabled]="current() === pages()"
+          (click)="go(current() + 1)"
+          aria-label="Next page"
+        >
+          ›
+        </button>
+        <button type="button" [disabled]="current() === pages()" (click)="go(pages())" aria-label="Last page">
+          »
+        </button>
+      </span>
+    </nav>
+  }
+</div>

@@ -1,0 +1,135 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+/* Phase 2: the case's assessments grid in a framed, scrollable region with readable columns. */
+.wrap {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.wrap:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.grid {
+  width: 100%;
+  margin: 0;
+}
+.grid caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 700;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+}
+.grid th,
+.grid td {
+  padding: var(--space-2);
+  text-align: left;
+}
+.grid td {
+  vertical-align: top;
+  line-height: 1.45;
+}
+.grid td:first-child {
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.actions .ds-btn {
+  white-space: nowrap;
+}
+.view {
+  border-left: 4px solid var(--line);
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 var(--space-2);
+}
+.record {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+.record dt {
+  font-weight: 600;
+}
+.record dd {
+  margin: 0;
+}
+.sig {
+  max-width: 280px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.history {
+  margin-top: var(--space-3);
+  max-width: 40rem;
+}
+.catalogue {
+  margin-top: var(--space-4);
+}
+.block {
+  margin-top: var(--space-5);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: flex-end;
+}
+.row {
+  margin-bottom: var(--space-4);
+}
+.row > .ds-field {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+}
+.row > .ds-field select {
+  max-width: 100%;
+}
+.row .ds-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+/* Increment 253 (look kit): the figures above the grid; the form's card lets sticky parts and pop-ups out. */
+.figures {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+ccwis-assessment-templates {
+  display: block;
+  margin-top: var(--space-5);
+}
+.block.ds-card {
+  overflow: visible;
+}
+
+/* ---------- UI refinement 2026-11-17: Assessments on this case ---------- */
+/* The actions stay a table cell (a flex cell broke the row's frame); buttons on one line, spaced. */
+.grid td.actions:not(#ca-x) {
+  display: table-cell;
+  white-space: nowrap;
+}
+.grid td.actions:not(#ca-x) > * + * {
+  margin-left: var(--space-1);
+}
+.grid :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+}
+.grid th {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.grid td:nth-child(4),
+.grid td:nth-child(5) {
+  white-space: nowrap;
+}

@@ -1,0 +1,487 @@
+@if (c(); as c) {
+  <!-- Increment 254 (look kit): the breadcrumb, then the header card with the orange accent. The
+       fact strip leads with the head of household, worker, status and dates; the case number is
+       the title and the program the subtitle. -->
+  <ds-breadcrumb [crumbs]="[{ label: 'Service cases', link: '/app/casework' }, { label: c.caseNumber }]" />
+  <ds-record-header
+    accent="highlight"
+    icon="folder_open"
+    [title]="'Case ' + c.caseNumber"
+    [subtitle]="
+      programText(c) + (c.subProgramArea ? ' · ' + codes.label('sub-program-area', c.subProgramArea) : '')
+    "
+    [meta]="[
+      { label: 'Head of household', value: hoh(c.intakeSummary?.headOfHouseholdPersonId, summaryRows()) },
+      { label: 'Family worker', value: closed() ? '—' : c.worker?.name || 'Not assigned' },
+      { label: 'Status / Decision', value: c.statusLabel + ' / ' + header().decision },
+      { label: 'Opened', value: date(c.openedAt) },
+      { label: 'Services started', value: c.serviceStartOn ? date(c.serviceStartOn) : 'Not yet' },
+      { label: 'Closed', value: c.closedAt ? date(c.closedAt) : '—' },
+      { label: 'Elapsed', value: elapsed(c.openedAt, c.closedAt) },
+      { label: 'Supervisor', value: closed() ? '—' : c.supervisor.name },
+      { label: 'Child worker', value: header().childWorker || '—' },
+      { label: 'Administrative worker', value: header().administrativeWorker || '—' },
+      { label: 'Reviewer', value: header().reviewer || '—' },
+      { label: 'County', value: c.county ?? 'Not known' },
+    ]"
+  >
+    <button type="button" class="ds-btn accent no-print" (click)="print()">
+      <ds-icon name="print" [size]="18" /> Print<span class="sr-only"> the case</span>
+    </button>
+    <ccwis-related-cases [related]="c.relatedCases ?? []" />
+    @if (c.reportId) {
+      <ccwis-restricted-control
+        [reportId]="c.reportId"
+        [restricted]="!!c.intakeSummary?.restricted"
+        (changed)="changed($event)"
+      />
+    }
+    <ng-container eyebrow>
+      <ds-badge tone="info">{{ c.caseLabel }}</ds-badge>
+      @if (c.icwa) {
+        <ds-badge tone="warning">ICWA</ds-badge>
+      }
+      <ds-status-chip [label]="c.statusLabel" [tone]="statusOf(c.status).tone" />
+      @if (c.reopenCount) {
+        <ds-badge tone="neutral">Reopened {{ c.reopenCount }}×</ds-badge>
+      }
+    </ng-container>
+    @if (c.links.report) {
+      <a class="ds-btn" [routerLink]="c.links.report"><ds-icon name="phone" [size]="18" /> The request</a>
+    }
+  </ds-record-header>
+
+  @if (c.sealed) {
+    <ds-alert type="warning" heading="Sealed record">
+      <p>
+        This foster care record was sealed when the adoption broke the link. It is read-only and visible only
+        to staff with the sealed-records permission.
+      </p>
+    </ds-alert>
+  }
+
+  <ccwis-sen-alert [caseId]="c.id" [members]="c.senMembers ?? []" />
+
+  @if (!c.closedAt) {
+    <ccwis-case-notifications
+      recordType="casework.service-case"
+      [recordId]="c.id"
+      [people]="people()"
+      [activeIds]="activeIds()"
+      [dangerToWorker]="!!c.intakeSummary?.dangerToWorker"
+      personsWhere="Overview, Program assignments"
+    />
+  }
+  <ds-stage-path [stages]="stages()" />
+
+  <div aria-live="polite">
+    @if (notice()) {
+      <ds-alert type="success">{{ notice() }}</ds-alert>
+    }
+  </div>
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      <p>{{ p.message }}</p>
+      @for (d of p.details; track $index) {
+        <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  @if (canSetCounty()) {
+    <form class="ds-card ds-banded assign" aria-labelledby="county-h" (ngSubmit)="setCounty()">
+      <h2 id="county-h">County of the case</h2>
+      <div class="ds-field">
+        <label for="case-county">County</label>
+        <input id="case-county" name="county" maxlength="80" [(ngModel)]="countyDraft" />
+      </div>
+      <button type="submit" class="ds-btn" [disabled]="busy() || countyDraft.trim().length < 2">
+        Record the county
+      </button>
+    </form>
+  }
+
+  @if (c.availableActions.includes('assign')) {
+    <section class="ds-card ds-banded assign" aria-labelledby="as-h">
+      <header>
+        <h2 id="as-h">{{ c.worker ? 'Reassign the family worker' : 'Assign a family worker' }}</h2>
+      </header>
+      <div class="ds-card-body">
+        @if (!c.worker) {
+          <p>
+            The case sits with you until a family worker is assigned. Casework, the service plan and the
+            in-home services period start with the assignment.
+          </p>
+        }
+        <form class="inline" (ngSubmit)="assign()">
+          <div class="ds-field">
+            <label for="as-w">Family worker <span class="ds-req">(required)</span></label>
+            <select id="as-w" name="w" [(ngModel)]="assignTo" required>
+              <option value="">Choose a worker…</option>
+              @for (w of workers(); track w.id) {
+                <option [value]="w.id">{{ worker(w) }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="ds-btn primary" [disabled]="busy() || !assignTo">
+            <ds-icon name="person" [size]="18" /> Assign
+          </button>
+        </form>
+      </div>
+    </section>
+  }
+
+  <!-- Increment 192: section menu left (page-menu setting), the section, the widget rail right. -->
+  <ds-record-layout stickyRail railLabel="Case at a glance" [menu]="ui.sectionMenu()" railBelow>
+    <ds-section-menu
+      sectionMenu
+      label="Case sections"
+      heading="Case sections"
+      idPrefix="tab-"
+      [numbered]="true"
+      panel="case-panel"
+      [groups]="menu()"
+      [current]="tab()"
+      [orientation]="ui.sectionMenu()"
+      (selected)="selectTab($any($event))"
+    />
+    <div id="case-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
+      @if (tab() === 'overview' && c.intakeSummary; as s) {
+        <ccwis-case-summary
+          [summary]="s"
+          [people]="summaryRows()"
+          serviceType="Service case"
+          [subType]="c.caseLabel"
+          [supervisor]="c.supervisor.name"
+        />
+      }
+      @if (tab() === 'overview') {
+        <div class="overview">
+          <div class="main">
+            <section class="ds-card ds-banded" aria-labelledby="hh-h">
+              <header><h2 id="hh-h">Persons</h2></header>
+              <div class="ds-card-body">
+                <!-- Increment 213 (C-1.1–C-1.3): the shared person card with the case actions on it. -->
+                <ccwis-case-persons
+                  kind="casework"
+                  [caseId]="c.id"
+                  [people]="people()"
+                  [activeIds]="activeIds()"
+                  roleTable="case-member-role"
+                  label="Persons"
+                  idPrefix="case-persons"
+                  hint="Search and add new collaterals and other members involved in this case."
+                >
+                  <ng-template let-gp>
+                    @for (m of c.members; track m.personId) {
+                      @if (m.personId === gp.personId) {
+                        @if (c.isFamilyWorker && c.status === 'open') {
+                          @if (ending() === m.personId) {
+                            <span class="end-form">
+                              <label [for]="'end-' + m.personId">Why they left the household</label>
+                              <input
+                                [id]="'end-' + m.personId"
+                                [name]="'end-' + m.personId"
+                                [(ngModel)]="endReason"
+                              />
+                              <button
+                                type="button"
+                                class="ds-btn small"
+                                [disabled]="busy() || endReason.trim().length < 5"
+                                (click)="endMember(m.personId)"
+                              >
+                                Take off the case<span class="sr-only"> {{ name(m.person) }}</span>
+                              </button>
+                            </span>
+                          } @else {
+                            <button type="button" class="ds-btn small" (click)="ending.set(m.personId)">
+                              Left the household<span class="sr-only"> {{ name(m.person) }}</span>
+                            </button>
+                          }
+                        }
+                        @if (m.confirmedAt) {
+                          <span class="ds-muted">Confirmed {{ date(m.confirmedAt) }}</span>
+                        } @else if (c.isFamilyWorker && c.status === 'open') {
+                          <button
+                            type="button"
+                            class="ds-btn small"
+                            [disabled]="busy()"
+                            (click)="confirmMember(m.personId)"
+                          >
+                            Confirm<span class="sr-only"> {{ name(m.person) }}</span>
+                          </button>
+                        }
+                        @if (m.missingIdentifiers?.length) {
+                          <span class="missing-ids">
+                            <ds-icon name="warning" [size]="16" />
+                            Missing:
+                            {{ missingIds(m.missingIdentifiers ?? []) }}
+                          </span>
+                        }
+                      }
+                    }
+                  </ng-template>
+                </ccwis-case-persons>
+              </div>
+              @if (c.isFamilyWorker && c.status === 'open') {
+                <div class="ds-card-body">
+                  <ccwis-add-person
+                    roleTable="case-member-role"
+                    [busy]="busy()"
+                    (added)="addMember($event)"
+                  />
+                </div>
+              }
+            </section>
+
+            <!-- Increment 190 (ROH-27): the intake quick person cards (complete, or remove with approval). -->
+            <ccwis-case-quick-persons [case]="c" (changed)="changed($event)" />
+            <ccwis-program-section [case]="c" (changed)="changed($event)" />
+            <ccwis-program-assignments
+              recordType="casework.service-case"
+              [recordId]="c.id"
+              [caseNumber]="c.caseNumber"
+              [people]="people()"
+              [canWork]="session.can('person.person.use', 'use')"
+              (activeChanged)="activeIds.set($event)"
+            />
+          </div>
+        </div>
+      }
+      @if (tab() === 'history') {
+        <div class="history">
+          <ccwis-decision-history [rows]="c.decisions ?? []" />
+          <ccwis-assignment-history [assignments]="c.assignments ?? []" />
+          <ccwis-case-qa-reviews [caseId]="c.id" />
+          <section class="ds-card ds-banded" aria-labelledby="tl-h">
+            <header>
+              <h2 id="tl-h">Timeline</h2>
+              <span class="ds-muted">{{ timeline().length }} events</span>
+            </header>
+            <div class="ds-card-body"><ds-timeline [entries]="timeline()" /></div>
+          </section>
+        </div>
+      }
+      @if (tab() === 'relationships') {
+        <section class="ds-card ds-banded" aria-labelledby="rel-h">
+          <header><h2 id="rel-h">Relationships</h2></header>
+          <div class="ds-card-body">
+            <ccwis-relationships
+              [people]="relationshipPeople()"
+              [relationships]="c.relationships ?? []"
+              [preferred]="firstChild()"
+              [editable]="!!c.isFamilyWorker && c.status === 'open'"
+              [save]="saveRelationship"
+              fewPeopleHint="Add at least two people to the case first."
+              (changed)="changed($event)"
+            />
+          </div>
+        </section>
+      }
+      @if (tab() === 'plan') {
+        <section class="ds-card ds-banded plan" aria-labelledby="plan-h">
+          <header>
+            <h2 id="plan-h">Service plan</h2>
+            @if (c.plan; as p) {
+              <span class="ds-row-actions">
+                <ds-badge tone="neutral">Version {{ p.versionNo }}</ds-badge>
+                <ds-status-chip [label]="statusOf(p.status).label" [tone]="statusOf(p.status).tone" />
+              </span>
+            }
+          </header>
+          <div class="ds-card-body ds-stack">
+            @if (!c.plan) {
+              <ds-empty-state
+                art="documents"
+                title="No service plan yet."
+                [text]="
+                  'The family worker starts it: goals, the objectives under each goal and the actions that reach them' +
+                  (c.forms.candidacy ? ', with a candidacy determination' : '') +
+                  ', then the supervisor approves it.'
+                "
+              />
+            }
+            <!-- Increment 236 (B12): plans grid, plan card, details, candidacy, goals, versions, signatures. -->
+            <ccwis-service-plan-panel
+              [case]="c"
+              [canWork]="!!c.isFamilyWorker && c.status === 'open'"
+              [supervisors]="supervisors()"
+              (changed)="changed($event)"
+            />
+            <ccwis-visitation-plans
+              [case]="c"
+              [editable]="!!c.isFamilyWorker && c.status === 'open'"
+              (changed)="changed($event)"
+            />
+            @if (c.plan; as p) {
+              @if (canEditPlan()) {
+                <!-- Increment 123: plans before rfs.service-plan v2 keep the single candidacy form. -->
+                @if (legacyCandidacy() ? candidacyForm() : null; as f) {
+                  <h3 class="h3">Candidacy determination</h3>
+                  <ds-form-renderer
+                    [definition]="f"
+                    [options]="options(f)"
+                    [initial]="p.candidacy"
+                    submitLabel="Save candidacy"
+                    (submitted)="saveCandidacy($event)"
+                  />
+                }
+              }
+            }
+          </div>
+        </section>
+      }
+      @if (tab() === 'removal') {
+        <ccwis-removals-section [case]="c" (changed)="changed($event)" (courtRequested)="openCourt($event)" />
+      }
+      @if (tab() === 'contacts') {
+        <ccwis-contacts-section [case]="c" (changed)="changed($event)" />
+        <ccwis-case-records
+          [basePath]="'casework/cases/' + c.id"
+          [records]="c.records ?? []"
+          [people]="people().map((p) => ({ key: p.personId, label: p.name }))"
+          [editable]="c.isFamilyWorker && c.status === 'open'"
+          (changed)="changed($event)"
+        />
+      }
+      <!-- Increment 183 (ROH-25): the CJAMS case SDM (the intake's, read-only) and Social History tabs. -->
+      @if (tab() === 'sdm' && c.reportId) {
+        <ccwis-cps-screening-tab [reportId]="c.reportId" />
+      }
+      @if (tab() === 'social-history') {
+        <ccwis-social-history-section
+          [basePath]="'casework/cases/' + c.id"
+          [records]="c.records ?? []"
+          [editable]="c.isFamilyWorker && c.status === 'open'"
+          (changed)="changed($event)"
+        />
+      }
+      @if (tab() === 'safe-care') {
+        <ccwis-safe-care-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'permanency') {
+        <ccwis-permanency-section [case]="c" (changed)="changed($event)" (proceed)="proceedTo($event)" />
+      }
+      <!-- Increment 239 (OOH-45, OOH-46): the case plan. -->
+      @if (tab() === 'case-plan') {
+        <ccwis-case-plan-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'adoption') {
+        <ccwis-adoption-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'guardianship') {
+        <ccwis-guardianship-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'purchases') {
+        <ccwis-purchases-section [case]="c" [serviceLogId]="purchaseLog()" (changed)="changed($event)" />
+      }
+      @if (tab() === 'expenses') {
+        <ccwis-expenses-section [case]="c" (changed)="changed($event)" />
+      }
+      <!-- Increment 273 (ADP4-39): the subsidy payment history; its rail facts go to the right rail. -->
+      @if (tab() === 'payments') {
+        <ccwis-subsidy-payments-section [case]="c" />
+      }
+      <!-- Increment 284 (ADP4-38): the adoption case's agreement, rates, reviews, suspensions, changes. -->
+      @if (tab() === 'agreement-documents') {
+        <ccwis-adoption-case-agreement [case]="c" [sub]="openSub()" (changed)="changed($event)" />
+      }
+      @if (tab() === 'court') {
+        @if (session.can('court.record.read', 'read')) {
+          <ccwis-court-section [caseId]="c.id" [custodyFor]="courtChild()" (changed)="changed($event)" />
+        }
+      }
+      @if (tab() === 'signatures') {
+        <ccwis-esign-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'credit') {
+        <ccwis-credit-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'agreement') {
+        <ccwis-service-agreement
+          [case]="c"
+          [editable]="c.isFamilyWorker && c.status === 'open'"
+          [supervisors]="supervisors()"
+          (changed)="changed($event)"
+        />
+      }
+      @if (tab() === 'services') {
+        <ccwis-service-log
+          [case]="c"
+          [editable]="c.isFamilyWorker && (c.status === 'open' || c.status === 'closure-requested')"
+          (changed)="changed($event)"
+          (purchase)="purchaseFor($event)"
+        />
+      }
+      <!-- Increment 240 (OOH-47 to OOH-49, B14): the youth transition plan, under Services. -->
+      @if (tab() === 'services') {
+        <ccwis-transition-plan-section [case]="c" [supervisors]="supervisors()" (changed)="changed($event)" />
+      }
+      @if (tab() === 'assessments') {
+        <ccwis-case-assessments
+          [case]="c"
+          [editable]="c.isFamilyWorker && c.status === 'open'"
+          [supervisors]="supervisors()"
+          [openAssessment]="assessment() ?? null"
+          (changed)="changed($event)"
+        />
+      }
+      @if (tab() === 'icpc') {
+        <ccwis-icpc-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'icwa') {
+        <ccwis-icwa-section [case]="c" (changed)="changed($event)" />
+      }
+      @if (tab() === 'closure') {
+        <!-- Increment 156: the closure record only where the agency still asks for it (CJAMS does not). -->
+        @if (c.closureRecordRequired && c.isFamilyWorker && c.status === 'open') {
+          <section class="ds-card ds-banded closure" aria-labelledby="cl-h">
+            <header><h2 id="cl-h">Closure record</h2></header>
+            <div class="ds-card-body">
+              @if (closureForm(); as f) {
+                <ds-form-renderer
+                  [definition]="f"
+                  [options]="options(f)"
+                  [initial]="c.closure"
+                  [submitLabel]="c.closure ? 'Update the closure record' : 'Save the closure record'"
+                  (submitted)="saveClosure($event)"
+                />
+              }
+            </div>
+          </section>
+        }
+        <ccwis-case-decision
+          [case]="c"
+          [supervisors]="supervisors()"
+          (changed)="changed($event)"
+          (check)="openCheck($event)"
+        />
+      }
+    </div>
+    <!-- Increment 206: an open stepper assessment form shows its rail here. -->
+    <ccwis-assessment-form-rail rail />
+    <!-- Increment 265: the permanency plan's widgets while the Permanency section is open. -->
+    @if (tab() === 'permanency') {
+      <ccwis-permanency-rail rail [case]="c" />
+    }
+    @if (tab() === 'payments') {
+      <ccwis-subsidy-payments-rail rail />
+    }
+    <!-- Increment 284: the adoption case's agreement, rate, review, suspension and pending approvals. -->
+    @if (adoptionCase()) {
+      <ccwis-adoption-case-rail rail [case]="c" />
+    }
+    <ccwis-service-case-rail
+      rail
+      [case]="c"
+      [header]="header()"
+      [timeline]="timeline()"
+      (open)="tab.set($any($event))"
+      (check)="openCheck($event)"
+    />
+  </ds-record-layout>
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="The case could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}

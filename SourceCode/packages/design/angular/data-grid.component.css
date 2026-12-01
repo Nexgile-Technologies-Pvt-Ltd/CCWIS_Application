@@ -1,0 +1,312 @@
+/* The shared grid (data-grid.component.ts; increments 81–82). */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.search input {
+  font: inherit;
+  min-width: min(22rem, 100%);
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.mobile-sort {
+  display: none;
+  gap: 0.4rem;
+  align-items: center;
+}
+.mobile-sort select {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.count,
+.where {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 0.5rem 0;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th button {
+  font: inherit;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  padding: 0;
+  /* Increment 224: header buttons in the text colour (the arrows and the sort state show they act). */
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  text-align: left;
+}
+th button:hover {
+  text-decoration: underline;
+}
+.arrow {
+  display: inline-block;
+  min-width: 1em;
+  margin-left: 0.25rem;
+  text-decoration: none;
+}
+.filters th {
+  padding-top: 0;
+  font-weight: 400;
+}
+.filters input {
+  font: inherit;
+  font-size: 0.85rem;
+  width: 100%;
+  min-width: 5rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0;
+}
+.size select,
+.buttons button {
+  font: inherit;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+.buttons {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.buttons button:not(:disabled) {
+  cursor: pointer;
+}
+.buttons button:disabled {
+  opacity: 0.45;
+}
+.find,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tool,
+.row-action,
+.chip {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.tool:hover,
+.chip:hover,
+.row-action:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+.tool[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--bg);
+}
+.row-action {
+  padding: 0.2rem 0.6rem;
+  color: var(--link);
+  font-weight: 700;
+}
+.row-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+.chip {
+  border-radius: 999px;
+}
+.chip .n {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 0.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--bg-alt);
+  color: var(--text);
+  font-weight: 700;
+  text-align: center;
+}
+.menu {
+  position: relative;
+}
+.menu-panel {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  min-width: 14rem;
+  margin: 0.25rem 0 0;
+  padding: 0.6rem 0.75rem;
+  display: grid;
+  gap: 0.3rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 10px 24px rgb(16 24 40 / 0.18);
+}
+.menu-panel.start {
+  left: 0;
+  right: auto;
+  max-width: calc(100vw - 2rem);
+}
+.menu-panel label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+mark {
+  background: var(--warning);
+  color: var(--on-warning, var(--text));
+  padding: 0 0.05em;
+  border-radius: 2px;
+}
+.empty {
+  color: var(--muted);
+}
+.empty .tool {
+  margin-left: 0.5rem;
+}
+/* The header stays in view while the rows scroll. */
+.wrap {
+  max-height: 70vh;
+  overflow: auto;
+  /* Increment 199 (WCAG 2.4.11): a focused cell scrolls clear of the sticky header rows. */
+  scroll-padding-top: 5rem;
+}
+thead th {
+  position: sticky;
+  background: var(--bg);
+  z-index: 1;
+}
+thead tr:first-child th {
+  top: 0;
+}
+thead tr.filters th {
+  top: 2.4rem;
+}
+.dense th,
+.dense td {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+tbody tr:hover td {
+  background: var(--bg-alt);
+}
+@media (max-width: 640px) {
+  .menu-panel {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 2rem);
+  }
+  .mobile-sort {
+    display: inline-flex;
+  }
+  .wrap {
+    max-height: none;
+  }
+  /* Unified pass (U-GRID): the column headers are hidden (each card names its fields); the column
+     filters, when shown, stay visible above the cards. */
+  thead {
+    display: block;
+  }
+  thead tr:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  tr {
+    display: block;
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 0;
+  }
+  td {
+    display: block;
+    border: 0;
+    padding: 0.15rem 0.5rem;
+  }
+  td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 700;
+  }
+}
+/* Increment 202: a decorative icon before the words of a cell. */
+.cell-icon {
+  vertical-align: -0.15rem;
+  margin-right: 0.3rem;
+}
+/* Increment 224 (intake redesign): status and response words as pills (the words carry the meaning). */
+.pill {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill.tone-info {
+  background: var(--info-subtle);
+  border-color: var(--info);
+}
+.pill.tone-success {
+  background: var(--success-subtle);
+  border-color: var(--success);
+}
+.pill.tone-warning {
+  background: var(--warning-subtle);
+  border-color: var(--warning);
+}
+.pill.tone-error {
+  background: var(--error-subtle);
+  border-color: var(--error);
+}

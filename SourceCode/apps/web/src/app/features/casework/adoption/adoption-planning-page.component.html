@@ -1,0 +1,178 @@
+@let c = caseView();
+@let v = view();
+<ds-breadcrumb
+  [crumbs]="[
+    { label: 'Service cases', link: '/app/casework' },
+    { label: c?.caseNumber ?? 'Case', link: '/app/casework/cases/' + id() },
+    { label: 'Adoption planning' },
+  ]"
+/>
+<ds-record-header
+  accent="highlight"
+  icon="people"
+  [title]="'Adoption planning · ' + childName()"
+  subtitle="TPR recommendation to break the link"
+  [meta]="meta()"
+>
+  <ng-container eyebrow>
+    <ds-badge tone="info">Adoption</ds-badge>
+    @if (v) {
+      @let done = v.stops.filter((s) => s.done).length;
+      <ds-status-chip
+        [label]="done + ' of ' + v.stops.length + ' steps complete'"
+        [tone]="done === v.stops.length ? 'success' : 'info'"
+      />
+    }
+  </ng-container>
+  <a class="ds-btn" [routerLink]="['/app/casework/cases', id()]" [queryParams]="{ tab: 'adoption' }">
+    <ds-icon name="arrow_back" [size]="18" /> Back to the case
+  </a>
+</ds-record-header>
+
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (noAdoption()) {
+  <section class="ds-card ds-banded" aria-labelledby="ap-start-h">
+    <header><h2 id="ap-start-h">Start adoption planning</h2></header>
+    <div class="ds-card-body">
+      @if (child() && c?.isFamilyWorker) {
+        <p>{{ childName() }} has no adoption planning yet. Start it to open the TPR recommendation.</p>
+        <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="start()">
+          <ds-icon name="add" [size]="18" /> Start adoption planning
+        </button>
+      } @else {
+        <p class="ds-muted">There is no adoption planning for this child yet.</p>
+      }
+    </div>
+  </section>
+}
+
+@if (v) {
+  <ds-record-layout stickyRail railLabel="Adoption at a glance" menu="horizontal">
+    <ds-section-menu
+      sectionMenu
+      label="Adoption planning steps"
+      idPrefix="astop-"
+      panel="adoption-stop"
+      orientation="horizontal"
+      [numbered]="true"
+      [groups]="menu()"
+      [current]="current()"
+      (selected)="openStop($event)"
+    />
+    <ccwis-adoption-rail
+      rail
+      [view]="v"
+      [activity]="activity()"
+      (open)="openStop($event)"
+      (openSub)="openSub($event)"
+    />
+
+    <div id="adoption-stop" role="tabpanel" [attr.aria-labelledby]="'astop-' + current()">
+      @if (currentStop(); as s) {
+        <section class="ds-card ds-banded" aria-labelledby="ap-stop-h">
+          <header>
+            <h2 id="ap-stop-h">{{ s.label }}</h2>
+            <span class="ds-muted">Step {{ s.order }} of {{ v.stops.length }}</span>
+          </header>
+          <div class="ds-card-body">
+            @if (s.locked) {
+              <ds-alert type="info" heading="Not yet">
+                <p>Complete the {{ s.waitingFor.join(' and the ').toLowerCase() }} first.</p>
+                <p>
+                  <button type="button" class="ds-btn" (click)="openStop('tpr-recommendation')">
+                    <ds-icon name="flag" [size]="18" /> Go to the TPR recommendation
+                  </button>
+                </p>
+              </ds-alert>
+            } @else {
+              @switch (s.key) {
+                @case ('tpr-recommendation') {
+                  <ccwis-adoption-tpr-recommendation [view]="v" (saved)="reloadWith($event)" />
+                }
+                @case ('legal-custody') {
+                  <p class="ds-hint">
+                    The same legal custody records as the Court tab. The child's custody should be
+                    guardianship to the agency before adoption planning goes on.
+                  </p>
+                  <ccwis-court-section
+                    [caseId]="id()"
+                    part="custody"
+                    [child]="v.childPersonId"
+                    (changed)="reloadWith($event)"
+                  />
+                }
+                @case ('termination-of-parental-rights') {
+                  <p class="ds-hint">
+                    Record the termination of parental rights of the mother and the father. The records are
+                    the Court tab's.
+                  </p>
+                  @if (canAddUnknown()) {
+                    <ds-alert type="info" heading="A parent is unknown">
+                      <p>
+                        The TPR recommendation says the information for either parent is unknown. Add an
+                        unknown parent to the case to record that parent's termination of parental rights.
+                      </p>
+                      <button type="button" class="ds-btn" [disabled]="busy()" (click)="addUnknownParent()">
+                        <ds-icon name="add" [size]="18" /> Add the unknown parent
+                      </button>
+                    </ds-alert>
+                  }
+                  @for (k of [courtKey()]; track k) {
+                    <ccwis-court-section
+                      [caseId]="id()"
+                      part="rights"
+                      [child]="v.childPersonId"
+                      (changed)="courtChanged($event)"
+                    />
+                  }
+                }
+                @case ('adoption-planning') {
+                  <!-- Increment 281: the planning sub-steps and the planning approval. -->
+                  <ccwis-planning-stop
+                    [view]="v"
+                    [caseView]="c"
+                    [sub]="sub()"
+                    (saved)="reloadWith($event)"
+                    (failed)="failed($event)"
+                    (openSub)="openSub($event)"
+                  />
+                }
+                @case ('adoption-subsidy') {
+                  <!-- Increment 282: the adoption subsidy agreement and its rates. -->
+                  <ccwis-adoption-subsidy-stop
+                    [view]="v"
+                    [sub]="sub()"
+                    (saved)="reloadWith($event)"
+                    (failed)="failed($event)"
+                    (openTab)="openSubsidyTab($event)"
+                  />
+                }
+                @case ('break-the-link') {
+                  <!-- Increment 283: Add break link, the record grid, the approval and Create the adoption case. -->
+                  <ccwis-break-link-stop [view]="v" (saved)="reloadWith($event)" (failed)="failed($event)" />
+                }
+                @default {
+                  <p class="ds-muted">This step has nothing to record on this page.</p>
+                }
+              }
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </ds-record-layout>
+  <ccwis-adoption-placement-alert (answered)="placementAnswer($event)" />
+}

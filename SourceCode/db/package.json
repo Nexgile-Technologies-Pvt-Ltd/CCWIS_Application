@@ -1,0 +1,35 @@
+{
+  "name": "@ccwis/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Drizzle schema per module, reviewed SQL migrations, RLS policies and seeds",
+  "type": "module",
+  "files": [
+    "dist",
+    "migrations"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run --dir src",
+    "generate:migration": "drizzle-kit generate",
+    "migrate": "node dist/migrate.js"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.3",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "drizzle-kit": "^0.31.11"
+  }
+}

@@ -1,0 +1,296 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.menu {
+  position: relative;
+}
+.menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 3;
+  min-width: 12rem;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--elev-2);
+}
+.menu-list .ds-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+/* Phase 2: the list options read as one toolbar band above the grid. */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.modes .ds-check {
+  min-height: 1.5rem;
+  align-items: center;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0 var(--space-4);
+  margin-top: var(--space-3);
+}
+.tools + .ds-field {
+  margin-top: var(--space-3);
+  max-width: 32rem;
+}
+.count {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  margin: var(--space-4) 0 var(--space-2);
+}
+/* position: relative keeps the screen-reader-only text inside the scroll box (it escaped and
+   added sideways page scroll). */
+.scroll {
+  position: relative;
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.grid-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 64rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.grid-table th,
+.grid-table td {
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: top;
+}
+.grid-table th {
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: bottom;
+}
+.grid-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* Readable column widths: the long text columns get room, the button columns stay narrow. */
+.grid-table th:nth-child(1) {
+  min-width: 9.5rem;
+}
+.grid-table th:nth-child(2) {
+  min-width: 10.5rem;
+}
+.grid-table th:nth-child(3) {
+  min-width: 6rem;
+}
+.grid-table th:nth-child(4) {
+  min-width: 11rem;
+}
+.grid-table th:nth-child(5) {
+  min-width: 10rem;
+}
+.grid-table th:nth-child(6) {
+  min-width: 8rem;
+}
+.grid-table th:nth-child(n + 7) {
+  width: 1%;
+}
+.grid-table tr.pinned td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.pin {
+  display: inline-block;
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  color: var(--primary);
+}
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.people li + li {
+  margin-top: var(--space-2);
+}
+.action-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+.grid-table .ds-btn {
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.pager > span {
+  padding: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  padding: var(--space-5);
+  width: min(40rem, calc(100vw - 2rem));
+}
+dialog::backdrop {
+  background: var(--backdrop);
+}
+dialog h2 {
+  margin-top: 0;
+  font-size: var(--text-xl);
+}
+.history {
+  padding-left: var(--space-5);
+}
+.history li + li {
+  margin-top: var(--space-1);
+}
+.addendum {
+  border-left: 3px solid var(--line);
+  padding-left: var(--space-3);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+@media (max-width: 40rem) {
+  .tools {
+    align-items: flex-start;
+  }
+}
+
+/* ---------- Unified pass (U-FORMS): scannable rows ---------- */
+/* Each fact on its own line; the contact date and the author lead their cells, the rest is quieter. */
+.cn-line {
+  display: block;
+  color: var(--muted);
+}
+.cn-line.cn-lead {
+  color: var(--text);
+  font-weight: 700;
+}
+.cn-line.ds-muted {
+  font-size: var(--text-xs);
+}
+/* The contact type as a badge; Completed / Attempted as a small status word (the words carry it). */
+.cn-type,
+.cn-state {
+  display: inline-block;
+  margin-top: 0.1rem;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--surface));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cn-state {
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--surface));
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+}
+.cn-state.done {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--surface));
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+}
+/* Pinned rows: a tinted band with the bar at the start, the Pinned badge filled. */
+.grid-table tr.pinned > td {
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+}
+.pin {
+  margin-bottom: var(--space-2);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+/* Row actions: one tidy column of equal buttons. */
+.action-stack .ds-btn {
+  justify-content: flex-start;
+  min-width: 7.5rem;
+}
+/* History of a contact: a dated timeline, newest as recorded. */
+.history {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  border-left: 2px solid var(--line);
+}
+.history li {
+  position: relative;
+  padding: var(--space-1) 0 var(--space-2) var(--space-4);
+}
+.history li + li {
+  margin-top: 0;
+}
+.history li::before {
+  content: '';
+  position: absolute;
+  left: -0.4rem;
+  top: 0.6rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--primary);
+}
+.history li.ds-muted::before {
+  content: none;
+}
+.addendum {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--primary);
+  background: var(--bg-alt);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+dialog > .ds-btn:last-child {
+  display: flex;
+  margin: var(--space-4) 0 0 auto;
+}

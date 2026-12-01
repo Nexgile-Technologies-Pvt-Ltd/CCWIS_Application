@@ -1,0 +1,104 @@
+<a class="skip" href="#main">Skip to main content</a>
+<div class="banner" role="note">
+  <strong>Demonstration</strong> Synthetic data only; no real case information.
+</div>
+<!-- Increment 224 (intake redesign): the dark navy bar: logo and product, the jurisdiction, a wide
+     centred search (Ctrl+K), then Contact Support, Help, the due dates, notifications and the user. Mockups 2026-11-06:
+     no date chip (the Workspace greeting shows the date). -->
+<header class="site">
+  <div class="bar">
+    <!-- Increment 199: on a phone one Menu button opens the main navigation. -->
+    <ccwis-phone-nav />
+    <!-- Increment 262: with an agency logo (tenant branding setting) the logo replaces the CCWIS mark and
+         product name at the top left; without one, the CCWIS mark, product name and agency name as before. -->
+    <a class="brand" routerLink="/app/home">
+      @if (session.session()?.branding?.logo; as logo) {
+        <img
+          class="agency-brand"
+          [src]="logo"
+          [alt]="session.session()?.branding?.logoAlt || session.session()?.agencyName"
+          height="48"
+        />
+        <!-- PO 2026-11-11: the agency's name in words beside its logo (the logo's own lettering is too
+             small to read); hidden from screen readers, which read the logo's alt text. -->
+        <span class="agency-brand-name" aria-hidden="true">{{
+          session.session()?.branding?.logoAlt || session.session()?.agencyName
+        }}</span>
+      } @else {
+        <svg
+          class="logo"
+          viewBox="0 0 40 32"
+          role="img"
+          aria-label="CCWIS, Child Welfare Information System"
+          focusable="false"
+        >
+          <!-- An original mark: two adults and a child, abstract figures. -->
+          <circle cx="10" cy="6" r="4" />
+          <path d="M4 30V17a6 6 0 0 1 12 0v13h-3.5v-8h-5v8z" />
+          <circle cx="30" cy="6" r="4" />
+          <path d="M24 30V17a6 6 0 0 1 12 0v13h-3.5v-8h-5v8z" />
+          <circle cx="20" cy="13" r="3.2" />
+          <path d="M15.5 30v-7.5a4.5 4.5 0 0 1 9 0V30h-2.75v-5h-3.5v5z" />
+        </svg>
+        <span class="product" aria-hidden="true">
+          <span class="acronym">CCWIS</span>
+          <span class="full">Child Welfare Information System</span>
+        </span>
+        <span class="agency">{{ session.session()?.agencyName }}</span>
+      }
+    </a>
+    @if (session.session(); as s) {
+      <div class="centre">
+        <!-- Increment 164: the global search box (model2 app-header "Global search"); Ctrl+K focuses it. -->
+        @if (canSearch()) {
+          <ccwis-global-search-box class="search" />
+        }
+      </div>
+      <div class="tools">
+        <!-- Increment 157: the header tools (Contact Support, Help, calendar, bell; increment 198 removed the module grid). -->
+        <ccwis-support-menu />
+        <ccwis-help-menu />
+        <a class="tool-link" routerLink="/app/home" fragment="next-up" aria-label="My due dates"
+          ><ds-icon name="calendar_today" [size]="20"
+        /></a>
+        <ccwis-notification-bell />
+        <ccwis-user-menu class="who-box" [session]="s" (signOut)="auth.signOut()" />
+      </div>
+    }
+  </div>
+</header>
+<!-- Increment 199: the LEFT application navigation (same destinations and permissions), then the work area. -->
+<div class="shell">
+  <ccwis-side-nav />
+  <div class="work-area">
+    @if (session.session()) {
+      <ccwis-idle-warning (signOut)="auth.signOut()" />
+    }
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+<footer class="site-footer">
+  <span
+    >CCWIS: Comprehensive Child Welfare Information System, built for 45 CFR 1355.50–1355.59. Confidential
+    child and family data; authorised use only.</span
+  >
+  <span class="powered"
+    >Powered by
+    <a class="vendor" href="https://strategicmindz.com/" target="_blank" rel="noopener noreferrer"
+      ><img src="brand/smz-logo.webp" alt="Strategic MindZ LLC" width="96" height="33" /><span
+        class="sr-only"
+      >
+        (opens in a new tab)</span
+      ></a
+    ></span
+  >
+</footer>
+<!-- UI refresh phase 2: signed in, the theme and text size are in the user menu; the floating
+     button remains only where there is no user menu. -->
+@if (!session.session()) {
+  <ccwis-theme-picker />
+}
+<ds-toast-host />
+<ds-confirm-host />

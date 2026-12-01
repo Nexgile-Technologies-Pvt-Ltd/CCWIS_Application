@@ -1,0 +1,133 @@
+<ccwis-work-page-header
+  title="My Team"
+  icon="groups"
+  subtitle="Team workload, assignments, and case activity."
+  [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: 'My Team' }]"
+/>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="The workload could not be loaded" [reference]="p.reference">
+    {{ p.message }}
+  </ds-alert>
+}
+<div class="bar">
+  <div class="ds-field team">
+    <label for="wl-team">Team</label>
+    <select id="wl-team" [ngModel]="unitId()" (ngModelChange)="chooseTeam($event)" [disabled]="busy()">
+      @if (!view()?.unitId) {
+        <option value="">All teams in your area</option>
+      }
+      @for (u of view()?.units ?? []; track u.id) {
+        <option [value]="u.id">{{ u.name }}</option>
+      }
+    </select>
+  </div>
+  @if (view()) {
+    <p class="summary" aria-live="polite">{{ summary() }}</p>
+  }
+</div>
+<ccwis-page-tabs
+  label="My Team views"
+  idPrefix="tm"
+  [tabs]="tabs"
+  [selected]="tab()"
+  (chosen)="show($event)"
+/>
+<ds-dashboard-grid railLabel="Workload at a glance">
+  <div id="tm-panel" role="tabpanel" [attr.aria-labelledby]="'tm-tab-' + tab()">
+    @switch (tab()) {
+      @case ('overview') {
+        <!-- Figures only once the team has loaded (a failure is not zero). -->
+        @if (view()) {
+          <ds-kpi-row class="kpis" label="Team overview figures" [tiles]="overview()" />
+        }
+        <div class="overview">
+          @if (state() === 'loading') {
+            <p class="ds-muted" role="status">Loading the team…</p>
+          } @else if (view(); as v) {
+            <ccwis-team-members-card [workers]="v.workers" (viewAll)="open('workload')" />
+          }
+          <section class="ds-card actions" aria-labelledby="tm-actions-h">
+            <header><h2 id="tm-actions-h">Assignment Actions</h2></header>
+            <ul>
+              @if (canAssignCps()) {
+                <li>
+                  <a class="act" routerLink="/app/home" [queryParams]="{ inbox: 'case' }">
+                    <ds-icon name="person" [size]="20" />Assign case
+                  </a>
+                </li>
+              }
+              <li>
+                <button type="button" class="act" (click)="open('assignments')">
+                  <ds-icon name="autorenew" [size]="20" />Reassign case
+                </button>
+              </li>
+              @if (canAssign()) {
+                <li>
+                  <a class="act" routerLink="/app/home" [queryParams]="{ inbox: 'service' }">
+                    <ds-icon name="folder_open" [size]="20" />Assign service case
+                  </a>
+                </li>
+              }
+              <li>
+                <button type="button" class="act" (click)="open('workload')">
+                  <ds-icon name="assessment" [size]="20" />Manage workload
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+      }
+      @case ('assignments') {
+        <ds-section-card heading="Case assignments" [count]="view()?.workers?.length ?? null">
+          <p class="hint">Choose a name to see that person's cases and reassign one from its row.</p>
+          <ds-data-grid
+            caption="Team assignments"
+            [columns]="assignColumns"
+            [rows]="view()?.workers ?? []"
+            [state]="state()"
+            [filterable]="false"
+            [initialPageSize]="25"
+            emptyMessage="No one in this team carries intake, CPS or service case work."
+          />
+        </ds-section-card>
+      }
+      @default {
+        <!-- Increment 197: the team at a glance, then the members (257: KPI tiles, pills). -->
+        @if (view()) {
+          <ds-kpi-row class="kpis" fit label="Team at a glance" [tiles]="glance()" />
+        }
+        <ds-section-card heading="Team members" [count]="view()?.workers?.length ?? null">
+          <ds-data-grid
+            caption="Team workload"
+            [columns]="columns"
+            [rows]="view()?.workers ?? []"
+            [state]="state()"
+            [status]="statusOf"
+            [exportable]="true"
+            [filterable]="false"
+            [initialPageSize]="25"
+            emptyMessage="No one in this team carries intake, CPS or service case work."
+          />
+        </ds-section-card>
+        @if (view(); as v) {
+          <p class="note">
+            Score: each open item weighs 1 unless your agency set weights. Due soon: within
+            {{ v.dueSoonDays }} {{ v.dueSoonDays === 1 ? 'day' : 'days' }}. Choose a name to see that person's
+            items and reassign a case.
+          </p>
+        }
+      }
+    }
+  </div>
+  <div rail class="ds-rail-stack">
+    @if (view() && slices().length) {
+      <ds-donut-card
+        heading="Open work by type"
+        label="The team's open items by type"
+        unit="Open items"
+        [slices]="slices()"
+      />
+    }
+    <ccwis-useful-links />
+  </div>
+</ds-dashboard-grid>

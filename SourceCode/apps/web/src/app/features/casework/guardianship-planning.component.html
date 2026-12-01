@@ -1,0 +1,106 @@
+@if (c(); as c) {
+  <ds-breadcrumb
+    [crumbs]="[
+      { label: 'Service cases', link: '/app/casework' },
+      { label: c.caseNumber, link: '/app/casework/cases/' + c.id },
+      { label: 'Guardianship planning' },
+    ]"
+  />
+  <ds-record-header
+    accent="highlight"
+    icon="shield"
+    [title]="'Guardianship planning · ' + childName()"
+    [subtitle]="'Case ' + c.caseNumber"
+    [meta]="meta()"
+  >
+    <ng-container eyebrow>
+      @if (g(); as g) {
+        <ds-status-chip [label]="statusLabel(g.status)" [tone]="statusOf(g.status).tone" />
+      }
+      <!-- Increment 276 (GAP2-4, GAP3-7): the guardianship is active after the first approved rate. -->
+      @if (view()?.activeOn; as on) {
+        <ds-status-chip [label]="'Active since ' + date(on)" tone="success" />
+      }
+    </ng-container>
+    <a
+      class="ds-btn no-print"
+      [routerLink]="['/app/casework/cases', c.id]"
+      [queryParams]="{ tab: 'guardianship' }"
+      ><ds-icon name="arrow_back" [size]="18" /> Guardianship tab</a
+    >
+  </ds-record-header>
+
+  @if (view(); as v) {
+    <ds-record-layout stickyRail railLabel="Guardianship at a glance">
+      <ccwis-guardianship-rail rail [view]="v" />
+      <div class="planning">
+        <ccwis-gap-stepper
+          [caseId]="c.id"
+          [guardianshipId]="v.guardianshipId"
+          [steps]="v.steps"
+          [current]="current()"
+        />
+        <div aria-live="polite">
+          @if (notice()) {
+            <ds-alert type="success">{{ notice() }}</ds-alert>
+          }
+        </div>
+        @if (problem(); as p) {
+          <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+            <p>{{ p.message }}</p>
+          </ds-alert>
+        }
+        @if (currentStep(); as s) {
+          <section class="ds-card ds-banded" aria-labelledby="gp-step-h">
+            <header>
+              <h2 id="gp-step-h">{{ s.order }}. {{ s.label }}</h2>
+            </header>
+            <div class="ds-card-body">
+              @if (component(); as comp) {
+                @if (s.locked) {
+                  <!-- GAP2-7: the video's alert, as an inline notice; the form stays read-only. -->
+                  <ds-alert type="warning" heading="This step is locked">
+                    <p>{{ s.lockedReason }}</p>
+                  </ds-alert>
+                }
+                <ng-container *ngComponentOutlet="comp; inputs: { context: context() }" />
+              } @else {
+                <ds-empty-state
+                  [title]="s.label + ' is not yet available'"
+                  text="This step is added with the guardianship subsidy records. The application, disclosure checklist and closing checklist are ready."
+                  art="documents"
+                />
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </ds-record-layout>
+  } @else if (state() === 'ready') {
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+      </ds-alert>
+    }
+    <section class="ds-card ds-banded" aria-labelledby="gp-none-h">
+      <header><h2 id="gp-none-h">No guardianship planning yet</h2></header>
+      <div class="ds-card-body">
+        <ds-empty-state
+          [title]="'No guardianship for ' + childName()"
+          text="Guardianship planning starts from an approved permanency plan with guardianship as a goal."
+          art="family"
+        >
+          @if (canStart()) {
+            <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="start()">
+              Start guardianship planning
+            </button>
+          }
+        </ds-empty-state>
+      </div>
+    </section>
+  }
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="The guardianship could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}

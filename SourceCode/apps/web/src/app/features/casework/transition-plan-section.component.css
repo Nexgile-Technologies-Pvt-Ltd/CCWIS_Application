@@ -1,0 +1,183 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-min);
+}
+.ds-btn.small {
+  min-height: 2rem;
+}
+.picker select,
+.create select {
+  max-width: 24rem;
+}
+.create {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.create legend {
+  font-weight: 700;
+}
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 1.5rem;
+}
+.hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.grid-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.grid-wrap:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.grid {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.grid caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: var(--space-2);
+}
+.grid th,
+.grid td {
+  border: 1px solid var(--border);
+  padding: var(--space-2);
+  text-align: left;
+  vertical-align: top;
+}
+.grid th {
+  background: var(--surface-sunken);
+}
+.grid tr.current td {
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+.actions-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.plan h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-1);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-2) 0;
+}
+.dates dt {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.dates dd {
+  margin: 0;
+  font-weight: 600;
+}
+.layout {
+  display: grid;
+  /* PO 2026-11-11: the sections are tabs above the content (second-level menu). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (max-width: 48rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.panel {
+  min-width: 0;
+}
+.panel h4 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+}
+.fields {
+  margin: 0 0 var(--space-3);
+}
+.field {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.field dt {
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.field dd {
+  margin: var(--space-1) 0 0;
+}
+.a {
+  white-space: pre-line;
+}
+dialog.copy {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: 1.25rem;
+  max-width: min(32rem, calc(100vw - 2rem));
+}
+dialog.copy::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+dialog.copy h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+@media print {
+  .no-print {
+    display: none;
+  }
+}
+
+/* B14 Download: the whole plan printed as one document (only while printing). */
+.print-all {
+  display: grid;
+  gap: var(--space-4);
+}
+.print-page {
+  break-inside: avoid;
+}
+.print-page h4 {
+  margin: 0 0 var(--space-2);
+}

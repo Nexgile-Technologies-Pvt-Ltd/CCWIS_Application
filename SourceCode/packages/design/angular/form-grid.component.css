@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+.wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 48rem;
+}
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.25rem;
+}
+th,
+td {
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+  vertical-align: top;
+  text-align: left;
+}
+thead th {
+  font-weight: 700;
+  background: var(--bg-alt);
+}
+.source {
+  font-weight: 400;
+  max-width: 18rem;
+}
+.req {
+  font-weight: 400;
+  color: var(--muted);
+}
+input:not([type='checkbox']),
+textarea {
+  font: inherit;
+  width: 100%;
+  min-width: 8rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+.has-error {
+  border-left: 0.25rem solid var(--error);
+}
+.error {
+  color: var(--error);
+  font-weight: 700;
+  margin: 0.25rem 0 0;
+}
+.muted {
+  color: var(--muted);
+}
+.sig {
+  max-width: 280px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.btn,
+.icon-btn {
+  font: inherit;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.icon-btn {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--text);
+  padding: 0.25rem 0.5rem;
+}
+.btn {
+  font-weight: 700;
+  padding: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+.primary {
+  background: var(--primary);
+  color: var(--bg);
+  border: 2px solid var(--primary);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

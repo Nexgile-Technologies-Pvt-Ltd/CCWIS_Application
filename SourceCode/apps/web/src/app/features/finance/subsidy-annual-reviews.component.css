@@ -1,0 +1,72 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.bar h3,
+.form-h {
+  margin: 0;
+}
+.bar-actions,
+.acts,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actions {
+  justify-content: flex-end;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.review {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.review h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1rem;
+}
+.q,
+.radios {
+  border: 0;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+.q legend,
+.radios legend {
+  padding: 0;
+  font-weight: 600;
+}
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.radios legend {
+  width: 100%;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.row,
+.sigs {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}

@@ -1,0 +1,726 @@
+@if (report(); as r) {
+  @if (editable() || supervisorEditing()) {
+    <ds-breadcrumb [crumbs]="[{ label: 'Intake', link: '/app/intake' }, { label: r.reportNumber }]" />
+    <div class="wiz-head">
+      <div class="wiz-title">
+        <h1>{{ r.status === 'returned' ? 'Returned report' : 'New report' }}</h1>
+        <!-- CPS-040 (client): the worker deletes a draft they no longer need, after confirming. -->
+        @if (canDeleteDraft()) {
+          <button
+            type="button"
+            class="ds-btn danger no-print"
+            [disabled]="deleting()"
+            (click)="confirmDelete.open()"
+          >
+            <ds-icon name="delete" [size]="18" />{{ deleting() ? 'Deleting…' : 'Delete draft' }}
+          </button>
+        }
+      </div>
+      <p class="ds-muted">
+        Intake {{ r.reportNumber }} · {{ statusOf(r.status).label }}
+        @if (r.restricted) {
+          · <ds-badge tone="warning">Restricted</ds-badge>
+        }
+        @if (headOfHousehold() !== '—') {
+          · Head of household: {{ headOfHousehold() }}
+        }
+        @if (r.decisionReason) {
+          · supervisor note: {{ r.decisionReason }}
+        }
+      </p>
+    </div>
+    <ds-confirm-dialog
+      #confirmDelete
+      heading="Delete this draft intake?"
+      confirmLabel="Delete draft"
+      (confirmed)="deleteDraft()"
+    >
+      <p>
+        Intake {{ r.reportNumber }}{{ intakeName() ? ' (' + intakeName() + ')' : '' }} will be removed from
+        your workload and the intake lists. It has not been submitted. The deletion is recorded in the audit
+        log.
+      </p>
+    </ds-confirm-dialog>
+    <section class="ds-card contact-details" aria-label="Contact details">
+      <dl>
+        <div>
+          <dt>Intake number</dt>
+          <dd>{{ r.reportNumber }}</dd>
+        </div>
+        <!-- CPS-031: the intake's name (head of household, else the first alleged victim). -->
+        <div>
+          <dt>Intake name</dt>
+          <dd>{{ intakeName() || '—' }}</dd>
+        </div>
+        <!-- Increment 148 (CJAMS CONTACT DETAILS "CREATED DATE"). -->
+        <div>
+          <dt>Created</dt>
+          <dd>{{ r.createdAt ? dateTime(r.createdAt) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Received</dt>
+          <dd>{{ dateTime(r.receivedAt) }}</dd>
+        </div>
+        <div>
+          <dt>Intake worker</dt>
+          <dd>{{ r.screener || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Head of household</dt>
+          <dd>{{ headOfHousehold() }}</dd>
+        </div>
+        <div>
+          <dt>Purpose</dt>
+          <dd>{{ r.intake.purposeLabel }}</dd>
+        </div>
+        <div>
+          <dt>Communication</dt>
+          <dd>{{ r.channelLabel ?? (r.channel ? codes.label('report-channel', r.channel) : '—') }}</dd>
+        </div>
+        <div>
+          <dt>Jurisdiction</dt>
+          <dd>{{ r.county || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Access</dt>
+          <dd>
+            <ds-badge [tone]="r.restricted ? 'warning' : 'success'">{{
+              r.restricted ? 'Restricted' : 'Unrestricted'
+            }}</ds-badge>
+          </dd>
+        </div>
+      </dl>
+    </section>
+    @if (supervisorEditing()) {
+      <!-- Increment 125 (CJAMS: the supervisor edits the intake while reviewing it). -->
+      <ds-alert type="info" heading="You are changing this intake while reviewing it">
+        <p>Each change is recorded in the history. Go back to the decision when you are done.</p>
+        <button type="button" class="ds-btn" (click)="supervisorEditing.set(false)">
+          Back to the decision
+        </button>
+      </ds-alert>
+    }
+    <ccwis-intake-wizard
+      [reviewing]="supervisorEditing()"
+      [report]="r"
+      [startStep]="step() || 'received'"
+      [canRecordContacts]="canRecordContacts()"
+      [canUpload]="session.can('documents.document.upload', 'use')"
+      [canComment]="session.can('intake.report.use', 'use')"
+      (changed)="load()"
+      (print)="print()"
+    />
+  } @else {
+    <!-- Increment 224 (intake redesign, screen 3): the breadcrumb, then the header card with the orange accent. -->
+    <ds-breadcrumb
+      [crumbs]="[{ label: 'Intake', link: '/app/intake' }, { label: 'Report ' + r.reportNumber }]"
+    />
+    <ds-record-header
+      accent="highlight"
+      icon="file_present"
+      [title]="'Report ' + r.reportNumber"
+      [subtitle]="r.channelLabel ?? codes.label('report-channel', r.channel)"
+      [meta]="[
+        { label: 'Intake name', value: intakeName() || '—' },
+        { label: 'Received', value: dateTime(r.receivedAt) },
+        { label: 'Intake worker', value: r.screener },
+        { label: 'Head of household', value: headOfHousehold() },
+        { label: 'Jurisdiction', value: r.county || '—' },
+        { label: 'Decided by', value: r.decidedByName ?? '—' },
+      ]"
+    >
+      <ng-container eyebrow>
+        <ds-badge tone="info">{{ r.intake.purposeLabel }}</ds-badge>
+        <ds-status-chip [label]="r.statusLabel" [tone]="statusOf(r.status).tone" />
+        <ds-badge [tone]="r.restricted ? 'warning' : 'neutral'">{{
+          r.restricted ? 'Restricted' : 'Unrestricted'
+        }}</ds-badge>
+      </ng-container>
+      <button type="button" class="ds-btn accent no-print" (click)="print()">
+        <ds-icon name="print" [size]="18" /> Print
+      </button>
+      <ccwis-restricted-control
+        [reportId]="r.id"
+        [restricted]="!!r.restricted"
+        [version]="r.version"
+        (changed)="restrictedChanged($event)"
+      />
+      @if (canDecide()) {
+        <button type="button" class="ds-btn primary" (click)="openSection('review')">
+          <ds-icon name="gavel" [size]="18" /> Record the screening decision
+        </button>
+      }
+      @if (canOpenCase()) {
+        <button type="button" class="ds-btn primary" (click)="openCase()">
+          <ds-icon name="folder_open" [size]="18" /> Open the case
+        </button>
+      }
+    </ds-record-header>
+
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <!-- Increment 192: section menu left (page-menu setting), the section, the widget rail right. -->
+    <ds-record-layout railLabel="Report at a glance" [menu]="ui.sectionMenu()">
+      <ds-section-menu
+        sectionMenu
+        label="Intake sections"
+        idPrefix="itab-"
+        panel="intake-panel"
+        [numbered]="true"
+        [groups]="menu()"
+        [current]="section()"
+        [orientation]="ui.sectionMenu()"
+        (selected)="openSection($event)"
+      />
+      <section
+        class="ds-card ds-banded main"
+        id="intake-panel"
+        role="tabpanel"
+        [attr.aria-labelledby]="'itab-' + section()"
+      >
+        <header>
+          <h2 id="step-heading" tabindex="-1">{{ sectionName() }}</h2>
+        </header>
+        <div class="ds-card-body">
+          @switch (section()) {
+            @case ('received') {
+              <div class="ds-detail-groups">
+                <section class="ds-detail-group">
+                  <h3><ds-icon name="report" [size]="20" />Report</h3>
+                  <dl class="ds-dl">
+                    <dt>Received</dt>
+                    <dd>{{ dateTime(r.receivedAt) }}</dd>
+                    <dt>How</dt>
+                    <dd>
+                      {{ r.channelLabel ?? (r.channel ? codes.label('report-channel', r.channel) : '—') }}
+                    </dd>
+                    <dt>Purpose</dt>
+                    <dd>{{ r.intake.purposeLabel }}</dd>
+                  </dl>
+                </section>
+                <section class="ds-detail-group">
+                  <h3><ds-icon name="location_on" [size]="20" />Where and when</h3>
+                  <dl class="ds-dl">
+                    <dt>Jurisdiction</dt>
+                    <dd>{{ r.county || '—' }}</dd>
+                    <dt>Incident date</dt>
+                    <dd>
+                      {{ r.incidentDate ? date(r.incidentDate) : '—'
+                      }}{{ r.incidentDate && r.incidentDateApproximate ? ' (approximate)' : '' }}
+                    </dd>
+                    <dt>Incident location</dt>
+                    <dd>{{ r.incidentLocation || '—' }}</dd>
+                    <!-- CPS-012: the incident's street address. -->
+                    <dt>Incident address</dt>
+                    <dd>{{ r.incidentAddress || '—' }}</dd>
+                  </dl>
+                </section>
+                <section class="ds-detail-group">
+                  <h3><ds-icon name="person" [size]="20" />Reporter and response</h3>
+                  <dl class="ds-dl">
+                    <dt>Reporter</dt>
+                    <dd>
+                      {{
+                        r.anonymous
+                          ? 'Anonymous'
+                          : r.reporterUnknown
+                            ? 'Unknown reporter'
+                            : r.reporterName || '—'
+                      }}{{ r.reporterMandated ? ' (mandated)' : '' }}
+                      @if (r.reporterRole && !r.anonymous && !r.reporterUnknown) {
+                        · {{ codes.label('reporter-role', r.reporterRole) }}
+                      }
+                      @if (r.reporterDetails?.['organization']; as org) {
+                        · {{ org }}
+                      }
+                      @if (r.reporterDetails?.['phone']; as ph) {
+                        · {{ ph }}
+                      }
+                      @if (r.reporterDetails?.['email']; as em) {
+                        · {{ em }}
+                      }
+                    </dd>
+                    <dt>Acknowledgement letter</dt>
+                    <dd>{{ r.acknowledgementLetter === false ? 'Not sent' : 'To be sent' }}</dd>
+                    <dt>Immediate criteria</dt>
+                    <dd>
+                      {{
+                        r.immediateCriteria.length
+                          ? r.immediateCriteria.map((k) => codes.label('immediate-criterion', k)).join(', ')
+                          : 'None'
+                      }}
+                    </dd>
+                  </dl>
+                </section>
+              </div>
+              @if (r.intake.screens) {
+                <!-- CPS-008: the narrative is part of Report details. -->
+                <h3>Narrative</h3>
+                <ccwis-rich-text-view
+                  [html]="r.narrativeHtml"
+                  [text]="r.narrative"
+                  empty="No narrative recorded."
+                />
+              }
+            }
+            @case ('people') {
+              @if (r.participants.length) {
+                <ccwis-persons-groups
+                  [people]="groupPeople()"
+                  label="Persons involved"
+                  idPrefix="report-persons"
+                  [quickPersons]="r.quickPersons ?? []"
+                >
+                  <ng-template let-gp>
+                    @if (participantOf(gp.personId); as p) {
+                      <ds-avatar [name]="name(p.person)" />
+                      <span class="who">
+                        <strong
+                          ><a [routerLink]="['/app/persons', p.personId]">{{ name(p.person) }}</a></strong
+                        >
+                        <span class="ds-muted"
+                          >{{ age(p.person?.birthDate) }} ·
+                          {{ p.roles.map((x) => codes.label('participant-role', x)).join(', ') }}</span
+                        >
+                      </span>
+                    }
+                  </ng-template>
+                </ccwis-persons-groups>
+              } @else {
+                <p class="ds-muted">
+                  No persons were recorded on this report.
+                  {{ editable() ? '' : 'The intake worker adds them on a draft or returned report.' }}
+                </p>
+              }
+            }
+            @case ('relationships') {
+              @if (r.participants.length > 1) {
+                <ccwis-intake-relationships [report]="r" />
+              } @else {
+                <p class="ds-muted">Relationships need at least two persons on the report.</p>
+              }
+            }
+            @case ('happened') {
+              <!-- CPS-008 / CPS-022: the narrative is on Report details and the History Clearance
+                   Information on History clearance; this section holds the incident and allegations. -->
+              <dl class="ds-dl">
+                <dt>Incident date</dt>
+                <dd>
+                  {{ r.incidentDate ? date(r.incidentDate) : '—'
+                  }}{{ r.incidentDate && r.incidentDateApproximate ? ' (approximate)' : '' }}
+                </dd>
+                <dt>Incident location</dt>
+                <dd>{{ r.incidentLocation || '—' }}</dd>
+                <dt>Incident address</dt>
+                <dd>{{ r.incidentAddress || '—' }}</dd>
+              </dl>
+              @if (r.intake.screens) {
+                <h3>Allegations</h3>
+                <ul>
+                  @for (a of r.allegations; track a.id) {
+                    <li>
+                      <strong>{{ codes.label('maltreatment-type', a.type) }}</strong
+                      >: {{ participant(a.maltreatorParticipantId) }} →
+                      {{ participant(a.victimParticipantId) }}
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            @case ('safety') {
+              <dl class="ds-dl">
+                <dt>Immediate criteria</dt>
+                <dd>
+                  {{
+                    r.immediateCriteria.length
+                      ? r.immediateCriteria.map((k) => codes.label('immediate-criterion', k)).join(', ')
+                      : 'None'
+                  }}
+                </dd>
+              </dl>
+            }
+            @case ('screening') {
+              @if (r.sdm) {
+                @if (r.sdm) {
+                  <ccwis-sdm-tool [report]="r" readOnly />
+                  @if (r.sdmHistory?.length) {
+                    <!-- Increment 126 (CJAMS SDM AUDIT): who saved the screening tool and when. -->
+                    <h3 id="sdm-hist-h">Screening tool history</h3>
+                    <ul aria-labelledby="sdm-hist-h">
+                      @for (h of r.sdmHistory; track h.at) {
+                        <li>
+                          {{ dateTime(h.at) }} · {{ h.actorName }}
+                          @if (h.workerRequest) {
+                            · worker request: {{ codes.label('sdm-worker-request', h.workerRequest) }}
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                }
+              } @else {
+                <p class="ds-muted">The screening tool was not completed on this report.</p>
+              }
+            }
+            @case ('request') {
+              @if (!r.intake.screens) {
+                <!-- Increment 148: the request's narrative (CPS-022: the History Clearance Information
+                     is on History clearance). -->
+                <h3 class="first">Narrative</h3>
+                <ccwis-rich-text-view
+                  [html]="r.narrativeHtml"
+                  [text]="r.narrative"
+                  empty="No narrative recorded."
+                />
+              }
+              @if (r.details; as d) {
+                <h3>The request</h3>
+                @if (detailsForm(); as f) {
+                  <ds-form-renderer
+                    [definition]="f"
+                    [options]="detailOptions()"
+                    [initial]="d.answers"
+                    [readOnly]="true"
+                  />
+                }
+              }
+            }
+            @case ('contacts') {
+              <ccwis-intake-contacts [report]="r" [editable]="canRecordContacts()" (changed)="load()" />
+            }
+            @case ('documents') {
+              <ccwis-documents-panel
+                subjectType="intake.report"
+                [subjectId]="r.id"
+                [canUpload]="session.can('documents.document.upload', 'use')"
+              />
+            }
+            @case ('history') {
+              <ccwis-history-clearance [reportId]="r.id" />
+              <!-- CPS-022: the History Clearance Information belongs to this tab. -->
+              <h3>History Clearance Information</h3>
+              <ccwis-rich-text-view [html]="r.historyClearanceInfo" />
+            }
+            @case ('review') {
+              <div class="ds-stack">
+                <!-- Increment 148 (CJAMS Decision grid): the worker's recommendation by sub-type. -->
+                <ccwis-decision-grid [report]="r" />
+                @if (canDecide()) {
+                  <section class="ds-card decision" aria-labelledby="decision-h">
+                    <header>
+                      <h2 id="decision-h">
+                        {{ r.intake.screens ? 'Screening decision' : 'Supervisor decision' }}
+                      </h2>
+                    </header>
+                    <div class="ds-card-body">
+                      <button type="button" class="ds-btn small" (click)="supervisorEditing.set(true)">
+                        Edit the intake
+                      </button>
+                      @if (r.workerRecommendation) {
+                        <!-- Increment 126 (CJAMS): the intake worker's recommendation. -->
+                        <p>
+                          Intake worker recommends:
+                          <strong>{{
+                            codes.label('intake-worker-recommendation', r.workerRecommendation)
+                          }}</strong>
+                          @if (r.workerRecommendationNote) {
+                            ({{ r.workerRecommendationNote }})
+                          }
+                        </p>
+                      }
+                      <!-- Increment 119 (CJAMS supervisor view: "Reason for 5 days delay", read-only). -->
+                      @if (r.submittedDelayReason) {
+                        <p class="late-reason">
+                          <strong>Reason the report was submitted late:</strong>
+                          {{ r.submittedDelayReason }}
+                        </p>
+                      }
+                      @if (r.intake.screens) {
+                        <p>
+                          Recommended:
+                          <strong>{{
+                            r.recommendedResponseHours === 0
+                              ? 'immediate'
+                              : r.recommendedResponseHours + ' hours'
+                          }}</strong
+                          >,
+                          <strong>{{ codes.label('case-pathway', r.recommendedPathway ?? '') }}</strong>
+                          <span class="ds-muted small">({{ r.screeningRuleRef }})</span>
+                        </p>
+                        @if (r.recommendedDecision) {
+                          <p>
+                            Screening tool recommendation:
+                            <strong>{{
+                              codes.label('screening-recommendation', r.recommendedDecision)
+                            }}</strong>
+                            @if (r.sdm?.answers?.['workerRequest']; as w) {
+                              · intake worker:
+                              <strong>{{ codes.label('sdm-worker-request', w + '') }}</strong>
+                              @if (r.sdm?.answers?.['workerRequestReason']; as why) {
+                                ({{ why }})
+                              }
+                            }
+                          </p>
+                        }
+                      }
+                      <fieldset class="ds-field">
+                        <legend class="ds-label">Decision</legend>
+                        <label class="ds-check"
+                          ><input type="radio" name="d" value="screen-in" [(ngModel)]="decision.decision" />
+                          {{
+                            r.intake.decisionLabels?.['screen-in'] ??
+                              (r.intake.caseKind === 'investigation'
+                                ? 'Screen in and open a case'
+                                : r.intake.caseKind === 'service'
+                                  ? 'Approve: open a service case'
+                                  : 'Approve: information or referral provided')
+                          }}</label
+                        >
+                        <!-- Increment 173: only the choices the purpose's workflow has (ROA-CPS: no screen out). -->
+                        @if (!r.intake.decisionActions || r.intake.decisionActions.includes('screen-out')) {
+                          <label class="ds-check"
+                            ><input
+                              type="radio"
+                              name="d"
+                              value="screen-out"
+                              [(ngModel)]="decision.decision"
+                            />
+                            {{
+                              r.intake.decisionLabels?.['screen-out'] ??
+                                (r.intake.screens
+                                  ? 'Screen out'
+                                  : r.intake.opensCase
+                                    ? 'Do not approve'
+                                    : 'Close without action')
+                            }}</label
+                          >
+                        }
+                        <label class="ds-check"
+                          ><input type="radio" name="d" value="return" [(ngModel)]="decision.decision" />
+                          {{ r.intake.decisionLabels?.['return'] ?? 'Return to the intake worker' }}</label
+                        >
+                      </fieldset>
+                      <!-- Increment 190 (ROH-18, CJAMS Decision tab): the supervisor's Status. -->
+                      @if (decision.decision === 'screen-in' && supervisorStatusTable()) {
+                        <div class="ds-field">
+                          <label for="supervisor-status">Status <span class="ds-req">(required)</span></label>
+                          <select
+                            id="supervisor-status"
+                            name="supervisorStatus"
+                            [ngModel]="supervisorStatus()"
+                            (ngModelChange)="decision.supervisorStatus = $event"
+                          >
+                            <option value="">Select</option>
+                            @for (o of codes.options(supervisorStatusTable()); track o.key) {
+                              <option [value]="o.key">{{ o.label }}</option>
+                            }
+                          </select>
+                        </div>
+                      }
+                      <!-- Increment 145 (CJAMS): the case is assigned in the Assign Case dialog after approval. -->
+                      @if (decision.decision === 'screen-in' && r.intake.caseKind === 'investigation') {
+                        <div class="ds-grid-2">
+                          <div class="ds-field">
+                            <label for="pathway">Pathway</label>
+                            <select id="pathway" name="pathway" [(ngModel)]="decision.pathway">
+                              @for (o of codes.options('case-pathway'); track o.key) {
+                                <option [value]="o.key">{{ o.label }}</option>
+                              }
+                            </select>
+                          </div>
+                          <div class="ds-field">
+                            <label for="hours">Response time override (hours)</label>
+                            <p class="ds-hint" id="hours-hint">Leave empty to use the recommendation.</p>
+                            <input
+                              id="hours"
+                              name="hours"
+                              type="number"
+                              min="0"
+                              max="720"
+                              [(ngModel)]="decision.responseHours"
+                              aria-describedby="hours-hint"
+                            />
+                          </div>
+                        </div>
+                      }
+                      @if (decision.decision === 'screen-out') {
+                        <div class="ds-field">
+                          <label for="reason">Screen-out reason</label>
+                          <select id="reason" name="reason" [(ngModel)]="decision.reason">
+                            <option value="">Choose…</option>
+                            @for (c of codes.options('screen-out-reason'); track c.key) {
+                              <option [value]="c.key">{{ c.label }}</option>
+                            }
+                          </select>
+                        </div>
+                      }
+                      <div class="ds-field">
+                        <label for="note"
+                          >Note to the record
+                          @if (againstSdm()) {
+                            <span class="ds-req"
+                              >(required: the decision differs from the screening tool recommendation)</span
+                            >
+                          }
+                        </label>
+                        <textarea id="note" name="note" rows="3" [(ngModel)]="decision.note"></textarea>
+                        <!-- CPS-033: speech to text for the supervisor's decision notes. -->
+                        <ccwis-dictation-button
+                          field="Note to the record"
+                          (heard)="decision.note = dictate(decision.note, $event)"
+                        />
+                      </div>
+                      @if (decisionLate() && decision.decision !== 'return') {
+                        <div class="ds-field">
+                          <label for="decision-delay"
+                            >Reason the decision is late <span class="ds-req">(required)</span></label
+                          >
+                          <textarea
+                            id="decision-delay"
+                            name="decisionDelay"
+                            rows="2"
+                            [(ngModel)]="decision.delayReason"
+                          ></textarea>
+                        </div>
+                      }
+                      <button
+                        type="button"
+                        class="ds-btn primary"
+                        (click)="decide()"
+                        [disabled]="
+                          busy() ||
+                          (decision.decision === 'screen-in' &&
+                            !!supervisorStatusTable() &&
+                            !supervisorStatus()) ||
+                          (decisionLate() &&
+                            decision.decision !== 'return' &&
+                            !decision.delayReason.trim()) ||
+                          (againstSdm() && !decision.note.trim())
+                        "
+                      >
+                        <ds-icon name="check" [size]="18" /> Record decision
+                      </button>
+                    </div>
+                  </section>
+                } @else if (r.status === 'pending-approval') {
+                  <ds-alert type="info" heading="Waiting for the supervisor"
+                    >A supervisor other than the intake worker records the screening decision.</ds-alert
+                  >
+                }
+
+                @if (canOverride()) {
+                  <section class="ds-card" aria-labelledby="override-h">
+                    <header>
+                      <h2 id="override-h">Override the decision</h2>
+                      @if (overrideDue(); as d) {
+                        <span class="ds-muted"
+                          ><ds-icon name="schedule" [size]="16" /> Window: {{ d.label }}</span
+                        >
+                      }
+                    </header>
+                    <div class="ds-card-body">
+                      <fieldset class="ds-field">
+                        <legend class="ds-label">Override</legend>
+                        @if (r.status === 'screened-in') {
+                          <label class="ds-check"
+                            ><input
+                              type="radio"
+                              name="o"
+                              value="override-screen-out"
+                              [(ngModel)]="override.action"
+                            />
+                            Screen out (cancels the case; nothing is deleted)</label
+                          >
+                        }
+                        <label class="ds-check"
+                          ><input
+                            type="radio"
+                            name="o"
+                            value="override-return"
+                            [(ngModel)]="override.action"
+                          />
+                          Return to the intake worker</label
+                        >
+                      </fieldset>
+                      <div class="ds-field">
+                        <label for="o-reason">Reason <span class="ds-req">(required)</span></label>
+                        <textarea
+                          id="o-reason"
+                          name="oreason"
+                          rows="2"
+                          [(ngModel)]="override.reason"
+                        ></textarea>
+                      </div>
+                      <button
+                        type="button"
+                        class="ds-btn"
+                        (click)="doOverride()"
+                        [disabled]="busy() || override.reason.trim().length < 5"
+                      >
+                        Override
+                      </button>
+                      <ccwis-override-narrative
+                        [report]="r"
+                        [workers]="workers()"
+                        (changed)="overridden($event)"
+                      />
+                    </div>
+                  </section>
+                }
+
+                @if (!canDecide()) {
+                  <dl class="ds-dl">
+                    <dt>Status</dt>
+                    <dd>{{ r.statusLabel }}</dd>
+                    <dt>Decided by</dt>
+                    <dd>{{ r.decidedByName ?? '—' }}</dd>
+                    <dt>Supervisor note</dt>
+                    <dd>{{ r.decisionReason || '—' }}</dd>
+                  </dl>
+                }
+              </div>
+            }
+            @case ('record-history') {
+              <div class="ds-stack">
+                <ccwis-intake-comments
+                  [report]="r"
+                  [canComment]="session.can('intake.report.use', 'use')"
+                  (changed)="load()"
+                />
+                <ccwis-decision-history
+                  [rows]="r.decisions ?? []"
+                  heading="Submission history"
+                  headingId="sub-h"
+                />
+                <section aria-labelledby="tl-h">
+                  <h3 id="tl-h">Timeline</h3>
+                  <ds-timeline [entries]="timeline()" />
+                </section>
+              </div>
+            }
+          }
+        </div>
+      </section>
+      <ccwis-report-glance rail [report]="r" [checks]="r.submitChecks" (go)="openSection($event)" />
+    </ds-record-layout>
+  }
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="This report could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+} @else {
+  <ds-loader label="Loading the report…" />
+}
+<ccwis-assign-case-dialog (done)="assigned($event)" />

@@ -1,0 +1,638 @@
+@let v = d.values;
+<!-- Unified pass (U-EXPAND): the groups are expanders (FormAssistService). Name, identity and any
+     group with required fields left start open; the supplementary groups start closed. Closed groups
+     keep their fields in the form: they are saved and checked as before. -->
+<form class="pf" [attr.id]="formId()" (ngSubmit)="submit()" novalidate>
+  <p class="ds-hint legend-note">
+    <span class="federal-key" aria-hidden="true"></span> Highlighted questions are reported to the federal
+    government (AFCARS and NCANDS).
+  </p>
+  @if (missing().length) {
+    <ds-alert type="error" heading="Answer the required questions">
+      <ul>
+        @for (m of missing(); track m) {
+          <li>{{ m }}</li>
+        }
+      </ul>
+    </ds-alert>
+  }
+  @if (problem(); as e) {
+    <ds-alert type="error" heading="The profile was not saved" [reference]="e.reference">
+      <p>{{ e.message }}</p>
+      @for (x of e.details; track $index) {
+        <p>{{ x.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="person" [size]="20" />Name and dates</legend>
+    <div class="grid">
+      <div class="ds-field">
+        <label for="pp-prefix">Prefix</label>
+        <select id="pp-prefix" name="prefix" [(ngModel)]="v['namePrefix']">
+          <option value="">None</option>
+          @for (o of options('name-prefix', 'namePrefix'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-given">First name <span class="ds-req">(required)</span></label>
+        <input id="pp-given" name="given" [(ngModel)]="v['givenName']" autocomplete="off" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-middle">Middle name</label>
+        <input id="pp-middle" name="middle" [(ngModel)]="v['middleName']" autocomplete="off" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-family">Last name <span class="ds-req">(required)</span></label>
+        <input id="pp-family" name="family" [(ngModel)]="v['familyName']" autocomplete="off" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-suffix">Suffix</label>
+        <select id="pp-suffix" name="suffix" [(ngModel)]="v['nameSuffix']">
+          <option value="">None</option>
+          @for (o of options('name-suffix', 'nameSuffix'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field federal">
+        <label for="pp-dob"
+          >Date of birth<span class="sr-only"> (reported federally)</span>
+          @if (req('birthDate')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <input id="pp-dob" type="date" name="dob" [(ngModel)]="v['birthDate']" aria-describedby="pp-age" />
+        <p class="ds-hint" id="pp-age">{{ age() ? 'Age: ' + age() : 'Age not known' }}</p>
+        <label class="ds-check"
+          ><input type="checkbox" name="dobEst" [(ngModel)]="v['birthDateEstimated']" /> Approximate
+          date</label
+        >
+      </div>
+      <div class="ds-field">
+        <label for="pp-death">Date of death</label>
+        <input id="pp-death" type="date" name="death" [(ngModel)]="v['deathDate']" />
+        <label class="ds-check"
+          ><input
+            type="checkbox"
+            name="deathEst"
+            [(ngModel)]="v['deathDateEstimated']"
+            [disabled]="!v['deathDate']"
+          />
+          Approximate date</label
+        >
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="language" [size]="20" />Identity and language</legend>
+    <div class="grid">
+      <div class="ds-field federal">
+        <label for="pp-sex"
+          >Gender<span class="sr-only"> (reported federally)</span>
+          @if (req('sex')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-sex" name="sex" [(ngModel)]="v['sex']">
+          <option value="">Choose…</option>
+          @for (o of options('sex', 'sex'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field federal">
+        <label for="pp-eth"
+          >Ethnicity<span class="sr-only"> (reported federally)</span>
+          @if (req('ethnicity')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-eth" name="eth" [(ngModel)]="v['ethnicity']">
+          <option value="">Choose…</option>
+          @for (o of options('ethnicity', 'ethnicity'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-lang">Primary language</label>
+        <select id="pp-lang" name="lang" [(ngModel)]="v['primaryLanguage']">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('language'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-lang2">Secondary language</label>
+        <select id="pp-lang2" name="lang2" [(ngModel)]="v['secondaryLanguage']">
+          <option value="">None</option>
+          @for (o of codes.options('language'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-occupation">Occupation</label>
+        <input id="pp-occupation" name="occupation" [(ngModel)]="v['occupation']" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-religion">Religion</label>
+        <input id="pp-religion" name="religion" [(ngModel)]="v['religion']" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-tribe">Tribal affiliation</label>
+        <input id="pp-tribe" name="tribe" [(ngModel)]="v['tribalAffiliation']" />
+      </div>
+      <!-- Increment 214 (C-2.1): the current living arrangement and its description. -->
+      <div class="ds-field">
+        <label for="pp-living">Current living arrangement</label>
+        <select id="pp-living" name="living" [(ngModel)]="v['livingArrangement']">
+          <option value="">Not recorded</option>
+          @for (o of options('person-living-arrangement', 'livingArrangement'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-living-desc">Living arrangement description</label>
+        <textarea
+          id="pp-living-desc"
+          name="livingDesc"
+          rows="2"
+          maxlength="500"
+          [(ngModel)]="v['livingArrangementDescription']"
+        ></textarea>
+      </div>
+    </div>
+    <label class="ds-check"
+      ><input type="checkbox" name="interp" [(ngModel)]="v['interpreterNeeded']" /> Needs an
+      interpreter</label
+    >
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg data-fg-start="collapsed">
+    <legend>
+      <ds-icon name="groups" [size]="20" /> Race (all that apply)<span
+        class="fed-mark"
+        aria-hidden="true"
+      ></span
+      ><span class="sr-only"> (reported federally)</span>
+      @if (req('races')) {
+        <span class="ds-req">(required)</span>
+      }
+    </legend>
+    <div class="choices federal">
+      @for (o of codes.options('race'); track o.key) {
+        <label class="ds-check"
+          ><input type="checkbox" [name]="'race-' + o.key" [(ngModel)]="d.races[o.key]" />
+          {{ o.label }}</label
+        >
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg-start="collapsed">
+    <legend><ds-icon name="account_balance" [size]="20" />Adoption, guardianship and ICWA</legend>
+    <div class="grid">
+      <div class="ds-field federal">
+        <label for="pp-adopted"
+          >Has the child ever been legally adopted?<span class="sr-only"> (reported federally)</span>
+          @if (req('priorAdoption')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-adopted" name="adopted" [(ngModel)]="d.values['priorAdoption']">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('prior-permanency'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      @if (d.values['priorAdoption'] === 'yes') {
+        <div class="ds-field">
+          <label for="pp-adopted-on">Month the adoption took effect</label>
+          <input id="pp-adopted-on" type="date" name="adoptedOn" [(ngModel)]="d.values['priorAdoptionOn']" />
+        </div>
+        <label class="ds-check federal"
+          ><input type="checkbox" name="intercountry" [(ngModel)]="d.values['priorAdoptionIntercountry']" />
+          The most recent prior adoption was an intercountry adoption<span class="sr-only">
+            (reported federally)</span
+          ></label
+        >
+      }
+      <div class="ds-field federal">
+        <label for="pp-guardian"
+          >Did the child have a prior legal guardianship before the current out-of-home placement?<span
+            class="sr-only"
+          >
+            (reported federally)</span
+          >
+          @if (req('priorGuardianship')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-guardian" name="guardian" [(ngModel)]="d.values['priorGuardianship']">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('prior-permanency'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      @if (d.values['priorGuardianship'] === 'yes') {
+        <div class="ds-field">
+          <label for="pp-guardian-on">Month the guardianship took effect</label>
+          <input
+            id="pp-guardian-on"
+            type="date"
+            name="guardianOn"
+            [(ngModel)]="d.values['priorGuardianshipOn']"
+          />
+        </div>
+      }
+      <div class="ds-field federal">
+        <label for="pp-icwa"
+          >ICWA Status Inquiry<span class="sr-only"> (reported federally)</span>
+          @if (req('icwaInquiry')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-icwa" name="icwa" [(ngModel)]="d.values['icwaInquiry']">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('yes-no-unknown'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <!-- Increment 179 (CJAMS Person Module r43–r44): asked when the inquiry is Yes. -->
+      @if (follow('icwaMembership').shown) {
+        <div class="ds-field">
+          <label for="pp-icwa-member"
+            >Current member or eligible for membership?
+            @if (follow('icwaMembership').required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <select id="pp-icwa-member" name="icwaMember" [(ngModel)]="d.values['icwaMembership']">
+            <option value="">Not recorded</option>
+            @for (o of codes.options('yes-no-unknown'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (follow('icwaTribeName').shown) {
+        <div class="ds-field">
+          <label for="pp-icwa-tribe"
+            >Name of the federally recognized tribe
+            @if (follow('icwaTribeName').required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <input
+            id="pp-icwa-tribe"
+            name="icwaTribe"
+            maxlength="200"
+            [(ngModel)]="d.values['icwaTribeName']"
+          />
+        </div>
+      }
+      <div class="ds-field federal">
+        <label for="pp-icwa-def"
+          >Is child ICWA under definition<span class="sr-only"> (reported federally)</span>
+          @if (req('icwaUnderDefinition')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-icwa-def" name="icwaDef" [(ngModel)]="d.values['icwaUnderDefinition']">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('yes-no-unknown'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <!-- Increment 179 (CJAMS Person Module r46–r47): asked when the child is ICWA under definition. -->
+      @if (follow('icwaLegalNotice').shown) {
+        <div class="ds-field">
+          <label for="pp-icwa-notice"
+            >Was legal notice sent to the tribe?
+            @if (follow('icwaLegalNotice').required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <select id="pp-icwa-notice" name="icwaNotice" [(ngModel)]="d.values['icwaLegalNotice']">
+            <option value="">Not recorded</option>
+            @for (o of codes.options('yes-no-unknown'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+      }
+      @if (follow('icwaNotifiedOn').shown) {
+        <div class="ds-field">
+          <label for="pp-icwa-notified"
+            >Date of notification
+            @if (follow('icwaNotifiedOn').required) {
+              <span class="ds-req">(required)</span>
+            }
+          </label>
+          <input
+            id="pp-icwa-notified"
+            type="date"
+            name="icwaNotified"
+            [(ngModel)]="d.values['icwaNotifiedOn']"
+          />
+        </div>
+      }
+    </div>
+    @if (rule('motherMarried').shown) {
+      <fieldset class="group federal">
+        <legend>
+          Mother (biological) married at the time of the child's birth?<span class="sr-only">
+            (reported federally)</span
+          >
+        </legend>
+        @for (o of codes.options('mother-married-at-birth'); track o.key) {
+          <label class="ds-check"
+            ><input
+              type="radio"
+              name="motherMarried"
+              [value]="o.key"
+              [(ngModel)]="d.values['motherMarried']"
+            />
+            {{ o.label }}</label
+          >
+        }
+      </fieldset>
+    }
+  </fieldset>
+  <fieldset class="ds-form-group" data-fg-start="collapsed">
+    <legend><ds-icon name="public" [size]="20" />Citizenship</legend>
+    <fieldset class="group">
+      <legend>Is a US citizen?</legend>
+      <label class="ds-check"
+        ><input
+          type="radio"
+          name="usCitizen"
+          value="yes"
+          [checked]="d.values['usCitizen'] === 'yes'"
+          (change)="citizen('yes')"
+        />
+        Yes</label
+      >
+      <label class="ds-check"
+        ><input
+          type="radio"
+          name="usCitizen"
+          value="no"
+          [checked]="d.values['usCitizen'] === 'no'"
+          (change)="citizen('no')"
+        />
+        No</label
+      >
+    </fieldset>
+    <div class="grid">
+      <div class="ds-field">
+        <label for="pp-cit">Primary citizenship</label>
+        <select
+          id="pp-cit"
+          name="cit"
+          [(ngModel)]="d.values['citizenship']"
+          [disabled]="d.values['usCitizen'] === 'yes'"
+        >
+          <option value="">Not recorded</option>
+          @for (o of options('country', 'citizenship'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-cit2">Secondary citizenship</label>
+        <select id="pp-cit2" name="cit2" [(ngModel)]="d.values['secondaryCitizenship']">
+          <option value="">None</option>
+          @for (o of options('country', 'secondaryCitizenship'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-nat">Nationality</label>
+        <select id="pp-nat" name="nat" [(ngModel)]="d.values['nationality']">
+          <option value="">Not recorded</option>
+          @for (o of options('nationality', 'nationality'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg-start="collapsed">
+    <legend><ds-icon name="accessibility_new" [size]="20" />Physical description</legend>
+    <div class="grid">
+      <div class="ds-field">
+        <label for="pp-hft">Height in feet</label>
+        <input id="pp-hft" type="number" min="0" max="9" name="hft" [(ngModel)]="d.physical['heightFeet']" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-hin">Height in inches</label>
+        <input
+          id="pp-hin"
+          type="number"
+          min="0"
+          max="11"
+          name="hin"
+          [(ngModel)]="d.physical['heightInches']"
+        />
+      </div>
+      <div class="ds-field">
+        <label for="pp-wlb">Weight in pounds</label>
+        <input id="pp-wlb" type="number" min="0" name="wlb" [(ngModel)]="d.physical['weightPounds']" />
+      </div>
+      <div class="ds-field">
+        <label for="pp-woz">Weight in ounces</label>
+        <input
+          id="pp-woz"
+          type="number"
+          min="0"
+          max="15"
+          name="woz"
+          [(ngModel)]="d.physical['weightOunces']"
+        />
+      </div>
+      <div class="ds-field">
+        <label for="pp-tattoo">Tattoo</label>
+        <input id="pp-tattoo" name="tattoo" [(ngModel)]="d.physical['tattoo']" />
+      </div>
+      @for (s of physicalSelects; track s[0]) {
+        <div class="ds-field">
+          <label [for]="'pp-ph-' + s[0]">{{ s[1] }}</label>
+          <select [id]="'pp-ph-' + s[0]" [name]="'ph-' + s[0]" [(ngModel)]="d.physical[s[0]]">
+            <option value="">Not recorded</option>
+            @for (o of codes.options(s[2]); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+      }
+      <div class="ds-field">
+        <label for="pp-marks">Physical marks</label>
+        <input id="pp-marks" name="marks" [(ngModel)]="d.physical['marks']" />
+      </div>
+    </div>
+    @if (earlierPhysical(); as earlier) {
+      <p class="ds-hint">Recorded earlier: {{ earlier }}</p>
+    }
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg data-fg-start="collapsed">
+    <legend><ds-icon name="check_circle" [size]="20" />Checks</legend>
+    <div class="checks">
+      <!-- Increment 173 (CJAMS SEN): under 65 days only; "Historic" once the flag is historic. -->
+      <label class="ds-check"
+        ><input
+          type="checkbox"
+          name="sen"
+          [(ngModel)]="d.values['substanceExposedNewborn']"
+          [disabled]="!senEnabled()"
+        />
+        {{
+          person()?.senStatus?.status === 'historic'
+            ? 'Historic substance exposed newborn'
+            : 'Substance exposed newborn'
+        }}</label
+      >
+      <label class="ds-check"
+        ><input
+          type="checkbox"
+          name="sexOffender"
+          [(ngModel)]="d.values['sexOffenderChecked']"
+          [disabled]="!rule('sexOffenderChecked').enabled"
+        />
+        Sex offender registry checked</label
+      >
+      <label class="ds-check"
+        ><input type="checkbox" name="judiciary" [(ngModel)]="d.values['judiciaryCaseSearch']" /> Judiciary
+        case search</label
+      >
+      <label class="ds-check"
+        ><input
+          type="checkbox"
+          name="safeHaven"
+          [(ngModel)]="d.values['safeHavenBaby']"
+          [disabled]="!rule('safeHavenBaby').enabled"
+        />
+        Safe haven baby</label
+      >
+      <label class="ds-check"
+        ><input type="checkbox" name="birthMatch" [(ngModel)]="d.values['birthMatch']" /> Birth match</label
+      >
+    </div>
+    @if (d.values['substanceExposedNewborn'] === true) {
+      <div class="ds-field sen-class">
+        <label for="sen-class">Substance class <span class="ds-req">(required)</span></label>
+        <select id="sen-class" name="senSubstanceClass" [(ngModel)]="d.values['senSubstanceClass']">
+          <option value="">Select</option>
+          @for (o of options('sen-substance-class', 'senSubstanceClass'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (person()?.senStatus; as s) {
+      <p class="ds-hint" role="status">
+        {{
+          s.status === 'active' ? 'Active Substance Exposed Newborn' : 'Historic Substance Exposed Newborn'
+        }}
+      </p>
+    }
+    @if (person()?.senHistory?.length) {
+      <details class="history">
+        <summary>SEN change history</summary>
+        <ul>
+          @for (h of person()?.senHistory ?? []; track $index) {
+            <li>{{ date(h.on) }}: {{ h.value ? 'Substance exposed newborn' : 'Not substance exposed' }}</li>
+          }
+        </ul>
+      </details>
+    }
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg-start="collapsed">
+    <legend><ds-icon name="security" [size]="20" />Worker safety</legend>
+    <div class="grid safety">
+      @for (q of safetyQuestions; track q[0]) {
+        <fieldset class="group">
+          <legend>
+            {{ q[1] }}
+            @if (req('workerSafety')) {
+              <span class="ds-req">(required)</span>
+            }
+          </legend>
+          @for (o of codes.options('yes-no-unknown'); track o.key) {
+            <label class="ds-check"
+              ><input
+                type="radio"
+                [name]="'safety-' + q[0]"
+                [value]="o.key"
+                [(ngModel)]="d.safety[q[0]]!.answer"
+              />
+              {{ o.label }}</label
+            >
+          }
+          <div class="ds-field">
+            <label [for]="'pp-reason-' + q[0]"
+              >Reason<span class="sr-only"> for {{ q[1] }}</span></label
+            >
+            <input
+              [id]="'pp-reason-' + q[0]"
+              [name]="'reason-' + q[0]"
+              [(ngModel)]="d.safety[q[0]]!.reason"
+            />
+          </div>
+        </fieldset>
+      }
+    </div>
+  </fieldset>
+
+  <fieldset class="ds-form-group" data-fg data-fg-start="collapsed">
+    <legend><ds-icon name="people" [size]="20" />Marital status</legend>
+    <div class="grid">
+      <div class="ds-field federal">
+        <label for="pp-marital"
+          >Status<span class="sr-only"> (reported federally)</span>
+          @if (req('maritalStatus')) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pp-marital" name="marital" [(ngModel)]="d.values['maritalStatus']">
+          <option value="">Not recorded</option>
+          @for (o of options('marital-status', 'maritalStatus'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pp-marital-c">Comments if any</label>
+        <textarea
+          id="pp-marital-c"
+          name="maritalC"
+          rows="2"
+          [(ngModel)]="d.values['maritalComment']"
+        ></textarea>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="actions ds-form-actions">
+    <button type="submit" class="ds-btn primary" [disabled]="busy()">
+      <ds-icon name="check" [size]="18" /> {{ submitLabel() }}
+    </button>
+    <button type="button" class="ds-btn" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

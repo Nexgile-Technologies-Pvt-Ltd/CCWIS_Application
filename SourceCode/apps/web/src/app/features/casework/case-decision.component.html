@@ -1,0 +1,153 @@
+<section class="ds-card ds-banded" aria-labelledby="dec-h">
+  <header>
+    <h2 id="dec-h">Decision</h2>
+    <span class="head-actions">
+      @if (canAdd() && !adding()) {
+        <button type="button" class="ds-btn primary" (click)="add()">
+          <ds-icon name="add" [size]="18" /> Add
+        </button>
+      }
+    </span>
+  </header>
+  <div class="ds-card-body ds-stack">
+    @if (problem(); as e) {
+      <p class="ds-error" role="alert">{{ e }}</p>
+    }
+    <div class="wrap" tabindex="0" role="region" aria-labelledby="dec-cap">
+      <table>
+        <caption id="dec-cap" class="sr-only">
+          Status and decision requests
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Requested date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Recommendation</th>
+            <th scope="col">User</th>
+            <th scope="col">Role</th>
+            <th scope="col">Reviewer comments</th>
+            <th scope="col">Approval status</th>
+            <th scope="col">Approved by</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.id) {
+            <tr>
+              <th scope="row">{{ when(r.submittedAt) }}</th>
+              <td>
+                <span [class]="'ds-pill tone-' + tone(r.details?.['status'] ?? '')">{{ statusOf(r) }}</span>
+              </td>
+              <td>{{ recommendationOf(r) }}</td>
+              <td>{{ r.submittedByName ?? '—' }}</td>
+              <td>{{ (r.submittedByRoles ?? []).join(', ') || '—' }}</td>
+              <td>{{ r.details?.['comments'] || '—' }}</td>
+              <td>
+                <span [class]="'ds-pill tone-' + tone(r.status)">{{ approvalStatus(r) }}</span>
+              </td>
+              <td>{{ r.status === 'approved' ? (r.decidedByName ?? '—') : '—' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8">
+                <ds-empty-state art="documents" title="No status or decision requested yet." />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (case().closureApproval) {
+      <form class="verdict" aria-labelledby="ap-legend" (ngSubmit)="submitVerdict()">
+        <fieldset class="ds-field plain">
+          <legend id="ap-legend" class="ds-label">Approval status</legend>
+          <label class="ds-check"
+            ><input type="radio" name="verdict" value="approve" [(ngModel)]="verdict" /> Approve</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="verdict" value="deny" [(ngModel)]="verdict" /> Denied</label
+          >
+        </fieldset>
+        @if (verdict === 'deny') {
+          <div class="ds-field">
+            <label for="ap-note">What needs to change <span class="ds-req">(required)</span></label>
+            <textarea id="ap-note" name="apNote" rows="2" [(ngModel)]="verdictNote"></textarea>
+          </div>
+        }
+        <button
+          type="submit"
+          class="ds-btn primary"
+          [disabled]="busy() || !verdict || (verdict === 'deny' && !verdictNote.trim())"
+        >
+          Submit
+        </button>
+      </form>
+    }
+
+    @if (adding()) {
+      <form class="ds-stack" aria-labelledby="sd-h" (ngSubmit)="save()">
+        <h3 id="sd-h">Status/Decision</h3>
+        <div class="row">
+          <div class="ds-field">
+            <label for="sd-status">Status <span class="ds-req">(required)</span></label>
+            <select id="sd-status" name="sdStatus" [(ngModel)]="draft.status" required>
+              <option value="">- Select -</option>
+              @for (o of codes.options('closure-status'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="sd-dec">Decision <span class="ds-req">(required)</span></label>
+            <select id="sd-dec" name="sdDec" [(ngModel)]="draft.decision" required>
+              <option value="">- Select -</option>
+              @for (o of codes.options('closure-decision'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="sd-sup">Select supervisor <span class="ds-req">(required)</span></label>
+            <select id="sd-sup" name="sdSup" [(ngModel)]="draft.supervisorId" required>
+              <option value="">- Select -</option>
+              @for (u of supervisors(); track u.id) {
+                <option [value]="u.id">{{ u.displayName }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="ds-field">
+          <label for="sd-com">Review comments</label>
+          <textarea id="sd-com" name="sdCom" rows="4" [(ngModel)]="draft.comments"></textarea>
+        </div>
+        <div class="row">
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="adding.set(false)">Cancel</button>
+          <button type="submit" class="ds-btn primary" [disabled]="busy()">Save</button>
+        </div>
+      </form>
+    }
+
+    @if (canReopen()) {
+      <form class="ds-stack" aria-labelledby="ro-h" (ngSubmit)="reopen()">
+        <h3 id="ro-h">Re-open case</h3>
+        <div class="ds-field">
+          <label for="ro-r">New information <span class="ds-req">(required)</span></label>
+          <textarea id="ro-r" name="r" rows="2" [(ngModel)]="reopenReason" required></textarea>
+        </div>
+        <button type="submit" class="ds-btn" [disabled]="busy() || reopenReason.trim().length < 5">
+          Re-open case
+        </button>
+      </form>
+    }
+  </div>
+</section>
+
+<ds-confirm-dialog heading="Case Closure Checklist" confirmLabel="Confirm closure" (confirmed)="confirm()">
+  <p>
+    <strong
+      >A check mark indicates that the activity has been completed. All unchecked items must be completed to
+      close the case.</strong
+    >
+  </p>
+  <ds-checklist [items]="case().closureChecks" (picked)="check.emit($event)" />
+</ds-confirm-dialog>

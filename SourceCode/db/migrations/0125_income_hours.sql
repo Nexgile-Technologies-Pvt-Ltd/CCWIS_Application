@@ -1,0 +1,1 @@
+ALTER TABLE "person"."income_record" ADD COLUMN "hours_per_month" integer;

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ccwis
+description: One CCWIS installation (one agency, ADR-0001) on Kubernetes (EKS); docs/plans/aws-deployment-plan.md
+type: application
+version: 0.1.0
+appVersion: '0.0.0'

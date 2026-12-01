@@ -1,0 +1,319 @@
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem 1rem;
+  margin: 0 0 1rem;
+}
+legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+.radios {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.radios legend {
+  font-weight: 600;
+  padding: 0;
+}
+/* CW-ASMT-008: "Clear selection" under a question's choices. */
+.radios .clear {
+  margin-top: 0.25rem;
+}
+.field {
+  margin: 0.75rem 0;
+  max-width: 36rem;
+}
+/*
+ * 2026-11-06 (record mockup approved by the product owner): the fields in two columns when the form
+ * is wide enough (each column at least 18rem, so beside a record's menu and rail too), in their
+ * order; long text, grids and other full fields (form-layout.ts) span both. One column when narrow.
+ * No container query: a size container would collapse where the form is sized by its content.
+ */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, calc(50% - 1rem))), 1fr));
+  gap: 0.75rem 2rem;
+  margin: 0.75rem 0;
+}
+/* Grid items do not collapse margins: the row gap keeps the one-column rhythm. */
+.fields > .field,
+.fields > .score.total {
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+.fields > .field.full,
+.fields > .score.total {
+  grid-column: 1 / -1;
+}
+/* A stepper form (an assessment questionnaire) keeps one column beside its step list. */
+.step .fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Increment 146: grids and guidance use the full width; system-set decision options are greyed. */
+.field.wide {
+  max-width: none;
+}
+/* Increment 212: a sub-item (CANS Runaway, Medical/Physical) sits indented under its row. */
+.field.indent {
+  margin-inline-start: 2rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--border);
+}
+.guidance p {
+  margin: 0 0 0.25rem;
+}
+.guidance ol {
+  margin: 0;
+}
+.guidance .answers dt {
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+.guidance .answers dd {
+  margin: 0.125rem 0 0;
+  white-space: pre-wrap;
+}
+.hint {
+  color: var(--muted);
+  margin: 0.25rem 0;
+}
+.check.system {
+  color: var(--muted);
+}
+.btn.small {
+  padding: 0.25rem 0.5rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--text);
+}
+.field.has-error {
+  border-left: 0.25rem solid var(--error);
+  padding-left: 0.75rem;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 400;
+}
+.req {
+  font-weight: 400;
+  color: var(--muted);
+}
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+.error {
+  color: var(--error);
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+.summary {
+  border: 0.25rem solid var(--error);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.summary-heading {
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+.btn {
+  /* The shared button system (refresh.css section 38). */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: var(--control-radius, var(--radius));
+  padding: 0.45rem 1rem;
+  min-height: var(--control-h, var(--target-min));
+  cursor: pointer;
+  background: var(--surface, var(--bg));
+  color: var(--primary);
+  border: 1px solid var(--primary);
+}
+.btn:hover {
+  background: var(--hover);
+}
+.primary {
+  background: var(--primary);
+  color: var(--on-primary, var(--bg));
+  border: 1px solid var(--primary);
+}
+.primary:hover {
+  background: var(--primary-dark, var(--primary));
+}
+
+/* Increment 147: MFIRA item scores and total, reference tables, prefilled fields, signatures. */
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+.score strong {
+  color: var(--text);
+}
+.score.total {
+  font-weight: 700;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+.ref {
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+.ref th,
+.ref td {
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.75rem;
+  text-align: left;
+}
+input.prefilled {
+  background: var(--bg-alt);
+}
+.sig-label {
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+img.sig {
+  max-width: 360px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+/*
+ * Increment 203 (A-9, A-20): stepper mode. The vertical step list sits beside the current step
+ * when the form is wide enough (a container query, so it also works next to a record rail) and
+ * above it otherwise. The action bar is sticky; the page's scroll padding keeps focus clear of it.
+ */
+.stepper-wrap {
+  container-type: inline-size;
+}
+.stepper-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+@container (min-width: 40rem) {
+  .stepper-form {
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+  }
+  .steps {
+    position: sticky;
+    top: 0.5rem;
+  }
+}
+.step {
+  margin: 0;
+  min-width: 0;
+}
+.step:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+ds-action-bar .btn {
+  min-height: var(--target-min);
+}
+ds-action-bar .btn:not(.primary) {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--text);
+}
+/* Increment 240 (OOH-48): the info button sits at the top right of its field, beside the label. */
+.field:has(> .field-info) {
+  position: relative;
+  padding-inline-end: 2rem;
+}
+.field > .field-info {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 0;
+  z-index: 1;
+  max-width: 18rem;
+  justify-content: flex-end;
+}
+
+/* UI refresh: consistent field rhythm, clearer focus, and calmer form actions.
+   Existing controls, validation bindings, and workflow behaviour are unchanged. */
+.field {
+  min-width: 0;
+  align-content: start;
+}
+.field > label,
+.field > legend {
+  line-height: var(--leading-tight, 1.25);
+}
+.field > .hint,
+.field > .guidance {
+  max-width: 72ch;
+}
+.fields {
+  row-gap: 1rem;
+}
+.fields > .field {
+  min-width: 0;
+}
+.field input:not([type='checkbox']):not([type='radio']),
+.field select,
+.field textarea {
+  min-height: var(--target-min, 2.75rem);
+  box-sizing: border-box;
+}
+.field textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible,
+.check input:focus-visible,
+.btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.field.has-error {
+  border-radius: var(--radius-sm, 4px);
+  background: color-mix(in srgb, var(--invalid-bg) 35%, transparent);
+}
+form > .btn {
+  min-height: var(--target-min, 2.75rem);
+}
+form > .btn + .btn {
+  margin-inline-start: var(--space-2, 0.5rem);
+}
+@media (max-width: 40rem) {
+  form > .btn {
+    margin: 0 var(--space-2, 0.5rem) var(--space-2, 0.5rem) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field input,
+  .field select,
+  .field textarea,
+  .btn {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}

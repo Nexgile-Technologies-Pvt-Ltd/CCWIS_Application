@@ -1,0 +1,216 @@
+@if (loadProblem(); as e) {
+  <p class="ds-error" role="alert">{{ e }}</p>
+}
+
+@if (!readOnly()) {
+  <section class="ds-card ds-banded section" aria-labelledby="dup-h">
+    <header><h2 id="dup-h">Possible duplicates</h2></header>
+    <div class="ds-card-body">
+      <p class="ds-hint">
+        People whose name, date of birth or identifier match this record closely (the agency's person matching
+        settings). Merge them when they are the same person.
+      </p>
+      @if (duplicates(); as list) {
+        @if (list.length) {
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Possible duplicates">
+            <table class="ds-table">
+              <caption class="sr-only">
+                Possible duplicates of
+                {{
+                  personName()
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Person ID</th>
+                  <th scope="col">Born</th>
+                  <th scope="col">Match score</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of list; track c.id) {
+                  <tr>
+                    <td>
+                      <a [routerLink]="['/app/persons', c.id]">{{ c.givenName }} {{ c.familyName }}</a>
+                    </td>
+                    <td>{{ idOf(c) }}</td>
+                    <td>{{ c.birthDate ? date(c.birthDate) : 'Not known' }}</td>
+                    <td>{{ c.score }}{{ c.matchedOn ? ' (same ' + c.matchedOn + ')' : '' }}</td>
+                    <td>
+                      @if (canRequest()) {
+                        <button
+                          type="button"
+                          class="ds-btn small"
+                          [attr.aria-label]="'Merge ' + c.givenName + ' ' + c.familyName + ' ' + idOf(c) + '…'"
+                          (click)="openMerge(c)"
+                        >
+                          Merge…
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="ds-muted">No possible duplicates found.</p>
+        }
+      } @else {
+        <p class="ds-muted" role="status">Looking for possible duplicates…</p>
+      }
+    </div>
+  </section>
+}
+
+<section class="ds-card ds-banded section" aria-labelledby="mh-h">
+  <header><h2 id="mh-h">Merge history</h2></header>
+  <div class="ds-card-body">
+    @if (history().length) {
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Merge history">
+        <table class="ds-table">
+          <caption class="sr-only">
+            Merges of
+            {{
+              personName()
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Merged record</th>
+              <th scope="col">Into</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Requested</th>
+              <th scope="col">Records moved</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of history(); track m.id) {
+              <tr>
+                <td>
+                  {{ statusLabel(m.status) }}
+                  @if (m.mergedAt) {
+                    <span class="ds-muted block">{{ date(m.mergedAt) }} by {{ m.mergedByName }}</span>
+                  }
+                  @if (m.unmergedAt) {
+                    <span class="ds-muted block"
+                      >Undone {{ date(m.unmergedAt) }} by {{ m.unmergedByName }}: {{ m.unmergeReason }}</span
+                    >
+                  }
+                  @if (m.status === 'returned' && m.decisionNote) {
+                    <span class="ds-muted block">{{ m.decisionNote }}</span>
+                  }
+                </td>
+                <td>
+                  <a [routerLink]="['/app/persons', m.merged.id]">{{ m.merged.name }} {{ idOf(m.merged) }}</a>
+                </td>
+                <td>
+                  <a [routerLink]="['/app/persons', m.survivor.id]"
+                    >{{ m.survivor.name }} {{ idOf(m.survivor) }}</a
+                  >
+                </td>
+                <td>{{ m.reason }}</td>
+                <td>
+                  {{ date(m.requestedAt) }} by {{ m.requestedByName }}
+                  @if (m.requestedToName) {
+                    <span class="ds-muted block">Sent to {{ m.requestedToName }}</span>
+                  }
+                </td>
+                <td>{{ movedText(m) }}</td>
+                <td>
+                  @if (canMerge() && m.status === 'merged') {
+                    <button type="button" class="ds-btn small" (click)="openUnmerge(m)">Unmerge…</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="ds-muted">This record has not been merged.</p>
+    }
+  </div>
+</section>
+
+<dialog #mergeDialog aria-labelledby="merge-h">
+  <form (ngSubmit)="submitMerge()" novalidate>
+    <h2 id="merge-h">{{ canMerge() ? 'Merge person records' : 'Request a merge' }}</h2>
+    @if (candidate(); as c) {
+      <fieldset>
+        <legend>Which record stays?</legend>
+        <p class="ds-hint">
+          The other record's cases, reports, payments and profile history move to the one that stays. The
+          other record is kept, read-only, and points to it.
+        </p>
+        <label class="choice">
+          <input type="radio" name="survivor" value="this" [(ngModel)]="survivor" />
+          {{ personName() }} ({{ personNumber() }}), this record
+        </label>
+        <label class="choice">
+          <input type="radio" name="survivor" value="other" [(ngModel)]="survivor" />
+          {{ c.givenName }} {{ c.familyName }} ({{ idOf(c) }})
+        </label>
+      </fieldset>
+    }
+    <div class="ds-field">
+      <label for="merge-reason">Why are they the same person? <span class="ds-req">(required)</span></label>
+      <textarea id="merge-reason" name="reason" rows="3" maxlength="1000" [(ngModel)]="reason"></textarea>
+    </div>
+    @if (!canMerge()) {
+      <div class="ds-field">
+        <label for="merge-supervisor">Send to supervisor</label>
+        <select id="merge-supervisor" name="supervisorId" [(ngModel)]="supervisorId">
+          <option value="">Any supervisor</option>
+          @for (s of supervisors(); track s.id) {
+            <option [value]="s.id">{{ s.displayName }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (problem(); as p) {
+      <p class="ds-error" role="alert">{{ p }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="ds-btn primary" [disabled]="busy()">
+        {{ canMerge() ? 'Merge' : 'Send for approval' }}
+      </button>
+      <button type="button" class="ds-btn" [disabled]="busy()" (click)="closeMerge()">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #unmergeDialog aria-labelledby="unmerge-h">
+  <form (ngSubmit)="submitUnmerge()" novalidate>
+    <h2 id="unmerge-h">Undo the merge</h2>
+    @if (unmerging(); as m) {
+      <p>
+        {{ m.merged.name }} ({{ idOf(m.merged) }}) becomes a separate record again, and every record that
+        moved goes back to it.
+      </p>
+    }
+    <div class="ds-field">
+      <label for="unmerge-reason"
+        >Why is the merge being undone? <span class="ds-req">(required)</span></label
+      >
+      <textarea
+        id="unmerge-reason"
+        name="unmergeReason"
+        rows="3"
+        maxlength="1000"
+        [(ngModel)]="unmergeReason"
+      ></textarea>
+    </div>
+    @if (problem(); as p) {
+      <p class="ds-error" role="alert">{{ p }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="ds-btn primary" [disabled]="busy()">Unmerge</button>
+      <button type="button" class="ds-btn" [disabled]="busy()" (click)="closeUnmerge()">Cancel</button>
+    </div>
+  </form>
+</dialog>

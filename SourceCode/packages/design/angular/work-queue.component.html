@@ -1,0 +1,238 @@
+<section class="queue" [class.ds-card]="!flush()" [attr.aria-labelledby]="hid()">
+  <h2 [id]="hid()" [class.sr-only]="headingHidden()" tabindex="-1">{{ heading() }}</h2>
+  @if (tabs().length || refreshLabel()) {
+    <div class="tabbar">
+      <div class="tabs" role="tablist" [attr.aria-label]="tabsLabel()">
+        @for (t of tabs(); track t.key) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [id]="prefix() + '-tab-' + t.key"
+            [attr.aria-controls]="prefix() + '-panel'"
+            [attr.aria-selected]="tab() === t.key"
+            [attr.tabindex]="tab() === t.key ? 0 : -1"
+            (click)="pickTab(t.key)"
+            (keydown)="tabKey($event)"
+          >
+            <ds-icon [name]="t.icon" [size]="18" /> {{ t.label }}
+          </button>
+        }
+      </div>
+      @if (refreshLabel()) {
+        <button type="button" class="icon-btn" (click)="refresh.emit()">
+          <ds-icon name="autorenew" [size]="20" /><span class="sr-only">{{ refreshLabel() }}</span>
+        </button>
+      }
+    </div>
+  }
+  <div
+    [id]="prefix() + '-panel'"
+    class="panel"
+    [attr.role]="tabs().length ? 'tabpanel' : null"
+    [attr.aria-labelledby]="tabs().length ? prefix() + '-tab-' + tab() : null"
+  >
+    <!-- Mockups 2026-11-06 (append): the page's own content for this tab (e.g. its case lists). -->
+    <div class="own" [hidden]="!ownPanel()"><ng-content select="[panel]" /></div>
+    @if (!ownPanel()) {
+      @if (chips().length || sorts().length || filtersLabel()) {
+        <div class="filters">
+          @if (chips().length) {
+            <div class="chips" role="group" [attr.aria-label]="chipsLabel()">
+              @for (c of chips(); track c.key) {
+                <button
+                  type="button"
+                  [class]="chipTone(c)"
+                  [attr.aria-pressed]="chip() === c.key"
+                  (click)="pickChip(c.key)"
+                >
+                  {{ c.label }} <span class="n">{{ c.count }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (sorts().length || filtersLabel()) {
+            <span class="tools">
+              @if (sorts().length) {
+                <label class="sort">
+                  {{ sortLabel() }}
+                  <select (change)="onSort($event)">
+                    @for (s of sorts(); track s.value) {
+                      <option [value]="s.value" [selected]="sort() === s.value">{{ s.label }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (filtersLabel()) {
+                <button
+                  type="button"
+                  class="ds-btn small filters-btn"
+                  [attr.aria-expanded]="filtersOpen()"
+                  [attr.aria-controls]="prefix() + '-filters'"
+                  (click)="filtersOpen.set(!filtersOpen())"
+                >
+                  <ds-icon name="filter_list" [size]="18" /> {{ filtersLabel() }}
+                  @if (filtersOn()) {
+                    <span class="n">{{ filtersOn() }}<span class="sr-only"> set</span></span>
+                  }
+                </button>
+              }
+            </span>
+          }
+        </div>
+      }
+    }
+    <div
+      class="filter-panel"
+      [id]="prefix() + '-filters'"
+      [hidden]="ownPanel() || !filtersLabel() || !filtersOpen()"
+    >
+      <ng-content select="[filters]" />
+    </div>
+    @if (ownPanel()) {
+      <!-- the page's content is above -->
+    } @else if (groups().length) {
+      @for (g of shownGroups(); track g.key) {
+        <div [class]="'group tone-' + g.tone">
+          <h3>
+            <button
+              type="button"
+              class="group-toggle"
+              [attr.aria-expanded]="!closed().has(g.key)"
+              [attr.aria-controls]="prefix() + '-group-' + g.key"
+              (click)="toggleGroup(g.key)"
+            >
+              <ds-icon [name]="closed().has(g.key) ? 'expand_more' : 'expand_less'" [size]="20" />
+              {{ g.label }} ({{ g.count }})
+            </button>
+          </h3>
+          <ul class="rows" [id]="prefix() + '-group-' + g.key" [hidden]="closed().has(g.key)">
+            @for (r of g.rows; track r.key) {
+              <ng-container *ngTemplateOutlet="row; context: { $implicit: r, icon: g.icon, tone: g.tone }" />
+            }
+          </ul>
+        </div>
+      } @empty {
+        <p class="empty">{{ empty() }}</p>
+      }
+    } @else {
+      <ul class="rows">
+        @for (r of pageRows(); track r.key) {
+          <ng-container
+            *ngTemplateOutlet="row; context: { $implicit: r, icon: r.icon ?? 'list', tone: 'neutral' }"
+          />
+        } @empty {
+          <li class="empty">{{ empty() }}</li>
+        }
+      </ul>
+    }
+    @if (ownPanel()) {
+      <!-- no pager for the page's own content -->
+    } @else if (paged() && total() > (pageSizes()[0] ?? 10)) {
+      <nav class="pager" [attr.aria-label]="pagerLabel()">
+        <label class="size"
+          >Rows per page
+          <select (change)="onSize($event)">
+            @for (n of pageSizes(); track n) {
+              <option [value]="n" [selected]="size() === n">{{ n }}</option>
+            }
+          </select>
+        </label>
+        <span class="showing" aria-live="polite"
+          >Showing {{ window().from }}–{{ window().to }} of {{ total() }}</span
+        >
+        <span class="pages">
+          <button type="button" class="pg" [disabled]="window().page === 1" (click)="goTo(1)">
+            <ds-icon name="navigate_far_before" [size]="18" /><span class="sr-only">First page</span>
+          </button>
+          <button type="button" class="pg" [disabled]="window().page === 1" (click)="goTo(window().page - 1)">
+            <ds-icon name="navigate_before" [size]="18" /><span class="sr-only">Previous page</span>
+          </button>
+          @for (p of pageList(); track p) {
+            <button
+              type="button"
+              class="pg"
+              [attr.aria-current]="window().page === p ? 'page' : null"
+              (click)="goTo(p)"
+            >
+              <span class="sr-only">Page </span>{{ p }}
+            </button>
+          }
+          <button
+            type="button"
+            class="pg"
+            [disabled]="window().page === window().pages"
+            (click)="goTo(window().page + 1)"
+          >
+            <ds-icon name="navigate_next" [size]="18" /><span class="sr-only">Next page</span>
+          </button>
+          <button
+            type="button"
+            class="pg"
+            [disabled]="window().page === window().pages"
+            (click)="goTo(window().pages)"
+          >
+            <ds-icon name="navigate_far_next" [size]="18" /><span class="sr-only">Last page</span>
+          </button>
+        </span>
+      </nav>
+    } @else if (countNoun() || note()) {
+      <!-- Mockups 2026-11-06 (append): a one-page list says how many rows it shows. -->
+      <p class="foot">
+        @if (countNoun()) {
+          <span>{{ countNoun() }} shown: {{ total() }} of {{ shownOf() ?? total() }}</span>
+        }
+        @if (note()) {
+          <span class="note">{{ note() }}</span>
+        }
+      </p>
+    }
+  </div>
+</section>
+
+<ng-template #row let-r let-icon="icon" let-tone="tone">
+  <li class="row">
+    <ds-icon [class]="'state tone-' + tone" [name]="icon" [size]="20" />
+    <span class="what">
+      @if (r.id) {
+        <a class="id" [routerLink]="r.id.link" [attr.aria-label]="r.id.name ?? null">{{ r.id.label }}</a>
+      }
+      @if (r.title) {
+        <span class="title">{{ r.title }}</span>
+      }
+      @if (r.detail) {
+        <span class="detail">{{ r.detail }}</span>
+      }
+    </span>
+    <span class="pills">
+      @for (p of r.pills; track $index) {
+        <span [class]="'pill tone-' + pillTone(p)">
+          @if (p.hint) {
+            <span class="sr-only">{{ p.hint }} </span>
+          }
+          {{ p.label }}</span
+        >
+      }
+    </span>
+    <span class="go">
+      @if (r.open) {
+        <a class="ds-btn primary small" [routerLink]="r.open.link"
+          >{{ r.open.label }}<span class="sr-only"> {{ r.open.name }}</span>
+          <ds-icon name="chevron_right" [size]="16"
+        /></a>
+      }
+      @for (a of r.actions ?? []; track a.key) {
+        <button
+          type="button"
+          class="ds-btn small"
+          [class.primary]="a.primary"
+          [disabled]="a.disabled ?? false"
+          [attr.aria-label]="a.name"
+          (click)="acted.emit({ row: r.key, action: a.key })"
+        >
+          {{ a.label }}
+        </button>
+      }
+    </span>
+  </li>
+</ng-template>

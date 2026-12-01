@@ -1,0 +1,183 @@
+<ng-template #body let-item let-n="n" let-active="active">
+  @if (numbered()) {
+    <span class="num" aria-hidden="true">{{ n }}</span>
+  }
+  @let st = state(item.marks);
+  <ds-icon class="ico" [name]="item.icon" [size]="20" />
+  <!-- 2026-11-06 (record mockup): the count in the label, e.g. Household (2). Marks, the required
+       asterisk and the state word are hidden from assistive technology and given as the item's
+       description, so the accessible name is the label alone. -->
+  <!-- `.label` holds the section name only (pages and tests read it); count, asterisk and the
+       state word sit beside it in `.text`. -->
+  <span class="text">
+    <span class="line"
+      ><span class="label">{{ item.label }}</span>
+      @if (item.marks && item.marks.count !== undefined) {
+        <span class="count" aria-hidden="true">({{ item.marks.count }})</span>
+      }
+      @if (required(item.marks)) {
+        <!-- Drawn by CSS (content with empty alternative text): not part of the tab's text or name. -->
+        <span class="req-mark" aria-hidden="true"></span>
+      }
+    </span>
+    @if (st) {
+      <span [class]="'state-text s-' + st" aria-hidden="true" [attr.data-text]="stateText(item.marks)"></span>
+    }
+  </span>
+  <span class="marks" aria-hidden="true">
+    @if (item.marks?.overdue) {
+      <span class="dot"></span>
+    } @else if (active) {
+      <span class="dot now"></span>
+    }
+    @if (item.marks && item.marks.count !== undefined) {
+      <span class="mini-count">{{ item.marks.count }}</span>
+    }
+    <!-- UI refresh 2026-11: one shape per state (not colour alone). -->
+    @if (st) {
+      <span
+        [class]="
+          'st s-' +
+          st +
+          (st === 'complete' ? ' done' : st === 'in-progress' && item.marks?.missing ? ' missing' : '')
+        "
+      ></span>
+    }
+  </span>
+</ng-template>
+
+@if (heading()) {
+  <h2 class="menu-title">{{ heading() }}</h2>
+}
+<!-- UI refresh 2026-11: progress over the sections that report a state. -->
+@if (progress(); as p) {
+  <div class="progress" role="status">
+    <div class="progress-text">
+      <span class="pt-done">{{ p.done }} of {{ p.total }} complete</span>
+      @if (p.requiredLeft) {
+        <span class="pt-req">{{ p.requiredLeft }} required left</span>
+      } @else {
+        <span class="pt-ok">Required done</span>
+      }
+    </div>
+    <div class="bar" aria-hidden="true">
+      <span [style.width.%]="p.total ? (p.done / p.total) * 100 : 0"></span>
+    </div>
+  </div>
+}
+<div class="hbar" [class.on]="moreOn()">
+  @if (mode() === 'tabs') {
+    <div
+      class="menu"
+      [class.vertical]="vertical()"
+      [class.collapsed]="collapsed()"
+      [class.quiet]="quiet()"
+      role="tablist"
+      [attr.aria-label]="label()"
+      [attr.aria-orientation]="orientation()"
+      (keydown)="onKey($event)"
+      (focusin)="quiet.set(false)"
+      (mouseover)="quiet.set(false)"
+    >
+      @for (r of rows(); track r.key) {
+        @if (r.kind === 'group') {
+          <div class="group" [class.first]="r.first" aria-hidden="true">{{ r.label }}</div>
+        } @else {
+          <button
+            type="button"
+            role="tab"
+            class="item"
+            [class.active]="r.item.id === active()"
+            [id]="idPrefix() + r.item.id"
+            [attr.aria-selected]="r.item.id === active()"
+            [attr.tabindex]="r.item.id === active() ? 0 : -1"
+            [attr.aria-controls]="panel() || null"
+            [attr.aria-describedby]="descId(r.item)"
+            [attr.data-id]="r.item.id"
+            [hidden]="isOver(r.item.id)"
+            (click)="choose(r.item.id)"
+          >
+            <ng-container
+              *ngTemplateOutlet="body; context: { $implicit: r.item, n: r.n, active: r.item.id === active() }"
+            />
+          </button>
+        }
+      }
+    </div>
+  } @else {
+    <nav [attr.aria-label]="label()">
+      <ul
+        class="menu"
+        [class.vertical]="vertical()"
+        [class.collapsed]="collapsed()"
+        [class.quiet]="quiet()"
+        (focusin)="quiet.set(false)"
+        (mouseover)="quiet.set(false)"
+      >
+        @for (r of rows(); track r.key) {
+          @if (r.kind === 'group') {
+            <li class="group" [class.first]="r.first" aria-hidden="true">{{ r.label }}</li>
+          } @else {
+            <li [hidden]="isOver(r.item.id)">
+              <button
+                type="button"
+                class="item"
+                [attr.data-id]="r.item.id"
+                [class.active]="r.item.id === active()"
+                [attr.aria-current]="r.item.id === active() ? 'true' : null"
+                [attr.aria-describedby]="descId(r.item)"
+                (click)="choose(r.item.id)"
+              >
+                <ng-container
+                  *ngTemplateOutlet="
+                    body;
+                    context: { $implicit: r.item, n: r.n, active: r.item.id === active() }
+                  "
+                />
+              </button>
+            </li>
+          }
+        }
+      </ul>
+    </nav>
+  }
+  @if (moreOn() && overflowItems().length) {
+    <!-- PO 2026-11-11: the sections that do not fit in the row. -->
+    <div class="more">
+      <button
+        type="button"
+        class="more-btn"
+        aria-haspopup="true"
+        [attr.aria-expanded]="moreOpen()"
+        [attr.aria-controls]="uid + '-more'"
+        (click)="toggleMore()"
+      >
+        More<span class="sr-only"> sections</span>
+        <ds-icon [name]="moreOpen() ? 'expand_less' : 'expand_more'" [size]="18" />
+      </button>
+      @if (moreOpen()) {
+        <ul class="more-list" [id]="uid + '-more'">
+          @for (item of overflowItems(); track item.id) {
+            <li>
+              <button type="button" class="more-item" (click)="pickMore(item.id)">
+                <ds-icon [name]="item.icon" [size]="18" />
+                <span>{{ item.label }}</span>
+                @if (item.marks && item.marks.count !== undefined) {
+                  <span class="count">({{ item.marks.count }})</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>
+<!-- The marks' text alternatives, named by each item's aria-describedby. -->
+<div hidden>
+  @for (i of items(); track i.id) {
+    @if (text(i.marks); as t) {
+      <span [id]="uid + '-d-' + i.id">{{ t }}</span>
+    }
+  }
+</div>

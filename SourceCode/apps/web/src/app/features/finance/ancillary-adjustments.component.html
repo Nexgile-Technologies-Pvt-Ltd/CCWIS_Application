@@ -1,0 +1,302 @@
+<ds-page-header
+  title="Ancillary payments"
+  subtitle="Paid provider expenses, their check status, and their supplements or recoveries."
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Ancillary payments' },
+  ]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, status tiles and the cards in the centre; the rail on the right. -->
+<ds-dashboard-grid class="look" railLabel="Ancillary at a glance">
+  <!-- Increment 196/199: figures counted from the rows below, once the list has loaded. -->
+  @if (listed()) {
+    <ds-kpi-row kpis fit label="Ancillary payments at a glance" [tiles]="figures()" />
+  }
+  <div class="ds-card">
+    <div class="ds-card-body">
+      <form class="month" role="search" aria-label="Ancillary payments" (ngSubmit)="load(1)">
+        <div class="ds-field">
+          <label for="an-s-pid">Payment ID</label>
+          <input id="an-s-pid" name="paymentId" maxlength="100" [(ngModel)]="search.paymentId" />
+        </div>
+        <div class="ds-field">
+          <label for="an-s-tin">FEIN/Tax ID</label>
+          <input id="an-s-tin" name="tin" maxlength="11" autocomplete="off" [(ngModel)]="search.tin" />
+        </div>
+        <div class="ds-field">
+          <label for="an-s-vid">Vendor ID</label>
+          <input id="an-s-vid" name="vendorId" maxlength="100" [(ngModel)]="search.vendorId" />
+        </div>
+        <div class="ds-field">
+          <label for="an-s-vn">Vendor name</label>
+          <input id="an-s-vn" name="vendorName" maxlength="100" [(ngModel)]="search.vendorName" />
+        </div>
+        <div class="ds-field">
+          <label for="an-s-cid">Client ID</label>
+          <input id="an-s-cid" name="clientId" maxlength="100" [(ngModel)]="search.clientId" />
+        </div>
+        <div class="ds-field">
+          <label for="an-s-cn">Client name</label>
+          <input id="an-s-cn" name="clientName" maxlength="100" [(ngModel)]="search.clientName" />
+        </div>
+        <button type="submit" class="ds-btn">Search</button>
+      </form>
+    </div>
+  </div>
+  <p class="fin-count" role="status">
+    {{ result().total }} paid {{ result().total === 1 ? 'payment' : 'payments' }} · page
+    {{ result().page }} of
+    {{ pages() }}
+  </p>
+
+  @if (listed()) {
+    <ds-kpi-tiles
+      compact
+      label="Ancillary payments on this page by check status"
+      [tiles]="tiles()"
+      [rows]="items()"
+      [(chosen)]="chosen"
+    />
+  }
+  @for (p of shown(); track p.id) {
+    <section class="ds-card ds-banded" [attr.aria-labelledby]="'an-' + p.id">
+      <header>
+        <h2 [id]="'an-' + p.id">
+          {{ p.providerName }} · {{ codes.label('ancillary-payment-type', p.paymentType) }}
+        </h2>
+      </header>
+      <div class="ds-card-body">
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h3><ds-icon name="attach_money" [size]="20" />Payment</h3>
+            <dl class="ds-dl">
+              <dt>Payment ID</dt>
+              <dd>{{ p.paymentNumber }}</dd>
+              <dt>Payment date</dt>
+              <dd>{{ p.paidOn ? date(p.paidOn) : '' }}</dd>
+              <dt>Paid</dt>
+              <dd>{{ money(p.amountCents) }}</dd>
+              <dt>After adjustments</dt>
+              <dd>{{ money(p.netCents) }}</dd>
+              <dt>Check status</dt>
+              <dd>{{ p.checkStatus ? codes.label('check-status', p.checkStatus) : 'None' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h3><ds-icon name="store" [size]="20" />Vendor</h3>
+            <dl class="ds-dl">
+              <dt>Vendor ID</dt>
+              <dd>{{ p.providerId }}</dd>
+              <dt>Tax ID</dt>
+              <dd><ccwis-tax-id [payee]="p.payee" [name]="p.providerName" /></dd>
+              <dt>Mail code</dt>
+              <dd>{{ p.mailCode ?? 'Not recorded' }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h3><ds-icon name="person" [size]="20" />Client and case</h3>
+            <dl class="ds-dl">
+              <dt>Client</dt>
+              <dd>{{ p.clientId }} · {{ p.clientName }}</dd>
+              <dt>Case</dt>
+              <dd>{{ p.caseNumber }}</dd>
+              <dt>Dates</dt>
+              <dd>{{ date(p.fromOn) }} to {{ date(p.toOn) }}</dd>
+            </dl>
+          </section>
+        </div>
+        @if (canEnter() && p.paymentNumber) {
+          <ccwis-check-status-form [paymentNumber]="p.paymentNumber" (changed)="checkStatusChanged()" />
+        }
+        @if (p.adjustments.length) {
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            [attr.aria-label]="'Adjustments for ' + p.providerName"
+          >
+            <ds-data-grid
+              [caption]="'Adjustments for ' + p.providerName"
+              [columns]="columns().get(p.id) ?? []"
+              [rows]="p.adjustments"
+              [searchable]="false"
+              [filterable]="false"
+            />
+          </div>
+        }
+        @if (canDecide()) {
+          @for (a of pending(p); track a.id) {
+            <form class="month block" (ngSubmit)="decide(a, 'approve')">
+              <fieldset>
+                <legend>
+                  Decide the {{ a.amountCents < 0 ? 'recovery' : 'supplement' }} of
+                  {{ money(a.amountCents < 0 ? -a.amountCents : a.amountCents) }}
+                </legend>
+                <div class="ds-field">
+                  <label [for]="'an-dn-' + a.id">Note (required to deny)</label>
+                  <input
+                    [id]="'an-dn-' + a.id"
+                    name="note"
+                    maxlength="2000"
+                    [(ngModel)]="decisionNotes[a.id]"
+                  />
+                </div>
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">Approve</button>
+                <button
+                  type="button"
+                  class="ds-btn"
+                  [disabled]="busy() || !decisionNotes[a.id]?.trim()"
+                  (click)="decide(a, 'return')"
+                >
+                  Deny
+                </button>
+              </fieldset>
+            </form>
+          }
+        }
+        @if (canEnter()) {
+          @let d = draftFor(p);
+          <form class="month block" (ngSubmit)="enter(p)">
+            <fieldset class="ds-form-group">
+              <legend><ds-icon name="attach_money" [size]="20" />Enter an adjustment</legend>
+              <div class="ds-field">
+                <label [for]="'adj-d-' + p.id">Kind</label>
+                <select [id]="'adj-d-' + p.id" name="direction" [(ngModel)]="d.direction">
+                  <option value="">Choose…</option>
+                  <option value="supplement">Supplement (pay the provider more)</option>
+                  <option value="recovery">Recovery (take back an overpayment)</option>
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'adj-a-' + p.id">Amount (dollars)</label>
+                <input
+                  [id]="'adj-a-' + p.id"
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  [attr.aria-describedby]="'adj-ah-' + p.id"
+                  [(ngModel)]="d.amount"
+                />
+                <p class="ds-hint" [id]="'adj-ah-' + p.id">
+                  Not more than 15% of the payment amount, unless your agency set another limit.
+                </p>
+              </div>
+              <div class="ds-field">
+                <label [for]="'adj-ss-' + p.id">Service/Structure</label>
+                <select [id]="'adj-ss-' + p.id" name="serviceStructure" [(ngModel)]="d.serviceStructure">
+                  @for (o of codes.options('ancillary-payment-type'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'adj-sf-' + p.id">Service start date</label>
+                <input [id]="'adj-sf-' + p.id" name="serviceFrom" type="date" [(ngModel)]="d.serviceFrom" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'adj-st-' + p.id">Service end date</label>
+                <input [id]="'adj-st-' + p.id" name="serviceTo" type="date" [(ngModel)]="d.serviceTo" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'adj-r-' + p.id">Reason</label>
+                <select [id]="'adj-r-' + p.id" name="reason" [(ngModel)]="d.reason">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('ancillary-adjustment-reason'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label class="ds-check"
+                  ><input type="checkbox" name="reportable1099" [(ngModel)]="d.reportable1099" /> 1099
+                  reportable</label
+                >
+              </div>
+              @if (d.reportable1099) {
+                <div class="ds-field">
+                  <label [for]="'adj-1099-' + p.id">1099 type</label>
+                  <select [id]="'adj-1099-' + p.id" name="type1099" [(ngModel)]="d.type1099">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('form-1099-type'); track o.key) {
+                      @if (o.key !== 'not-applicable') {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    }
+                  </select>
+                </div>
+              }
+              <div class="ds-field">
+                <label [for]="'adj-n-' + p.id">Note</label>
+                <input [id]="'adj-n-' + p.id" name="note" maxlength="2000" [(ngModel)]="d.note" />
+              </div>
+              <ccwis-approver-select [inputId]="'adj-to-' + p.id" [(value)]="d.approverId" />
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="
+                  busy() ||
+                  !d.direction ||
+                  !d.amount ||
+                  !d.reason ||
+                  !d.serviceTo ||
+                  d.note.trim().length < 10 ||
+                  (d.reportable1099 && !d.type1099)
+                "
+              >
+                Send for approval
+              </button>
+            </fieldset>
+          </form>
+        }
+      </div>
+    </section>
+  } @empty {
+    <p class="ds-muted fin-empty">No paid ancillary payment found.</p>
+  }
+  @if (pages() > 1) {
+    <nav class="month block" aria-label="Pages of ancillary payments">
+      <button type="button" class="ds-btn" [disabled]="result().page <= 1" (click)="load(result().page - 1)">
+        Previous page
+      </button>
+      <button
+        type="button"
+        class="ds-btn"
+        [disabled]="result().page >= pages()"
+        (click)="load(result().page + 1)"
+      >
+        Next page
+      </button>
+    </nav>
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="listed()"
+    donutHeading="Check status"
+    donutLabel="Paid expenses on this page by check status"
+    unit="Paid expenses"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [recent]="recent()"
+    recentHeading="Latest payments"
+    recentEmpty="No paid ancillary payment on this page."
+    (chosen)="jump($event)"
+  />
+</ds-dashboard-grid>

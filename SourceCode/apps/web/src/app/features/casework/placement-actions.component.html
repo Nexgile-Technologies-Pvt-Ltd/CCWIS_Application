@@ -1,0 +1,284 @@
+@let p = placement();
+@if (problem(); as pr) {
+  <ds-alert type="error" heading="That did not work" [reference]="pr.reference">
+    @for (l of lines(pr); track l) {
+      <p>{{ l }}</p>
+    }
+  </ds-alert>
+}
+<div class="placement-row">
+  <strong>{{ p.provider?.name ?? 'Unknown provider' }}</strong> · {{ date(p.startAt) }}
+  {{ p.endAt ? ' to ' + date(p.endAt) : '' }} · {{ p.statusLabel }}
+  @if (p.pendingAction) {
+    <span class="ds-muted"> ({{ p.pendingAction }} waiting for the supervisor)</span>
+  }
+  @if (p.exit; as e) {
+    <span class="ds-muted">
+      · exit: {{ codes.label('placement-exit-type', e.type) }},
+      {{ codes.label('placement-exit-reason', e.reason) }}</span
+    >
+  }
+</div>
+@if (canWork()) {
+  @if (p.status === 'returned') {
+    <!-- Increment 243 (B6): a returned placement is edited and sent again, never deleted. -->
+    @if (p.decisionNote) {
+      <p><strong>Supervisor comment:</strong> {{ p.decisionNote }}</p>
+    }
+    <p class="ds-hint">
+      Returned to you: edit the placement below, then send it again. It cannot be deleted.
+    </p>
+    <button type="button" class="ds-btn" [disabled]="busy()" (click)="resubmit()">
+      Send the corrected placement again
+    </button>
+  }
+  @if (canExit(p)) {
+    @let errs = errors();
+    <details class="sub" (toggle)="openExit($any($event.target).open)">
+      <summary>Exit this placement</summary>
+      <form (ngSubmit)="trySend()" novalidate>
+        <fieldset class="ds-form-group">
+          <legend><ds-icon name="location_on" [size]="20" />Placement exit</legend>
+          @if (openArrangements().length) {
+            <ds-alert type="warning" heading="End the living arrangement first">
+              <p>
+                The child has an open living arrangement: {{ openArrangements().join('; ') }}. A permanent
+                exit (leaving the agency's care) is refused until it ends. End the living arrangement, then
+                send the exit.
+              </p>
+            </ds-alert>
+          }
+          <!-- Increment 243 (B6 "Exit"): End Date* and End Time*. Increment 266 (GAP4-26, ADP4-11):
+               no future dates, and none after the subsidy agreement start (no overlap). -->
+          <div class="row">
+            <div class="ds-field">
+              <label [for]="'px-exitOn-' + p.id">End date <span class="ds-req">(required)</span></label>
+              <input
+                [id]="'px-exitOn-' + p.id"
+                type="date"
+                name="on"
+                [min]="options()?.earliestOn ?? p.startAt.slice(0, 10)"
+                [max]="maxOn()"
+                [attr.aria-invalid]="errs.exitOn ? true : null"
+                [attr.aria-describedby]="errs.exitOn ? 'px-exitOn-e-' + p.id : null"
+                [(ngModel)]="exit.exitOn"
+                (ngModelChange)="recheck()"
+              />
+              @if (errs.exitOn) {
+                <p class="ds-error" [id]="'px-exitOn-e-' + p.id">{{ errs.exitOn }}</p>
+              }
+              @if (options()?.agreementStartOn; as a) {
+                <!-- Increment 282 (ADP4-9, ADP4-22): the video's hint; the rule stays "on or before". -->
+                <p class="ds-hint">
+                  The subsidy agreement starts {{ date(a) }}. The exit date should be that day so that care
+                  and the subsidy do not overlap; it cannot be later.
+                </p>
+              }
+            </div>
+            <div class="ds-field">
+              <label [for]="'px-exitTime-' + p.id">End time <span class="ds-req">(required)</span></label>
+              <input
+                [id]="'px-exitTime-' + p.id"
+                type="time"
+                name="time"
+                [attr.aria-invalid]="errs.exitTime ? true : null"
+                [attr.aria-describedby]="errs.exitTime ? 'px-exitTime-e-' + p.id : null"
+                [(ngModel)]="exit.exitTime"
+                (ngModelChange)="recheck()"
+              />
+              @if (errs.exitTime) {
+                <p class="ds-error" [id]="'px-exitTime-e-' + p.id">{{ errs.exitTime }}</p>
+              }
+            </div>
+          </div>
+          <div class="ds-field">
+            <label [for]="'px-exitType-' + p.id">Exit type <span class="ds-req">(required)</span></label>
+            <select
+              [id]="'px-exitType-' + p.id"
+              name="type"
+              [attr.aria-invalid]="errs.exitType ? true : null"
+              [attr.aria-describedby]="errs.exitType ? 'px-exitType-e-' + p.id : null"
+              [(ngModel)]="exit.exitType"
+              (ngModelChange)="typeChanged()"
+            >
+              <option value="">Choose…</option>
+              @for (o of codes.options('placement-exit-type'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+            @if (errs.exitType) {
+              <p class="ds-error" [id]="'px-exitType-e-' + p.id">{{ errs.exitType }}</p>
+            }
+          </div>
+          <!-- Increment 266 (GAP4-27, ADP4-11): Reason for exit appears once the exit type is chosen,
+               with the reasons that type offers. -->
+          @if (exit.exitType) {
+            <div class="ds-field">
+              <label [for]="'px-exitReason-' + p.id"
+                >Reason for exit <span class="ds-req">(required)</span></label
+              >
+              <select
+                [id]="'px-exitReason-' + p.id"
+                name="reason"
+                [attr.aria-invalid]="errs.exitReason ? true : null"
+                [attr.aria-describedby]="errs.exitReason ? 'px-exitReason-e-' + p.id : null"
+                [(ngModel)]="exit.exitReason"
+                (ngModelChange)="recheck()"
+              >
+                <option value="">Choose…</option>
+                @for (k of reasonKeys(); track k) {
+                  <option [value]="k">{{ codes.label('placement-exit-reason', k) }}</option>
+                }
+              </select>
+              @if (errs.exitReason) {
+                <p class="ds-error" [id]="'px-exitReason-e-' + p.id">{{ errs.exitReason }}</p>
+              }
+            </div>
+          }
+          @if (exit.exitReason === 'transfer') {
+            <div class="ds-field">
+              <label [for]="'px-tr-' + p.id">Transferred to <span class="ds-req">(required)</span></label>
+              <select [id]="'px-tr-' + p.id" name="transfer" [(ngModel)]="exit.transferAgency">
+                <option value="">Choose…</option>
+                @for (o of codes.options('transfer-agency'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="ds-field">
+            <label [for]="'px-co-' + p.id">Comments</label>
+            <textarea [id]="'px-co-' + p.id" name="comments" rows="2" [(ngModel)]="exit.comments"></textarea>
+          </div>
+          <div class="ds-field">
+            <label [for]="'px-justification-' + p.id"
+              >Explain why this is the least restrictive placement for the child
+              <span class="ds-req">(required)</span></label
+            >
+            <textarea
+              [id]="'px-justification-' + p.id"
+              name="justification"
+              rows="2"
+              [attr.aria-invalid]="errs.justification ? true : null"
+              [attr.aria-describedby]="errs.justification ? 'px-justification-e-' + p.id : null"
+              [(ngModel)]="exit.justification"
+              (ngModelChange)="recheck()"
+            ></textarea>
+            @if (errs.justification) {
+              <p class="ds-error" [id]="'px-justification-e-' + p.id">{{ errs.justification }}</p>
+            }
+          </div>
+          <!-- Increment 266 (GAP2-31, ADP4-11): the luggage indicator, required. -->
+          <fieldset class="answer" [attr.aria-describedby]="errs.luggage ? 'px-luggage-e-' + p.id : null">
+            <legend>
+              Did the child have luggage before their removal was exited?
+              <span class="ds-req">(required)</span>
+            </legend>
+            <label class="ds-check"
+              ><input
+                type="radio"
+                [name]="'px-lg-' + p.id"
+                value="yes"
+                [id]="'px-luggage-' + p.id"
+                [attr.aria-invalid]="errs.luggage ? true : null"
+                [(ngModel)]="exit.luggage"
+                (ngModelChange)="recheck()"
+              />
+              Yes</label
+            >
+            <label class="ds-check"
+              ><input
+                type="radio"
+                [name]="'px-lg-' + p.id"
+                value="no"
+                [attr.aria-invalid]="errs.luggage ? true : null"
+                [(ngModel)]="exit.luggage"
+                (ngModelChange)="recheck()"
+              />
+              No</label
+            >
+            @if (errs.luggage) {
+              <p class="ds-error" [id]="'px-luggage-e-' + p.id">{{ errs.luggage }}</p>
+            }
+          </fieldset>
+          @if (exit.luggage) {
+            <div class="ds-field">
+              <label [for]="'px-lc-' + p.id">Luggage comments</label>
+              <textarea
+                [id]="'px-lc-' + p.id"
+                name="luggageComments"
+                rows="2"
+                [(ngModel)]="exit.luggageComments"
+              ></textarea>
+            </div>
+          }
+          <button type="submit" class="ds-btn" [disabled]="busy()">Send the exit for approval</button>
+        </fieldset>
+      </form>
+    </details>
+  }
+  @if (canEdit(p)) {
+    @let c = editForm();
+    <details class="sub">
+      <summary>Edit this placement</summary>
+      <form (ngSubmit)="saveEdit()">
+        <fieldset>
+          <legend>Edit the placement</legend>
+          <div class="ds-field">
+            <label [for]="'pe-at-' + p.id">Begin date and time <span class="ds-req">(required)</span></label>
+            <input [id]="'pe-at-' + p.id" type="datetime-local" name="at" [(ngModel)]="c.startAt" required />
+          </div>
+          <div class="ds-field">
+            <label [for]="'pe-ju-' + p.id"
+              >Explain why this is the least restrictive placement for the child
+              <span class="ds-req">(required)</span></label
+            >
+            <textarea [id]="'pe-ju-' + p.id" name="ju" rows="2" [(ngModel)]="c.justification"></textarea>
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy() || !c.startAt">
+            {{ p.status === 'returned' ? 'Save the correction' : 'Send the change for approval' }}
+          </button>
+        </fieldset>
+      </form>
+    </details>
+  }
+  @if (canVoid(p)) {
+    <details class="sub">
+      <summary>Void this placement</summary>
+      <form (ngSubmit)="requestVoid()">
+        <fieldset>
+          <legend>Void the placement</legend>
+          <div class="ds-field">
+            <label [for]="'pv-' + p.id"
+              >Why the placement is voided <span class="ds-req">(required)</span></label
+            >
+            <textarea [id]="'pv-' + p.id" name="void" rows="2" [(ngModel)]="voidReason"></textarea>
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy() || voidReason.trim().length < 5">
+            Send the void for approval
+          </button>
+        </fieldset>
+      </form>
+    </details>
+  }
+  <!-- Increment 266 (GAP2-31, GAP4-27, ADP4-12): an exit that ends the removal is confirmed first. -->
+  <ds-confirm-dialog
+    #confirmExit
+    heading="Permanently leaving custody and care"
+    confirmLabel="Yes, send the exit"
+    (confirmed)="requestExit()"
+  >
+    <p>“{{ codes.label('placement-exit-type', exit.exitType) }}” is selected. {{ confirmText }}</p>
+    <p>Do you want to continue?</p>
+  </ds-confirm-dialog>
+  <!-- Increment 266 (GAP2-31, GAP4-27, ADP4-13): then the prompt to update the legal information. -->
+  <ds-confirm-dialog
+    #courtPrompt
+    heading="Update the legal information"
+    confirmLabel="Go to Court › Legal Custody"
+    (confirmed)="goToCourt()"
+  >
+    <p>{{ courtText }}</p>
+    <p>Do you want to go to the Court tab now?</p>
+  </ds-confirm-dialog>
+}

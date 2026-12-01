@@ -1,0 +1,1 @@
+ALTER TABLE "casework"."service_case" ADD COLUMN "county" text;

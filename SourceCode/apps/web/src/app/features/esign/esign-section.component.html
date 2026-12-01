@@ -1,0 +1,255 @@
+<section class="ds-card removals" aria-labelledby="es-h">
+  <header>
+    <h2 id="es-h">Documents and signatures</h2>
+  </header>
+  <div class="ds-card-body">
+    <p class="ds-muted">
+      Upload a document, prepare it for signature for one child, and collect each signature in order. The
+      supervisor executes the signed document.
+    </p>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <h3 class="h3">Documents</h3>
+    <ul class="plain">
+      @for (d of documents(); track d.id) {
+        <li>
+          {{ d.title }} · {{ codes.label('document-category', d.categoryKey) }} ·
+          {{ d.completed ? scan(d.scanStatus) : 'Upload not finished' }}
+        </li>
+      } @empty {
+        <li class="ds-muted">No documents on this case.</li>
+      }
+    </ul>
+
+    @if (canWork()) {
+      <!-- Increment 141: the shared upload dialog; documents for signature are PDF or images. -->
+      <button type="button" class="ds-btn" [disabled]="busy()" (click)="uploadDialog.open()">
+        Upload a document
+      </button>
+      <ccwis-document-upload-dialog
+        #uploadDialog
+        subjectType="casework.service-case"
+        [subjectId]="case().id"
+        defaultCategory="signed-agreements"
+        [types]="signable"
+        (uploaded)="uploaded()"
+      />
+    }
+
+    <h3 class="h3">Envelopes</h3>
+    @for (e of view()?.envelopes ?? []; track e.id) {
+      <article class="episode" [attr.aria-labelledby]="'env-' + e.id">
+        <h4 class="h4" [id]="'env-' + e.id">
+          {{ e.title }}
+          <ds-status-chip
+            [label]="label(e.status)"
+            [tone]="
+              statusOf(
+                e.status === 'executed' ? 'approved' : e.status === 'voided' ? 'returned' : 'submitted'
+              ).tone
+            "
+          />
+        </h4>
+        <dl class="ds-dl">
+          <dt>Document</dt>
+          <dd>{{ docTitle(e.documentId) }}</dd>
+          <dt>Child</dt>
+          <dd>{{ name(e.childPersonId) }}</dd>
+          @if (e.executedAt) {
+            <dt>Executed</dt>
+            <dd>
+              {{ when(e.executedAt) }} ·
+              <a [routerLink]="['/app/esign/envelopes', e.id, 'certificate']">Signature certificate</a>
+            </dd>
+          }
+          @if (e.voidReason) {
+            <dt>Voided because</dt>
+            <dd>{{ e.voidReason }}</dd>
+          }
+        </dl>
+        <ol>
+          @for (s of e.signers; track s.id) {
+            <li>
+              {{ s.name }} ({{ codes.label('signer-role', s.role) }}):
+              @if (s.status === 'signed') {
+                signed {{ s.method === 'drawn' ? 'by drawing' : 'by typed name' }} on {{ when(s.signedAt!) }},
+                identity: {{ codes.label('signature-identity-check', s.identityCheck ?? '') }}
+              } @else {
+                {{ s.status === 'declined' ? 'declined' : 'not yet signed' }}
+              }
+            </li>
+          }
+        </ol>
+
+        @if (canWork() && e.status === 'draft') {
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="send(e)">
+            Send for signature<span class="sr-only"> {{ e.title }}</span>
+          </button>
+        }
+        @if (canWork() && e.status === 'out-for-signature') {
+          @let s = next(e);
+          @if (s && s.delivery === 'in-person') {
+            @let c = captureFor(e);
+            <form class="sub" (ngSubmit)="sign(e, s)">
+              <fieldset class="ds-form-group">
+                <legend><ds-icon name="file_present" [size]="20" />Signature of {{ s.name }}</legend>
+                <div class="ds-field">
+                  <label [for]="'es-id-' + e.id">How the signer was identified</label>
+                  <select [id]="'es-id-' + e.id" name="identity" [(ngModel)]="c.identityCheck">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('signature-identity-check'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="ds-field">
+                  <label [for]="'es-name-' + e.id">Signer types their name</label>
+                  <input
+                    [id]="'es-name-' + e.id"
+                    name="typedName"
+                    maxlength="200"
+                    [(ngModel)]="c.typedName"
+                  />
+                </div>
+                @if ((view()?.methods ?? []).includes('drawn')) {
+                  <fieldset>
+                    <legend>Signature method</legend>
+                    @if ((view()?.methods ?? []).includes('typed')) {
+                      <label class="ds-check">
+                        <input type="radio" [name]="'method-' + e.id" value="typed" [(ngModel)]="c.method" />
+                        Typed name
+                      </label>
+                    }
+                    <label class="ds-check">
+                      <input type="radio" [name]="'method-' + e.id" value="drawn" [(ngModel)]="c.method" />
+                      Drawn signature
+                    </label>
+                  </fieldset>
+                  @if (c.method === 'drawn') {
+                    <ds-signature-pad
+                      [label]="'Signature drawing area for ' + s.name"
+                      (drawn)="c.drawnImage = $event"
+                    />
+                  }
+                }
+                <label class="ds-check">
+                  <input type="checkbox" name="attested" [(ngModel)]="c.attested" />
+                  {{ s.name }} confirms they have read the document and sign it of their own free will.
+                </label>
+                <button
+                  type="submit"
+                  class="ds-btn primary"
+                  [disabled]="
+                    busy() ||
+                    !c.identityCheck ||
+                    c.typedName.trim().length < 2 ||
+                    !c.attested ||
+                    (c.method === 'drawn' && !c.drawnImage)
+                  "
+                >
+                  Record the signature
+                </button>
+              </fieldset>
+            </form>
+          }
+        }
+        @if (canWork() && (e.status === 'draft' || e.status === 'out-for-signature')) {
+          <div class="ds-field">
+            <label [for]="'es-void-' + e.id">Reason to void</label>
+            <input
+              [id]="'es-void-' + e.id"
+              maxlength="2000"
+              [(ngModel)]="voidReason[e.id]"
+              [name]="'void-' + e.id"
+            />
+          </div>
+          <button
+            type="button"
+            class="ds-btn"
+            [disabled]="busy() || (voidReason[e.id] ?? '').trim().length < 5"
+            (click)="voidEnvelope(e)"
+          >
+            Void the envelope<span class="sr-only"> {{ e.title }}</span>
+          </button>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No envelopes on this case.</p>
+    }
+
+    @if (canWork() && ready().length) {
+      <form class="sub" (ngSubmit)="prepare()">
+        <fieldset class="ds-form-group">
+          <legend><ds-icon name="file_present" [size]="20" />Prepare a document for signature</legend>
+          <div class="ds-field">
+            <label for="es-doc">Document</label>
+            <select id="es-doc" name="document" [(ngModel)]="draft.documentId">
+              <option value="">Choose…</option>
+              @for (d of ready(); track d.id) {
+                <option [value]="d.id">{{ d.title }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="es-child">Child</label>
+            <select id="es-child" name="child" [(ngModel)]="draft.childPersonId">
+              <option value="">Choose…</option>
+              @for (m of children(); track m.personId) {
+                <option [value]="m.personId">{{ name(m.personId) }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="es-etitle">Envelope title</label>
+            <input id="es-etitle" name="etitle" maxlength="200" [(ngModel)]="draft.title" />
+          </div>
+          @for (s of draft.signers; track $index; let i = $index) {
+            <fieldset>
+              <legend>Signer {{ i + 1 }}</legend>
+              <div class="ds-field">
+                <label [for]="'es-sr-' + i">Role</label>
+                <select [id]="'es-sr-' + i" [name]="'role-' + i" [(ngModel)]="s.role">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('signer-role'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'es-sn-' + i">Name</label>
+                <input [id]="'es-sn-' + i" [name]="'name-' + i" maxlength="200" [(ngModel)]="s.name" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'es-sd-' + i">How they sign</label>
+                <select [id]="'es-sd-' + i" [name]="'delivery-' + i" [(ngModel)]="s.delivery">
+                  @for (o of codes.options('signature-delivery'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              @if (draft.signers.length > 1) {
+                <button type="button" class="ds-btn small danger" (click)="removeSigner(i)">
+                  Remove signer {{ i + 1 }}
+                </button>
+              }
+            </fieldset>
+          }
+          <button type="button" class="ds-btn small" (click)="addSigner()">
+            <ds-icon name="add" [size]="18" /> Add a signer
+          </button>
+          <button type="submit" class="ds-btn primary" [disabled]="busy() || !draftReady()">
+            Prepare the envelope
+          </button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

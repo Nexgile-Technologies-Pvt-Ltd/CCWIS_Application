@@ -1,0 +1,3026 @@
+/*
+ * UI refresh 2026-11 (docs: ui-review proposal). One look for fields, error states, required
+ * markers, buttons and cards across every screen and all seven themes.
+ *
+ * Rules:
+ *  - Theme tokens only. Shades for hover, soft borders and error fills are mixed from each theme's
+ *    base tokens (color-mix), so every theme (and any new one) gets every state for free.
+ *  - Nothing is hidden or removed; this file changes appearance only.
+ *  - Error states use higher specificity on purpose so a component's own field style cannot hide them.
+ */
+
+/* ---------- 1. Derived tokens (recomputed per theme: data-theme sits on <html> = :root) ---------- */
+:root {
+  --on-primary: #ffffff;
+  --line: color-mix(in srgb, var(--border) 55%, var(--surface));
+  --line-soft: color-mix(in srgb, var(--border) 30%, var(--surface));
+  --control-border: color-mix(in srgb, var(--border) 40%, var(--text));
+  --control-border-hover: color-mix(in srgb, var(--primary) 60%, var(--text));
+  --hover: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  --pressed: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  --error-text: color-mix(in srgb, var(--error) 82%, var(--text));
+  --invalid-bg: color-mix(in srgb, var(--error) 5%, var(--surface));
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 45%, transparent);
+  --control-h: 2.5rem;
+  --control-radius: var(--radius-md, 6px);
+}
+:root {
+  /* The dimmed layer behind dialogs (one token for every dialog). */
+  --backdrop: rgb(0 0 0 / 0.45);
+  /* Tighter corners (product owner, 2026-11-09): cards 12 -> 8px, medium 8 -> 6px, controls 4px.
+     Overrides the generated themes.css values; pills stay round. */
+  --radius-card: 8px;
+  --radius-lg: 8px;
+  --radius-md: 6px;
+  --radius-sm: 4px;
+  --radius: 4px;
+  --control-radius: 4px;
+}
+[data-theme='dark'],
+[data-theme='missouri-dark'] {
+  /* The dark themes' primary is a light blue: text on it must be dark. */
+  --on-primary: #0b1622;
+  --backdrop: rgb(0 0 0 / 0.65);
+}
+[data-theme='contrast'] {
+  --line: var(--border);
+  --line-soft: var(--border);
+  --control-border: var(--border);
+  --focus-ring: 0 0 0 3px var(--focus);
+}
+
+/* ---------- 2. Fields: one border, radius, hover and focus look ---------- */
+/* Specificity note: each rule here is (0,4,3) - enough to beat a component's own field rule
+   (about 0,3,1) - and skips invalid fields, so it never competes with the error rule below. */
+html
+  body
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file'],
+    [type='color'],
+    [type='image'],
+    [type='submit'],
+    [type='button'],
+    [type='hidden']
+  ):not([aria-invalid='true']):not(.ds-x):not(.ds-y),
+html body select:not([aria-invalid='true']):not(.ds-x):not(.ds-y):not(.ds-z),
+html body textarea:not([aria-invalid='true']):not(.ds-x):not(.ds-y):not(.ds-z) {
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  background-color: var(--surface);
+  color: var(--text);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+html
+  body
+  input:not([type='checkbox'], [type='radio'], [disabled], [readonly], [aria-invalid='true']):not(.ds-x):not(
+    .ds-y
+  ):hover,
+html body select:not([disabled], [aria-invalid='true']):not(.ds-x):not(.ds-y):hover,
+html body textarea:not([disabled], [readonly], [aria-invalid='true']):not(.ds-x):not(.ds-y):hover {
+  border-color: var(--control-border-hover);
+}
+html body input:not([type='checkbox'], [type='radio'], [aria-invalid='true']):not(.ds-x):focus-visible,
+html body select:not([aria-invalid='true']):not(.ds-x):focus-visible,
+html body textarea:not([aria-invalid='true']):not(.ds-x):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  box-shadow: var(--focus-ring);
+  border-color: var(--focus);
+}
+html input[disabled],
+html select[disabled],
+html textarea[disabled] {
+  background-color: var(--bg-alt);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+html input[readonly]:not([type='checkbox']):not([type='radio']),
+html textarea[readonly] {
+  background-color: var(--bg-alt);
+}
+html ::placeholder {
+  color: color-mix(in srgb, var(--muted) 80%, var(--surface));
+  opacity: 1;
+}
+html input[type='checkbox'],
+html input[type='radio'] {
+  accent-color: var(--primary);
+}
+html select:not([multiple]) {
+  cursor: pointer;
+}
+
+/* ---------- 3. Error highlighting (wins over component field styles) ---------- */
+html
+  body
+  input[aria-invalid='true'][aria-invalid='true']:not([type='checkbox'], [type='radio']):not(.ds-x):not(
+    .ds-y
+  ),
+html body select[aria-invalid='true'][aria-invalid='true']:not(.ds-x):not(.ds-y):not(.ds-z),
+html body textarea[aria-invalid='true'][aria-invalid='true']:not(.ds-x):not(.ds-y):not(.ds-z) {
+  border: 2px solid var(--error);
+  background-color: var(--invalid-bg);
+  /* The field rules above skip invalid fields, so the text colour is set here too (dark themes). */
+  color: var(--text);
+}
+html body input[aria-invalid='true'][aria-invalid='true']:focus-visible,
+html body select[aria-invalid='true'][aria-invalid='true']:focus-visible,
+html body textarea[aria-invalid='true'][aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 30%, transparent);
+}
+/* Radio and checkbox groups: the options get a red outline and a light red fill. */
+html body fieldset[aria-invalid='true'][aria-invalid='true'],
+html body [role='radiogroup'][aria-invalid='true'][aria-invalid='true'],
+html body [role='group'][aria-invalid='true'][aria-invalid='true'] {
+  border-radius: var(--control-radius);
+  background: var(--invalid-bg);
+  box-shadow: inset 0 0 0 2px var(--error);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+html body fieldset[aria-invalid='true'] > legend {
+  color: var(--error-text);
+  float: left;
+  width: 100%;
+  padding-top: var(--space-2);
+}
+html body fieldset[aria-invalid='true'] > legend + * {
+  clear: both;
+}
+/* The field's label turns red too, so the problem is visible from the label, not only the box. */
+html body .has-error > label,
+html body .has-error > legend,
+html body .has-error > .ds-label,
+html body .has-error fieldset > legend {
+  color: var(--error-text);
+}
+html body .has-error {
+  border-left-color: var(--error);
+}
+/* Error text under a label: bold, red, with an icon so colour is not the only signal. */
+.ds-error,
+.has-error .error,
+p.error,
+span.error {
+  color: var(--error-text);
+  font-weight: 700;
+}
+.ds-error:not(:empty)::before,
+.has-error .error:not(:empty)::before,
+[id$='-error'].error:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.15em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1 5h2v8h-2zm0 10h2v2h-2z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1 5h2v8h-2zm0 10h2v2h-2z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ---------- 4. Required marker: a red asterisk before "(required)" ---------- */
+.ds-req,
+.req {
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.ds-req::before,
+.req::before {
+  content: '*' / '';
+  color: var(--error);
+  font-weight: 800;
+  margin: 0 0.2em 0 0.1em;
+}
+/* Phase 2: a marker that already holds its own "*" (aria-hidden spans) gets no second drawn one;
+   it takes the error colour instead so both kinds look alike. */
+.req[aria-hidden='true']::before {
+  content: none;
+}
+.req[aria-hidden='true'] {
+  color: var(--error-text, var(--error));
+  font-weight: 800;
+}
+
+/* ---------- 5. Buttons: one primary, secondary, tertiary and disabled look ---------- */
+html .ds-btn {
+  min-height: var(--control-h);
+  justify-content: center;
+  border-width: 1px;
+  border-radius: var(--control-radius);
+  padding: 0.45rem 1rem;
+  white-space: nowrap;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+html .ds-btn:hover {
+  background: var(--hover);
+}
+html .ds-btn:active {
+  background: var(--pressed);
+}
+html .ds-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+html .ds-btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.12);
+}
+html .ds-btn.primary:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: var(--on-primary);
+}
+/* The record-accent outline (orange Print) becomes a regular secondary button: one style per role. */
+html .ds-btn.accent {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+html .ds-btn.small {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+}
+html .ds-btn[disabled],
+html .ds-btn[aria-disabled='true'],
+html .ds-btn.primary[disabled],
+html .ds-btn.primary[aria-disabled='true'] {
+  opacity: 1;
+  background: var(--bg-alt);
+  border-color: var(--line);
+  color: var(--muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* ---------- 6. Cards and panels ---------- */
+html .ds-card {
+  border-color: var(--line);
+  border-radius: var(--radius-card, 12px);
+  box-shadow: var(--elev-card);
+}
+html .ds-card > header {
+  border-bottom-color: var(--line-soft);
+}
+[data-theme='contrast'] .ds-card {
+  border: 2px solid var(--border);
+  box-shadow: none;
+}
+
+/* ---------- 7. Sticky action bar: always visible at the bottom of long forms ---------- */
+ds-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
+/* ---------- 8a. Tables: a tinted header, row bands, hover and softer lines (not flat) ---------- */
+/* Colours only: sizes and spacing stay as each table defines them (touch-target spacing, WCAG 2.5.8).
+   (0,1,4) beats a component's own `th`/`td` rule; tables marked .ds-plain opt out. */
+html body main table:not(.ds-plain) {
+  border-color: var(--line);
+}
+html body main table:not(.ds-plain) th {
+  background-color: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  color: var(--text);
+  border-color: var(--line);
+  border-bottom: 2px solid color-mix(in srgb, var(--primary) 35%, var(--line));
+}
+html body main table:not(.ds-plain) td {
+  border-color: var(--line-soft);
+}
+html body main table:not(.ds-plain) > tbody > tr:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--primary) 3%, var(--surface));
+}
+html body main table:not(.ds-plain) > tbody > tr:hover > td {
+  background-color: var(--hover);
+}
+[data-theme='contrast'] main table:not(.ds-plain) th {
+  background-color: var(--bg-alt);
+  border-bottom: 2px solid var(--border);
+}
+/* ---------- 8. Tables: IDs, dates and sort icons do not break mid-token ---------- */
+html th {
+  vertical-align: bottom;
+}
+html th button,
+html th .sort {
+  white-space: nowrap;
+}
+/* Dates stay on one line. (Links are not forced onto one line: a link can be a long title.) */
+html td time {
+  white-space: nowrap;
+}
+
+/* ---------- 10. Form help (FormAssistService) ---------- */
+/* The form's own Save/Submit row stays at the bottom of the window while the form is on screen. */
+.ds-sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 16px rgb(16 24 40 / 0.08);
+  padding-top: var(--space-2);
+  padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+}
+/* Its status line: required count and links, on the left of the row. */
+.ds-assist-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+}
+.ds-assist-status[hidden] {
+  display: none;
+}
+.ds-assist-prog {
+  width: 5rem;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+  overflow: hidden;
+}
+.ds-assist-prog > span {
+  display: block;
+  height: 100%;
+  background: var(--success);
+  transition: width 0.3s;
+}
+.ds-assist-count {
+  font-weight: 700;
+  color: var(--error-text);
+}
+.ds-assist-count.ok {
+  color: var(--success);
+}
+/* Links and buttons in the status line: at least 24px high (WCAG 2.2, 2.5.8). */
+.ds-assist-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-weight: 700;
+  color: var(--link);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ds-assist-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Expandable groups: the toggle sits beside the legend (top right of the group). */
+fieldset.ds-fg {
+  position: relative;
+}
+.ds-fg-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  cursor: pointer;
+}
+.ds-fg-toggle:hover {
+  background: var(--hover);
+}
+.ds-fg-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ds-fg-chev {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-135deg) translate(-1px, -1px);
+  transition: transform 0.2s;
+}
+fieldset.ds-fg-collapsed .ds-fg-chev {
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.ds-fg-status.left {
+  color: var(--error-text);
+}
+.ds-fg-status.ok {
+  color: var(--success);
+}
+fieldset.ds-fg-collapsed > :not(legend):not(.ds-fg-toggle) {
+  display: none !important;
+}
+fieldset.ds-fg-collapsed {
+  min-height: 2.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-assist-prog > span,
+  .ds-fg-chev {
+    transition: none;
+  }
+}
+@media print {
+  .ds-assist-status,
+  .ds-fg-toggle,
+  .ds-dp-pop {
+    display: none !important;
+  }
+  .ds-sticky-actions {
+    position: static;
+    box-shadow: none;
+  }
+}
+/* ---------- 9. Date fields and the date picker (DatePickerService) ---------- */
+/* The browser's own calendar button is replaced by a themed calendar icon; the field opens ours. */
+html input[type='date'],
+html input[type='datetime-local'] {
+  position: relative;
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+/* CPS-025 (client defects 2026-11): a field rule such as `.ds-field input` (0,3,1) reset the right
+   padding, so the typed date and time ran under the calendar icon (e.g. Contacts "When"). The room
+   for the icon wins here; a date and time field in a row is wide enough for both (section 40). */
+html body input:is([type='date'], [type='datetime-local']):not(#ds-x) {
+  padding-right: 2.5rem;
+}
+html input[type='date']::-webkit-calendar-picker-indicator,
+html input[type='datetime-local']::-webkit-calendar-picker-indicator {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  cursor: pointer;
+  pointer-events: none;
+}
+html input[type='date']:not([disabled]):not([readonly]),
+html input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d5c9c' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 1.1rem 1.1rem;
+}
+/* The icon in each theme's primary colour (a data URI cannot read a CSS variable). */
+[data-theme='green'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='green'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23246b44' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='orange'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='orange'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a84b16' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='north'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='north'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4e79' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='light'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='light'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233e4a59' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='missouri'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='missouri'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e3a62' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='missouri-dark'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='missouri-dark'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f9bbc' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='dark'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='dark'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237cb4ec' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+[data-theme='contrast'] input[type='date']:not([disabled]):not([readonly]),
+[data-theme='contrast'] input[type='datetime-local']:not([disabled]):not([readonly]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2.4' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+.ds-dp-pop {
+  position: fixed;
+  z-index: 1100;
+  width: 19rem;
+  max-width: calc(100vw - 1rem);
+  padding: var(--space-3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--elev-3);
+  font-family: var(--font);
+}
+.ds-dp-head {
+  display: grid;
+  grid-template-columns: 2rem 1fr 5.5rem 2rem;
+  gap: var(--space-1);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+.ds-dp-head select {
+  height: 2.1rem;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+}
+.ds-dp-nav {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  cursor: pointer;
+}
+.ds-dp-nav:hover:not([disabled]),
+.ds-dp-head select:hover {
+  border-color: var(--primary);
+}
+.ds-dp-nav[disabled] {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.ds-dp-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.ds-dp-dow {
+  padding: var(--space-1) 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ds-dp-day {
+  height: 2.25rem;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+}
+.ds-dp-day:hover:not([disabled]) {
+  background: var(--primary-subtle);
+}
+.ds-dp-day.out {
+  color: var(--muted);
+  opacity: 0.65;
+}
+.ds-dp-day.today {
+  font-weight: 800;
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.ds-dp-day.sel {
+  font-weight: 800;
+  color: var(--on-primary);
+  background: var(--primary);
+}
+.ds-dp-day[disabled] {
+  opacity: 0.3;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.ds-dp-day:focus-visible,
+.ds-dp-nav:focus-visible,
+.ds-dp-head select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ds-dp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+}
+/* Phase 2 (G): the picked day stays solid under the pointer (a date-and-time picker stays open). */
+.ds-dp-day.sel:hover:not([disabled]) {
+  background: var(--primary);
+}
+/* Phase 2 (G): the time row of a date-and-time field (datetime-local). */
+.ds-dp-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft);
+}
+.ds-dp-time-label {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--muted);
+}
+.ds-dp-time select {
+  height: 2.1rem;
+  min-width: 3.4rem;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+}
+.ds-dp-time select:hover {
+  border-color: var(--primary);
+}
+.ds-dp-time select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ds-dp-colon {
+  font-weight: 800;
+  color: var(--muted);
+}
+.ds-dp-foot-end {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .ds-btn,
+  html input,
+  html select,
+  html textarea {
+    transition: none;
+  }
+}
+
+/* ---------- 11. Typography hierarchy (sizes stay on the existing --text-* scale) ---------- */
+html body main h1 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight, 1.2);
+  text-wrap: balance;
+}
+html body main h2,
+html body main h3 {
+  line-height: var(--leading-tight, 1.2);
+  text-wrap: balance;
+}
+/* Long names, case numbers and descriptions break between words, never mid-token where avoidable. */
+html body main {
+  overflow-wrap: break-word;
+}
+.ds-nowrap {
+  white-space: nowrap;
+}
+
+/* ---------- 12. Labelled field groups as section panels ---------- */
+/* Multi-field groups (marked .ds-fg by FormAssistService): a panel with a clear section heading. */
+html body fieldset.ds-fg {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  margin-bottom: var(--space-4);
+  box-shadow: var(--elev-card);
+}
+html body fieldset.ds-fg > legend {
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 var(--space-2);
+  margin-left: calc(var(--space-2) * -1);
+  border-left: 3px solid var(--primary);
+}
+html body fieldset.ds-fg.ds-fg-collapsed {
+  padding-bottom: var(--space-2);
+}
+[data-theme='contrast'] fieldset.ds-fg {
+  border: 2px solid var(--border);
+  box-shadow: none;
+}
+
+/* ---------- 13. Dialogs: one frame for every dialog ---------- */
+html body dialog[open] {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-3);
+  color: var(--text);
+  background: var(--surface);
+}
+html body dialog[open] h2:first-child,
+html body dialog[open] header h2 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.005em;
+}
+[data-theme='contrast'] dialog[open] {
+  border: 2px solid var(--border);
+}
+
+/* ---------- 14. Motion: movement only (never opacity: half-transparent text fails contrast) ---------- */
+@keyframes ds-pop {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ds-reveal {
+  from {
+    transform: translateY(-3px);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Header dropdowns (notifications, account, help, support) and menus. */
+ccwis-notification-bell .panel,
+ccwis-user-menu .panel,
+ccwis-help-menu .panel,
+ccwis-support-menu .panel,
+.ds-dp-pop {
+  animation: ds-pop 0.14s ease-out;
+}
+/* An expanded field group slides its content into place. */
+fieldset.ds-fg:not(.ds-fg-collapsed) > :not(legend):not(.ds-fg-toggle) {
+  animation: ds-reveal 0.16s ease-out;
+}
+/* Native disclosure widgets (e.g. "Reassign the case"). */
+details[open] > :not(summary) {
+  animation: ds-reveal 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ccwis-notification-bell .panel,
+  ccwis-user-menu .panel,
+  ccwis-help-menu .panel,
+  ccwis-support-menu .panel,
+  .ds-dp-pop,
+  fieldset.ds-fg > *,
+  details[open] > * {
+    animation: none !important;
+  }
+}
+
+/* ---------- 15. Choice cards (radio options drawn as cards: New report, intake wizard) ---------- */
+html body main label.card:has(> input[type='radio']) {
+  position: relative;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+html body main label.card:has(> input[type='radio']):hover {
+  border-color: var(--control-border-hover);
+}
+html body main label.card:has(> input[type='radio']:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Selected: tint, a 2px frame without moving the layout, bold text and a check badge (not colour alone). */
+html body main label.card:has(> input[type='radio']:checked) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--primary-subtle);
+  font-weight: 700;
+  padding-right: 2.25rem;
+}
+html body main label.card:has(> input[type='radio']:checked)::after {
+  content: '' / '';
+  position: absolute;
+  top: 50%;
+  right: 0.7rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: -0.55rem;
+  border-radius: 50%;
+  background-color: var(--primary);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1.6 15.4-4.3-4.3 1.4-1.4 2.9 2.9 6.3-6.3 1.4 1.4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1.6 15.4-4.3-4.3 1.4-1.4 2.9 2.9 6.3-6.3 1.4 1.4z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* Numbers, dates and IDs line up in tables (tabular digits). */
+html body main td,
+html body main th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 16. Phase 2 page composition (headers, cards, rails) ---------- */
+/* Page titles: one confident title, a calm subtitle. */
+html body ds-page-header h1,
+html body ds-greeting-header h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+html body ds-page-header .sub,
+html body ds-greeting-header .sub,
+html body ds-greeting-header p {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+/* Card headers: title, divider and actions on one aligned row. */
+html body main .ds-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-height: 3.25rem;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
+}
+/* Plain cards get a white header; banded cards keep their tinted band. */
+html body main .ds-card:not(.ds-banded) > header {
+  background: var(--surface);
+}
+html body main .ds-card > header :is(h2, h3) {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+html body main .ds-card > .ds-card-body {
+  padding: var(--space-4);
+}
+/* The right rail: even spacing; cards share one look. */
+html body .ds-rail-stack {
+  gap: var(--space-4);
+}
+html body .ds-rail-stack > * + * {
+  margin-top: 0;
+}
+/* Useful links: tiles of equal height in a tidy grid. */
+html body ds-useful-links ul,
+html body ccwis-useful-links ul {
+  grid-auto-rows: 1fr;
+}
+html body ds-useful-links ul > li,
+html body ccwis-useful-links ul > li {
+  display: flex;
+}
+html body ds-useful-links ul > li > a,
+html body ccwis-useful-links ul > li > a {
+  flex: 1 1 auto;
+}
+
+/* 17. Phase 2 integration: screen-reader-only text can never widen the page.
+   The many component copies of .sr-only set position/size/clip but no offsets, so a hidden span
+   inside a scroll box could sit at its static position past the viewport edge. Pin it to the
+   containing block's origin; visual output is unchanged (1px, clipped). */
+html body .sr-only {
+  top: 0;
+  left: 0;
+  margin: -1px;
+  clip-path: inset(50%);
+}
+
+/* ======================================================================================
+   U-FORMS (unified pass, 2026-11-09): shared form foundations. Appearance only; theme tokens only.
+   ====================================================================================== */
+
+/* ---------- 18. Tone map: one set of colours for status pills, chips and callouts ---------- */
+/* Text is mixed toward the body colour so it keeps AA contrast on its tint in every theme. */
+:root {
+  --tone-neutral: var(--muted);
+  --field-h: var(--control-h);
+}
+@media (pointer: coarse) {
+  :root {
+    --field-h: 2.75rem;
+  }
+}
+html body ds-status-chip .chip,
+html body .ds-pill {
+  --tone: var(--tone-neutral);
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--surface));
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  color: var(--tone-ink, color-mix(in srgb, var(--tone) 45%, var(--text)));
+  border-radius: var(--radius-pill, 999px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+html body ds-status-chip .chip {
+  padding: 0.1rem 0.6rem;
+  font-size: var(--text-xs, 0.8125rem);
+}
+html body ds-status-chip .chip.tone-neutral {
+  color: var(--text);
+}
+html body :is(ds-status-chip .chip, .ds-pill).tone-info {
+  --tone: var(--info);
+}
+html body :is(ds-status-chip .chip, .ds-pill).tone-success {
+  --tone: var(--success);
+}
+html body :is(ds-status-chip .chip, .ds-pill).tone-warning {
+  --tone: var(--warning);
+  /* Generated per theme: the tone map's mix, darker where a bright warning needs it (Missouri). */
+  --tone-ink: var(--warning-ink);
+}
+html body :is(ds-status-chip .chip, .ds-pill).tone-error {
+  --tone: var(--error);
+}
+[data-theme='contrast'] ds-status-chip .chip,
+[data-theme='contrast'] .ds-pill {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- 19. Controls: one height, clear states ---------- */
+/* Text, date, time, number and select boxes in a field share one height (the date box was taller:
+   the browser's date parts add their own line height). Taller on touch screens. */
+html
+  body
+  :is(.ds-field, .field)
+  > input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file'],
+    [type='color'],
+    [type='image'],
+    [type='submit'],
+    [type='button'],
+    [type='hidden']
+  ):not(.ds-x),
+html body :is(.ds-field, .field) > select:not([multiple]):not([size]):not(.ds-x) {
+  box-sizing: border-box;
+  height: var(--field-h);
+  min-height: var(--field-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.25;
+}
+html body input[type='date']::-webkit-datetime-edit,
+html body input[type='datetime-local']::-webkit-datetime-edit,
+html body input[type='time']::-webkit-datetime-edit,
+html body input[type='date']::-webkit-datetime-edit-fields-wrapper,
+html body input[type='datetime-local']::-webkit-datetime-edit-fields-wrapper,
+html body input[type='time']::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+  line-height: 1.25;
+}
+/* Radios and checkboxes: the theme's colour (no solid-white natives on the dark theme). */
+html body input[type='checkbox'],
+html body input[type='radio'] {
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+html body input[type='checkbox']:focus-visible,
+html body input[type='radio']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+html body input[type='checkbox'][disabled],
+html body input[type='radio'][disabled] {
+  cursor: not-allowed;
+}
+[data-theme='dark'] input[type='checkbox'],
+[data-theme='dark'] input[type='radio'],
+[data-theme='dark'] select,
+[data-theme='dark'] input[type='date'],
+[data-theme='dark'] input[type='datetime-local'],
+[data-theme='dark'] input[type='time'],
+[data-theme='missouri-dark'] input[type='checkbox'],
+[data-theme='missouri-dark'] input[type='radio'],
+[data-theme='missouri-dark'] select,
+[data-theme='missouri-dark'] input[type='date'],
+[data-theme='missouri-dark'] input[type='datetime-local'],
+[data-theme='missouri-dark'] input[type='time'] {
+  color-scheme: dark;
+}
+/* A radio or checkbox with its words: the whole row is at least a 24px target (WCAG 2.2, 2.5.8). */
+html body :is(label.check, label.ds-check):has(> input[type='radio'], > input[type='checkbox']) {
+  min-height: 1.5rem;
+}
+/* Disabled selects: a dashed frame says "not available" without fading the text. */
+html body select[disabled] {
+  border-style: dashed;
+}
+
+/* ---------- 20. Form panel: a titled group of fields in a responsive grid ---------- */
+/* Usage: <fieldset class="ds-form-panel"><legend>…</legend> .ds-field … <div class="ds-form-actions">…
+   Field cells fill a grid (one column on phones, two to four on wider cards); nested groups, notes,
+   alerts, choice groups, long text and the action row take the whole row. A wrapper marked
+   .ds-form-row (e.g. a date and a time kept together) lets its fields join the grid.
+   The :not(#ds-x) part only raises specificity, so the shared look wins over a module's own field rules. */
+html body .ds-form-panel:not(#ds-x) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+html body .ds-form-panel:not(#ds-x) > legend {
+  float: none;
+  width: auto;
+  padding: 0 var(--space-2);
+  margin-bottom: 0;
+  border-bottom: 0;
+  margin-left: calc(var(--space-2) * -1);
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+  border-left: 3px solid var(--primary);
+}
+html body .ds-form-panel:not(#ds-x) > :not(.ds-field):not(legend):not(.ds-form-row),
+html body .ds-form-panel:not(#ds-x) > .ds-field:has(textarea) {
+  grid-column: 1 / -1;
+}
+html body .ds-form-panel:not(#ds-x) > .ds-field,
+html body .ds-form-panel:not(#ds-x) > .ds-form-row > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+html body .ds-form-panel:not(#ds-x) > .ds-form-row {
+  display: contents;
+}
+/* A lone button written straight into the panel (no action row) sits at the end of its row. */
+html body .ds-form-panel:not(#ds-x) > .ds-btn {
+  justify-self: end;
+}
+/* A nested titled group (e.g. a child in a register form): a quieter inset panel. */
+html body .ds-form-panel:not(#ds-x) > fieldset.ds-form-panel:not(#ds-x) {
+  background: var(--bg-alt);
+  border-color: var(--line-soft);
+}
+html body .ds-form-panel:not(#ds-x) > fieldset.ds-form-panel:not(#ds-x) > legend {
+  font-size: var(--text-sm);
+  border-left-width: 2px;
+}
+[data-theme='contrast'] .ds-form-panel:not(#ds-x) {
+  border: 2px solid var(--border);
+}
+@media (max-width: 40rem) {
+  html body .ds-form-panel:not(#ds-x) {
+    padding: var(--space-3);
+  }
+  html body .ds-form-panel:not(#ds-x) > .ds-btn {
+    justify-self: stretch;
+  }
+}
+
+/* ---------- 21. Form footer: one action row (primary last, on the right) ---------- */
+/* The buttons sit on the right in their written order (the primary action is written last); a status
+   line or note written first stays on the left. Phones: full-width stacked buttons. */
+html body .ds-form-actions:not(#ds-x) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+/* Inside a panel the grid gap already spaces the row. */
+html body .ds-form-panel:not(#ds-x) > .ds-form-actions:not(#ds-x) {
+  margin-top: 0;
+}
+html body .ds-form-actions:not(#ds-x) > :is(.ds-btn, button) {
+  min-height: var(--control-h);
+}
+html body .ds-form-actions:not(#ds-x) > :not(.ds-btn, button, a):first-child {
+  margin-right: auto;
+}
+@media (max-width: 40rem) {
+  html body .ds-form-actions:not(#ds-x) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html body .ds-form-actions:not(#ds-x) > * {
+    margin-right: 0;
+  }
+  html body .ds-form-actions:not(#ds-x) > :is(.ds-btn, button) {
+    width: 100%;
+    justify-content: center;
+    white-space: normal;
+  }
+}
+/* The sticky action bar of long forms and records: buttons fill the row on phones. */
+@media (max-width: 40rem) {
+  html body ds-action-bar .buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  html body ds-action-bar .buttons > :is(button, .btn, .ds-btn, a) {
+    width: 100%;
+    justify-content: center;
+  }
+}
+/* Generated screens without steps (form renderer): the Submit and secondary buttons are written after
+   the sections. They become one footer row under a hairline, in their written order (the visual
+   order must follow the focus order: WCAG 1.3.2 / 2.4.3, so the primary is not moved with `order`). */
+html body ds-form-renderer form:has(> .btn) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--space-2);
+}
+html body ds-form-renderer form:has(> .btn) > :not(.btn) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+html body ds-form-renderer form:has(> .btn)::after {
+  content: '';
+  order: 1;
+  flex: 1 1 100%;
+  height: 0;
+  margin: var(--space-2) 0 var(--space-3);
+  border-top: 1px solid var(--line-soft);
+}
+html body ds-form-renderer form:has(> .btn) > .btn {
+  order: 2;
+  margin: 0;
+}
+@media (max-width: 40rem) {
+  html body ds-form-renderer form:has(> .btn) > .btn {
+    flex: 1 1 100%;
+    margin: 0 0 var(--space-2);
+    justify-content: center;
+  }
+}
+
+/* ---------- 22. Stepper: numbered steps with a connector (ds-stepper) ---------- */
+html body ds-stepper ol {
+  gap: 0;
+}
+html body ds-stepper li {
+  position: relative;
+}
+html body ds-stepper li > button {
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--radius-md);
+  color: var(--text);
+}
+html body ds-stepper li > button:hover {
+  background: var(--hover);
+}
+html body ds-stepper li > button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+html body ds-stepper li > button[aria-current='step'] {
+  background: var(--primary-subtle);
+  color: var(--text);
+  font-weight: 700;
+}
+html body ds-stepper .num {
+  position: relative;
+  z-index: 1;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--control-border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+html body ds-stepper button[aria-current='step'] .num {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+html body ds-stepper .num.done {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--surface);
+}
+html body ds-stepper .text {
+  padding-top: 0.2rem;
+}
+/* The connector: a line from each step's number down to the next one. */
+html body ds-stepper li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(0.5rem + 0.875rem - 1px);
+  top: calc(0.45rem + 1.75rem);
+  bottom: -0.45rem;
+  width: 2px;
+  background: var(--line);
+}
+html body ds-stepper li:has(.num.done):not(:last-child)::after {
+  background: var(--success);
+}
+@media (max-width: 760px) {
+  html body ds-stepper ol {
+    gap: var(--space-2);
+  }
+  html body ds-stepper li:not(:last-child)::after {
+    content: none;
+  }
+}
+
+/* ---------- 23. Alert callouts: priority alerts and rail alerts share one look ---------- */
+/* Tinted fill, a tinted frame, a 4px bar at the start, a toned icon and a bold title (the words carry
+   the meaning; the colour only supports them). */
+html body ds-alerts-widget .alert,
+html body ds-priority-alerts .alert-list :is(a, button) {
+  --tone: var(--muted);
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--surface));
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+html body ds-priority-alerts .alert-list :is(a, button) {
+  --tone: var(--error);
+}
+html body ds-alerts-widget .alert.tone-error {
+  --tone: var(--error);
+}
+html body ds-alerts-widget .alert.tone-warning {
+  --tone: var(--warning);
+}
+html body ds-alerts-widget .alert.tone-info {
+  --tone: var(--info);
+}
+html body ds-alerts-widget .alert.tone-success {
+  --tone: var(--success);
+}
+html body ds-alerts-widget .alert > ds-icon:first-child,
+html body ds-priority-alerts .alert-list ds-icon:first-child {
+  flex: none;
+  margin-top: 0.05rem;
+  color: color-mix(in srgb, var(--tone) 70%, var(--text));
+}
+html body ds-alerts-widget .alert strong,
+html body ds-priority-alerts .alert-list strong {
+  font-weight: 700;
+}
+html body ds-alerts-widget .alert .detail,
+html body ds-priority-alerts .alert-list .detail {
+  color: color-mix(in srgb, var(--muted) 70%, var(--text));
+  font-size: var(--text-xs);
+}
+[data-theme='contrast'] ds-alerts-widget .alert,
+[data-theme='contrast'] ds-priority-alerts .alert-list :is(a, button) {
+  background: var(--surface);
+  border-color: var(--border);
+  border-left-color: var(--border);
+}
+
+/* ---------- 24. Known layout fixes in shared parts ---------- */
+/* The signature pad's "Clear the drawing" button kept clear of the next field's label. */
+html body ds-signature-pad {
+  margin-bottom: var(--space-4);
+}
+/* The CPS case's Court tab shows the service case's Court section inside the tab's own card: the
+   inner section drops its second frame (its heading, count and content stay). */
+html body ccwis-cps-connected-tab ccwis-court-section > .ds-card {
+  margin-top: var(--space-3);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+html body ccwis-cps-connected-tab ccwis-court-section > .ds-card:not(#ds-x) > header {
+  padding: 0 0 var(--space-2);
+  min-height: 0;
+  background: transparent;
+}
+html body ccwis-cps-connected-tab ccwis-court-section > .ds-card > .ds-card-body {
+  padding: var(--space-3) 0 0;
+}
+
+/* ---------- 25. Persons involved: message stack, panel title, role pills (U-PERSONS) ---------- */
+/* One message area at the top of a step: errors and warnings, then saved notes, then the plain
+   instruction line. The callouts share one spacing and drop their own outer margin.
+   Usage: <div class="ds-msg-stack"><ds-alert …/> … <p class="ds-muted">instruction</p></div> */
+html body .ds-msg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+html body .ds-msg-stack:empty {
+  display: none;
+}
+html body .ds-msg-stack:not(#ds-x) ds-alert .alert {
+  margin: 0;
+}
+html body .ds-msg-stack:not(#ds-x) ds-alert .heading {
+  margin-bottom: var(--space-1);
+}
+html body .ds-msg-stack:not(#ds-x) ds-alert .body > .ds-btn {
+  margin-top: var(--space-2);
+}
+html body .ds-msg-stack:not(#ds-x) > p {
+  margin: 0;
+}
+/* A form panel titled by a heading (a <section>, when a <fieldset> legend would wrongly group a
+   whole flow): the same bar-and-title look as the panel's legend. */
+html body .ds-form-panel:not(#ds-x) > .ds-form-panel-title {
+  margin: 0;
+  padding: 0 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+  border-left: 3px solid var(--primary);
+}
+/* Role badges on a person row: the tone map's pill shape (rounded, tinted). */
+html body .ds-person-row:not(#ds-x) ds-badge .badge {
+  --tone: var(--tone-neutral, var(--muted));
+  border-radius: var(--radius-pill, 999px);
+  padding: 0.0625rem var(--space-2);
+  font-size: var(--text-xs);
+  line-height: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--surface));
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface));
+  color: var(--tone-ink, color-mix(in srgb, var(--tone) 45%, var(--text)));
+}
+html body .ds-person-row:not(#ds-x) ds-badge .badge.tone-neutral {
+  color: var(--text);
+}
+html body .ds-person-row:not(#ds-x) ds-badge .badge.tone-info {
+  --tone: var(--info);
+}
+html body .ds-person-row:not(#ds-x) ds-badge .badge.tone-warning {
+  --tone: var(--warning);
+  --tone-ink: var(--warning-ink);
+}
+[data-theme='contrast'] .ds-person-row:not(#ds-x) ds-badge .badge {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+/* ---------- 26. Multi-section forms (U-INTAKE): sections, sub-groups, field grids ---------- */
+/* A long form split into ordinary sections (Reporter, Quick person details): a heading and a hairline
+   above, no box. Inside, titled sub-groups (.ds-subgroup) and responsive field grids (.ds-field-grid,
+   column minimum from --field-min) keep related fields together. Cards stay for independent groups. */
+html body .ds-form-section:not(#ds-x) {
+  min-width: 0;
+  margin: var(--space-5) 0 0;
+  padding: var(--space-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+html body fieldset.ds-form-section:not(#ds-x) > legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+html body fieldset.ds-form-section:not(#ds-x) > legend + * {
+  clear: both;
+}
+html body fieldset.ds-form-section:not(#ds-x) > legend,
+html body .ds-form-section:not(#ds-x) > .ds-form-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+}
+html body .ds-form-section:not(#ds-x) > .ds-form-section-title + .ds-hint {
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+}
+.ds-section-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--primary-subtle);
+  color: var(--primary);
+}
+.ds-subgroup {
+  min-width: 0;
+}
+.ds-subgroup-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--muted);
+}
+.ds-subgroup-title ds-icon {
+  color: var(--primary);
+}
+html body .ds-field-grid:not(#ds-x) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--field-min, 11rem)), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+html body .ds-field-grid:not(#ds-x) > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+html body .ds-field-grid:not(#ds-x) > .span-all {
+  grid-column: 1 / -1;
+}
+.ds-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+}
+html body .ds-check-grid:not(#ds-x) > .ds-check {
+  margin: 0;
+}
+/* A compact empty state inside a section (not a drop zone). */
+.ds-empty-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  background: var(--bg-alt);
+  border-radius: var(--radius-md);
+}
+[data-theme='contrast'] .ds-empty-inline {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-form-section details > * {
+    animation: none;
+  }
+}
+/* The intake rail ("Report at a glance"): card titles on one line beside their count and action,
+   and the Response card marked by an accent edge. */
+html body ccwis-report-glance ds-section-card header h2,
+html body ccwis-report-glance ds-section-card header h3 {
+  font-size: var(--text-md);
+}
+html body ccwis-report-glance ds-section-card header {
+  flex-wrap: wrap;
+}
+html body ccwis-report-glance ds-section-card header .actions {
+  margin-left: auto;
+}
+html body ccwis-report-glance ds-section-card.response .card {
+  border-left: 4px solid var(--info);
+}
+
+/* ---------- 27. Form section expanders (U-EXPAND) ---------- */
+/* A multi-field group (FormAssistService marks it .ds-fg) reads as a section with a tinted header
+   bar: the legend on the left; the whole bar is the expand/collapse button (its name stays "Show /
+   Hide the fields of …"), with the group's status ("3 required left" / "Required done") and a
+   chevron on the right. Groups drawn as a .ds-form-panel keep their panel title. */
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) {
+  --fg-pad: var(--space-4);
+  --fg-head: 2.75rem;
+  padding: 0 var(--fg-pad) var(--space-4);
+}
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > legend {
+  float: left;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: calc(100% + 2 * var(--fg-pad));
+  min-height: var(--fg-head);
+  margin: 0 calc(var(--fg-pad) * -1) var(--space-3);
+  padding: var(--space-2) 11rem var(--space-2) var(--fg-pad);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  background: var(--bg-alt);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > :not(legend):not(.ds-fg-toggle) {
+  clear: both;
+}
+html body fieldset.ds-fg.ds-fg-collapsed:not(.ds-form-panel):not(#ds-x) {
+  min-height: 0;
+  padding-bottom: 0;
+}
+html body fieldset.ds-fg.ds-fg-collapsed:not(.ds-form-panel):not(#ds-x) > legend {
+  margin-bottom: 0;
+  border-bottom: 0;
+  border-radius: calc(var(--radius-card) - 1px);
+}
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > .ds-fg-toggle {
+  inset: 0 0 auto 0;
+  /* CPS-013/014/016/017/018 (client defects 2026-11): in a fieldset laid out as a grid or flex box
+     (the screening tool's question groups), an absolutely placed button is not stretched by its
+     insets; it shrank to its content at the left and its "N required left" / "Required done" pill
+     and chevron covered the group's title. The bar always spans the header. */
+  box-sizing: border-box;
+  width: 100%;
+  justify-self: stretch;
+  justify-content: flex-end;
+  height: var(--fg-head);
+  padding: 0 var(--fg-pad);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+html body fieldset.ds-fg.ds-fg-collapsed:not(.ds-form-panel):not(#ds-x) > .ds-fg-toggle {
+  border-radius: calc(var(--radius-card) - 1px);
+}
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > .ds-fg-toggle:hover {
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > .ds-fg-toggle:focus-visible {
+  outline-offset: -3px;
+}
+/* The status as a pill, with a mark as well as colour. */
+.ds-fg-status:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.0625rem var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.25rem;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid transparent;
+}
+.ds-fg-status.left {
+  color: var(--error-text);
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--error) 35%, var(--surface));
+}
+.ds-fg-status.left::before {
+  content: '!' / '';
+  display: inline-grid;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  font-size: 0.65rem;
+  border-radius: 50%;
+  color: var(--surface);
+  background: var(--error-text);
+}
+.ds-fg-status.ok {
+  color: color-mix(in srgb, var(--success) 70%, var(--text));
+  background: color-mix(in srgb, var(--success) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--success) 40%, var(--surface));
+}
+.ds-fg-status.ok::after {
+  content: '\2713' / '';
+}
+/* The heading shows the section's required state: answers left (warning tint, edge and a red
+   asterisk before the name, besides the "N required left" pill) or all done (success edge). */
+html body fieldset.ds-fg.ds-fg-req-left:not(.ds-form-panel):not(#ds-x) > legend {
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--warning);
+}
+html body fieldset.ds-fg.ds-fg-req-left:not(#ds-x) > legend:not(:has(.ds-req, .req))::before {
+  content: '*' / '';
+  margin-right: 0.3em;
+  color: var(--error);
+  font-weight: 800;
+}
+html body fieldset.ds-fg.ds-fg-req-done:not(.ds-form-panel):not(#ds-x) > legend {
+  box-shadow: inset 4px 0 0 var(--success);
+}
+[data-theme='contrast'] fieldset.ds-fg.ds-fg-req-left > legend {
+  background: var(--surface);
+}
+[data-theme='contrast'] fieldset.ds-fg > legend {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+[data-theme='contrast'] .ds-fg-status:not(:empty) {
+  background: var(--surface);
+  border-color: currentColor;
+}
+/* Fields the form reported missing after Save (cleared as they are answered). */
+html body .ds-assist-missing:is(input, select, textarea) {
+  border-color: var(--error) !important;
+  box-shadow: 0 0 0 1px var(--error);
+}
+html body .ds-assist-missing:not(input, select, textarea) {
+  box-shadow: inset 3px 0 0 var(--error);
+  padding-left: var(--space-2);
+  border-radius: var(--radius-md);
+}
+/* A group without a required status needs room for the chevron only. */
+html body fieldset.ds-fg:not(.ds-fg-req-left):not(.ds-fg-req-done):not(.ds-form-panel):not(#ds-x) > legend {
+  padding-right: 3rem;
+}
+/* Phones: the title takes the whole bar; the status pill sits under it, the chevron on its right. */
+@media (max-width: 40rem) {
+  html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) {
+    --fg-pad: var(--space-3);
+  }
+  html body fieldset.ds-fg:is(.ds-fg-req-left, .ds-fg-req-done):not(.ds-form-panel):not(#ds-x) {
+    --fg-head: 4.5rem;
+  }
+  html body fieldset.ds-fg:is(.ds-fg-req-left, .ds-fg-req-done):not(.ds-form-panel):not(#ds-x) > legend {
+    align-items: flex-start;
+    padding: var(--space-2) 3rem 2.4rem var(--fg-pad);
+  }
+  html
+    body
+    fieldset.ds-fg:is(.ds-fg-req-left, .ds-fg-req-done):not(.ds-form-panel):not(#ds-x)
+    > .ds-fg-toggle {
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* Native disclosure sections (<details class="ds-expander">, e.g. the screening tool's item groups):
+   the same header bar, chevron and spacing as the field-group expanders above. */
+html body details.ds-expander:not(#ds-x) {
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+html body details.ds-expander:not(#ds-x) > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) 2.75rem var(--space-2) var(--space-4);
+  position: relative;
+  list-style: none;
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--bg-alt);
+  border-radius: calc(var(--radius-card) - 1px);
+  cursor: pointer;
+}
+html body details.ds-expander:not(#ds-x) > summary::-webkit-details-marker {
+  display: none;
+}
+html body details.ds-expander:not(#ds-x) > summary::after {
+  content: '' / '';
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.35rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+html body details.ds-expander[open]:not(#ds-x) > summary {
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+}
+html body details.ds-expander[open]:not(#ds-x) > summary::after {
+  transform: rotate(-135deg);
+  margin-top: -0.1rem;
+}
+html body details.ds-expander:not(#ds-x) > summary:hover {
+  background: color-mix(in srgb, var(--primary) 7%, var(--bg-alt));
+}
+html body details.ds-expander:not(#ds-x) > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+html body details.ds-expander:not(#ds-x) > :not(summary) {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+[data-theme='contrast'] details.ds-expander > summary {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: reduce) {
+  html body details.ds-expander:not(#ds-x) > summary::after {
+    transition: none;
+  }
+}
+/* A group laid out as a grid or flex row keeps its header bar across the whole width. */
+html body fieldset.ds-fg:not(.ds-form-panel):not(#ds-x) > legend {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+}
+
+/* ======================================================================================
+   GLOBAL ALIGNMENT (application-wide audit, 2026-11-09). Measured on every route at 1920, 1440,
+   1280, 768 and 390px; these rules fix the shared causes. Appearance only; theme tokens only.
+   ====================================================================================== */
+
+/* ---------- 28. Tables: headers follow their column ---------- */
+/* The browser centres <th> by default; every header starts where its column's text starts unless
+   the table says otherwise (numeric columns set their own end alignment). */
+main th {
+  text-align: start;
+}
+/* The shared table (.ds-table, used by 32 tables that had no shared look): full width, one cell
+   inset for the caption, headers and cells, headers on one baseline, numbers on the right. A
+   component's rule for a particular column (a class on the cell) still wins. */
+html body table.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+html body table.ds-table caption {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  font-weight: 700;
+}
+html body table.ds-table th,
+html body table.ds-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line-soft);
+}
+html body table.ds-table thead th {
+  vertical-align: bottom;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.3;
+}
+html body table.ds-table :is(th, td).num {
+  text-align: end;
+}
+
+/* ---------- 29. Controls: one height everywhere ---------- */
+/* Section 19's one control height, raised so a component's own min-height (e.g. the generated
+   screens' 44px text boxes next to their 40px dropdowns) no longer splits a row. Touch screens
+   still get the taller --field-h. */
+html
+  body
+  :is(.ds-field, .field)
+  > input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file'],
+    [type='color'],
+    [type='image'],
+    [type='submit'],
+    [type='button'],
+    [type='hidden']
+  ):not(#ds-x),
+html body :is(.ds-field, .field) > select:not([multiple]):not([size]):not(#ds-x) {
+  height: var(--field-h);
+  min-height: var(--field-h);
+}
+
+/* ---------- 30. Form rows: boxes line up when a neighbour's label wraps ---------- */
+/* In a form grid, a field whose box is its last part sits at the foot of the row: its label just
+   above the box, and every box in the row on one line however long the labels are. Fields with a
+   hint or checkbox under the box, a list of choices or long text keep their own top alignment. */
+html
+  body
+  :is(.ds-form-panel, .fields, .ds-grid-2, .ds-grid-3, .ds-field-grid, .grid)
+  > :is(.ds-field, .field):has(
+    > :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select):last-child
+  ):not(:has(textarea, fieldset, [role='radiogroup'])):not(#ds-x) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-self: stretch;
+}
+
+/* ---------- 31. Fields in a row with buttons: one baseline ---------- */
+/* A field's bottom margin (1rem, for stacked forms) lifted it above the buttons beside it in search
+   forms, filter bars and inline rows. In those rows the row's gap spaces the fields instead. */
+html
+  body
+  :is([role='search'], .filters, .toolbar, .inline, .record, .ds-form-actions)
+  > .ds-field:not(#ds-x) {
+  margin-bottom: 0;
+} /* A page that switches the form helper off (data-assist="off", the design-system gallery of sample
+   forms) also keeps the sample forms' action bars in place: a sticky bar far below the window is
+   pulled up over the sample's last field. */
+html body [data-assist='off'] ds-action-bar:not(#ds-x) {
+  position: static;
+}
+/* ---------- 32. Form layout standard: one responsive grid for form rows and stacked forms ---------- */
+/* Reusable class: .ds-form-grid. It also applies to the two shapes used across the modules:
+   (a) a flex .row holding fields (and usually its own Save button), e.g. service plan goal and
+       objective rows, removal fields;
+   (b) a fieldset whose fields are stacked straight inside it, e.g. Add Permanency Plan, New
+       agreement.
+   Fields fill their column (no natural-width boxes); every box in a row sits on one line even when
+   a label wraps; long text takes the whole row and a field marked .wide (or .grow) two columns on
+   wide screens; notes, choice groups, tables and alerts take the whole row; a button sits in the
+   row on the fields' line. Rows added later (another goal, objective or action) get the same layout. */
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field):not(
+        .ds-form-panel,
+        .ds-form-section,
+        .plain,
+        .ds-field,
+        .answer,
+        .group
+      )
+  ):not(#ds-x) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--field-min, 13rem)), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: end;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field {
+  margin: 0;
+  min-width: 0;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: 100%;
+  max-width: none;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(.ds-form-panel, .ds-form-section, .plain, .ds-field, .answer, .group):not(#ds-x)
+  > :is(
+    :not(.ds-field, button, a.ds-btn, legend, .ds-fg-toggle, .sr-only),
+    fieldset,
+    .ds-field:has(> fieldset),
+    .ds-field:has(> label.ds-check):not(:has(> :is(input:not([type='checkbox'], [type='radio']), select)))
+  ) {
+  grid-column: 1 / -1;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 64rem) {
+  html
+    body
+    :is(
+      .ds-form-grid,
+      [role='tabpanel']:has(> .ds-field ~ .ds-field),
+      form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+      fieldset:has(> .ds-field ~ .ds-field)
+    ):not(#ds-x)
+    > .ds-field:is(.wide, .grow) {
+    grid-column: span 2;
+  }
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > :is(button, a.ds-btn) {
+  justify-self: start;
+  min-height: var(--field-h);
+}
+
+/* ---------- 33. Form rows: fields and their action on one line ---------- */
+/* A flex .row (or form.inline) that holds fields: the fields share the width evenly (a field marked
+   .wide or .grow takes a double share), every box sits on the row's line even when a label wraps,
+   and the row's own button keeps its size at the end of the line, on the fields' line. Long text,
+   notes, choice groups and tables take a whole line. Rows added later inherit the same layout. */
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > .ds-field {
+  flex: 1 1 var(--field-min, 12rem);
+  min-width: min(100%, 9rem);
+  margin: 0;
+}
+/* Dates and times need a fixed width only; they don't stretch to fill the line. */
+html
+  body
+  :is(.row, form.inline):has(> .ds-field):not(#ds-x)
+  > .ds-field:has(> input:is([type='date'], [type='datetime-local'], [type='time'])) {
+  flex: 0 1 11.5rem;
+}
+/* CPS-025: a date and a time plus the calendar icon do not fit 11.5rem; the text ran under the icon. */
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > .ds-field:has(> input[type='datetime-local']) {
+  flex: 0 1 16rem;
+}
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > .ds-field:is(.wide, .grow) {
+  flex: 2 1 calc(var(--field-min, 12rem) * 1.75);
+}
+html
+  body
+  :is(.row, form.inline):has(> .ds-field):not(#ds-x)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: 100%;
+  max-width: none;
+}
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > .ds-field:has(> textarea),
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > :is(fieldset, p, table, ds-alert, .ds-hint) {
+  flex-basis: 100%;
+}
+html body :is(.row, form.inline):has(> .ds-field):not(#ds-x) > :is(button, a.ds-btn) {
+  flex: none;
+  min-height: var(--field-h);
+}
+
+/* Fields share five row bands (subgrid): label, note above the box, the box, then up to two notes or
+   errors below it. Every box in a row sits on one line whatever its label wraps to or which notes
+   it has above or below. A field without a box of its own (a custom control) keeps its own flow. */
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea)):not(
+    :has(> fieldset, > textarea)
+  ) {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  align-self: stretch;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea))
+  > :is(label:not(.ds-check), .ds-label) {
+  grid-row: 1;
+  align-self: end;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea))
+  > :not(label, .ds-label):has(~ :is(input:not([type='checkbox'], [type='radio']), select, textarea)) {
+  grid-row: 2;
+  align-self: end;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  grid-row: 3;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea)
+  ~ * {
+  grid-row: 4;
+  align-self: start;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea)
+  ~ *
+  ~ * {
+  grid-row: 5;
+}
+/* The bands use no row gap (it would open between a label and its box); each field and each
+   whole-row item is spaced by its own bottom margin instead. */
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x) {
+  row-gap: 0;
+}
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > :not(legend, .ds-fg-toggle, .sr-only) {
+  margin-bottom: var(--space-3);
+}
+/* Phones: dates fill the width like every other box in a form row. */
+@media (max-width: 40rem) {
+  html
+    body
+    :is(.row, form.inline):has(> .ds-field):not(#ds-x)
+    > .ds-field:has(> input:is([type='date'], [type='datetime-local'], [type='time'])) {
+    flex: 1 1 100%;
+  }
+}
+
+/* Wherever fields share the five row bands, a nested field row, field group, choice group, table or
+   alert takes the whole width. Without this, a panel form (.ds-form-panel, e.g. Record parental
+   rights, Exit from care) put a nested row in one cell beside real fields: the row stretched the
+   first band and the neighbouring labels dropped far below their boxes. */
+html
+  body
+  :is(
+    .ds-form-grid,
+    [role='tabpanel']:has(> .ds-field ~ .ds-field),
+    form:has(> .ds-field ~ .ds-field):not(.row, .inline, .ds-form-panel),
+    fieldset:has(> .ds-field ~ .ds-field)
+  ):not(#ds-x)
+  > :is(.row, .ds-form-row, .ds-form-grid, fieldset, table, ds-alert, .ds-alert, p, h3, h4) {
+  grid-column: 1 / -1;
+}
+
+/* Table scroll boxes. Many records wrap a table in a focusable region (.table-wrap, .grid-wrap or
+   .ds-table-scroll); some had no style for it, so on a phone the card cut the right-hand columns
+   off (Service log, Person merge, Assessment templates, IV-E steps). The table now scrolls inside
+   its box. A component's own .table-wrap rule still wins. */
+html body main :is(.table-wrap, .grid-wrap, .ds-table-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+html body main :is(.table-wrap, .grid-wrap, .ds-table-scroll):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Fieldsets shrink with their container (the browser default, min-content, held the removal form's
+   choice rows wider than a phone screen and the card cut them off). Choice rows laid out in a line
+   wrap instead. */
+html body main fieldset {
+  min-inline-size: 0;
+}
+html body main fieldset:is([style*='flex'], .checks, .ds-radio-row, .inline) {
+  flex-wrap: wrap;
+}
+
+/* Buttons side by side in a table cell (View and Capture Signatures, Send and Delete): a gap
+   between them, and icon and text buttons sit on one line instead of on their text baselines. */
+html body main :is(td, th) > :is(.ds-btn, button) {
+  vertical-align: middle;
+}
+html body main :is(td, th) > :is(.ds-btn, button):not(:last-child) {
+  margin-inline-end: var(--space-2);
+  margin-block: 0.125rem;
+}
+
+/* Controls outside a .ds-field (a dropdown in a table cell or grid row: findings, candidacy, the
+   intake decision grid, org units; a bare text box) had the browser's own look: 19px tall, small
+   text, a 2px inset border. They now take the standard control: the same font, height, padding and
+   1px border as every field (colour, radius and focus come from section 1). :where() keeps this
+   below any component's own control style. */
+:where(main, [role='dialog'], dialog)
+  :where(
+    select:not([multiple], [size]),
+    input:is(
+      :not([type]),
+      [type='text'],
+      [type='search'],
+      [type='email'],
+      [type='tel'],
+      [type='url'],
+      [type='number'],
+      [type='password'],
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    )
+  ) {
+  box-sizing: border-box;
+  height: var(--field-h);
+  max-width: 100%;
+  padding: 0 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  font: inherit;
+  line-height: 1.25;
+}
+
+/* Form panels as cards (product owner, 2026-11-09: "take out this kind of design everywhere, change
+   it to something like a card"). The legend no longer sits in a notch of the border with an accent
+   bar: it is the card's header bar, full width inside the box, on a quiet tint with a divider. The
+   legend stays the group's accessible name. A float takes it out of the border; in the panel's grid
+   it is then an ordinary item across every column. */
+html body .ds-form-panel:not(#ds-x) {
+  --fp-top: var(--space-3);
+  --fp-x: var(--space-4);
+  padding-top: 0;
+}
+html body .ds-form-panel:not(#ds-x) > legend {
+  float: left;
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  width: calc(100% + 2 * var(--fp-x));
+  margin: 0 calc(var(--fp-x) * -1) calc(var(--fp-top) - var(--space-3));
+  padding: var(--space-2) var(--fp-x);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  background: var(--bg-alt);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+/* A nested panel: the same card, one step quieter (no tint on the inset panel's own background). */
+html body .ds-form-panel:not(#ds-x) > fieldset.ds-form-panel:not(#ds-x) {
+  background: var(--surface);
+}
+html body .ds-form-panel:not(#ds-x) > fieldset.ds-form-panel:not(#ds-x) > legend {
+  font-size: var(--text-sm);
+  background: color-mix(in srgb, var(--bg-alt) 60%, var(--surface));
+}
+[data-theme='contrast'] .ds-form-panel:not(#ds-x) > legend {
+  border-bottom: 2px solid var(--border);
+}
+@media (max-width: 40rem) {
+  html body .ds-form-panel:not(#ds-x) {
+    --fp-x: var(--space-3);
+  }
+}
+
+/* ---------- 34. Section expanders on long pages (SectionExpanderService) ---------- */
+/* A chevron button before each section title on a long page; a closed section shows its title row
+   only. In a card the button leads the header row; in a block titled by a heading the button and
+   the heading share the first row and the content spans below. */
+html body .ds-sx:not(.ds-card, :has(> .head:first-child)):not(#ds-x) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+}
+html
+  body
+  .ds-sx:not(.ds-card, :has(> .head:first-child)):not(#ds-x)
+  > :not(.ds-sx-toggle, .ds-sx-toggle + :is(h2, h3, h4)) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+html
+  body
+  .ds-sx.ds-sx-collapsed:not(#ds-x)
+  > :not(header, .head, .ds-sx-toggle, .ds-sx-toggle + :is(h2, h3, h4)) {
+  display: none;
+}
+html body section.ds-card.ds-sx.ds-sx-collapsed:not(#ds-x) > header {
+  border-bottom: 0;
+}
+.ds-sx-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius, var(--radius));
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ds-sx-toggle::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.ds-sx-toggle[aria-expanded='false']::before {
+  margin-top: 0;
+  margin-left: -0.15rem;
+  transform: rotate(-45deg);
+}
+.ds-sx-toggle:hover {
+  color: var(--text);
+  background: var(--hover, var(--bg-alt));
+}
+.ds-sx-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+html body section.ds-card.ds-sx:not(#ds-x) > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ds-sx-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-sx-toggle::before {
+    transition: transform 0.15s;
+  }
+}
+html body .ds-sx:not(#ds-x) > :is(header, .head) > .ds-sx-toggle + * {
+  margin-right: auto;
+}
+html body .ds-sx:not(#ds-x) > .head:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- 35. Bordered groups as cards (marked .ds-fs-card by SectionExpanderService) ---------- */
+/* The same card as a form panel (section 20): the legend is a header bar inside the box on a quiet
+   tint with a divider, instead of a title cut into the border. Works in block, flex and grid
+   groups; the legend stays the group's accessible name. */
+html body fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) {
+  --fs-x: var(--space-4);
+  min-width: 0;
+  padding: 0 var(--fs-x) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+html body fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) > legend {
+  float: left;
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  width: calc(100% + 2 * var(--fs-x));
+  max-width: none;
+  margin: 0 calc(var(--fs-x) * -1) var(--space-3);
+  padding: var(--space-2) var(--fs-x);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  background: var(--bg-alt);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+html body fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) > legend + * {
+  clear: both;
+}
+/* A card inside a card: a step quieter. */
+html body :is(fieldset.ds-fs-card, .ds-form-panel) fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) > legend {
+  font-size: var(--text-sm);
+  background: color-mix(in srgb, var(--bg-alt) 60%, var(--surface));
+}
+[data-theme='contrast'] fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) {
+  border: 2px solid var(--border);
+}
+[data-theme='contrast'] fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) > legend {
+  border-bottom: 2px solid var(--border);
+}
+@media (max-width: 40rem) {
+  html body fieldset.ds-fs-card:not(.ds-fg):not(#ds-x) {
+    --fs-x: var(--space-3);
+  }
+}
+
+/* The shared two- and three-column grids (.ds-grid-2, .ds-grid-3, e.g. the intake's Date of the
+   alleged incident beside Where it happened) use the same five row bands as section 32: a checkbox
+   or note under one box (Approximate date) no longer pushes the neighbouring box down. */
+html body :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y) {
+  align-items: stretch;
+  row-gap: 0;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field:has(> :is(input:not([type='checkbox'], [type='radio']), select)):not(
+    :has(> fieldset, > textarea)
+  ) {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  align-self: stretch;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field
+  > :is(label:not(.ds-check), .ds-label) {
+  grid-row: 1;
+  align-self: end;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field
+  > :not(label:not(.ds-check), .ds-label):has(~ :is(input:not([type='checkbox'], [type='radio']), select)) {
+  grid-row: 2;
+  align-self: end;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select) {
+  grid-row: 3;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select)
+  ~ * {
+  grid-row: 4;
+  align-self: start;
+}
+html
+  body
+  :is(.ds-grid-2, .ds-grid-3):not(#ds-x):not(#ds-y)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select)
+  ~ *
+  ~ * {
+  grid-row: 5;
+}
+
+/* ---------- 36. One type size for every data table ---------- */
+/* Tables used five different sizes (cells at 14 or 16px, headers at 12, 14 or 16px, bold or
+   semi-bold). Every table now matches the shared grid (ds-table and ds-data-grid): cells at the body
+   size, column headers one step smaller and bold. Row headers keep their own weight. The date
+   picker's calendar keeps its own look. */
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > thead > tr > th,
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tr:first-child
+  > th[scope='col'] {
+  font-size: var(--text-sm);
+  font-weight: 600; /* semi-bold headers (table standard 2026-11-17) */
+}
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > tbody > tr > :is(td, th),
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > tfoot > tr > :is(td, th) {
+  font-size: var(--text-md);
+}
+
+/* ---------- 37. Table standard (client direction 2026-11-17, revised) ----------
+   ONE look for every data table in the app: native tables, ds-data-grid and custom tables, in the
+   main area and in dialogs (the date picker's calendar keeps its own). Theme tokens only, so all seven
+   themes follow. Columns, widths, sorting, filtering, selection and keyboard behaviour stay with each
+   table.
+   - Frame: a subtle outer border with a small radius (ds-data-grid already frames its table).
+   - Header: light grey-blue band, bold dark labels, one height, a clear line under it.
+   - Body: even padding, soft row separators, cells centred on the row; vertical separators on dense
+     tables (six or more columns); a subtle stripe on every other row.
+   - Hover: a very light blue over the whole row, a short transition, no change of size; the pointer
+     is not changed (rows are not made to look clickable).
+   - Focus inside a row and selected rows are marked differently from hover.
+   - Actions: a cell of buttons stays on one line, the buttons evenly spaced (the frame scrolls). */
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x) {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface, var(--bg));
+}
+/* Rounded corners on the corner cells (no overflow clipping, so a menu opened from a cell shows). */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > :is(thead, tbody):first-child
+  > tr:first-child
+  > :first-child,
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > caption
+  + :is(thead, tbody)
+  > tr:first-child
+  > :first-child {
+  border-top-left-radius: calc(var(--radius-md) - 1px);
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > :is(thead, tbody):first-child
+  > tr:first-child
+  > :last-child,
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > caption
+  + :is(thead, tbody)
+  > tr:first-child
+  > :last-child {
+  border-top-right-radius: calc(var(--radius-md) - 1px);
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > tbody:last-child
+  > tr:last-child
+  > :first-child {
+  border-bottom-left-radius: calc(var(--radius-md) - 1px);
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > tbody:last-child
+  > tr:last-child
+  > :last-child {
+  border-bottom-right-radius: calc(var(--radius-md) - 1px);
+}
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > caption {
+  caption-side: top;
+}
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > thead > tr > th {
+  background-color: var(--bg-alt);
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1.3;
+  height: 2.75rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line, var(--border));
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > :is(thead, tbody, tfoot)
+  > tr
+  > :is(td, th) {
+  padding: var(--space-2) var(--space-3);
+}
+html body :is(main, [role='dialog'], dialog) table:not(.ds-dp-grid):not(#ds-x) > tbody > tr > :is(td, th) {
+  vertical-align: middle;
+  line-height: 1.45;
+  transition: background-color 0.12s ease;
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > tbody
+  > tr
+  > :is(td, th) {
+  border-bottom: 1px solid var(--line-soft, var(--line));
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x)
+  > tbody
+  > tr:last-child
+  > :is(td, th) {
+  border-bottom: 0;
+}
+/* Dense tables (six or more columns): subtle vertical separators between cells (a data grid only
+   where it is a table, not the phone's cards). */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(ds-data-grid table):not(#ds-x):has(> thead > tr > th:nth-child(6))
+  > :is(thead, tbody)
+  > tr
+  > :is(td, th)
+  + :is(td, th) {
+  border-left: 1px solid var(--line-soft, var(--line));
+}
+@media (min-width: 641px) {
+  html
+    body
+    :is(main, [role='dialog'], dialog)
+    ds-data-grid
+    table:not(#ds-x):has(> thead > tr > th:nth-child(6))
+    > :is(thead, tbody)
+    > tr
+    > :is(td, th)
+    + :is(td, th) {
+    border-left: 1px solid var(--line-soft, var(--line));
+  }
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr:nth-child(even):not([aria-selected='true'], .selected, .active, .pinned, .on)
+  > :is(td, th) {
+  background-color: color-mix(in srgb, var(--bg-alt) 45%, transparent);
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr:hover:not([aria-selected='true'], .selected, .active, .pinned, .on)
+  > :is(td, th) {
+  background-color: color-mix(in srgb, var(--primary) 6%, var(--surface, var(--bg)));
+}
+/* Focus inside a row (a link or button in it) and a selected row: stronger, and distinct from hover. */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr:focus-within
+  > :is(td, th) {
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--surface, var(--bg)));
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr:is([aria-selected='true'], .selected)
+  > :is(td, th) {
+  background-color: var(--primary-subtle, color-mix(in srgb, var(--primary) 14%, var(--surface, var(--bg))));
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr:is([aria-selected='true'], .selected)
+  > :is(td, th):first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+/* Action cells: one line, evenly spaced buttons; a cell made a flex box keeps the table's row frame. */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr
+  > td:is(.actions, .act, .action, :has(> .ds-btn + .ds-btn)) {
+  display: table-cell;
+  white-space: nowrap;
+}
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr
+  > td
+  > .ds-btn
+  + .ds-btn {
+  margin-left: var(--space-1);
+}
+/* Status badges in a cell keep one size and do not wrap. */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr
+  > td
+  :is(.ds-pill, ds-status-chip, ds-badge) {
+  white-space: nowrap;
+}
+/* An empty-table message reads as a quiet note. */
+html
+  body
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid):not(#ds-x)
+  > tbody
+  > tr
+  > td[colspan].ds-muted {
+  text-align: center;
+  padding-block: var(--space-4);
+}
+[data-theme='contrast']
+  :is(main, [role='dialog'], dialog)
+  table:not(.ds-dp-grid)
+  > tbody
+  > tr:not(:hover, :focus-within)
+  > :is(td, th) {
+  background-color: transparent !important;
+}
+
+/* A form panel titled by a heading (.ds-form-panel-title, e.g. Search and add a person): the same
+   card header bar as a legend-titled panel (section 20, cards), not a title with an accent bar. */
+html body .ds-form-panel:not(#ds-x) > .ds-form-panel-title {
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  width: calc(100% + 2 * var(--fp-x));
+  margin: 0 calc(var(--fp-x) * -1) calc(var(--fp-top) - var(--space-3));
+  padding: var(--space-2) var(--fp-x);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  background: var(--bg-alt);
+}
+[data-theme='contrast'] .ds-form-panel:not(#ds-x) > .ds-form-panel-title {
+  border-bottom: 2px solid var(--border);
+}
+
+/* ---------- 38. Buttons: one system for every module (client direction 2026-11-17) ----------
+   Roles: primary (solid, the theme's primary), secondary (the default .ds-btn: surface with a primary
+   border), tertiary (.link or .tertiary: text only) and destructive (.danger: the theme's error
+   colour; .danger.primary is solid). One height per size, one label weight, one icon size and gap,
+   clear hover, focus, active, disabled and busy states. Colours come from the theme's tokens. */
+html body .ds-btn:not(#ds-x) {
+  gap: 0.4rem;
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html body .ds-btn:not(#ds-x) ds-icon,
+html body .ds-btn:not(#ds-x) > svg {
+  flex: none;
+  display: inline-flex;
+}
+html body .ds-btn:not(#ds-x) ds-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+html body .ds-btn.small:not(#ds-x) {
+  font-size: var(--text-sm);
+}
+html body .ds-btn.small:not(#ds-x) ds-icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+/* Tertiary: text only, underlined on hover; the same height as its neighbours. */
+html body .ds-btn:is(.link, .tertiary):not(#ds-x) {
+  background: transparent;
+  border-color: transparent;
+  color: var(--link, var(--primary));
+  box-shadow: none;
+}
+html body .ds-btn:is(.link, .tertiary):not(#ds-x):hover {
+  background: var(--hover);
+  text-decoration: underline;
+}
+/* Destructive: Delete, Remove, End ... marked .danger. */
+html body .ds-btn.danger:not(#ds-x) {
+  background: var(--surface, var(--bg));
+  border-color: var(--error);
+  color: var(--error-text, var(--error));
+}
+html body .ds-btn.danger:not(#ds-x):hover {
+  background: color-mix(in srgb, var(--error) 8%, var(--surface, var(--bg)));
+}
+html body .ds-btn.danger.primary:not(#ds-x) {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--on-primary, var(--bg));
+}
+html body .ds-btn.danger:not(#ds-x)[disabled] {
+  background: var(--bg-alt);
+  border-color: var(--line);
+  color: var(--muted);
+}
+/* Busy: a button whose action is under way (aria-busy) shows a small turning ring and waits. */
+html body .ds-btn[aria-busy='true']:not(#ds-x) {
+  cursor: progress;
+}
+html body .ds-btn[aria-busy='true']:not(#ds-x)::after {
+  content: '';
+  width: 0.9em;
+  height: 0.9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ds-btn-spin 0.8s linear infinite;
+}
+@keyframes ds-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body .ds-btn[aria-busy='true']:not(#ds-x)::after {
+    animation: none;
+  }
+}
+
+/* ---------- 39. Tabs: one flat tab look everywhere (client direction 2026-11-17) ----------
+   Every tab list (role="tablist": record sub-sections, Court, Removal / Placement, person groups,
+   social history ...): flat rectangles, no rounding, an underline in the theme's primary colour on
+   the selected tab, the same spacing, label size and focus ring; the list scrolls sideways on a
+   narrow screen instead of overflowing. Each list keeps its own counts, marks and behaviour. Not the
+   record's left section menu (.menu, also a tablist) and not the Workspace filter pills (.queue .tabs,
+   the client-approved mockup). */
+html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--line, var(--border));
+}
+html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) > [role='tab'] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  margin: 0 0 -1px;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) > [role='tab']:hover {
+  background: var(--hover);
+}
+html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) > [role='tab']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) > [role='tab'][aria-selected='true'] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body [role='tablist']:not(.menu):not(.queue .tabs):not(#ds-x) > [role='tab'] {
+    transition: none;
+  }
+}
+
+/* ---------- 40. Collapsible cards: one header layout (client direction 2026-11-17) ----------
+   A detail card made collapsible at run time (SectionExpanderService) is a header bar (icon, title)
+   with its chevron at the right of the bar and its content below, so every card's header lines up
+   whatever the card holds (the shared grid used to centre the header in a tall card). */
+html body .ds-detail-group.ds-sx:not(#ds-x):not(#ds-y) {
+  display: block;
+  position: relative;
+}
+html body .ds-detail-group.ds-sx:not(#ds-x):not(#ds-y) > .ds-sx-toggle {
+  position: absolute;
+  top: 0.4rem;
+  right: var(--space-2);
+  z-index: 1;
+}
+html body .ds-detail-group.ds-sx:not(#ds-x):not(#ds-y) > :is(h2, h3, h4) {
+  min-height: 2.5rem;
+  padding-right: 2.75rem;
+}
+html body .ds-detail-group.ds-sx:not(#ds-x):not(#ds-y) > .ds-dl {
+  padding-top: var(--space-2);
+}
+
+/* ---------- 41. Expanders: audit logs (client direction 2026-11-17) ----------
+   An audit log (details.audit) is a bordered panel whose header bar holds the title with a chevron at
+   the right, like the collapsible cards; open, the bar sits on the table. Open / closed behaviour is
+   the browser's. Expanders with a look of their own (e.g. Record maltreatment) keep it. */
+html body main details.audit:not(#ds-x) {
+  margin-top: var(--space-3);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+html body main details.audit:not(#ds-x) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-alt);
+  border-radius: calc(var(--radius-md) - 1px);
+  cursor: pointer;
+  list-style: none;
+}
+html body main details.audit:not(#ds-x) > summary::-webkit-details-marker {
+  display: none;
+}
+html body main details.audit:not(#ds-x) > summary::after {
+  content: '' / '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.25rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+html body main details.audit[open]:not(#ds-x) > summary {
+  border-bottom: 1px solid var(--line-soft, var(--line));
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+}
+html body main details.audit[open]:not(#ds-x) > summary::after {
+  transform: rotate(-135deg);
+}
+html body main details.audit:not(#ds-x) > summary:hover {
+  background: var(--hover);
+}
+html body main details.audit:not(#ds-x) > summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+html body main details.audit:not(#ds-x) > :not(summary) {
+  margin: var(--space-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  html body main details.audit:not(#ds-x) > summary::after {
+    transition: none;
+  }
+}
+
+/* Section 37, phones: the data grid shows each row as a card; the stripe and hover colour the whole
+   card, not each field inside it (which read as patchy grey boxes). */
+@media (max-width: 640px) {
+  html
+    body
+    :is(main, [role='dialog'], dialog)
+    ds-data-grid
+    table:not(#ds-x):not(#ds-y)
+    > tbody
+    > tr
+    > :is(td, th) {
+    background-color: transparent;
+  }
+  html body :is(main, [role='dialog'], dialog) ds-data-grid table:not(#ds-x) > tbody > tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--bg-alt) 45%, transparent);
+  }
+  html body :is(main, [role='dialog'], dialog) ds-data-grid table:not(#ds-x) > tbody > tr:hover {
+    background-color: color-mix(in srgb, var(--primary) 6%, var(--surface, var(--bg)));
+  }
+}
+
+/* ---------- 42. Form groups: one layout for every form (client direction 2026-11-17) ----------
+   A form group (fieldset.ds-form-group) whose fields form the shared grid (sections 19 and 29) had
+   its floated heading taken as the grid's first cell: the fields moved aside, a field's label and box
+   could land in different cells and rows (Provider Expenses, Purchases, Permanency, TPR ...). Now:
+   - the group heading always spans the whole row, as a section heading above the fields;
+   - long text (comments, descriptions, notes) takes the whole row;
+   - an action button that closes the group (its last child) sits at the bottom right of the group,
+     on its own row, like the shared form footer (.ds-form-actions).
+   Field order, labels, required marks, validation and the buttons' behaviour are unchanged. */
+html body fieldset.ds-form-group:not(#ds-x) > legend {
+  grid-column: 1 / -1;
+}
+html body fieldset.ds-form-group:not(#ds-x) > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+html body fieldset.ds-form-group:not(#ds-x) > .ds-field > textarea {
+  width: 100%;
+}
+html body fieldset.ds-form-group:not(#ds-x):not(#ds-y) > :is(button, a.ds-btn):last-child {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: var(--space-1);
+}
+html
+  body
+  fieldset.ds-form-group:not(#ds-x):not(:has(> .ds-field ~ .ds-field))
+  > :is(button, a.ds-btn):last-child {
+  display: flex;
+  margin-left: auto;
+}
+/* The footer row (.ds-form-actions) is section 21's standard. */
+/* The submit button that closes a form group is the form's main action: the primary look while it
+   can be used (disabled, it keeps the shared disabled look; a destructive one keeps its own). */
+html
+  body
+  fieldset.ds-form-group:not(#ds-x):not(#ds-y)
+  > button.ds-btn[type='submit']:last-child:not([disabled], .danger, .link, .tertiary) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary, var(--bg));
+}
+html
+  body
+  fieldset.ds-form-group:not(#ds-x):not(#ds-y)
+  > button.ds-btn[type='submit']:last-child:not([disabled], .danger, .link, .tertiary):hover {
+  background: var(--primary-dark, var(--primary));
+  border-color: var(--primary-dark, var(--primary));
+}

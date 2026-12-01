@@ -1,0 +1,538 @@
+@let v = d.values;
+<div class="ef">
+  <form class="ef" id="ed-form" (ngSubmit)="save()" novalidate>
+    <p class="ds-hint">
+      <span class="federal-key" aria-hidden="true"></span> Highlighted questions are reported to the federal
+      government (AFCARS).
+    </p>
+    @if (missing().length) {
+      <ds-alert type="error" heading="Answer the required questions">
+        <ul>
+          @for (m of missing(); track m) {
+            <li>{{ m }}</li>
+          }
+        </ul>
+      </ds-alert>
+    }
+    @if (problem(); as e) {
+      <ds-alert type="error" heading="The education details were not saved" [reference]="e.reference">
+        <p>{{ e.message }}</p>
+        @for (x of e.details; track $index) {
+          <p>{{ x.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <fieldset class="ds-form-group">
+      <legend><ds-icon name="school" [size]="20" />Education details</legend>
+      <div class="grid">
+        <div class="ds-field">
+          <label for="ed-school">School name <span class="ds-req">(required)</span></label>
+          <p class="ds-hint" id="ed-school-hint">Type to choose from the school directory.</p>
+          <input
+            id="ed-school"
+            name="school"
+            list="ed-schools"
+            autocomplete="off"
+            maxlength="200"
+            aria-describedby="ed-school-hint"
+            [(ngModel)]="v.school"
+            (ngModelChange)="schoolChanged($event)"
+          />
+          <datalist id="ed-schools">
+            @for (s of schools(); track s.key) {
+              <option [value]="s.name"></option>
+            }
+          </datalist>
+        </div>
+        <div class="ds-field">
+          <label for="ed-enrolled">Enrollment date <span class="ds-req">(required)</span></label>
+          <input id="ed-enrolled" name="enrolledOn" type="date" [max]="today" [(ngModel)]="v.enrolledOn" />
+        </div>
+        @for (
+          s of [
+            ['enrollmentDelay', 'Delay in enrollment', 'education-enrollment-delay'],
+            ['educationProgram', 'Education program', 'education-program'],
+            ['schoolSetting', 'School setting', 'school-setting'],
+            ['transportation', 'Educational transportation', 'educational-transportation'],
+          ];
+          track s[0]
+        ) {
+          <div class="ds-field">
+            <label [for]="'ed-' + s[0]">{{ s[1] }}</label>
+            <select [id]="'ed-' + s[0]" [name]="s[0]!" [(ngModel)]="$any(v)[s[0]!]">
+              <option value="">Choose…</option>
+              @for (o of codes.options(s[2]!); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="ds-field">
+          <label for="ed-from">Attendance start date <span class="ds-req">(required)</span></label>
+          <input id="ed-from" name="fromOn" type="date" [max]="today" [(ngModel)]="v.fromOn" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-to">End date</label>
+          <input
+            id="ed-to"
+            name="toOn"
+            type="date"
+            [max]="today"
+            [min]="v.fromOn || null"
+            [(ngModel)]="v.toOn"
+          />
+        </div>
+        <div class="ds-field">
+          <label for="ed-exit">School exit reason</label>
+          <select id="ed-exit" name="exitReason" [(ngModel)]="v.exitReason">
+            <option value="">Choose…</option>
+            @for (o of codes.options('school-exit-reason'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ed-sasid">State assigned student identifier (SASID)</label>
+          <input id="ed-sasid" name="sasid" maxlength="40" autocomplete="off" [(ngModel)]="v.sasid" />
+        </div>
+        <label class="ds-check"
+          ><input type="checkbox" name="noNewEnrollment" [(ngModel)]="d.noNewEnrollment" /> No new
+          enrollment</label
+        >
+        @for (
+          t of [
+            ['contactName', 'Contact name', '120'],
+            ['officePhone', 'Main office number', '30'],
+            ['officePhoneExt', 'Ext', '10'],
+            ['schoolSchedule', 'School schedule', '200'],
+            ['schoolAdjustment', 'School adjustment', '500'],
+          ];
+          track t[0]
+        ) {
+          <div class="ds-field">
+            <label [for]="'ed-' + t[0]">{{ t[1] }}</label>
+            <input
+              [id]="'ed-' + t[0]"
+              [name]="t[0]!"
+              [attr.maxlength]="t[2]"
+              autocomplete="off"
+              [(ngModel)]="$any(v)[t[0]!]"
+            />
+          </div>
+        }
+        <div class="ds-field">
+          <label for="ed-absent">Number of days absence</label>
+          <input
+            id="ed-absent"
+            name="daysAbsent"
+            type="number"
+            min="0"
+            max="366"
+            [(ngModel)]="d.daysAbsent"
+          />
+        </div>
+        <fieldset class="group">
+          <legend>Attendance Received / Verified / Excused</legend>
+          <div class="checks">
+            @for (o of codes.options('school-absence-status'); track o.key) {
+              <label class="ds-check"
+                ><input type="radio" name="absenceStatus" [value]="o.key" [(ngModel)]="v.absenceStatus" />
+                {{ o.label }}</label
+              >
+            }
+          </div>
+        </fieldset>
+        <div class="ds-field">
+          <label for="ed-extra">Extracurricular, activities or services</label>
+          <input id="ed-extra" name="extracurricular" maxlength="500" [(ngModel)]="v.extracurricular" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-disc">Disciplinary action</label>
+          <select id="ed-disc" name="disciplinaryAction" [(ngModel)]="v.disciplinaryAction">
+            <option value="">Choose…</option>
+            @for (o of codes.options('disciplinary-action'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ed-summer">Summer school</label>
+          <input id="ed-summer" name="summerSchool" maxlength="200" [(ngModel)]="v.summerSchool" />
+        </div>
+        @for (
+          g of [
+            ['level', 'Highest grade completed', 'education-level', true],
+            ['currentGrade', 'Current grade', 'education-level', false],
+            ['enrollment', 'School enrollment type', 'school-enrollment', true],
+          ];
+          track g[0]
+        ) {
+          <div class="ds-field" [class.federal]="g[3]">
+            <label [for]="'ed-' + g[0]"
+              >{{ g[1] }} <span class="ds-req">(required)</span>
+              @if (g[3]) {
+                <span class="sr-only"> (reported federally)</span>
+              }
+            </label>
+            <select [id]="'ed-' + g[0]" [name]="$any(g[0])" [(ngModel)]="$any(v)[$any(g[0])]">
+              <option value="">Choose…</option>
+              @for (o of codes.options($any(g[2])); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <fieldset class="group federal">
+          <legend>
+            Special education? <span class="ds-req">(required)</span
+            ><span class="sr-only"> (reported federally)</span>
+          </legend>
+          <div class="checks">
+            <label class="ds-check"
+              ><input type="radio" name="specialEducation" value="yes" [(ngModel)]="v.specialEducation" />
+              Yes</label
+            >
+            <label class="ds-check"
+              ><input type="radio" name="specialEducation" value="no" [(ngModel)]="v.specialEducation" />
+              No</label
+            >
+          </div>
+        </fieldset>
+        <div class="ds-field">
+          <label for="ed-iep">IEP start date</label>
+          <input id="ed-iep" name="iepStartOn" type="date" [max]="today" [(ngModel)]="v.iepStartOn" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-ifsp">IFSP start date</label>
+          <input id="ed-ifsp" name="ifspStartOn" type="date" [max]="today" [(ngModel)]="v.ifspStartOn" />
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Unified pass (U-EXPAND): supplementary, so it starts closed unless it has required fields left. -->
+    <fieldset class="ds-form-group" data-fg-start="collapsed">
+      <legend><ds-icon name="location_on" [size]="20" />School address</legend>
+      <p class="ds-hint">Filled in from the school directory; it can be changed.</p>
+      <!-- Address lookup: the chosen address fills the school address fields. -->
+      <ccwis-address-search
+        label="Search for the school's address"
+        [fill]="v"
+        [fields]="{
+          line1: 'addressLine1',
+          city: 'city',
+          state: 'state',
+          county: 'county',
+          postalCode: 'postalCode',
+        }"
+        [countyOptions]="codes.options('county')"
+      />
+      <div class="grid">
+        <div class="ds-field">
+          <label for="ed-line1">Address line 1</label>
+          <input id="ed-line1" name="addressLine1" maxlength="200" [(ngModel)]="v.addressLine1" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-line2">Address line 2</label>
+          <input id="ed-line2" name="addressLine2" maxlength="200" [(ngModel)]="v.addressLine2" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-city">City</label>
+          <input id="ed-city" name="city" maxlength="80" [(ngModel)]="v.city" />
+        </div>
+        <div class="ds-field">
+          <label for="ed-state">State</label>
+          <select id="ed-state" name="state" [(ngModel)]="v.state">
+            <option value="">Choose…</option>
+            @for (o of codes.options('us-state'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ed-county">County</label>
+          <select id="ed-county" name="county" [(ngModel)]="v.county">
+            <option value="">Choose…</option>
+            @for (o of codes.options('county'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="ed-zip">Zip code</label>
+          <input id="ed-zip" name="postalCode" maxlength="10" [(ngModel)]="v.postalCode" />
+        </div>
+      </div>
+    </fieldset>
+
+    @if (gridProblem(); as g) {
+      <p class="ds-error" role="alert">{{ g }}</p>
+    }
+    <section class="grid-block" aria-labelledby="ed-bid-h">
+      <div class="block-head">
+        <h3 id="ed-bid-h">Best Interest Determination (BID)</h3>
+        <button type="button" class="ds-btn small" [disabled]="!!bid" (click)="addBid()">
+          <ds-icon name="add" [size]="18" /> Add<span class="sr-only"> a best interest determination</span>
+        </button>
+      </div>
+      @if (guard() === 'bid') {
+        <p class="ds-error" role="alert">{{ bidGuard }}</p>
+        <!-- CW-ASMT-004 (client): the save the message asks for, right here; the form then stays open. -->
+        <p>
+          <button type="submit" class="ds-btn primary small" [disabled]="busy()">
+            Save the education details
+          </button>
+        </p>
+      }
+      @if (saved()) {
+        <p class="ds-hint">
+          Select Update to save the best interest determination with the education details.
+        </p>
+      }
+      @if (bid; as b) {
+        <fieldset class="row-form">
+          <legend>{{ bidIndex >= 0 ? 'Change' : 'Add' }} a best interest determination</legend>
+          <div class="grid">
+            <div class="ds-field">
+              <label for="ed-bid-place">Placement date <span class="ds-req">(required)</span></label>
+              <input id="ed-bid-place" name="bidPlacementOn" type="date" [(ngModel)]="b.placementOn" />
+            </div>
+            <div class="ds-field">
+              <label for="ed-bid-info">Placement info</label>
+              <input id="ed-bid-info" name="bidInfo" maxlength="500" [(ngModel)]="b.placementInfo" />
+            </div>
+            <div class="ds-field">
+              <label for="ed-bid-det"
+                >Best interest determination <span class="ds-req">(required)</span></label
+              >
+              <select id="ed-bid-det" name="bidDetermination" [(ngModel)]="b.determination">
+                <option value="">Choose…</option>
+                @for (o of codes.options('best-interest-determination'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="ed-bid-meet">Best Interest Determination Meeting Date</label>
+              <input id="ed-bid-meet" name="bidMeetingOn" type="date" [(ngModel)]="b.meetingOn" />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="ds-btn small" (click)="keepBid()">Keep the row</button>
+            <button type="button" class="ds-btn small" (click)="bid = null">Cancel</button>
+          </div>
+        </fieldset>
+      }
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Best interest determinations (scrolls sideways)"
+      >
+        <table class="ds-table">
+          <caption class="sr-only">
+            Best interest determinations
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">PLACEMENT DATE</th>
+              <th scope="col">PLACEMENT INFO</th>
+              <th scope="col">BEST INTEREST DETERMINATION</th>
+              <th scope="col">DATE OF BID MEETING</th>
+              <th scope="col">UPDATED BY</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of d.bestInterest; track $index; let i = $index) {
+              <tr>
+                <td>{{ date(r.placementOn) }}</td>
+                <td>{{ r.placementInfo || '—' }}</td>
+                <td>{{ codes.label('best-interest-determination', r.determination) }}</td>
+                <td>{{ r.meetingOn ? date(r.meetingOn) : '—' }}</td>
+                <td>
+                  @if (r.updatedByName) {
+                    {{ r.updatedByName }}
+                    @if (r.updatedOn) {
+                      <span class="ds-muted stamp">{{ when(r.updatedOn) }}</span>
+                    }
+                  } @else {
+                    Not saved yet
+                  }
+                </td>
+                <td>
+                  <button type="button" class="ds-btn small" (click)="editBid(i)">
+                    Edit<span class="sr-only"> the determination of {{ date(r.placementOn) }}</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="ds-muted">No records added.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-block" aria-labelledby="ed-att-h">
+      <h3 id="ed-att-h">Attendance information</h3>
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        aria-label="Attendance information (scrolls sideways)"
+      >
+        <table class="ds-table">
+          <caption class="sr-only">
+            Attendance information
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">ATTENDANCE START DATE</th>
+              <th scope="col">ATTENDANCE END DATE</th>
+              <th scope="col">SCHOOL EXIT REASON</th>
+              <th scope="col">UPDATED BY</th>
+              <th scope="col">UPDATED ON</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of attendance(); track $index) {
+              <tr>
+                <td>{{ r.startOn ? date(r.startOn) : '—' }}</td>
+                <td>{{ r.endOn ? date(r.endOn) : '—' }}</td>
+                <td>{{ r.exitReason ? codes.label('school-exit-reason', r.exitReason) : '—' }}</td>
+                <td>{{ r.updatedByName ?? '—' }}</td>
+                <td>{{ r.updatedOn ? when(r.updatedOn) : '—' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="ds-muted">No records.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-block" aria-labelledby="ed-alert-h">
+      <div class="block-head">
+        <h3 id="ed-alert-h">Education alerts</h3>
+        <button type="button" class="ds-btn small" [disabled]="!!alert" (click)="addAlert()">
+          <ds-icon name="add" [size]="18" /> Add<span class="sr-only"> an education alert</span>
+        </button>
+      </div>
+      @if (guard() === 'alert') {
+        <p class="ds-error" role="alert">{{ alertGuard }}</p>
+        <p>
+          <button type="submit" class="ds-btn primary small" [disabled]="busy()">
+            Save the education details
+          </button>
+        </p>
+      }
+      @if (alert; as a) {
+        <fieldset class="row-form">
+          <legend>{{ alertIndex >= 0 ? 'Change' : 'Add' }} an education alert</legend>
+          <div class="grid">
+            <div class="ds-field">
+              <label for="ed-al-type">Action type <span class="ds-req">(required)</span></label>
+              <select id="ed-al-type" name="alertType" [(ngModel)]="a.actionType">
+                <option value="">Choose…</option>
+                @for (o of codes.options('education-alert-type'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="ed-al-start">Start date <span class="ds-req">(required)</span></label>
+              <input id="ed-al-start" name="alertStart" type="date" [(ngModel)]="a.startOn" />
+            </div>
+            <div class="ds-field">
+              <label for="ed-al-end">End date</label>
+              <input
+                id="ed-al-end"
+                name="alertEnd"
+                type="date"
+                [min]="a.startOn || null"
+                [(ngModel)]="a.endOn"
+              />
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="ds-btn small" (click)="keepAlert()">Keep the row</button>
+            <button type="button" class="ds-btn small" (click)="alert = null">Cancel</button>
+          </div>
+        </fieldset>
+      }
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Education alerts (scrolls sideways)">
+        <table class="ds-table">
+          <caption class="sr-only">
+            Education alerts
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Action type</th>
+              <th scope="col">Start date</th>
+              <th scope="col">End date</th>
+              <th scope="col">Updated by</th>
+              <th scope="col">Updated on</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of d.alerts; track $index; let i = $index) {
+              <tr>
+                <td>{{ codes.label('education-alert-type', r.actionType) }}</td>
+                <td>{{ date(r.startOn) }}</td>
+                <td>{{ r.endOn ? date(r.endOn) : '—' }}</td>
+                <td>{{ r.updatedByName ?? 'Not saved yet' }}</td>
+                <td>{{ r.updatedOn ? when(r.updatedOn) : '—' }}</td>
+                <td class="actions">
+                  <button type="button" class="ds-btn small" (click)="editAlert(i)">
+                    Edit<span class="sr-only"> the alert of {{ date(r.startOn) }}</span>
+                  </button>
+                  <button type="button" class="ds-btn small danger" (click)="removeAlert(i)">
+                    Delete<span class="sr-only"> the alert of {{ date(r.startOn) }}</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="ds-muted">No records added.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </form>
+
+  <section class="grid-block" aria-labelledby="ed-docs-h">
+    <h3 id="ed-docs-h">Documents</h3>
+    @if (!saved()) {
+      <p class="ds-hint">Please save the education details before adding the documents.</p>
+    } @else {
+      @for (q of reportCards; track q[0]) {
+        <details class="quarter">
+          <summary>{{ q[1] }}</summary>
+          <ccwis-documents-panel
+            [subjectType]="q[0]"
+            [subjectId]="$any(item())['id']"
+            [canUpload]="true"
+            [heading]="q[1]"
+            defaultCategory="education"
+          />
+        </details>
+      }
+    }
+  </section>
+
+  <div class="actions end">
+    <button type="button" class="ds-btn" [disabled]="busy()" (click)="clear()">Clear</button>
+    <button type="button" class="ds-btn" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
+    <button type="submit" form="ed-form" class="ds-btn primary" [disabled]="busy()">
+      {{ saved() ? 'Update' : 'Save' }}
+    </button>
+  </div>
+</div>

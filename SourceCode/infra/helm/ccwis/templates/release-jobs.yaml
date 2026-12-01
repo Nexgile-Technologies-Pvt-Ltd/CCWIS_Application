@@ -1,0 +1,54 @@
+{{- if .Values.releaseJobs.enabled }}
+{{- /* Before a release takes traffic: apply the reviewed migrations as the schema owner, then load
+     the product-default configuration (idempotent). Expand-and-contract migrations keep the old
+     version working while this runs (engineering-standard §7.6). */}}
+{{- $jobs := list (dict "name" "migrate" "args" (list "node_modules/@ccwis/db/dist/migrate.js")) (dict "name" "provision" "args" (list "dist/cli/provision.js")) }}
+{{- range $i, $job := $jobs }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ccwis-{{ $job.name }}
+  labels:
+    {{- include "ccwis.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: {{ $i | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        {{- include "ccwis.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: {{ $job.name }}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true }
+      containers:
+        - name: {{ $job.name }}
+          image: {{ include "ccwis.image" (list $ "api") }}
+          args:
+            {{- toYaml $job.args | nindent 12 }}
+          {{- include "ccwis.containerSecurity" $ | nindent 10 }}
+          env:
+            - { name: OIDC_ISSUER, value: {{ include "ccwis.issuer" $ | quote }} }
+            {{- range $k, $v := $.Values.config }}
+            {{- if $v }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+            {{- end }}
+          envFrom:
+            # The api secret; for the migration, the migrate secret after it: its DATABASE_URL is
+            # the schema owner (the services connect as ccwis_app, under RLS; ADR-0007).
+            - secretRef: { name: ccwis-api }
+            {{- if eq $job.name "migrate" }}
+            - secretRef: { name: ccwis-migrate }
+            {{- end }}
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+{{- end }}
+{{- end }}

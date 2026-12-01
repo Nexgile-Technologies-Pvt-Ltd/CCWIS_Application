@@ -1,0 +1,121 @@
+/* UI refinement 2026-11-17 (Purchases): layout only; the theme's colours, the field order and every
+   field as before. The selectors carry ids so they win over the shared form rules on this form only. */
+
+/* The outer group stacks its three sections with one even gap; the buttons share the last row. */
+.sub > fieldset.ds-form-group:not(#pr-x) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-2);
+  padding-bottom: var(--space-3);
+}
+.sub > fieldset.ds-form-group:not(#pr-x) > :is(legend, fieldset, .ds-hint, p) {
+  flex: 1 1 100%;
+}
+.sub > fieldset.ds-form-group:not(#pr-x) > :is(button, .ds-btn) {
+  flex: none;
+  width: auto;
+}
+.sub > fieldset.ds-form-group:not(#pr-x) > fieldset.ds-form-group {
+  margin: 0;
+}
+
+/* Each section: its heading as a bar across the top; the fields in an even grid below it. */
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  padding: 0 var(--space-4) var(--space-4);
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > legend {
+  grid-column: 1 / -1;
+  width: calc(100% + 2 * var(--space-4));
+  margin: 0 calc(-1 * var(--space-4)) 0;
+  padding-inline: var(--space-4);
+}
+
+/* Fields: name, box and its note from the top of the cell (no shared row bands), so a field with a
+   note under it (Vendor Name, Cost not to exceed) lines up with its neighbours. */
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-row: auto;
+  align-self: start;
+  margin: 0;
+  min-width: 0;
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field > * {
+  grid-row: auto;
+  align-self: stretch;
+  margin: 0;
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field > label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#pr-x):not(#pr-y)
+  > .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: 100%;
+  max-width: none;
+  min-height: var(--field-h, 2.375rem);
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field > .ds-hint {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/* Vendor #, Authorization ID and the two approval statuses: one compact row of facts. */
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-dl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  columns: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--bg-alt);
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-dl > :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-dl > dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-dl > dd {
+  font-weight: 600;
+}
+@media (max-width: 40rem) {
+  .sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-dl {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}
+
+/* Justification: both text boxes take the whole width, one under the other, evenly spaced. */
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+}
+.sub fieldset.ds-form-group fieldset.ds-form-group:not(#pr-x):not(#pr-y) > .ds-field > textarea {
+  min-height: 4.5rem;
+}
+
+/* The save note and the buttons: one quiet line, then the actions together. */
+.sub > fieldset.ds-form-group:not(#pr-x) > .ds-hint {
+  margin: 0;
+}

@@ -1,0 +1,319 @@
+/* CCWIS sign-in (increment 81): background artwork, logo above the realm name, and a footer. */
+#keycloak-bg {
+  background: #f7fbfe url('../img/ccwis-bg.svg') center bottom / cover no-repeat fixed;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#keycloak-bg > .pf-v5-c-login {
+  flex: 1 0 auto;
+  min-height: 0;
+  background: transparent;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: #1b2a3a;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ccwis-logo {
+  width: min(320px, 80vw);
+  height: auto;
+}
+
+.pf-v5-c-login__main {
+  border-top: 4px solid #2f6db5;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(16 42 70 / 0.18);
+  background: rgb(255 255 255 / 0.96);
+}
+
+.ccwis-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.85rem 1.5rem;
+  background: rgb(14 38 66 / 0.92);
+  color: #f2f6fa;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.ccwis-footer a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.ccwis-footer a:focus-visible {
+  outline: 3px solid #ffbf47;
+  outline-offset: 2px;
+}
+
+#kc-header-wrapper span,
+.pf-v5-c-login__header .pf-v5-c-brand {
+  color: #1b2a3a !important;
+}
+
+/*
+ * UI refresh 2026-11: the sign-in page uses the app's look (the Blue theme tokens of
+ * packages/design/styles/themes.css): same font stack, field style, primary button, focus ring and
+ * error style as the screens behind it.
+ */
+.login-pf body,
+#keycloak-bg {
+  --ccwis-primary: #1d5c9c;
+  --ccwis-primary-dark: #164a80;
+  --ccwis-text: #1a2330;
+  --ccwis-muted: #4b5667;
+  --ccwis-control-border: #6b7686;
+  --ccwis-error: #c0302b;
+  --ccwis-focus: #2b7de9;
+  font-family: 'Public Sans', 'Source Sans Pro', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  color: var(--ccwis-text);
+}
+#keycloak-bg .pf-v5-c-login__main {
+  border-top-color: var(--ccwis-primary);
+}
+#keycloak-bg .pf-v5-c-title,
+#kc-page-title {
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: var(--ccwis-text);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+#keycloak-bg .pf-v5-c-form__label-text,
+#keycloak-bg .pf-v5-c-form__label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--ccwis-text);
+}
+/* Fields: one bordered box (PatternFly mixes a box and an underline), 44px high, rounded. */
+#keycloak-bg .pf-v5-c-form-control {
+  --pf-v5-c-form-control--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: transparent;
+  border: 1px solid var(--ccwis-control-border);
+  border-radius: 6px;
+  min-height: 2.75rem;
+  background: #fff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+#keycloak-bg .pf-v5-c-form-control::before,
+#keycloak-bg .pf-v5-c-form-control::after {
+  border: 0 !important;
+}
+#keycloak-bg .pf-v5-c-form-control:hover {
+  border-color: var(--ccwis-primary);
+}
+#keycloak-bg .pf-v5-c-form-control:focus-within {
+  border-color: var(--ccwis-focus);
+  box-shadow: 0 0 0 3px rgb(43 125 233 / 0.35);
+}
+#keycloak-bg .pf-v5-c-form-control > input {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 0.55rem 0.75rem;
+  outline: none;
+}
+#keycloak-bg .pf-v5-c-input-group {
+  gap: 0;
+}
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-form-control {
+  border-radius: 6px 0 0 6px;
+}
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border: 1px solid var(--ccwis-control-border);
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--ccwis-primary);
+  min-width: 2.75rem;
+}
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  border: 0;
+}
+/* Invalid credentials: red border, red message with an icon. */
+#keycloak-bg .pf-v5-c-form-control.pf-m-error,
+#keycloak-bg .pf-v5-c-form-control:has(input[aria-invalid='true']) {
+  border: 2px solid var(--ccwis-error);
+  background: #fdf5f5;
+}
+#keycloak-bg .pf-v5-c-helper-text__item.pf-m-error,
+#keycloak-bg #input-error,
+#keycloak-bg .kc-feedback-text {
+  color: var(--ccwis-error);
+  font-weight: 700;
+}
+#keycloak-bg .pf-v5-c-alert {
+  border-radius: 8px;
+  border-left: 5px solid var(--ccwis-error);
+  box-shadow: none;
+}
+#keycloak-bg .pf-v5-c-alert.pf-m-success,
+#keycloak-bg .pf-v5-c-alert.pf-m-info {
+  border-left-color: var(--ccwis-primary);
+}
+/* The Sign In button: the app's primary button. */
+#keycloak-bg .pf-v5-c-button.pf-m-primary,
+#kc-login {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--ccwis-primary);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--ccwis-primary-dark);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--ccwis-primary-dark);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  min-height: 2.75rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.12);
+}
+#keycloak-bg .pf-v5-c-button:focus-visible,
+#keycloak-bg a:focus-visible {
+  outline: 2px solid var(--ccwis-focus);
+  outline-offset: 2px;
+}
+#keycloak-bg a {
+  color: var(--ccwis-primary);
+  font-weight: 600;
+}
+/* The legal warning: left-aligned (justified text is hard to read), in a quiet notice box. */
+#keycloak-bg #kc-info,
+#keycloak-bg .ccwis-monitoring,
+#keycloak-bg .ccwis-monitoring p {
+  text-align: left !important;
+}
+#keycloak-bg .ccwis-monitoring {
+  margin-top: 1.25rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: #f3f5f8;
+  border-left: 4px solid #f2b632;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ccwis-muted);
+}
+
+/*
+ * Phase 2 (2026-11): a tighter, calmer sign-in card in line with the app's corners (card 8px,
+ * fields and buttons 4px), a layered shadow, an icon beside the field error so colour is not the
+ * only signal, and an inset card on phones. Appearance only; every word is unchanged.
+ */
+#keycloak-bg {
+  --ccwis-line: #d5dce5;
+  --ccwis-surface-alt: #f4f6f9;
+}
+@media (min-width: 576px) {
+  #keycloak-bg .pf-v5-c-login__container {
+    --pf-v5-c-login__container--MaxWidth: 32rem;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+    max-width: 32rem;
+  }
+  #keycloak-bg .pf-v5-c-login__main-header {
+    padding-top: 2rem;
+  }
+  #keycloak-bg .pf-v5-c-login__main-header,
+  #keycloak-bg .pf-v5-c-login__main-body,
+  #keycloak-bg .pf-v5-c-login__main-footer {
+    padding-left: 2.25rem;
+    padding-right: 2.25rem;
+  }
+}
+#keycloak-bg .pf-v5-c-login__main {
+  border: 1px solid var(--ccwis-line);
+  border-top: 4px solid var(--ccwis-primary);
+  border-radius: 8px;
+  box-shadow:
+    0 1px 2px rgb(16 24 40 / 0.06),
+    0 16px 40px -8px rgb(16 42 70 / 0.22);
+  background: #ffffff;
+}
+#keycloak-bg .pf-v5-c-login__main-body {
+  padding-bottom: 2rem;
+}
+#kc-header-wrapper > span {
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: var(--ccwis-muted) !important;
+}
+#keycloak-bg .pf-v5-c-form__group + .pf-v5-c-form__group {
+  margin-top: 0.25rem;
+}
+#keycloak-bg .pf-v5-c-form-control,
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-form-control {
+  border-radius: 4px;
+}
+#keycloak-bg .pf-v5-c-input-group:has(.pf-m-control) .pf-v5-c-form-control {
+  border-radius: 4px 0 0 4px;
+}
+#keycloak-bg .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border-radius: 0 4px 4px 0;
+}
+#keycloak-bg .pf-v5-c-button.pf-m-primary,
+#kc-login {
+  border-radius: 4px;
+  margin-top: 0.5rem;
+}
+/* The field error: an icon before the words (colour is not the only signal). */
+#keycloak-bg [id^='input-error'].pf-m-error {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+}
+#keycloak-bg [id^='input-error'].pf-m-error::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1 5h2v8h-2zm0 10h2v2h-2z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1 5h2v8h-2zm0 10h2v2h-2z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+#keycloak-bg .pf-v5-c-alert {
+  border-radius: 6px;
+}
+/* The legal notice: separated from the form by a hairline, in a quiet panel. */
+#keycloak-bg .ccwis-monitoring {
+  margin-top: 1.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--ccwis-line);
+  border-left: 4px solid #f2b632;
+  background: var(--ccwis-surface-alt);
+  color: #3f4a5a;
+}
+/* Phones: the card sits inset with all four corners, not edge to edge. */
+@media (max-width: 575.98px) {
+  #keycloak-bg .pf-v5-c-login__container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  #keycloak-bg .pf-v5-c-login__main {
+    margin-bottom: 1.25rem;
+  }
+  #keycloak-bg .pf-v5-c-title,
+  #kc-page-title {
+    font-size: 1.375rem;
+    white-space: normal;
+  }
+}

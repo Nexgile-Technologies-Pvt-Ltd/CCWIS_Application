@@ -1,0 +1,140 @@
+# Defaults for one CCWIS environment. Per-environment values live in values-<env>.yaml (not secrets:
+# secrets come from AWS Secrets Manager through the External Secrets Operator).
+
+image:
+  registry: '' # e.g. <account>.dkr.ecr.us-gov-west-1.amazonaws.com/ccwis-demo
+  tag: '' # immutable tag, set by the pipeline (git sha)
+  pullPolicy: IfNotPresent
+
+# Public host names (the load balancer and its certificate serve both).
+hosts:
+  app: '' # e.g. demo.example.org: web at /, api at /api
+  portal: '' # e.g. portal.demo.example.org
+  sso: '' # e.g. sso.demo.example.org (Keycloak)
+
+ingress:
+  enabled: true
+  className: alb
+  certificateArn: ''
+  wafAclArn: ''
+  # Internet-facing for the demo; internal for environments reached over a private network.
+  scheme: internet-facing
+
+# AWS Secrets Manager entries (created empty by Terraform, filled out of band) mapped to env vars.
+externalSecrets:
+  enabled: true
+  storeName: aws-secrets-manager
+  refreshInterval: 1h
+
+# Shared, non-secret settings for the Node services.
+config:
+  TENANT_AGENCY_ID: ''
+  OIDC_AUDIENCE: ccwis-api
+  S3_REGION: us-gov-west-1
+  S3_BUCKET: ''
+  DOCUMENT_SCANNER: clamav
+  CLAMAV_HOST: ccwis-clamav
+  OPENSEARCH_URL: ''
+  OPENSEARCH_AWS_REGION: us-gov-west-1
+  KAFKA_BROKERS: ''
+  KAFKA_AWS_REGION: us-gov-west-1
+
+components:
+  api:
+    enabled: true
+    image: api
+    port: 3000
+    replicas: 2
+    autoscale: { min: 2, max: 6, cpu: 70 }
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { memory: 1Gi }
+    probes: { liveness: /health, readiness: /health/ready }
+    secret: api # Secrets Manager entry <env>/api: DATABASE_URL, AFCARS_RECORD_KEY, VENDOR_TIN_KEY, GEOAPIFY_API_KEY (optional)
+    serviceAccountRoleArn: ''
+    ingressPath: /api
+  worker:
+    enabled: true
+    image: worker
+    replicas: 2
+    resources:
+      requests: { cpu: 200m, memory: 384Mi }
+      limits: { memory: 768Mi }
+    secret: worker
+    serviceAccountRoleArn: ''
+  # Increment 164: the search indexer follows the event stream and writes OpenSearch (api image,
+  # its search-indexer entry point). Off until OPENSEARCH_URL and KAFKA_BROKERS are set; one
+  # replica per consumer group partition set is enough for an agency.
+  search-indexer:
+    enabled: false
+    image: api
+    args: [dist/cli/search-indexer.js, follow]
+    replicas: 1
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { memory: 768Mi }
+    secret: api
+    serviceAccountRoleArn: ''
+  portal-api:
+    enabled: true
+    image: portal-api
+    port: 3100
+    replicas: 2
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    probes: { liveness: /health, readiness: /health }
+    secret: portal-api
+    serviceAccountRoleArn: ''
+    ingressHost: portal
+    ingressPath: /portal
+  web:
+    enabled: true
+    static: true
+    image: web
+    port: 8080
+    replicas: 2
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 128Mi }
+    probes: { liveness: /healthz, readiness: /healthz }
+    ingressPath: /
+    env:
+      CCWIS_API_BASE: /api/v1
+      CCWIS_OIDC_CLIENT_ID: ccwis-web
+  portal:
+    enabled: true
+    static: true
+    image: portal
+    port: 8080
+    replicas: 2
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 128Mi }
+    probes: { liveness: /healthz, readiness: /healthz }
+    ingressHost: portal
+    ingressPath: /
+
+keycloak:
+  enabled: true
+  image: quay.io/keycloak/keycloak:26.3
+  replicas: 2
+  secret: keycloak # KC_DB_URL, KC_DB_USERNAME, KC_DB_PASSWORD, KC_BOOTSTRAP_ADMIN_USERNAME, KC_BOOTSTRAP_ADMIN_PASSWORD
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1536Mi }
+
+clamav:
+  enabled: true
+  image: clamav/clamav:1.4
+  resources:
+    requests: { cpu: 200m, memory: 1536Mi }
+    limits: { memory: 3Gi }
+
+# Run before each release takes traffic: migrations, then the product-default configuration.
+releaseJobs:
+  enabled: true
+
+network:
+  # The VPC the load balancer sends traffic from (Terraform vpc_cidr); network policies allow it.
+  vpcCidr: 10.40.0.0/16

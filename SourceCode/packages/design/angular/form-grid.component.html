@@ -1,0 +1,141 @@
+<!-- Increment 212: an empty grid scrolls with nothing focusable inside; the region itself takes focus. -->
+<div
+  class="wrap"
+  role="group"
+  [attr.tabindex]="rows().length ? null : 0"
+  [attr.aria-labelledby]="idPrefix() + '-' + field().key + '-caption'"
+>
+  <table>
+    <caption [id]="idPrefix() + '-' + field().key + '-caption'">
+      {{
+        field().label
+      }}
+    </caption>
+    <thead>
+      <tr>
+        @if (generated()) {
+          <th scope="col">{{ field().rowsFrom!.label }}</th>
+        }
+        @for (c of columns(); track c.key) {
+          <th scope="col">
+            {{ c.label }}
+            @if (c.required) {
+              <span class="req">(required)</span>
+            }
+          </th>
+        }
+        @if (field().addLabel && !readOnly()) {
+          <th scope="col"><span class="sr-only">Remove</span></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.id; let i = $index) {
+        <tr>
+          @if (generated()) {
+            <th scope="row" class="source">{{ r.label }}</th>
+          }
+          @for (c of columns(); track c.key) {
+            <td [class.has-error]="error(r, c.key)">
+              @if (!shown(c, r)) {
+                <span class="muted">Not applicable</span>
+              } @else {
+                @switch (c.type) {
+                  @case ('checkbox') {
+                    <input
+                      type="checkbox"
+                      [id]="id(r, c.key)"
+                      [checked]="r.row[c.key] === true"
+                      [disabled]="readOnly()"
+                      [attr.aria-label]="c.label + ', ' + r.short"
+                      (change)="set(i, c.key, $any($event.target).checked)"
+                    />
+                  }
+                  @case ('signature') {
+                    @if (readOnly()) {
+                      @if (text(r, c.key); as src) {
+                        <img [src]="src" [alt]="'Signature, ' + r.short" class="sig" />
+                      } @else {
+                        <span class="muted">Not signed</span>
+                      }
+                    } @else {
+                      <ds-signature-pad
+                        [id]="id(r, c.key)"
+                        [label]="c.label + ' drawing area, ' + r.short"
+                        [width]="280"
+                        [height]="100"
+                        [value]="text(r, c.key) || null"
+                        (drawn)="set(i, c.key, $event)"
+                      />
+                    }
+                  }
+                  @case ('textarea') {
+                    <textarea
+                      rows="5"
+                      [id]="id(r, c.key)"
+                      [value]="text(r, c.key)"
+                      [readOnly]="readOnly()"
+                      [required]="required(c, r)"
+                      [attr.maxlength]="c.maxLength ?? null"
+                      [attr.aria-label]="c.label + ', ' + r.short"
+                      [attr.aria-invalid]="!!error(r, c.key)"
+                      [attr.aria-describedby]="error(r, c.key) ? id(r, c.key) + '-error' : null"
+                      (change)="set(i, c.key, $any($event.target).value)"
+                    ></textarea>
+                  }
+                  @case ('select') {
+                    <select
+                      [id]="id(r, c.key)"
+                      [disabled]="readOnly()"
+                      [required]="required(c, r)"
+                      [attr.aria-label]="c.label + ', ' + r.short"
+                      [attr.aria-invalid]="!!error(r, c.key)"
+                      [attr.aria-describedby]="error(r, c.key) ? id(r, c.key) + '-error' : null"
+                      (change)="set(i, c.key, $any($event.target).value)"
+                    >
+                      <option value="" [selected]="!text(r, c.key)">Select…</option>
+                      @for (o of choices(c); track o.key) {
+                        <option [value]="o.key" [selected]="text(r, c.key) === o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  }
+                  @default {
+                    <input
+                      [type]="c.type === 'date' ? 'date' : 'text'"
+                      [id]="id(r, c.key)"
+                      [value]="text(r, c.key)"
+                      [readOnly]="readOnly() || (!!c.fillFrom && !c.fillFrom.editable) || !!c.readOnly"
+                      [required]="required(c, r)"
+                      [attr.maxlength]="c.maxLength ?? null"
+                      [attr.aria-label]="c.label + ', ' + r.short"
+                      [attr.aria-invalid]="!!error(r, c.key)"
+                      [attr.aria-describedby]="error(r, c.key) ? id(r, c.key) + '-error' : null"
+                      (change)="set(i, c.key, $any($event.target).value)"
+                    />
+                  }
+                }
+              }
+              @if (error(r, c.key); as message) {
+                <p class="error" [id]="id(r, c.key) + '-error'">{{ message }}</p>
+              }
+            </td>
+          }
+          @if (field().addLabel && !readOnly()) {
+            <td>
+              <button type="button" class="icon-btn" (click)="remove(i)">
+                Remove<span class="sr-only"> {{ r.short }}</span>
+              </button>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td [attr.colspan]="columns().length + 2" class="muted">No rows.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (field().addLabel && !readOnly()) {
+  <button type="button" class="btn primary add" (click)="add()">{{ field().addLabel }}</button>
+}

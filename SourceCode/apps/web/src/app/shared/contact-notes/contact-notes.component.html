@@ -1,0 +1,383 @@
+@if (open(); as o) {
+  <ccwis-contact-note-form
+    [ctx]="ctx()"
+    [note]="o.note"
+    [mode]="o.mode"
+    [settings]="cfg()"
+    (closed)="closed($event)"
+  />
+} @else {
+  <section class="ds-card" [attr.aria-labelledby]="id + '-h'">
+    <header class="head">
+      <h2 [id]="id + '-h'">Notes</h2>
+      <div class="menu">
+        <button
+          type="button"
+          class="ds-btn primary"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-controls]="id + '-menu'"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          Actions
+        </button>
+        @if (menuOpen()) {
+          <ul class="menu-list" [id]="id + '-menu'">
+            @if (canWork()) {
+              <li>
+                <button type="button" class="ds-btn small" (click)="startNew()">
+                  <ds-icon name="add" [size]="18" /> Add notes
+                </button>
+              </li>
+            } @else {
+              <li class="ds-muted">No actions: you can read this case but not work on it.</li>
+            }
+          </ul>
+        }
+      </div>
+    </header>
+    <div class="ds-card-body">
+      @if (canWork()) {
+        <!-- CW-ASMT-007 (client): the required information is named before Actions > Add notes; the
+             form marks the same fields (required) and checks them on Save. -->
+        <p class="ds-hint required-info" [id]="id + '-req'">
+          <strong>Required on each contact note:</strong> {{ requiredLabels().join(', ') }}.
+        </p>
+      }
+      <div class="tools">
+        <fieldset class="modes">
+          <legend class="sr-only">List options</legend>
+          @for (m of ['filter', 'search', 'sort']; track m) {
+            <label class="ds-check"
+              ><input
+                type="radio"
+                [name]="id + '-mode'"
+                [value]="m"
+                [checked]="mode() === m"
+                (change)="mode.set($any(m))"
+              />
+              {{ m === 'filter' ? 'Filter' : m === 'search' ? 'Search' : 'Sort' }}</label
+            >
+          }
+        </fieldset>
+        <button type="button" class="ds-btn small" (click)="reset()">Reset</button>
+      </div>
+      @switch (mode()) {
+        @case ('filter') {
+          <div class="grid">
+            <div class="ds-field">
+              <label [for]="id + '-ft'">Contact type</label>
+              <select
+                [id]="id + '-ft'"
+                [value]="query().type"
+                (change)="setQuery({ type: $any($event.target).value })"
+              >
+                <option value="">All</option>
+                @for (t of codes.options('contact-type'); track t.key) {
+                  <option [value]="t.key">{{ t.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label [for]="id + '-fp'">Contact purpose</label>
+              <select
+                [id]="id + '-fp'"
+                [value]="query().purpose"
+                (change)="setQuery({ purpose: $any($event.target).value })"
+              >
+                <option value="">All</option>
+                @for (t of codes.options('contact-purpose'); track t.key) {
+                  <option [value]="t.key">{{ t.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label [for]="id + '-ff'">Contact date from</label>
+              <input
+                [id]="id + '-ff'"
+                type="date"
+                [value]="query().from"
+                (change)="setQuery({ from: $any($event.target).value })"
+              />
+            </div>
+            <div class="ds-field">
+              <label [for]="id + '-fto'">Contact date to</label>
+              <input
+                [id]="id + '-fto'"
+                type="date"
+                [value]="query().to"
+                (change)="setQuery({ to: $any($event.target).value })"
+              />
+            </div>
+          </div>
+        }
+        @case ('search') {
+          <div class="ds-field">
+            <label [for]="id + '-q'">Search the notes</label>
+            <input
+              [id]="id + '-q'"
+              type="search"
+              [value]="query().search"
+              (input)="setQuery({ search: $any($event.target).value })"
+            />
+          </div>
+        }
+        @case ('sort') {
+          <div class="ds-field">
+            <label [for]="id + '-s'">Sort by</label>
+            <select
+              [id]="id + '-s'"
+              [value]="query().sort"
+              (change)="setQuery({ sort: $any($event.target).value })"
+            >
+              <option value="contact-desc">Contact date, newest first</option>
+              <option value="contact-asc">Contact date, oldest first</option>
+              <option value="entry-desc">Date of entry, newest first</option>
+              <option value="saved-desc">Last saved, newest first</option>
+            </select>
+          </div>
+        }
+      }
+      <p class="count" role="status">Total notes count: {{ filtered().length }}</p>
+      @if (problem(); as p) {
+        <p class="ds-error" role="alert">{{ p }}</p>
+      }
+      <div class="scroll" tabindex="0" role="region" [attr.aria-labelledby]="id + '-h'">
+        <table class="grid-table">
+          <thead>
+            <tr>
+              <th scope="col">Contact date and time</th>
+              <th scope="col">Date of entry, entered by, last saved date</th>
+              <th scope="col">Contact purpose</th>
+              <th scope="col">Contact details</th>
+              <th scope="col">Person contacted</th>
+              <th scope="col">Who is the subject of the contact?</th>
+              <th scope="col">Notes</th>
+              <th scope="col">History</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (n of visible(); track n.id) {
+              <tr [class.pinned]="n.pinned">
+                <td>
+                  @if (n.pinned) {
+                    <strong class="pin">Pinned</strong>
+                  }
+                  <span class="cn-line cn-lead">Contact date: {{ date(n.occurredAt) }}</span>
+                  <span class="cn-line">Start time: {{ time(n.occurredAt) }}</span>
+                  <span class="cn-line">End time: {{ time(n.endedAt) || '—' }}</span>
+                  <span class="cn-line">Contact duration: {{ duration(n) || '—' }}</span>
+                  @if (n.travelMinutes !== null) {
+                    <span class="cn-line">Travel duration: {{ travel(n) }}</span>
+                  }
+                </td>
+                <td>
+                  <span class="cn-line">{{ when(n.createdAt) }}</span>
+                  <span class="cn-line cn-lead">{{
+                    n.author.name + (n.author.unit ? ' - ' + n.author.unit : '')
+                  }}</span>
+                  @if (n.author.roles.length) {
+                    <span class="cn-line ds-muted">{{ n.author.roles.join(', ') }}</span>
+                  }
+                  <span class="cn-line">Last saved: {{ when(n.updatedAt) }}</span>
+                </td>
+                <td>{{ labels('contact-purpose', n.purposes) }}</td>
+                <td>
+                  <span class="cn-line">Contact ID: {{ n.contactId }}</span>
+                  <span class="cn-line"
+                    >Type of contact:
+                    <span class="cn-type">{{ codes.label('contact-type', n.type) }}</span></span
+                  >
+                  <span class="cn-line"
+                    >Contact location:
+                    {{
+                      n.locationCode ? codes.label('contact-location', n.locationCode) : (n.location ?? '—')
+                    }}</span
+                  >
+                  @if (n.direction) {
+                    <span class="cn-line">{{ codes.label('contact-direction', n.direction) }}</span>
+                  }
+                  <span class="cn-line"
+                    >Contact:
+                    <span class="cn-state" [class.done]="n.completed">{{
+                      n.completed ? 'Completed' : 'Attempted'
+                    }}</span></span
+                  >
+                  @if (n.addenda.length) {
+                    <span class="cn-line">Addenda: {{ n.addenda.length }}</span>
+                  }
+                </td>
+                <td>
+                  <ul class="people">
+                    @for (pid of n.participantPersonIds; track pid) {
+                      <li>
+                        {{ person(pid).name }}
+                        @if (person(pid).roles) {
+                          <br /><span class="ds-muted">Role: {{ person(pid).roles }}</span>
+                        }
+                      </li>
+                    }
+                    @for (o of n.otherPersons; track $index) {
+                      <li>
+                        {{ o.name }}<br /><span class="ds-muted"
+                          >Other person{{ o.role ? ': ' + o.role : '' }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                </td>
+                <td>
+                  <ul class="people">
+                    @for (pid of n.subjectPersonIds; track pid) {
+                      <li>{{ person(pid).name }}</li>
+                    }
+                  </ul>
+                </td>
+                <td>
+                  <button type="button" class="ds-btn small" (click)="showNotes(n)">
+                    Notes<span class="sr-only"> of contact {{ n.contactId }}</span>
+                  </button>
+                </td>
+                <td>
+                  <button type="button" class="ds-btn small" (click)="showHistory(n)">
+                    History<span class="sr-only"> of contact {{ n.contactId }}</span>
+                  </button>
+                </td>
+                <td class="actions">
+                  <div class="action-stack">
+                    @if (canWork()) {
+                      <button
+                        type="button"
+                        class="ds-btn small"
+                        [attr.aria-pressed]="n.pinned"
+                        [disabled]="busy()"
+                        (click)="pin(n)"
+                      >
+                        Pin<span class="sr-only"> contact {{ n.contactId }}</span>
+                      </button>
+                    }
+                    <button type="button" class="ds-btn small" (click)="openNote(n, 'view')">
+                      View<span class="sr-only"> contact {{ n.contactId }}</span>
+                    </button>
+                    <button type="button" class="ds-btn small" (click)="download(n)">
+                      Download<span class="sr-only"> contact {{ n.contactId }}</span>
+                    </button>
+                    @if (canWork()) {
+                      @if (n.editable) {
+                        <button type="button" class="ds-btn small" (click)="openNote(n, 'edit')">
+                          Edit<span class="sr-only"> contact {{ n.contactId }}</span>
+                        </button>
+                      } @else {
+                        <button type="button" class="ds-btn small" (click)="startAddendum(n)">
+                          <ds-icon name="add" [size]="18" /> Add addendum<span class="sr-only">
+                            to contact {{ n.contactId }}</span
+                          >
+                        </button>
+                      }
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="ds-muted">No notes{{ notes().length ? ' match.' : ' yet.' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (pages() > 1) {
+        <nav class="pager" [attr.aria-label]="'Notes pages'">
+          <button type="button" class="ds-btn small" [disabled]="page() === 1" (click)="page.set(1)">
+            First
+          </button>
+          <button type="button" class="ds-btn small" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+            Previous
+          </button>
+          <span>Page {{ page() }} of {{ pages() }}</span>
+          <button
+            type="button"
+            class="ds-btn small"
+            [disabled]="page() === pages()"
+            (click)="page.set(page() + 1)"
+          >
+            Next
+          </button>
+          <button
+            type="button"
+            class="ds-btn small"
+            [disabled]="page() === pages()"
+            (click)="page.set(pages())"
+          >
+            Last
+          </button>
+        </nav>
+      }
+    </div>
+  </section>
+}
+
+<dialog #notesDialog [attr.aria-labelledby]="id + '-nd'">
+  <h2 [id]="id + '-nd'">Notes</h2>
+  @if (shown(); as n) {
+    <ccwis-rich-note-view [note]="n.notes" [text]="n.narrative" />
+    @for (a of n.addenda; track a.id) {
+      <p class="addendum">
+        <strong>Addendum {{ when(a.createdAt) }}{{ a.authorName ? ' by ' + a.authorName : '' }}:</strong>
+        {{ a.narrative }}
+      </p>
+    }
+  }
+  <button type="button" class="ds-btn" (click)="close('notes')">Close</button>
+</dialog>
+
+<dialog #historyDialog [attr.aria-labelledby]="id + '-hd'">
+  <h2 [id]="id + '-hd'">History of contact {{ history()?.note?.contactId }}</h2>
+  <ul class="history">
+    @for (e of history()?.entries ?? []; track $index) {
+      <li>
+        <strong>{{ when(e.at) }}</strong> · {{ e.by || 'System' }} ·
+        @switch (e.event) {
+          @case ('created') {
+            Note entered
+          }
+          @case ('changed') {
+            Changed: {{ e.fields.join(', ') }}
+          }
+          @case ('pinned') {
+            Pinned
+          }
+          @case ('unpinned') {
+            Unpinned
+          }
+          @default {
+            Addendum added
+          }
+        }
+      </li>
+    } @empty {
+      <li class="ds-muted">No history recorded.</li>
+    }
+  </ul>
+  <button type="button" class="ds-btn" (click)="close('history')">Close</button>
+</dialog>
+
+<dialog #addendumDialog [attr.aria-labelledby]="id + '-ad'">
+  <h2 [id]="id + '-ad'">Add an addendum</h2>
+  <p class="ds-muted">The note can no longer be changed; an addendum is added below it.</p>
+  <div class="ds-field">
+    <label [for]="id + '-at'">Addendum <span class="ds-req">(required)</span></label>
+    <textarea [id]="id + '-at'" rows="4" [(ngModel)]="addendum"></textarea>
+  </div>
+  <div class="row ds-form-actions">
+    <button type="button" class="ds-btn" (click)="close('addendum')">Cancel</button>
+    <button
+      type="button"
+      class="ds-btn primary"
+      [disabled]="busy() || addendum.trim().length < 3"
+      (click)="saveAddendum()"
+    >
+      <ds-icon name="add" [size]="18" /> Add the addendum
+    </button>
+  </div>
+</dialog>

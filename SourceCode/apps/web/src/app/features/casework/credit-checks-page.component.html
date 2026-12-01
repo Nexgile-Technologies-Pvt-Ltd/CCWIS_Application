@@ -1,0 +1,113 @@
+<ds-page-header
+  title="Youth credit checks"
+  subtitle="Annual credit checks for youth in care from age 14: eligibility, batches to the bureaus, results."
+  [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: 'Youth credit checks' }]"
+  art="documents"
+>
+  <!-- Increment 259 (look kit): the page's actions in the header, the batch as the navy primary. -->
+  <button type="button" class="ds-btn" (click)="identify()" [disabled]="busy()">Find eligible youth</button>
+  <button type="button" class="ds-btn primary" (click)="batch()" [disabled]="busy() || !ready()">
+    Send the batch ({{ ready() }} ready)
+  </button>
+</ds-page-header>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (blocked()) {
+  <p class="ds-hint">
+    {{ blocked() }} check(s) wait for the family worker to verify identity; they are never sent without it.
+  </p>
+}
+
+<!-- Increment 259 (look kit): figures, status tiles and the checks in the centre; the rail on the right. -->
+<ds-dashboard-grid railLabel="Credit checks at a glance">
+  @if (listed()) {
+    <ds-kpi-row kpis fit label="Credit checks at a glance" [tiles]="figures()" />
+  }
+  <ds-kpi-tiles compact label="Credit checks summary" [tiles]="tiles" [rows]="checks()" [(chosen)]="chosen" />
+
+  <section class="ds-card ds-banded" aria-labelledby="ccl-h">
+    <header><h2 id="ccl-h">Checks</h2></header>
+    <div class="ds-card-body">
+      @for (c of shownChecks(); track c.id) {
+        @let f = resultFor(c.id);
+        <article class="block" [attr.aria-labelledby]="'ccl-' + c.id">
+          <h3 class="h3" [id]="'ccl-' + c.id">
+            {{ c.youthName }} · {{ c.caseNumber }}
+            <ds-status-chip [label]="label(c.status)" [tone]="statusOf(c.status).tone" />
+          </h3>
+          <ul class="plain">
+            @for (r of c.results; track r.bureau) {
+              <li>{{ codes.label('credit-bureau', r.bureau) }}: {{ outcome(r.outcome) }}</li>
+            }
+          </ul>
+          @if (c.status === 'submitted') {
+            <form class="month" (ngSubmit)="record(c)">
+              <fieldset class="ds-form-panel">
+                <legend>Record a bureau's result</legend>
+                <div class="ds-field">
+                  <label [for]="'ccl-b-' + c.id">Bureau</label>
+                  <select [id]="'ccl-b-' + c.id" name="bureau" [(ngModel)]="f.bureau">
+                    <option value="">Choose…</option>
+                    @for (o of codes.options('credit-bureau'); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="ds-field">
+                  <label [for]="'ccl-o-' + c.id">Result</label>
+                  <select [id]="'ccl-o-' + c.id" name="outcome" [(ngModel)]="f.outcome">
+                    <option value="">Choose…</option>
+                    <option value="no-record">No credit record</option>
+                    <option value="record">Credit record found</option>
+                    <option value="failed">Request failed</option>
+                  </select>
+                </div>
+                <div class="ds-field">
+                  <label [for]="'ccl-n-' + c.id">Note</label>
+                  <input [id]="'ccl-n-' + c.id" name="note" maxlength="2000" [(ngModel)]="f.note" />
+                </div>
+                <div class="actions ds-form-actions">
+                  <button type="submit" class="ds-btn" [disabled]="busy() || !f.bureau || !f.outcome">
+                    Record
+                  </button>
+                </div>
+              </fieldset>
+            </form>
+            @if (failed(c)) {
+              <button type="button" class="ds-btn" (click)="resubmit(c)" [disabled]="busy()">
+                Send again in the next batch
+              </button>
+            }
+          }
+        </article>
+      } @empty {
+        <p class="ds-muted">No credit check yet. Find the eligible youth to start.</p>
+      }
+    </div>
+  </section>
+  <ccwis-list-rail
+    rail
+    [ready]="listed()"
+    donutHeading="Checks by status"
+    unit="Checks"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [recent]="recent()"
+    recentHeading="Latest batches"
+    recentEmpty="No check sent yet."
+    (chosen)="jump($event)"
+  />
+</ds-dashboard-grid>

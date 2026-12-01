@@ -1,0 +1,663 @@
+<!-- Increment 137: the record's actions, right of the header (Print; the next workflow step). -->
+<div class="record-actions">
+  <button type="button" class="ds-btn no-print" (click)="print.emit()">
+    <ds-icon name="print" [size]="18" /> Print
+  </button>
+  @if (!reviewing()) {
+    <button
+      type="button"
+      class="ds-btn primary"
+      [attr.aria-disabled]="missing().length > 0"
+      [attr.aria-describedby]="missing().length ? 'submit-missing' : null"
+      [title]="
+        missing().length
+          ? 'Still needed: ' +
+            missing()
+              .map((m) => m.label)
+              .join('; ')
+          : ''
+      "
+      (click)="go('review')"
+    >
+      <ds-icon name="send" [size]="18" />
+      Review before submitting
+    </button>
+    @if (missing().length) {
+      <span id="submit-missing" class="sr-only"
+        >Still needed:
+        {{
+          missing()
+            .map((m) => m.label)
+            .join('; ')
+        }}</span
+      >
+    }
+  }
+</div>
+<!-- Increment 192: section menu left (page-menu setting), the section, the widget rail right. -->
+<!-- Unified pass (U-INTAKE): the rail stays in view beside a long step and drops below the step on
+     tablets and phones; the section menu column is wider so section names do not wrap. -->
+<ds-record-layout railLabel="Report at a glance" [menu]="ui.sectionMenu()" railBelow stickyRail>
+  <ds-section-menu
+    sectionMenu
+    label="Intake sections"
+    idPrefix="itab-"
+    panel="intake-panel"
+    [numbered]="true"
+    [groups]="menu()"
+    [current]="step()"
+    [orientation]="ui.sectionMenu()"
+    (selected)="go($event)"
+  />
+  <div class="wizard">
+    <section
+      class="ds-card ds-banded main"
+      id="intake-panel"
+      role="tabpanel"
+      [attr.aria-labelledby]="'itab-' + step()"
+    >
+      <header>
+        <h2 id="step-heading" tabindex="-1">
+          {{ tabs().findIndex((s) => s.key === step()) + 1 }}.
+          {{ stepName() }}
+        </h2>
+        @if (submissionDue(); as d) {
+          <span class="due" [class]="'due tone-' + d.tone"
+            ><ds-icon [name]="d.icon" [size]="16" /> Submit: {{ d.label }}</span
+          >
+        }
+      </header>
+      <div class="ds-card-body">
+        <div aria-live="polite">
+          @if (saved()) {
+            <ds-alert type="success">{{ saved() }}</ds-alert>
+          }
+        </div>
+        @if (problem(); as p) {
+          <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+            <p>{{ p.message }}</p>
+            @for (d of p.details; track $index) {
+              <p>{{ d.message }}</p>
+            }
+          </ds-alert>
+        }
+
+        @switch (step()) {
+          @case ('received') {
+            <form class="details-form" (ngSubmit)="saveReceived()">
+              <fieldset class="ds-field channel">
+                <legend class="ds-label">How did the report reach you?</legend>
+                <div class="cards">
+                  @for (c of codes.options('report-channel'); track c.key) {
+                    <label class="card" [class.selected]="form.channel === c.key">
+                      <input type="radio" name="channel" [value]="c.key" [(ngModel)]="form.channel" />
+                      {{ c.label }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+              <div class="basics">
+                <div class="ds-field">
+                  <label for="received-at">Received <span class="ds-req">(required)</span></label>
+                  <input
+                    id="received-at"
+                    name="receivedAt"
+                    type="datetime-local"
+                    [(ngModel)]="form.receivedAt"
+                    required
+                  />
+                </div>
+                <!-- Increment 148 (CJAMS "JURISDICTION" list; it starts as the worker's own). -->
+                <div class="ds-field">
+                  <label for="jurisdiction">Jurisdiction</label>
+                  <select id="jurisdiction" name="jurisdiction" [(ngModel)]="form.county">
+                    <option value="">Select</option>
+                    @if (form.county && !(report().jurisdictions ?? []).includes(form.county)) {
+                      <option [value]="form.county">{{ form.county }}</option>
+                    }
+                    @for (j of report().jurisdictions ?? []; track j) {
+                      <option [value]="j">{{ j }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="ds-field access">
+                  <span class="ds-label">Access</span>
+                  <label class="ds-check"
+                    ><input type="checkbox" name="restricted" [(ngModel)]="form.restricted" /> Restricted
+                    intake (sensitive: staff, public figure, or a family member of staff)</label
+                  >
+                </div>
+              </div>
+              <ccwis-reporter-fields
+                [reporter]="form.reporter"
+                [anonymousAllowed]="report().purposeFields?.anonymousReporter ?? true"
+                [variant]="report().purposeFields?.reporterBlock ?? 'reporter'"
+                [counties]="report().jurisdictions ?? []"
+              />
+              @if (report().intake.screens) {
+                <!-- CPS-008: the narrative ("What the reporter described") is part of Report details. -->
+                <section class="narrative-block" aria-labelledby="narrative-h">
+                  <h3 id="narrative-h">Narrative</h3>
+                  <ccwis-narrative-fields
+                    [report]="report()"
+                    [form]="form"
+                    show="narrative"
+                    (autoSaved)="changed.emit()"
+                  />
+                </section>
+              }
+              <ccwis-quick-persons [report]="report()" mode="note" (changed)="changed.emit()" />
+              <div class="nav ds-form-actions">
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">Save and continue</button>
+              </div>
+            </form>
+          }
+
+          @case ('relationships') {
+            <ccwis-intake-relationships [report]="report()" [editable]="true" (changed)="changed.emit()" />
+            <!-- CPS-006: each relationship saves with its own Save; this moves on to the next section. -->
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="next()">
+                Save and continue
+              </button>
+            </div>
+          }
+          @case ('contacts') {
+            <ccwis-intake-contacts
+              [report]="report()"
+              [editable]="canRecordContacts()"
+              (changed)="changed.emit()"
+            />
+            <!-- CPS-027: each contact is recorded with its own button; this moves on. -->
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" (click)="next()">Continue</button>
+            </div>
+          }
+          @case ('documents') {
+            <ccwis-documents-panel
+              subjectType="intake.report"
+              [subjectId]="report().id"
+              [canUpload]="canUpload()"
+            />
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" (click)="next()">Continue</button>
+            </div>
+          }
+          @case ('record-history') {
+            <div class="history-stack">
+              <ccwis-intake-comments
+                [report]="report()"
+                [canComment]="canComment()"
+                (changed)="changed.emit()"
+              />
+              <ccwis-decision-history
+                [rows]="report().decisions ?? []"
+                heading="Submission history"
+                headingId="sub-h"
+              />
+              <section aria-labelledby="tl-h">
+                <h3 id="tl-h">Timeline</h3>
+                <ds-timeline [entries]="timeline()" />
+              </section>
+            </div>
+          }
+          @case ('history') {
+            <ccwis-history-clearance [reportId]="report().id" />
+            <!-- CPS-022 / CPS-028: the History Clearance Information is recorded here (required where the
+                 purpose requires it), with its own Save after the clearance is run. -->
+            <form class="history-info" (ngSubmit)="saveHistoryInfo(false)">
+              <ccwis-narrative-fields
+                [report]="report()"
+                [form]="form"
+                show="history"
+                (autoSaved)="changed.emit()"
+              />
+              <div class="nav ds-form-actions">
+                <button type="submit" class="ds-btn" [disabled]="busy()">Save</button>
+                <button
+                  type="button"
+                  class="ds-btn primary"
+                  [disabled]="busy()"
+                  (click)="saveHistoryInfo(true)"
+                >
+                  Save and continue
+                </button>
+              </div>
+            </form>
+          }
+          @case ('people') {
+            @if ((report().quickPersons ?? []).some((q) => !q.resolvedPersonId)) {
+              <ccwis-quick-persons [report]="report()" mode="resolve" (changed)="changed.emit()" />
+            }
+            <ccwis-intake-persons [report]="report()" [busy]="busy()" (changed)="personsChanged($event)">
+              <!-- Increment 148: the hint follows the purpose (an RFS intake has no victim or maltreator).
+                   It closes the step's message area (after any error, warning or saved note). -->
+              <p intro class="ds-muted">
+                @if (report().intake.screens) {
+                  Search the person index first. At least one alleged victim and one alleged maltreator are
+                  required.
+                } @else {
+                  Search and add the family members involved in this request.
+                  {{ needsPerson() ? 'At least one family member is required.' : '' }}
+                }
+              </p>
+            </ccwis-intake-persons>
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" (click)="next()">Continue</button>
+            </div>
+          }
+
+          @case ('happened') {
+            <form (ngSubmit)="saveHappened()">
+              <div class="ds-grid-2">
+                <div class="ds-field">
+                  <label for="incident-date"
+                    >Date of the alleged incident <span class="ds-req">(required)</span></label
+                  >
+                  <input id="incident-date" name="incidentDate" type="date" [(ngModel)]="form.incidentDate" />
+                  <label class="ds-check"
+                    ><input
+                      type="checkbox"
+                      name="incidentApprox"
+                      [(ngModel)]="form.incidentDateApproximate"
+                    />
+                    Approximate date</label
+                  >
+                </div>
+                <!-- CPS-012: where the incident happened (the kind of place) and its street address. -->
+                <div class="ds-field">
+                  <label for="location">Incident location <span class="ds-req">(required)</span></label>
+                  <p class="ds-hint" id="location-hint">
+                    Where it happened, for example the child's home or a school.
+                  </p>
+                  <input
+                    id="location"
+                    name="location"
+                    maxlength="200"
+                    aria-describedby="location-hint"
+                    [(ngModel)]="form.incidentLocation"
+                  />
+                </div>
+                <!-- Address lookup: the chosen address fills the Incident address box. -->
+                <ccwis-address-search class="span-2" [(line)]="form.incidentAddress" />
+                <div class="ds-field span-2">
+                  <label for="incident-address">Incident address</label>
+                  <input
+                    id="incident-address"
+                    name="incidentAddress"
+                    maxlength="500"
+                    autocomplete="off"
+                    [(ngModel)]="form.incidentAddress"
+                  />
+                </div>
+              </div>
+              <div class="nav ds-form-actions">
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">
+                  Save incident details
+                </button>
+              </div>
+            </form>
+
+            <!-- CPS-011: at least one allegation is required before a CPS intake can be submitted. -->
+            <h3 id="allegations-h">Allegations <span class="ds-req">(required)</span></h3>
+            <ul class="allegations">
+              @for (a of report().allegations; track a.id) {
+                <li>
+                  <ds-icon name="report" [size]="18" />
+                  <span
+                    ><strong>{{ codes.label('maltreatment-type', a.type) }}</strong>
+                    @if (subtypeLabel(a.type, a.subtype); as st) {
+                      <span class="ds-muted"> ({{ st }})</span>
+                    }
+                    : {{ participantName(a.maltreatorParticipantId) }} →
+                    {{ participantName(a.victimParticipantId) }}
+                    <!-- CPS-038: each allegation's own date and place. -->
+                    @if (allegationWhere(a); as where) {
+                      <span class="ds-muted allegation-where">{{ where }}</span>
+                    }
+                  </span>
+                  <button type="button" class="ds-btn small danger" (click)="removeAllegation(a.id)">
+                    Remove<span class="sr-only"> allegation</span>
+                  </button>
+                </li>
+              } @empty {
+                <li class="ds-muted">No allegations yet.</li>
+              }
+            </ul>
+            @if (victims().length && maltreators().length) {
+              <!-- CPS-037: once a maltreatment type is chosen, its sub-type (where listed), the incident
+                   date, the alleged victim and the alleged maltreater are required to add it. -->
+              <form class="add-allegation" (ngSubmit)="addAllegation()" novalidate>
+                @if (allegationTried() && allegationMissing().length) {
+                  <ds-alert type="error" heading="Complete the allegation">
+                    <p>Fill in: {{ allegationMissing().join(', ') }}.</p>
+                  </ds-alert>
+                }
+                <div class="ds-grid-2">
+                  <div class="ds-field">
+                    <label for="al-type">Maltreatment type <span class="ds-req">(required)</span></label>
+                    <select
+                      id="al-type"
+                      name="type"
+                      [(ngModel)]="allegation.type"
+                      (ngModelChange)="allegation.subtype = ''"
+                      [attr.aria-invalid]="allegationInvalid('type')"
+                      [attr.aria-describedby]="allegationInvalid('type') ? 'al-type-error' : null"
+                      required
+                    >
+                      <option value="">Choose…</option>
+                      @for (t of codes.options('maltreatment-type'); track t.key) {
+                        <option [value]="t.key">{{ t.label }}</option>
+                      }
+                    </select>
+                    @if (allegationInvalid('type')) {
+                      <p class="ds-error" id="al-type-error">Choose the maltreatment type.</p>
+                    }
+                  </div>
+                  @if (subtypesFor(allegation.type).length) {
+                    <div class="ds-field span-2">
+                      <label for="al-subtype">Sub-type <span class="ds-req">(required)</span></label>
+                      <p class="ds-hint" id="al-subtype-hint">The screening tool marks it for you.</p>
+                      <select
+                        id="al-subtype"
+                        name="subtype"
+                        [(ngModel)]="allegation.subtype"
+                        [attr.aria-describedby]="
+                          allegationInvalid('subtype')
+                            ? 'al-subtype-hint al-subtype-error'
+                            : 'al-subtype-hint'
+                        "
+                        [attr.aria-invalid]="allegationInvalid('subtype')"
+                        required
+                      >
+                        <!-- CPS-037: the sub-type is required, so the empty choice asks for one. -->
+                        <option value="">Choose…</option>
+                        @for (o of subtypesFor(allegation.type); track o.key) {
+                          <option [value]="o.key">{{ o.label }}</option>
+                        }
+                      </select>
+                      @if (allegationInvalid('subtype')) {
+                        <p class="ds-error" id="al-subtype-error">Choose the sub-type.</p>
+                      }
+                    </div>
+                  }
+                  <div class="ds-field">
+                    <label for="al-date">Incident date <span class="ds-req">(required)</span></label>
+                    <input
+                      id="al-date"
+                      name="date"
+                      type="date"
+                      [(ngModel)]="allegation.incidentDate"
+                      [attr.aria-invalid]="allegationInvalid('incidentDate')"
+                      [attr.aria-describedby]="
+                        allegationInvalid('incidentDate') ? 'al-incidentDate-error' : null
+                      "
+                      required
+                    />
+                    @if (allegationInvalid('incidentDate')) {
+                      <p class="ds-error" id="al-incidentDate-error">Enter the incident date.</p>
+                    }
+                  </div>
+                  <div class="ds-field">
+                    <label for="al-victim">Alleged victim <span class="ds-req">(required)</span></label>
+                    <select
+                      id="al-victim"
+                      name="victim"
+                      [(ngModel)]="allegation.victimParticipantId"
+                      [attr.aria-invalid]="allegationInvalid('victim')"
+                      [attr.aria-describedby]="allegationInvalid('victim') ? 'al-victim-error' : null"
+                      required
+                    >
+                      <option value="">Choose…</option>
+                      @for (p of victims(); track p.id) {
+                        <option [value]="p.id">{{ name(p.person) }}</option>
+                      }
+                    </select>
+                    @if (allegationInvalid('victim')) {
+                      <p class="ds-error" id="al-victim-error">Choose the alleged victim.</p>
+                    }
+                  </div>
+                  <div class="ds-field">
+                    <label for="al-maltreator"
+                      >Alleged maltreator <span class="ds-req">(required)</span></label
+                    >
+                    <select
+                      id="al-maltreator"
+                      name="maltreator"
+                      [(ngModel)]="allegation.maltreatorParticipantId"
+                      [attr.aria-invalid]="allegationInvalid('maltreator')"
+                      [attr.aria-describedby]="allegationInvalid('maltreator') ? 'al-maltreator-error' : null"
+                      required
+                    >
+                      <option value="">Choose…</option>
+                      @for (p of maltreators(); track p.id) {
+                        <option [value]="p.id">{{ name(p.person) }}</option>
+                      }
+                    </select>
+                    @if (allegationInvalid('maltreator')) {
+                      <p class="ds-error" id="al-maltreator-error">Choose the alleged maltreator.</p>
+                    }
+                  </div>
+                  <!-- CPS-038: where this allegation happened; left empty, it takes the incident's above.
+                       The search fills the address box; the two boxes sit side by side under it. -->
+                  <ccwis-address-search
+                    class="span-2"
+                    label="Search for this allegation's address"
+                    [(line)]="allegation.incidentAddress"
+                  />
+                  <div class="ds-field">
+                    <label for="al-location">Incident location for this allegation</label>
+                    <p class="ds-hint" id="al-location-hint">
+                      {{
+                        form.incidentLocation
+                          ? "Leave empty to use the report's: " + form.incidentLocation
+                          : "Leave empty to use the report's incident location."
+                      }}
+                    </p>
+                    <input
+                      id="al-location"
+                      name="al-location"
+                      maxlength="500"
+                      autocomplete="off"
+                      aria-describedby="al-location-hint"
+                      [(ngModel)]="allegation.incidentLocation"
+                    />
+                  </div>
+                  <div class="ds-field">
+                    <label for="al-address">Incident address for this allegation</label>
+                    <p class="ds-hint" id="al-address-hint">
+                      {{
+                        form.incidentAddress
+                          ? "Leave empty to use the report's: " + form.incidentAddress
+                          : "Leave empty to use the report's incident address."
+                      }}
+                    </p>
+                    <input
+                      id="al-address"
+                      name="al-address"
+                      maxlength="500"
+                      autocomplete="off"
+                      aria-describedby="al-address-hint"
+                      [(ngModel)]="allegation.incidentAddress"
+                    />
+                  </div>
+                </div>
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">
+                  <ds-icon name="add" [size]="18" /> Add allegation
+                </button>
+              </form>
+            } @else {
+              <ds-alert type="info">Add an alleged victim and an alleged maltreator first (step 2).</ds-alert>
+            }
+            @if (allegationNeeded()) {
+              <ds-alert type="error" heading="An allegation is required">
+                <p>
+                  Add at least one allegation before you continue. A CPS intake cannot be submitted without
+                  one.
+                </p>
+              </ds-alert>
+            }
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" (click)="continueFromAllegations()">
+                Continue
+              </button>
+            </div>
+          }
+
+          @case ('safety') {
+            <form (ngSubmit)="saveSafety()">
+              <fieldset class="ds-field">
+                <legend class="ds-label">Does any of these apply right now?</legend>
+                <p class="ds-hint">Any of these forces an immediate response.</p>
+                <div class="check-grid">
+                  @for (c of codes.options('immediate-criterion'); track c.key) {
+                    <label class="ds-check"
+                      ><input type="checkbox" [name]="'imm-' + c.key" [(ngModel)]="form.immediate[c.key]" />
+                      {{ c.label }}</label
+                    >
+                  }
+                </div>
+              </fieldset>
+              @if (!report().sdm) {
+                <label class="ds-check"
+                  ><input type="checkbox" name="fatality" [(ngModel)]="form.childFatality" /> Child fatality
+                  or near fatality</label
+                >
+                <label class="ds-check"
+                  ><input type="checkbox" name="trafficking" [(ngModel)]="form.trafficking" /> Concern for
+                  trafficking</label
+                >
+                <label class="ds-check"
+                  ><input type="checkbox" name="provider" [(ngModel)]="form.providerInvolved" /> A care
+                  provider is involved</label
+                >
+              } @else {
+                <p class="ds-hint">
+                  Child fatality, trafficking and provider involvement are answered in the screening tool on
+                  the next step.
+                </p>
+              }
+              <div class="nav ds-form-actions">
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">Save and continue</button>
+              </div>
+            </form>
+          }
+
+          @case ('screening') {
+            @if (report().sdm) {
+              <ccwis-sdm-tool [report]="report()" (saved)="sdmSaved()" />
+            }
+            @if (report().screening; as s) {
+              <div class="result" aria-live="polite">
+                @if (report().sdm) {
+                  <h3 class="small-h">Screening tool result</h3>
+                  <p>
+                    <strong>{{
+                      codes.label('screening-recommendation', s.recommendation ?? 'screen-in')
+                    }}</strong>
+                  </p>
+                }
+                <p class="big">
+                  {{ s.responseHours === 0 ? 'Immediate response' : s.responseHours + ' hours' }}
+                </p>
+                <ds-badge [tone]="s.pathway === 'ir' ? 'warning' : 'info'">{{ s.pathwayLabel }}</ds-badge>
+                <ul>
+                  @for (r of s.reasons; track r) {
+                    <li>{{ r }}</li>
+                  }
+                </ul>
+                <!-- CPS-019: the decision table reference is not shown to the intake worker. -->
+                <p class="ds-muted small">Your supervisor makes the final decision.</p>
+              </div>
+            }
+            <div class="nav ds-form-actions">
+              <button type="button" class="ds-btn primary" (click)="next()">Continue</button>
+            </div>
+          }
+
+          @case ('request') {
+            @if (!report().intake.screens) {
+              <!-- CPS-022: the History Clearance Information is on the History clearance tab. -->
+              <ccwis-narrative-fields
+                [report]="report()"
+                [form]="form"
+                label="What the caller described"
+                show="narrative"
+                (autoSaved)="changed.emit()"
+              />
+            }
+            @if (detailsForm(); as f) {
+              <!-- Increment 173 (CJAMS ROA CPS tab): find a CPS ID, or type or paste it. -->
+              @if (hasCpsId()) {
+                <ccwis-cps-id-search (picked)="detailsPatch.set({ cpsId: $event })" />
+              }
+              <ds-form-renderer
+                [definition]="f"
+                [options]="detailOptions()"
+                [initial]="report().details?.answers ?? null"
+                [context]="{ values: report().detailsContext ?? {} }"
+                [patch]="detailsPatch()"
+                submitLabel="Save and continue"
+                [busy]="busy()"
+                (submitted)="saveRequest($event)"
+              />
+            }
+          }
+
+          @case ('review') {
+            <ds-checklist [items]="checks()" />
+            @if (reviewing()) {
+              <p class="ds-hint">
+                You are reviewing this intake. Your changes are saved; go back to the decision to approve or
+                return it.
+              </p>
+            } @else {
+              <!-- Increment 148 (CJAMS Decision tab): Status and the decision grid by sub-type. -->
+              <ccwis-decision-grid
+                [report]="report()"
+                [editable]="true"
+                [(status)]="workerStatus"
+                [(recommendations)]="intakeRecommendations"
+              />
+              @if (late()) {
+                <div class="ds-field">
+                  <label for="delay"
+                    >Reason the report is submitted late <span class="ds-req">(required)</span></label
+                  >
+                  <textarea id="delay" name="delay" rows="3" [(ngModel)]="delayReason"></textarea>
+                  <!-- CPS-009: speech to text. -->
+                  <ccwis-dictation-button
+                    field="Reason the report is submitted late"
+                    (heard)="delayReason = dictate(delayReason, $event)"
+                  />
+                </div>
+              }
+              <!-- Increment 145 (CJAMS Supervisor List, v1 f0055): submit opens the list; a choice is required. -->
+              <div class="nav ds-form-actions">
+                <!-- CPS-021: Save keeps the Status and the recommendations without submitting. -->
+                <button type="button" class="ds-btn" [disabled]="busy()" (click)="saveDecision()">
+                  Save
+                </button>
+                <button
+                  type="button"
+                  class="ds-btn primary"
+                  (click)="chooseSupervisor()"
+                  [disabled]="busy() || !checks().every((c) => c.met) || !workerStatus()"
+                >
+                  <ds-icon name="send" [size]="18" />
+                  {{ report().intake.screens ? 'Submit for screening' : 'Submit for approval' }}
+                </button>
+              </div>
+            }
+          }
+        }
+      </div>
+    </section>
+  </div>
+  <ccwis-report-glance rail [report]="report()" [checks]="checks()" (go)="go($event)" />
+</ds-record-layout>
+<ccwis-supervisor-list-dialog
+  [supervisors]="supervisors()"
+  [busy]="busy()"
+  (chosenSupervisor)="submit($event)"
+/>

@@ -1,0 +1,141 @@
+<ds-page-header
+  title="Payments"
+  subtitle="Placement validation, foster care maintenance and guardianship and adoption subsidy payments."
+  [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: 'Payments' }]"
+  art="documents"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+
+<!-- Increment 259 (look kit): figures, the month, validations and runs in the centre; the rail on the right. -->
+<ds-dashboard-grid railLabel="Payments at a glance">
+  @if (loaded()) {
+    <ds-kpi-row kpis fit label="Payments at a glance" [tiles]="figures()" />
+  }
+  <!-- Phase 2: the month toolbar, the run actions and the payment areas, each in its own group. -->
+  <div class="ds-card pay-tools">
+    <form class="month" (ngSubmit)="load()">
+      <div class="ds-field">
+        <label for="month">Month</label>
+        <input id="month" type="month" name="month" [(ngModel)]="month" />
+      </div>
+      <button type="submit" class="ds-btn">Show</button>
+    </form>
+    @if (canBuild()) {
+      <div class="pay-group" role="group" aria-labelledby="pay-build-l">
+        <p class="pay-group-label" id="pay-build-l">Build the month</p>
+        <div class="pay-actions">
+          <button type="button" class="ds-btn" (click)="generate()" [disabled]="busy()">
+            <ds-icon name="add" [size]="18" /> Add the month's placements
+          </button>
+          <span class="pay-divider" aria-hidden="true"></span>
+          <button type="button" class="ds-btn primary" (click)="createRun()" [disabled]="busy()">
+            Create the payment run
+          </button>
+          <button type="button" class="ds-btn" (click)="createSubsidyRun()" [disabled]="busy()">
+            Create the subsidy run
+          </button>
+          <button type="button" class="ds-btn" (click)="createVendorRun()" [disabled]="busy()">
+            Create the vendor run
+          </button>
+          <button type="button" class="ds-btn" (click)="createAncillaryRun()" [disabled]="busy()">
+            Create the ancillary run
+          </button>
+        </div>
+      </div>
+      <nav class="pay-group" aria-labelledby="pay-areas-l">
+        <p class="pay-group-label" id="pay-areas-l">Payment areas</p>
+        <ul class="pay-areas">
+          <li>
+            <a routerLink="/app/finance/purchases"
+              >Purchase payments<span class="pay-chev" aria-hidden="true"></span
+            ></a>
+          </li>
+          <li>
+            <a routerLink="/app/finance/ancillary"
+              >Ancillary payments<span class="pay-chev" aria-hidden="true"></span
+            ></a>
+          </li>
+          <li>
+            <a routerLink="/app/finance/maintenance"
+              >Maintenance payments<span class="pay-chev" aria-hidden="true"></span
+            ></a>
+          </li>
+          <li>
+            <a routerLink="/app/finance/receivables"
+              >Receivables<span class="pay-chev" aria-hidden="true"></span
+            ></a>
+          </li>
+          <li>
+            <a routerLink="/app/finance/vendors">Vendors<span class="pay-chev" aria-hidden="true"></span></a>
+          </li>
+          <li>
+            <a routerLink="/app/finance/rates"
+              >Foster care rates<span class="pay-chev" aria-hidden="true"></span
+            ></a>
+          </li>
+        </ul>
+      </nav>
+    }
+  </div>
+
+  <section class="ds-card ds-banded" aria-labelledby="val-h">
+    <header>
+      <h2 id="val-h">Placement validations</h2>
+      <span class="ds-muted">{{ isFinance() ? 'All cases' : 'Your cases' }}</span>
+    </header>
+    <div class="ds-card-body">
+      <ds-kpi-grid
+        caption="Placement validations"
+        [tiles]="validationTiles"
+        [compactTiles]="true"
+        [columns]="validationColumns()"
+        [rows]="validations()"
+        [status]="statusLabel"
+        [exportable]="true"
+        [emptyMessage]="'No placement months for ' + month + '.'"
+      />
+    </div>
+  </section>
+
+  @if (isFinance()) {
+    <section class="ds-card ds-banded" aria-labelledby="runs-h">
+      <header><h2 id="runs-h">Payment runs</h2></header>
+      <div class="ds-card-body">
+        <ds-data-grid
+          caption="Payment runs"
+          [columns]="runColumns"
+          [rows]="runs()"
+          [status]="runStatusOf"
+          [exportable]="true"
+          emptyMessage="No payment runs yet."
+        />
+      </div>
+    </section>
+  }
+  <ccwis-list-rail
+    rail
+    [ready]="loaded()"
+    donutHeading="Validation status"
+    [donutLabel]="'Placement months of ' + month + ' by status'"
+    unit="Placement months"
+    [slices]="slices()"
+    [alerts]="alerts()"
+    [recent]="recent()"
+    [showRecent]="isFinance()"
+    recentHeading="Latest payment runs"
+    recentEmpty="No payment runs yet."
+    (chosen)="jump()"
+  />
+</ds-dashboard-grid>

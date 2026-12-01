@@ -1,0 +1,61 @@
+{
+  "$comment": "Generator input (increment 192, docs/design/ux-redesign-2026-11.md): the theme-independent scale tokens, and the mix ratios for the colour roles derived per theme. tools/gen-design-tokens.mjs writes them into packages/design/styles/themes.css; edit this file, then run `pnpm generate`.",
+  "type": {
+    "--text-xs": "0.75rem",
+    "--text-sm": "0.875rem",
+    "--text-md": "1rem",
+    "--text-lg": "1.125rem",
+    "--text-xl": "1.375rem",
+    "--text-2xl": "1.75rem",
+    "--text-3xl": "2.25rem",
+    "--leading-tight": "1.2",
+    "--leading-body": "1.5"
+  },
+  "space": {
+    "--space-1": "0.25rem",
+    "--space-2": "0.5rem",
+    "--space-3": "0.75rem",
+    "--space-4": "1rem",
+    "--space-5": "1.25rem",
+    "--space-6": "1.5rem",
+    "--space-8": "2rem",
+    "--space-10": "2.5rem"
+  },
+  "radius": {
+    "--radius-sm": "4px",
+    "--radius-md": "8px",
+    "--radius-lg": "12px",
+    "--radius-pill": "999px",
+    "--radius-card": "12px"
+  },
+  "layout": {
+    "--rail-w": "19rem",
+    "--nav-w": "15rem",
+    "--nav-w-collapsed": "4.25rem",
+    "--action-bar-h": "4rem",
+    "--target-min": "2.75rem"
+  },
+  "density": {
+    "comfortable": { "--density-y": "0.6rem", "--density-x": "1rem", "--density-gap": "1rem" },
+    "compact": { "--density-y": "0.35rem", "--density-x": "0.75rem", "--density-gap": "0.75rem" }
+  },
+  "elevation": {
+    "light": {
+      "--elev-1": "0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.1)",
+      "--elev-2": "0 4px 12px rgb(16 24 40 / 0.12)",
+      "--elev-3": "0 12px 32px rgb(16 24 40 / 0.18)",
+      "--elev-card": "0 1px 2px rgb(16 24 40 / 0.04), 0 2px 8px rgb(16 24 40 / 0.06)"
+    },
+    "dark": {
+      "--elev-1": "0 1px 2px rgb(0 0 0 / 0.5)",
+      "--elev-2": "0 4px 12px rgb(0 0 0 / 0.55)",
+      "--elev-3": "0 12px 32px rgb(0 0 0 / 0.6)",
+      "--elev-card": "0 1px 3px rgb(0 0 0 / 0.45)"
+    }
+  },
+  "roles": {
+    "$comment": "Subtle tone backgrounds: the tone mixed into the page background at this share. Text and muted text on them are checked for 4.5:1 in themes.spec.ts.",
+    "subtleShare": 0.12,
+    "raisedShare": 0.04
+  }
+}

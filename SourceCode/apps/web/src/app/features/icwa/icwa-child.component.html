@@ -1,0 +1,343 @@
+@let k = childId();
+<article class="child" [attr.aria-labelledby]="'icwa-' + k">
+  <h3 class="h3" [id]="'icwa-' + k">
+    {{ childName() }}
+    @if (v(); as v) {
+      @if (v.determination?.status === 'confirmed') {
+        <ds-status-chip
+          [label]="v.determination!.applies ? 'ICWA applies' : 'ICWA does not apply'"
+          [tone]="v.determination!.applies ? 'warning' : 'success'"
+        />
+      } @else if (v.reasonToKnow) {
+        <ds-status-chip label="Reason to know: treat as an Indian child" tone="warning" />
+      } @else {
+        <ds-status-chip label="No reason to know yet" tone="info" />
+      }
+    }
+  </h3>
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      <p>{{ p.message }}</p>
+      @for (d of p.details; track $index) {
+        <p>{{ d.message }}</p>
+      }
+    </ds-alert>
+  }
+  @if (v(); as v) {
+    <h4 class="h4">Inquiry</h4>
+    <ul class="list">
+      @for (i of v.inquiries; track i.id) {
+        <li>
+          {{ date(i.askedOn) }} · {{ codes.label('icwa-respondent', i.respondent)
+          }}{{ i.respondentName ? ' (' + i.respondentName + ')' : '' }}:
+          <strong>{{ codes.label('icwa-response', i.response) }}</strong>
+          @for (t of i.tribesNamed; track t) {
+            · {{ codes.label('tribe', t) }}
+          }
+        </li>
+      } @empty {
+        <li class="ds-muted">Nobody asked yet. Ask each parent, extended family and the child.</li>
+      }
+    </ul>
+
+    <h4 class="h4">Tribal affiliation</h4>
+    <ul class="list">
+      @for (a of v.affiliations; track a.id) {
+        <li [class.ended]="!!a.endedOn">
+          {{ codes.label('tribe', a.tribe) }} · {{ codes.label('affiliation-status', a.status) }} · from
+          {{ date(a.effectiveOn) }}{{ a.endedOn ? ' to ' + date(a.endedOn) : '' }} · {{ a.source }}
+          {{ a.reason ? '· ' + a.reason : '' }}
+        </li>
+      } @empty {
+        <li class="ds-muted">No tribal affiliation recorded.</li>
+      }
+    </ul>
+
+    <h4 class="h4">Determination</h4>
+    @if (v.determination; as d) {
+      <p>
+        Version {{ d.versionNo }} · {{ status(d.status) }} ·
+        {{
+          d.applies
+            ? 'ICWA applies' + (d.tribe ? ' (' + codes.label('tribe', d.tribe) + ')' : '')
+            : 'ICWA does not apply'
+        }}
+        · {{ d.basis }}
+        @if (d.retroactiveReview) {
+          · earlier actions flagged for review
+        }
+      </p>
+      @if (canWork() && (d.status === 'provisional' || d.status === 'returned')) {
+        <ds-checklist [items]="d.checks" />
+        <button
+          type="button"
+          class="ds-btn primary"
+          (click)="submit(d.id)"
+          [disabled]="busy() || !d.checks.every((c) => c.met)"
+        >
+          <ds-icon name="send" [size]="18" /> Send the determination to my supervisor
+        </button>
+      }
+    } @else {
+      <p class="ds-muted">No determination yet.</p>
+    }
+
+    <h4 class="h4">Notices</h4>
+    <ul class="list">
+      @for (n of v.notices; track n.id) {
+        <li class="notice">
+          <div>
+            <strong>Hearing {{ date(n.hearingOn) }}</strong> ·
+            {{
+              n.status === 'sent'
+                ? 'sent ' + date(n.sentOn ?? n.hearingOn) + ' by ' + codes.label('notice-method', n.method)
+                : 'draft'
+            }}
+          </div>
+          <ul class="recipients">
+            @for (r of n.recipients; track r.id) {
+              <li>
+                {{ r.kind === 'tribe' ? codes.label('tribe', r.name) : r.name }}
+                <span class="ds-muted">({{ r.kind === 'bia' ? 'BIA' : r.kind }})</span>
+                {{ r.receivedOn ? '· received ' + date(r.receivedOn) : '' }}
+                {{ r.response ? '· ' + codes.label('tribal-response', r.response) : '' }}
+                @if (canWork() && n.status === 'sent') {
+                  <button type="button" class="ds-btn small" (click)="open.set('r-' + r.id)">
+                    Record receipt or response<span class="sr-only"> for {{ r.name }}</span>
+                  </button>
+                }
+                @if (open() === 'r-' + r.id) {
+                  @let rr = recipientFor(r);
+                  <form class="inline" (ngSubmit)="saveRecipient(r.id)">
+                    <div class="ds-field">
+                      <label [for]="'rr-in-' + r.id">Received on</label>
+                      <input [id]="'rr-in-' + r.id" type="date" name="in" [(ngModel)]="rr.receivedOn" />
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'rr-re-' + r.id">Response</label>
+                      <select [id]="'rr-re-' + r.id" name="re" [(ngModel)]="rr.response">
+                        <option value="">None yet</option>
+                        @for (o of codes.options('tribal-response'); track o.key) {
+                          <option [value]="o.key">{{ o.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'rr-on-' + r.id">Responded on</label>
+                      <input [id]="'rr-on-' + r.id" type="date" name="on" [(ngModel)]="rr.respondedOn" />
+                    </div>
+                    <button type="submit" class="ds-btn" [disabled]="busy()">Save</button>
+                  </form>
+                }
+              </li>
+            }
+          </ul>
+          @if (canWork() && n.status === 'draft') {
+            @let s = sendFor(n.id);
+            <form class="inline" (ngSubmit)="send(n.id)">
+              <div class="ds-field">
+                <label [for]="'sn-on-' + n.id">Sent on</label>
+                <input [id]="'sn-on-' + n.id" type="date" name="on" [(ngModel)]="s.sentOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'sn-m-' + n.id">How</label>
+                <select [id]="'sn-m-' + n.id" name="m" [(ngModel)]="s.method">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('notice-method'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <button type="submit" class="ds-btn primary" [disabled]="busy() || !s.method">
+                Record as sent
+              </button>
+            </form>
+          }
+        </li>
+      } @empty {
+        <li class="ds-muted">No notices.</li>
+      }
+    </ul>
+
+    @if (canWork()) {
+      <div class="row">
+        <button type="button" class="ds-btn small" (click)="open.set('inq')" [disabled]="busy()">
+          Record an inquiry
+        </button>
+        <button type="button" class="ds-btn small" (click)="open.set('aff')" [disabled]="busy()">
+          Record tribal affiliation
+        </button>
+        <button type="button" class="ds-btn small" (click)="open.set('det')" [disabled]="busy()">
+          Record a determination
+        </button>
+        <button type="button" class="ds-btn small" (click)="open.set('not')" [disabled]="busy()">
+          Prepare a notice
+        </button>
+      </div>
+      @switch (open()) {
+        @case ('inq') {
+          <form class="sub" (ngSubmit)="addInquiry()">
+            <fieldset class="ds-form-panel ds-form-group">
+              <legend><ds-icon name="groups" [size]="20" />Inquiry</legend>
+              <div class="ds-field">
+                <label [for]="'iq-on-' + k">Asked on</label>
+                <input [id]="'iq-on-' + k" type="date" name="on" [(ngModel)]="inquiry.askedOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'iq-who-' + k">Who was asked <span class="ds-req">(required)</span></label>
+                <select [id]="'iq-who-' + k" name="who" [(ngModel)]="inquiry.respondent">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('icwa-respondent'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'iq-name-' + k">Name</label>
+                <input [id]="'iq-name-' + k" name="name" [(ngModel)]="inquiry.respondentName" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'iq-ans-' + k">Answer <span class="ds-req">(required)</span></label>
+                <select [id]="'iq-ans-' + k" name="ans" [(ngModel)]="inquiry.response">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('icwa-response'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'iq-tribe-' + k">Tribe named</label>
+                <select [id]="'iq-tribe-' + k" name="tribe" [(ngModel)]="inquiry.tribe">
+                  <option value="">None</option>
+                  @for (o of codes.options('tribe'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="busy() || !inquiry.respondent || !inquiry.response"
+              >
+                Save the inquiry
+              </button>
+            </fieldset>
+          </form>
+        }
+        @case ('aff') {
+          <form class="sub" (ngSubmit)="addAffiliation()">
+            <fieldset class="ds-form-panel ds-form-group">
+              <legend><ds-icon name="groups" [size]="20" />Tribal affiliation</legend>
+              <div class="ds-field">
+                <label [for]="'af-t-' + k">Tribe <span class="ds-req">(required)</span></label>
+                <select [id]="'af-t-' + k" name="t" [(ngModel)]="affiliation.tribe">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('tribe'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'af-s-' + k">Affiliation <span class="ds-req">(required)</span></label>
+                <select [id]="'af-s-' + k" name="s" [(ngModel)]="affiliation.status">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('affiliation-status'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'af-src-' + k">Source <span class="ds-req">(required)</span></label>
+                <input [id]="'af-src-' + k" name="src" [(ngModel)]="affiliation.source" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'af-on-' + k">Effective on</label>
+                <input [id]="'af-on-' + k" type="date" name="on" [(ngModel)]="affiliation.effectiveOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'af-why-' + k">Reason for a change</label>
+                <input [id]="'af-why-' + k" name="why" [(ngModel)]="affiliation.reason" />
+              </div>
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="
+                  busy() || !affiliation.tribe || !affiliation.status || affiliation.source.trim().length < 2
+                "
+              >
+                Save the affiliation
+              </button>
+            </fieldset>
+          </form>
+        }
+        @case ('det') {
+          <form class="sub" (ngSubmit)="determine()">
+            <fieldset class="ds-form-panel ds-form-group">
+              <legend><ds-icon name="groups" [size]="20" />Determination</legend>
+              <label class="ds-check"
+                ><input type="checkbox" name="applies" [(ngModel)]="determination.applies" /> ICWA
+                applies</label
+              >
+              <div class="ds-field">
+                <label [for]="'dt-t-' + k">The child's tribe</label>
+                <select [id]="'dt-t-' + k" name="t" [(ngModel)]="determination.tribe">
+                  <option value="">Not applicable</option>
+                  @for (o of codes.options('tribe'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'dt-b-' + k">Basis <span class="ds-req">(required)</span></label>
+                <textarea [id]="'dt-b-' + k" name="b" rows="2" [(ngModel)]="determination.basis"></textarea>
+              </div>
+              <div class="ds-field">
+                <label [for]="'dt-on-' + k">Determined on</label>
+                <input [id]="'dt-on-' + k" type="date" name="on" [(ngModel)]="determination.determinedOn" />
+              </div>
+              <label class="ds-check"
+                ><input type="checkbox" name="retro" [(ngModel)]="determination.retroactiveReview" /> Earlier
+                actions were taken without ICWA protections and need review</label
+              >
+              <button
+                type="submit"
+                class="ds-btn primary"
+                [disabled]="busy() || determination.basis.trim().length < 5"
+              >
+                Save the determination
+              </button>
+            </fieldset>
+          </form>
+        }
+        @case ('not') {
+          <form class="sub" (ngSubmit)="prepare()">
+            <fieldset class="ds-form-panel">
+              <legend>Notice for a hearing</legend>
+              <div class="ds-field">
+                <label [for]="'nt-h-' + k">Hearing</label>
+                <select
+                  [id]="'nt-h-' + k"
+                  name="h"
+                  [ngModel]="notice.hearingId"
+                  (ngModelChange)="chooseHearing($event)"
+                >
+                  <option value="">Not yet scheduled</option>
+                  @for (h of hearings(); track h.id) {
+                    <option [value]="h.id">{{ h.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'nt-on-' + k">Hearing date</label>
+                <input [id]="'nt-on-' + k" type="date" name="on" [(ngModel)]="notice.hearingOn" />
+              </div>
+              <button type="submit" class="ds-btn primary" [disabled]="busy() || !notice.hearingOn">
+                Prepare the notice
+              </button>
+            </fieldset>
+          </form>
+        }
+      }
+    }
+  }
+</article>

@@ -1,0 +1,146 @@
+@if (pkg(); as p) {
+  <ds-breadcrumb
+    [crumbs]="[
+      { label: 'Administration', link: '/app/admin' },
+      { label: 'Configuration changes', link: '/app/admin/change-packages' },
+      { label: p.title },
+    ]"
+  />
+  <!-- Increment 260 (look kit): the header card with the orange accent, pills and fact strip. -->
+  <ds-record-header accent="highlight" [title]="p.title" [meta]="facts()">
+    <ng-container eyebrow>
+      <ds-status-chip [label]="status()!.label" [tone]="status()!.tone" />
+    </ng-container>
+    <button type="button" class="ds-btn accent no-print" (click)="print()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+    @for (action of p.availableActions; track action) {
+      <button type="button" class="ds-btn" [class.primary]="action !== 'return'" (click)="ask(action)">
+        {{ labels[action] ?? action }}
+      </button>
+    }
+  </ds-record-header>
+
+  @if (p.approvalNote) {
+    <p class="cp-note"><strong>Approver's note:</strong> {{ p.approvalNote }}</p>
+  }
+  @if (p.status === 'submitted' && !p.availableActions.includes('approve')) {
+    <ds-alert type="info"
+      >Another administrator must approve this package. You cannot approve a package you submitted.</ds-alert
+    >
+  }
+
+  <div aria-live="polite">
+    @if (notice()) {
+      <ds-alert type="success">{{ notice() }}</ds-alert>
+    }
+  </div>
+  @if (problem(); as e) {
+    <ds-alert type="error" heading="That did not work" [reference]="e.reference">
+      <p>{{ e.message }}</p>
+      @if (e.details.length) {
+        <ul>
+          @for (d of e.details; track $index) {
+            <li>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</li>
+          }
+        </ul>
+      }
+    </ds-alert>
+  }
+
+  <ds-record-layout railLabel="Package at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      mode="links"
+      label="Package sections"
+      [numbered]="true"
+      [groups]="[{ items: sections() }]"
+      [orientation]="ui.sectionMenu()"
+    />
+    <div rail class="ds-rail-stack">
+      <ds-priority-alerts [alerts]="alerts()" (chosen)="jump($event)" />
+      @if (p.versions.length) {
+        <ds-donut-card
+          heading="Items by type"
+          label="Package items by type"
+          unit="Items"
+          [slices]="itemSlices()"
+        />
+      }
+      <ccwis-useful-links />
+    </div>
+    <!-- Increment 197: the package's items and the add form each in a section card. -->
+    <ds-section-card id="cp-items" class="card" banded heading="Package contents" [count]="p.versions.length">
+      <ds-data-grid
+        caption="Items in this package"
+        [columns]="columns"
+        [rows]="p.versions"
+        emptyMessage="This package is empty. Add a code table, form, workflow, role or case type below."
+      />
+    </ds-section-card>
+
+    @if (editable()) {
+      <ds-section-card id="cp-add" class="card" banded heading="Add an item">
+        <form (ngSubmit)="addVersion()" class="add">
+          <label for="item-type">Type</label>
+          <select id="item-type" name="type" [(ngModel)]="draft.type">
+            @for (t of types; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+          <label for="item-key">Key</label>
+          <p class="hint" id="item-key-hint">
+            Lower-case letters, digits, dots and hyphens, for example "intake.allegation-type".
+          </p>
+          <input id="item-key" name="key" [(ngModel)]="draft.key" aria-describedby="item-key-hint" required />
+          <label for="item-payload">Definition (JSON)</label>
+          <p class="hint" id="item-payload-hint">
+            Visual editors for each type replace this field in a later increment.
+          </p>
+          <textarea
+            id="item-payload"
+            name="payload"
+            rows="10"
+            [(ngModel)]="draft.payload"
+            aria-describedby="item-payload-hint"
+            required
+          ></textarea>
+          <button type="submit" class="btn primary">Add to package</button>
+        </form>
+      </ds-section-card>
+    }
+  </ds-record-layout>
+} @else if (problem(); as e) {
+  <ds-alert type="error" heading="This package could not be loaded" [reference]="e.reference">{{
+    e.message
+  }}</ds-alert>
+} @else {
+  <ds-loader />
+}
+
+<ds-confirm-dialog
+  #confirmDialog
+  [heading]="labels[pending()] ?? 'Confirm'"
+  [confirmLabel]="labels[pending()] ?? 'Confirm'"
+  (confirmed)="confirmed()"
+>
+  @switch (pending()) {
+    @case ('approve') {
+      <p>Approving confirms you have reviewed every item. It does not make the change live yet.</p>
+    }
+    @case ('promote') {
+      <p>
+        Making the package live applies every item from today. Records already in progress keep the version
+        they started with.
+      </p>
+    }
+    @case ('submit') {
+      <p>After you submit, another administrator reviews the package. You cannot change it while it waits.</p>
+    }
+    @default {
+      <p>The author will see your note and can change the package and submit it again.</p>
+    }
+  }
+  <label for="action-note">Note (optional)</label>
+  <textarea id="action-note" rows="3" [(ngModel)]="note"></textarea>
+</ds-confirm-dialog>

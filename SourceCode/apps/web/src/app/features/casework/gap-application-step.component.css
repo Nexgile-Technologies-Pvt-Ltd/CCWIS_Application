@@ -1,0 +1,91 @@
+/* Increment 269: the Application step. Tokens only. */
+.gap-app {
+  display: grid;
+  gap: var(--space-3);
+}
+.head,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.head .h3 {
+  margin: 0;
+  margin-right: auto;
+}
+.row.end {
+  justify-content: flex-end;
+}
+.notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line, var(--border));
+  border-left: 4px solid var(--warning, var(--primary));
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.pad {
+  padding: var(--space-2) var(--space-3);
+  margin: 0;
+}
+.signs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+}
+.sign {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+.sign .label {
+  margin: 0;
+  font-weight: 700;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.drawn {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.table-wrap {
+  overflow-x: auto;
+}
+dialog.search {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: var(--space-3);
+  width: min(60rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+}
+dialog.search::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dialog-head h2 {
+  margin: 0;
+  font-size: var(--text-lg, 1.25rem);
+}
+@media print {
+  .print-hide {
+    display: none;
+  }
+}

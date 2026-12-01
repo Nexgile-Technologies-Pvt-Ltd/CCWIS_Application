@@ -1,0 +1,396 @@
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<h3 class="h3">Living arrangements</h3>
+@if (!all().length) {
+  <ds-empty-state art="family" title="No living arrangement recorded." />
+}
+<!-- Increment 229 (OOH-D-43): one grid per child with Address and Action columns. -->
+@for (g of grid(); track g.child.personId) {
+  @if (g.rows.length) {
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'Living arrangements of ' + name(g.child.person)"
+    >
+      <table class="ds-table placements">
+        <caption>
+          Living arrangements of
+          {{
+            name(g.child.person)
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Name</th>
+            <th scope="col">Address</th>
+            <th scope="col">Start</th>
+            <th scope="col">End</th>
+            <th scope="col">Status</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of g.rows; track r.a.id) {
+            @let a = r.a;
+            <tr>
+              <td>
+                {{ codes.label('living-arrangement-type', a.type) }}
+                @if (a.details?.hospitalization; as h) {
+                  <span class="ds-muted small">
+                    @if (h.type) {
+                      · type of hospitalization {{ codes.label('hospitalization-type', h.type) }}
+                    }
+                    @if (a.lengthOfStayDays !== null && a.lengthOfStayDays !== undefined) {
+                      · total length of stay {{ a.lengthOfStayDays }} days
+                    }
+                    @if (a.overstayDays !== null && a.overstayDays !== undefined) {
+                      · overstay {{ a.overstayDays }} days
+                    }
+                  </span>
+                }
+                @if (a.reportedAt) {
+                  <span class="ds-muted small">
+                    · reported {{ date(a.reportedAt) }}, reference {{ a.reportReference }}</span
+                  >
+                }
+              </td>
+              <td>{{ a.name ?? '—' }}</td>
+              <td>{{ a.address ?? '—' }}</td>
+              <td>{{ dateTime(a.startAt) }}</td>
+              <td>{{ a.endAt ? dateTime(a.endAt) : 'Ongoing' }}</td>
+              <td>
+                <span [class]="'ds-pill tone-' + statusOf(a.status ?? '').tone">{{
+                  a.statusLabel ?? a.status
+                }}</span>
+                @if (r.returned && a.decisionNote) {
+                  <span class="ds-muted small"> · {{ a.decisionNote }}</span>
+                }
+              </td>
+              <td class="actions">
+                @if (canWork() && r.editable) {
+                  <button
+                    type="button"
+                    class="ds-btn small"
+                    [attr.aria-label]="
+                      (r.returned ? 'Edit and send again: ' : 'Edit: ') +
+                      codes.label('living-arrangement-type', a.type) +
+                      ' from ' +
+                      date(a.startAt)
+                    "
+                    [disabled]="busy()"
+                    (click)="edit(a)"
+                  >
+                    <ds-icon name="edit" [size]="16" /> {{ r.returned ? 'Edit and send again' : 'Edit' }}
+                  </button>
+                }
+                @if (canWork() && r.returned) {
+                  <button
+                    type="button"
+                    class="ds-btn small"
+                    [attr.aria-label]="
+                      'Send again unchanged: ' +
+                      codes.label('living-arrangement-type', a.type) +
+                      ' from ' +
+                      date(a.startAt)
+                    "
+                    [disabled]="busy()"
+                    (click)="sendAgain(a)"
+                  >
+                    <ds-icon name="send" [size]="16" /> Send again
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="ds-btn small"
+                  [attr.aria-expanded]="trailOf() === a.id"
+                  [attr.aria-controls]="'la-trail-' + a.id"
+                  [attr.aria-label]="
+                    'Approval trail: ' +
+                    codes.label('living-arrangement-type', a.type) +
+                    ' from ' +
+                    date(a.startAt)
+                  "
+                  (click)="toggleTrail(a.id)"
+                >
+                  <ds-icon name="history" [size]="16" /> Approval trail
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @for (r of g.rows; track r.a.id) {
+      @let a = r.a;
+      @if (trailOf() === a.id) {
+        <div class="sub" [id]="'la-trail-' + a.id">
+          <ccwis-approval-trail
+            subjectType="casework.living-arrangement"
+            [subjectId]="a.id"
+            [caption]="
+              'Approval trail of the ' +
+              codes.label('living-arrangement-type', a.type) +
+              ' arrangement from ' +
+              date(a.startAt)
+            "
+            [reload]="reloads()"
+          />
+        </div>
+      }
+      @if (a.details?.hospitalization && a.status !== 'returned') {
+        <details class="sub">
+          <summary>
+            Documents of the hospitalization at {{ a.details?.hospitalization?.hospitalName }}
+          </summary>
+          <ccwis-documents-panel
+            subjectType="casework.living-arrangement"
+            [subjectId]="a.id"
+            [canUpload]="canWork()"
+            heading="Hospitalization documents"
+          />
+        </details>
+      }
+    }
+  }
+}
+@if (canWork()) {
+  @for (a of open(); track a.id) {
+    @if (a.type === 'runaway' && !a.reportedAt) {
+      @let r = reportFor(a.id);
+      <form class="sub" (ngSubmit)="recordReport(a)">
+        <fieldset class="ds-form-panel">
+          <legend>Missing-child report</legend>
+          <p class="ds-hint">Report to law enforcement and the national clearinghouse within 24 hours.</p>
+          <div class="ds-field">
+            <label [for]="'mc-at-' + a.id">Reported at <span class="ds-req">(required)</span></label>
+            <input
+              [id]="'mc-at-' + a.id"
+              type="datetime-local"
+              name="at"
+              [(ngModel)]="r.reportedAt"
+              required
+            />
+          </div>
+          <div class="ds-field">
+            <label [for]="'mc-ref-' + a.id">Report reference <span class="ds-req">(required)</span></label>
+            <input [id]="'mc-ref-' + a.id" name="ref" [(ngModel)]="r.reference" required />
+          </div>
+          <button type="submit" class="ds-btn primary" [disabled]="busy() || r.reference.trim().length < 3">
+            <ds-icon name="check" [size]="18" /> Record the report
+          </button>
+        </fieldset>
+      </form>
+    }
+    @let e = endFor(a.id);
+    <form class="sub" (ngSubmit)="finish(a)">
+      <fieldset class="ds-form-panel">
+        <legend>End: {{ codes.label('living-arrangement-type', a.type) }}</legend>
+        <div class="ds-field">
+          <label [for]="'la-end-' + a.id">Ended at <span class="ds-req">(required)</span></label>
+          <input [id]="'la-end-' + a.id" type="datetime-local" name="end" [(ngModel)]="e.endAt" required />
+        </div>
+        <div class="ds-field">
+          <label [for]="'la-end-n-' + a.id">Note</label>
+          <textarea [id]="'la-end-n-' + a.id" name="note" rows="2" [(ngModel)]="e.note"></textarea>
+        </div>
+        <button type="submit" class="ds-btn" [disabled]="busy() || !e.endAt">
+          End the living arrangement
+        </button>
+      </fieldset>
+    </form>
+  }
+  @let s = start;
+  @let editing_ = editing();
+  <form class="sub" (ngSubmit)="editing_ ? saveEdit(false) : record()">
+    <fieldset class="ds-form-panel ds-form-group">
+      <legend>
+        <ds-icon name="location_on" [size]="20" />
+        @if (editing_) {
+          Edit the living arrangement: {{ codes.label('living-arrangement-type', editing_.type) }}
+        } @else {
+          Create a living arrangement
+        }
+      </legend>
+      @if (editing_?.status === 'returned' && editing_?.decisionNote) {
+        <p class="ds-hint">Returned by the supervisor: {{ editing_?.decisionNote }}</p>
+      }
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="home" [size]="20" />Arrangement</legend>
+        <div class="ds-field">
+          <label for="la-child">Child <span class="ds-req">(required)</span></label>
+          <select id="la-child" name="child" [(ngModel)]="s.childPersonId" [disabled]="!!editing_" required>
+            <option value="">Choose a child…</option>
+            @for (m of children(); track m.personId) {
+              <option [value]="m.personId">{{ name(m.person) }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="la-type">Type <span class="ds-req">(required)</span></label>
+          <select id="la-type" name="type" [(ngModel)]="s.type" required>
+            <option value="">Choose…</option>
+            @for (o of codes.options('living-arrangement-type'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="row ds-form-row">
+          <div class="ds-field">
+            <label for="la-start">Start Date <span class="ds-req">(required)</span></label>
+            <input id="la-start" type="date" name="start" [(ngModel)]="s.startDate" required />
+          </div>
+          <div class="ds-field">
+            <label for="la-start-t">Start Time <span class="ds-req">(required)</span></label>
+            <input id="la-start-t" type="time" name="startTime" [(ngModel)]="s.startTime" required />
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="people" [size]="20" />Caregivers</legend>
+        <div class="ds-field">
+          <label for="la-pc">Primary caregiver</label>
+          <select id="la-pc" name="pc" [(ngModel)]="s.primaryCaregiverPersonId">
+            <option value="">Choose…</option>
+            @for (m of adults(); track m.personId) {
+              <option [value]="m.personId">{{ name(m.person) }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="la-sc">Secondary caregiver</label>
+          <select id="la-sc" name="sc" [(ngModel)]="s.secondaryCaregiverPersonId">
+            <option value="">Choose…</option>
+            @for (m of adults(); track m.personId) {
+              <option [value]="m.personId">{{ name(m.person) }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="la-rel">Relationship to child</label>
+          <p class="ds-hint" id="la-rel-h">Required for a Relative / Fictive Kin Home.</p>
+          <select id="la-rel" name="rel" aria-describedby="la-rel-h" [(ngModel)]="s.relationshipToChild">
+            <option value="">Choose…</option>
+            @for (o of codes.options('living-arrangement-relationship'); track o.key) {
+              <option [value]="o.key">{{ o.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="row ds-form-row">
+          <div class="ds-field">
+            <label for="la-c1">Caregiver 1</label>
+            <input id="la-c1" name="c1" [(ngModel)]="s.caregiver1" />
+          </div>
+          <div class="ds-field">
+            <label for="la-c2">Caregiver 2</label>
+            <input id="la-c2" name="c2" [(ngModel)]="s.caregiver2" />
+          </div>
+        </div>
+        <fieldset class="answer">
+          <legend>Primary caregiver contact info</legend>
+          <!-- Address lookup: the chosen address fills the caregiver's address fields. -->
+          <ccwis-address-search
+            label="Search for the caregiver's address"
+            [fill]="s"
+            [fields]="{ line1: 'line1', city: 'city', state: 'state', county: 'county', postalCode: 'zip' }"
+          />
+          <div class="ds-field">
+            <label for="la-a1">Address line 1</label>
+            <input id="la-a1" name="a1" [(ngModel)]="s.line1" />
+          </div>
+          <div class="ds-field">
+            <label for="la-a2">Address line 2</label>
+            <input id="la-a2" name="a2" [(ngModel)]="s.line2" />
+          </div>
+          <div class="ds-field">
+            <label for="la-city">City</label>
+            <input id="la-city" name="city" [(ngModel)]="s.city" />
+          </div>
+          <div class="ds-field">
+            <label for="la-state">State (two letters){{ s.line1 ? ' (required)' : '' }}</label>
+            <input id="la-state" name="state" maxlength="2" [(ngModel)]="s.state" />
+          </div>
+          <div class="ds-field">
+            <label for="la-county">County{{ s.line1 ? ' (required)' : '' }}</label>
+            <input id="la-county" name="county" [(ngModel)]="s.county" />
+          </div>
+          <div class="ds-field">
+            <label for="la-zip">Zip code{{ s.line1 ? ' (required)' : '' }}</label>
+            <input id="la-zip" name="zip" inputmode="numeric" [(ngModel)]="s.zip" />
+          </div>
+          <div class="ds-field">
+            <label for="la-hp">Home phone</label>
+            <input id="la-hp" name="hp" type="tel" [(ngModel)]="s.homePhone" />
+          </div>
+          <div class="ds-field">
+            <label for="la-wp">Work phone</label>
+            <input id="la-wp" name="wp" type="tel" [(ngModel)]="s.workPhone" />
+          </div>
+        </fieldset>
+        @if (isHospital()) {
+          <ccwis-hospitalization-fields [hospital]="hospital" [arrangementType]="s.type" />
+        }
+      </fieldset>
+      <fieldset class="ds-form-group" data-fg="off">
+        <legend><ds-icon name="comment" [size]="20" />Luggage and comments</legend>
+        <fieldset class="answer">
+          <legend>
+            Did the child have luggage at the time of their living arrangement?
+            <span class="ds-req">(required)</span>
+          </legend>
+          <label class="ds-check"
+            ><input type="radio" name="llh" value="yes" [(ngModel)]="s.luggageHad" /> Yes</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="llh" value="no" [(ngModel)]="s.luggageHad" /> No</label
+          >
+        </fieldset>
+        @if (s.luggageHad === 'no') {
+          <fieldset class="answer">
+            <legend>Was new luggage purchased at the time of the living arrangement?</legend>
+            <label class="ds-check"
+              ><input type="radio" name="lln" value="yes" [(ngModel)]="s.luggageNew" /> Yes</label
+            >
+            <label class="ds-check"
+              ><input type="radio" name="lln" value="no" [(ngModel)]="s.luggageNew" /> No</label
+            >
+          </fieldset>
+        }
+        <div class="ds-field">
+          <label for="la-com">Comments</label>
+          <textarea id="la-com" name="com" rows="2" [(ngModel)]="s.comments"></textarea>
+        </div>
+      </fieldset>
+      @if (editing_) {
+        <div class="row ds-form-actions">
+          <button type="button" class="ds-btn" (click)="cancelEdit()">Cancel</button>
+          <button type="submit" class="ds-btn" [disabled]="busy() || !complete()">
+            <ds-icon name="check" [size]="18" /> Save the changes
+          </button>
+          @if (editing_.status === 'returned') {
+            <button
+              type="button"
+              class="ds-btn primary"
+              [disabled]="busy() || !complete()"
+              (click)="saveEdit(true)"
+            >
+              <ds-icon name="send" [size]="18" /> Save and send again for approval
+            </button>
+          }
+        </div>
+      } @else {
+        <button type="submit" class="ds-btn" [disabled]="busy() || !complete()">
+          <ds-icon name="send" [size]="18" /> Send the living arrangement for approval
+        </button>
+      }
+    </fieldset>
+  </form>
+}
+<ccwis-health-passport [case]="case()" [canWork]="canWork()" [reload]="reloads()" />

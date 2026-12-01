@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. No secrets belong here.
+region              = "us-gov-west-1"
+owner_tag           = "ccwis-platform"
+eks_admin_role_arns = ["arn:aws-us-gov:iam::111111111111:role/ccwis-platform-admin"]
+
+# bitbucket_oidc = {
+#   issuer_url      = "https://api.bitbucket.org/2.0/workspaces/ccwis-platform/pipelines-config/identity/oidc"
+#   audience        = "ari:cloud:bitbucket::workspace/<workspace-uuid>"
+#   thumbprint      = "<from the Bitbucket OIDC settings page>"
+#   repository_uuid = "{<repository-uuid>}"
+# }

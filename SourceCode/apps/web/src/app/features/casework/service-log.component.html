@@ -1,0 +1,297 @@
+<section class="ds-card ds-banded" aria-labelledby="sl-h">
+  <header><h2 id="sl-h">Service log</h2></header>
+  <div class="ds-card-body ds-stack">
+    <div class="row">
+      <fieldset class="ds-field plain">
+        <legend class="ds-label">Services</legend>
+        <label class="ds-check"
+          ><input
+            type="radio"
+            name="slKind"
+            value="vendor"
+            [checked]="kind() === 'vendor'"
+            (change)="setKind('vendor')"
+          />
+          Vendor services (paid)</label
+        >
+        <label class="ds-check"
+          ><input
+            type="radio"
+            name="slKind"
+            value="agency"
+            [checked]="kind() === 'agency'"
+            (change)="setKind('agency')"
+          />
+          Agency provided (unpaid)</label
+        >
+      </fieldset>
+      <div class="ds-field">
+        <label for="sl-client">Client</label>
+        <select id="sl-client" name="slClient" [ngModel]="client()" (ngModelChange)="client.set($event)">
+          <option value="">Everyone on the case</option>
+          @for (m of case().members; track m.personId) {
+            <option [value]="m.personId">{{ name(m.person) }}</option>
+          }
+        </select>
+      </div>
+      @if (editable() && !open()) {
+        <button type="button" class="ds-btn" (click)="start()">New service</button>
+      }
+    </div>
+    @if (problem(); as e) {
+      <p class="ds-error" role="alert">{{ e }}</p>
+    }
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Service log">
+      <table class="ds-table">
+        <caption class="sr-only">
+          {{
+            kind() === 'vendor' ? 'Vendor services (paid)' : 'Agency provided (unpaid)'
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Provider ID</th>
+            <th scope="col">Provider name</th>
+            <th scope="col">Service</th>
+            <th scope="col">Purchase authorization</th>
+            <th scope="col">Actual begin date</th>
+            <th scope="col">Actual end date</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of rows(); track l.id) {
+            <tr>
+              <td>{{ l.providerExternalId ?? '' }}</td>
+              <td>{{ l.providerName ?? '' }}</td>
+              <td>
+                {{ l.service }}
+                <span class="ds-muted">
+                  @if (l.programName) {
+                    · {{ l.programName }}
+                  }
+                  @if (l.personIds.length) {
+                    · for {{ people(l.personIds) }}
+                  }
+                  @if (l.endReasonLabel) {
+                    · ended: {{ l.endReasonLabel }}
+                  }
+                </span>
+              </td>
+              <td>{{ authorizations()[l.id] ?? '' }}</td>
+              <td>{{ l.actualStart ? date(l.actualStart) : '' }}</td>
+              <td>{{ l.actualEnd ? date(l.actualEnd) : '' }}</td>
+              <td>
+                @if (editable()) {
+                  <div class="actions">
+                    <button type="button" class="ds-btn small" (click)="edit(l)">
+                      Update<span class="sr-only"> {{ l.service }}</span>
+                    </button>
+                    @if (l.kind === 'vendor') {
+                      <button type="button" class="ds-btn small" (click)="purchase.emit(l.id)">
+                        Request a purchase<span class="sr-only"> for {{ l.service }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7"><ds-empty-state art="documents" title="No services logged yet." /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (editable() && open()) {
+      <form class="ds-stack" (ngSubmit)="save()" aria-labelledby="sl-form-h">
+        <h3 class="h3" id="sl-form-h">
+          {{ editing() ? 'Update service: ' + editing()!.service : 'New service' }}
+        </h3>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="store" [size]="20" />Provider</legend>
+          @if (!editing()) {
+            @if (kind() === 'vendor') {
+              <fieldset class="ds-field plain">
+                <legend class="ds-label">Search provider</legend>
+                <div class="row">
+                  <div class="ds-field">
+                    <label for="sl-q-name">Provider name</label>
+                    <input id="sl-q-name" name="slQName" [(ngModel)]="search.name" />
+                  </div>
+                  <div class="ds-field">
+                    <label for="sl-q-type">Service type</label>
+                    <select id="sl-q-type" name="slQType" [(ngModel)]="search.serviceType">
+                      <option value="">Any</option>
+                      @for (o of codes.options('service-log-service-type'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    class="ds-btn"
+                    [disabled]="busy() || (!search.name.trim() && !search.serviceType)"
+                    (click)="find()"
+                  >
+                    Search
+                  </button>
+                </div>
+                @if (found(); as list) {
+                  <div class="table-wrap" tabindex="0" role="region" aria-label="Providers found">
+                    <table class="ds-table">
+                      <caption class="sr-only">
+                        Providers found
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Provider ID</th>
+                          <th scope="col">Provider name</th>
+                          <th scope="col">Address</th>
+                          <th scope="col">Phone</th>
+                          <th scope="col">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (p of list; track p.id) {
+                          <tr>
+                            <td>{{ p.externalId }}</td>
+                            <td>{{ p.name }}</td>
+                            <td>{{ p.address ?? '' }}</td>
+                            <td>{{ p.phone ?? '' }}</td>
+                            <td>
+                              <button
+                                type="button"
+                                class="ds-btn small"
+                                [attr.aria-pressed]="selected()?.id === p.id"
+                                (click)="select(p)"
+                              >
+                                Select<span class="sr-only"> {{ p.name }}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        } @empty {
+                          <tr>
+                            <td colspan="5">No providers match.</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+                @if (selected(); as p) {
+                  <p><strong>Selected provider:</strong> {{ p.name }} ({{ p.externalId }})</p>
+                }
+              </fieldset>
+            } @else {
+              <div class="ds-field">
+                <label for="sl-svc">Service <span class="ds-req">(required)</span></label>
+                <input id="sl-svc" name="slSvc" [(ngModel)]="draft.service" />
+              </div>
+            }
+            <div class="row">
+              <div class="ds-field">
+                <label for="sl-type"
+                  >Service type
+                  @if (kind() === 'vendor') {
+                    <span class="ds-req">(required)</span>
+                  }
+                </label>
+                <select id="sl-type" name="slType" [(ngModel)]="draft.serviceType">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('service-log-service-type'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label for="sl-prog"
+                  >Client Sub Program Name
+                  @if (kind() === 'vendor') {
+                    <span class="ds-req">(required)</span>
+                  }
+                </label>
+                <select id="sl-prog" name="slProg" [(ngModel)]="draft.programAssignmentId">
+                  <option value="">Choose…</option>
+                  @for (p of programs(); track p.id) {
+                    <option [value]="p.id">{{ people([p.personId]) }}: {{ p.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label for="sl-ref">Date referred</label>
+                <input
+                  id="sl-ref"
+                  name="slRef"
+                  type="date"
+                  [value]="today"
+                  readonly
+                  aria-describedby="sl-ref-h"
+                />
+                <span class="ds-hint" id="sl-ref-h">Set automatically when the service is added.</span>
+              </div>
+            </div>
+          }
+        </fieldset>
+        <fieldset class="ds-form-group" data-fg="off">
+          <legend><ds-icon name="event" [size]="20" />Schedule</legend>
+          <div class="row">
+            <div class="ds-field">
+              <label for="sl-freq">Frequency <span class="ds-req">(required)</span></label>
+              <input id="sl-freq" name="slFreq" [(ngModel)]="draft.frequency" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-dur">Duration <span class="ds-req">(required)</span></label>
+              <input id="sl-dur" name="slDur" [(ngModel)]="draft.duration" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="ds-field">
+              <label for="sl-es">Estimated Begin Date <span class="ds-req">(required)</span></label>
+              <input id="sl-es" name="slEs" type="date" [(ngModel)]="draft.estimatedStartDate" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-est">Estimated begin time</label>
+              <input id="sl-est" name="slEst" type="time" [(ngModel)]="draft.estimatedStartTime" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-ee">Estimated End Date <span class="ds-req">(required)</span></label>
+              <input id="sl-ee" name="slEe" type="date" [(ngModel)]="draft.estimatedEndDate" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-eet">Estimated end time</label>
+              <input id="sl-eet" name="slEet" type="time" [(ngModel)]="draft.estimatedEndTime" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="ds-field">
+              <label for="sl-as">Actual begin date</label>
+              <input id="sl-as" name="slAs" type="date" [(ngModel)]="draft.actualStart" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-ae">Actual end date</label>
+              <input id="sl-ae" name="slAe" type="date" [(ngModel)]="draft.actualEnd" />
+            </div>
+            <div class="ds-field">
+              <label for="sl-end">Service End Reason</label>
+              <select id="sl-end" name="slEnd" [(ngModel)]="draft.endReason">
+                <option value="">Choose…</option>
+                @for (o of codes.options('service-end-reason'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button type="submit" class="ds-btn primary" [disabled]="busy()">
+            {{ editing() ? 'Update' : 'Save' }}
+          </button>
+          <button type="button" class="ds-btn" (click)="cancel()">Cancel</button>
+        </div>
+      </form>
+    }
+  </div>
+</section>

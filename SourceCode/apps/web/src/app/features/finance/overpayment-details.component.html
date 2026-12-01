@@ -1,0 +1,114 @@
+@let o = overpayment();
+<section class="block" aria-labelledby="op-h">
+  <h2 id="op-h">Overpayment details · {{ o.receivableNumber ?? 'New receivable' }}</h2>
+  <dl class="ds-dl">
+    <dt>Receivable type</dt>
+    <dd>{{ typeLabel(o.originalPaymentType ?? 'not-linked') }}</dd>
+    <dt>Collected</dt>
+    <dd>{{ money(o.collectedCents) }}</dd>
+    <dt>Collection status date</dt>
+    <dd>{{ o.collectionStatusOn ? date(o.collectionStatusOn) : '' }}</dd>
+    <dt>Reason</dt>
+    <dd>{{ o.note }}</dd>
+  </dl>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Write-off history">
+    <table class="ds-table">
+      <caption>
+        Write-off history
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Submitted by</th>
+          <th scope="col">Submitted on</th>
+          <th scope="col">Approved by</th>
+          <th scope="col">Approved on</th>
+          <th scope="col">Write-off amount</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (w of writeOffs(); track w.id) {
+          <tr>
+            <td>{{ w.submittedBy ?? '' }}</td>
+            <td>{{ date(w.submittedOn) }}</td>
+            <td>{{ w.approvedBy ?? '' }}</td>
+            <td>{{ w.approvedOn ? date(w.approvedOn) : '' }}</td>
+            <td>{{ money(w.amountCents) }}</td>
+            <td>{{ w.status }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6">No write-offs.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (canEnter() && o.status !== 'returned' && o.status !== 'cancelled') {
+    <form class="month block" (ngSubmit)="updateCollection(o)">
+      <fieldset>
+        <legend>Collection status</legend>
+        <div class="ds-field">
+          <label for="op-cs">Collection status</label>
+          <select id="op-cs" name="collectionStatus" [(ngModel)]="collection">
+            <option value="">Choose…</option>
+            @for (c of codes.options('collection-status'); track c.key) {
+              <option [value]="c.key">{{ c.label }}</option>
+            }
+          </select>
+        </div>
+        <button type="submit" class="ds-btn" [disabled]="busy() || !collection">Update overpayment</button>
+      </fieldset>
+    </form>
+  }
+  <h3 class="h3">Collection notices</h3>
+  <p class="ds-hint">Product wording, to be replaced with the agency's own.</p>
+  @for (n of notices(); track n.template) {
+    <article class="block" [id]="'notice-' + n.template" [attr.aria-label]="n.title">
+      <h4>
+        {{ n.title }}
+        @if (n.forCollectionStatus) {
+          <span class="ds-muted">(for the current collection status)</span>
+        }
+      </h4>
+      @for (line of n.body.split('\n\n'); track $index) {
+        <p>{{ line }}</p>
+      }
+      <button type="button" class="ds-btn" [disabled]="busy()" (click)="printNotice(o, n)">
+        Print<span class="sr-only"> {{ n.title }}</span>
+      </button>
+    </article>
+  }
+  <button type="button" class="ds-btn block" (click)="loadTrail(o)">Fiscal audit trail</button>
+  @if (trail(); as t) {
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Fiscal audit trail">
+      <table class="ds-table">
+        <caption>
+          Fiscal audit trail
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">By</th>
+            <th scope="col">Record</th>
+            <th scope="col">Changes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of t; track $index) {
+            <tr>
+              <td>{{ date(e.at) }}</td>
+              <td>{{ e.by }}</td>
+              <td>{{ e.record }}</td>
+              <td>
+                @for (c of e.changes; track $index) {
+                  <div>{{ c.field }}: {{ c.from || '—' }} → {{ c.to || '—' }}</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

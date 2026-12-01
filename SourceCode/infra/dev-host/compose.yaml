@@ -1,0 +1,121 @@
+# The AWS dev environment on one EC2 host (docs/plans/aws-deployment-plan.md, "Dev environment").
+# CloudFront → edge (port 80, only from CloudFront) → web, API, Keycloak. Synthetic data only.
+# Values come from /opt/ccwis/.env (written on the host by bootstrap.sh and deploy.sh; never in git).
+# Memory limits keep everything inside a t3.large (8 GB).
+
+name: ccwis
+
+# The database: the postgres service below, or Amazon RDS when deploy.sh finds /<prefix>/db-host
+# (infra/terraform/envs/dev-database). RDS requires TLS; inside the VPC it is not verified.
+x-service-env: &service-env
+  DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST:-postgres}:5432/${POSTGRES_DB}${POSTGRES_URL_OPTIONS:-}
+  TENANT_AGENCY_ID: ${TENANT_AGENCY_ID}
+  OIDC_ISSUER: ${PUBLIC_URL}/realms/ccwis
+  OIDC_JWKS_URL: http://keycloak:8080/realms/ccwis/protocol/openid-connect/certs
+  # S3 through the instance role (no keys); presigned uploads go straight from the browser to S3.
+  S3_REGION: ${AWS_REGION}
+  S3_BUCKET: ${DOCUMENTS_BUCKET}
+  AUDIT_EXPORT_BUCKET: ${AUDIT_EXPORT_BUCKET:-}
+  DOCUMENT_SCANNER: clamav
+  CLAMAV_HOST: clamav
+  AFCARS_RECORD_KEY: ${AFCARS_RECORD_KEY}
+  VENDOR_TIN_KEY: ${VENDOR_TIN_KEY}
+  GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+  ADDRESS_LOOKUP_NEAR: ${ADDRESS_LOOKUP_NEAR:-}
+  APP_VERSION: ${IMAGE_TAG}
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    # Only with the local database (COMPOSE_PROFILES=local-db, written by deploy.sh). Its volume
+    # stays when the host moves to RDS, so going back finds the data as it was at the move.
+    profiles: [local-db]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    # Host-local only: reached from a laptop through a Session Manager tunnel (seeding).
+    ports: ['127.0.0.1:5432:5432']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      retries: 10
+    mem_limit: 768m
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ['start', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/${POSTGRES_DB}${POSTGRES_JDBC_OPTIONS:-}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # The public address is the CloudFront URL; TLS ends at CloudFront.
+      KC_HOSTNAME: ${PUBLIC_URL}
+      KC_HTTP_ENABLED: 'true'
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: 'true'
+      # The admin console is not public: it is used through a tunnel to the host's port 8080.
+      KC_HOSTNAME_ADMIN: http://localhost:18080
+      # Not KC_HOSTNAME_BACKCHANNEL_DYNAMIC: behind the edge it advertised the token endpoint as
+      # https://keycloak/…, which browsers cannot reach (found on the first AWS dev deploy).
+      JAVA_OPTS_KC_HEAP: '-XX:MaxRAMPercentage=70'
+    volumes:
+      - ./keycloak/realm-ccwis.json:/opt/keycloak/data/import/realm-ccwis.json:ro
+      - ./keycloak/themes/ccwis:/opt/keycloak/themes/ccwis:ro
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      postgres: { condition: service_healthy, required: false }
+    mem_limit: 1g
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:1.4
+    mem_limit: 1600m
+    restart: unless-stopped
+
+  api:
+    image: ${REGISTRY}/api:${IMAGE_TAG}
+    environment: *service-env
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      postgres: { condition: service_healthy, required: false }
+    mem_limit: 768m
+    restart: unless-stopped
+
+  # No worker here: its only job today is publishing the outbox to Kafka, which this environment
+  # leaves out (cost). Idle, it exited every minute and was restarted. Add it back with Kafka.
+
+  web:
+    image: ${REGISTRY}/web:${IMAGE_TAG}
+    environment:
+      CCWIS_OIDC_AUTHORITY: ${PUBLIC_URL}/realms/ccwis
+      # Keycloak shares the web origin here; the browser uploads documents straight to S3.
+      CCWIS_CONNECT_SRC: https://${DOCUMENTS_BUCKET}.s3.${AWS_REGION}.amazonaws.com
+    read_only: true
+    tmpfs: ['/tmp:mode=1777', '/var/cache/nginx:mode=1777', '/etc/nginx/conf.d:mode=1777']
+    mem_limit: 64m
+    restart: unless-stopped
+
+  edge:
+    image: nginxinc/nginx-unprivileged:1.29-alpine
+    environment:
+      ORIGIN_VERIFY: ${ORIGIN_VERIFY}
+      NGINX_ENVSUBST_FILTER: ORIGIN_VERIFY
+    volumes:
+      - ./edge.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports: ['80:8080']
+    depends_on: [api, web, keycloak]
+    mem_limit: 64m
+    restart: unless-stopped
+
+volumes:
+  pgdata:

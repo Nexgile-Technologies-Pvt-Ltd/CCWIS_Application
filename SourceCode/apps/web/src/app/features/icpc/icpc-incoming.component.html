@@ -1,0 +1,347 @@
+<section class="ds-card ds-banded" aria-labelledby="inc-h">
+  <header>
+    <h2 id="inc-h">
+      {{ admin() ? 'Incoming requests from other states' : 'Incoming requests assigned to you' }}
+    </h2>
+  </header>
+  <div class="ds-card-body">
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @for (r of items(); track r.id) {
+      @let f = formFor(r.id);
+      <article class="block" [attr.aria-labelledby]="'inc-' + r.id">
+        <h3 class="h3" [id]="'inc-' + r.id">
+          {{ r.requestNumber }} · {{ r.childGivenName }} {{ r.childFamilyName }}
+          <ds-status-chip [label]="label(r.status)" [tone]="statusOf(r.status).tone" />
+        </h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="person" [size]="20" />Child and placement</h4>
+            <dl class="ds-dl">
+              <dt>From</dt>
+              <dd>
+                {{ codes.label('us-state', r.sendingState)
+                }}{{ r.sendingReference ? ' (' + r.sendingReference + ')' : '' }}, received
+                {{ date(r.receivedOn) }}
+              </dd>
+              <dt>Date of birth</dt>
+              <dd>{{ r.childBirthDate ? date(r.childBirthDate) : 'Not known' }}</dd>
+              <dt>Placement</dt>
+              <dd>
+                {{ codes.label('icpc-placement-type', r.placementType) }}: {{ r.resourceName
+                }}{{ r.resourceAddress ? ', ' + r.resourceAddress : '' }}
+              </dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="people" [size]="20" />Supervision</h4>
+            <dl class="ds-dl">
+              <dt>Local worker</dt>
+              <dd>{{ r.assignedName ?? 'Not assigned' }}</dd>
+              @if (r.caseNumber) {
+                <dt>Courtesy supervision case</dt>
+                <dd>
+                  @if (admin()) {
+                    {{ r.caseNumber }}
+                  } @else {
+                    <a [routerLink]="['/app/casework/cases', r.serviceCaseId]">{{ r.caseNumber }}</a>
+                  }
+                </dd>
+              }
+              @if (r.supervisionReports.length) {
+                <dt>Supervision</dt>
+                <dd>
+                  @for (s of r.supervisionReports; track $index) {
+                    <div>{{ date(s.on) }}: {{ s.note }}</div>
+                  }
+                </dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="verified" [size]="20" />Home study and decision</h4>
+            <dl class="ds-dl">
+              @if (r.homeStudyOn) {
+                <dt>Home study</dt>
+                <dd>
+                  {{ date(r.homeStudyOn) }}: recommends {{ r.recommendation }}. {{ r.recommendationNote }}
+                </dd>
+              }
+              @if (r.decisionOn) {
+                <dt>Decision sent</dt>
+                <dd>{{ date(r.decisionOn) }}: {{ r.decisionNote }}</dd>
+              }
+              @if (r.closedOn) {
+                <dt>Closed</dt>
+                <dd>{{ date(r.closedOn) }}: {{ r.closeReason }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+
+        @if (admin() && (r.status === 'received' || r.status === 'assigned')) {
+          <form class="month" (ngSubmit)="act(r, 'assign')">
+            <fieldset class="ds-form-panel">
+              <legend>{{ r.assignedTo ? 'Reassign the home study' : 'Assign the home study' }}</legend>
+              <div class="ds-field">
+                <label [for]="'inc-w-' + r.id">Local worker</label>
+                <select [id]="'inc-w-' + r.id" name="worker" [(ngModel)]="f.workerId">
+                  <option value="">Choose…</option>
+                  @for (w of workers(); track w.id) {
+                    <option [value]="w.id">{{ w.displayName }}</option>
+                  }
+                </select>
+              </div>
+              <div class="actions ds-form-actions">
+                <button type="submit" class="ds-btn" [disabled]="busy() || !f.workerId">Assign</button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (!admin() && r.status === 'assigned') {
+          <form class="month" (ngSubmit)="act(r, 'home-study')">
+            <fieldset class="ds-form-panel">
+              <legend>Record the home study</legend>
+              <div class="ds-field">
+                <label [for]="'inc-hd-' + r.id">Completed on</label>
+                <input [id]="'inc-hd-' + r.id" name="completedOn" type="date" [(ngModel)]="f.completedOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inc-hr-' + r.id">Recommendation</label>
+                <select [id]="'inc-hr-' + r.id" name="recommendation" [(ngModel)]="f.recommendation">
+                  <option value="">Choose…</option>
+                  <option value="approve">Approve the placement</option>
+                  <option value="deny">Deny the placement</option>
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'inc-hn-' + r.id">Findings</label>
+                <input [id]="'inc-hn-' + r.id" name="studyNote" maxlength="4000" [(ngModel)]="f.studyNote" />
+              </div>
+              <div class="actions ds-form-actions">
+                <button
+                  type="submit"
+                  class="ds-btn primary"
+                  [disabled]="busy() || !f.completedOn || !f.recommendation || f.studyNote.trim().length < 10"
+                >
+                  Record the home study
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (admin() && r.status === 'home-study-done') {
+          <form class="month" (ngSubmit)="act(r, 'decision')">
+            <fieldset class="ds-form-panel">
+              <legend>Decision to send back</legend>
+              <div class="ds-field">
+                <label [for]="'inc-do-' + r.id">Decision</label>
+                <select [id]="'inc-do-' + r.id" name="outcome" [(ngModel)]="f.outcome">
+                  <option value="">Choose…</option>
+                  <option value="approve">Approve the placement</option>
+                  <option value="deny">Deny the placement</option>
+                </select>
+              </div>
+              @if (f.outcome === 'approve' && courtesy().courtesyCase) {
+                <div class="ds-field">
+                  <label [for]="'inc-sup-' + r.id">Supervisor of the courtesy supervision case</label>
+                  <select [id]="'inc-sup-' + r.id" name="supervisorId" [(ngModel)]="f.supervisorId">
+                    <option value="">Choose…</option>
+                    @for (u of courtesy().supervisors; track u.id) {
+                      <option [value]="u.id">{{ u.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              <div class="ds-field">
+                <label [for]="'inc-dd-' + r.id">Decision date</label>
+                <input [id]="'inc-dd-' + r.id" name="decisionOn" type="date" [(ngModel)]="f.decisionOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inc-dn-' + r.id">Note</label>
+                <input
+                  [id]="'inc-dn-' + r.id"
+                  name="decisionNote"
+                  maxlength="2000"
+                  [(ngModel)]="f.decisionNote"
+                />
+              </div>
+              <div class="actions ds-form-actions">
+                <button
+                  type="submit"
+                  class="ds-btn primary"
+                  [disabled]="
+                    busy() ||
+                    !f.outcome ||
+                    !f.decisionOn ||
+                    f.decisionNote.trim().length < 5 ||
+                    (f.outcome === 'approve' && courtesy().courtesyCase && !f.supervisorId)
+                  "
+                >
+                  Record and send the decision
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (!admin() && r.status === 'approved') {
+          <form class="month" (ngSubmit)="act(r, 'supervision')">
+            <fieldset class="ds-form-panel">
+              <legend>Supervision report</legend>
+              <div class="ds-field">
+                <label [for]="'inc-so-' + r.id">Date</label>
+                <input [id]="'inc-so-' + r.id" name="reportOn" type="date" [(ngModel)]="f.reportOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'inc-sn-' + r.id">Report</label>
+                <input
+                  [id]="'inc-sn-' + r.id"
+                  name="reportNote"
+                  maxlength="4000"
+                  [(ngModel)]="f.reportNote"
+                />
+              </div>
+              <div class="actions ds-form-actions">
+                <button
+                  type="submit"
+                  class="ds-btn"
+                  [disabled]="busy() || !f.reportOn || f.reportNote.trim().length < 10"
+                >
+                  Record the report
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+        @if (r.status === 'approved' || r.status === 'denied' || (admin() && r.status === 'received')) {
+          <form class="month" (ngSubmit)="act(r, 'close')">
+            <fieldset class="ds-form-panel">
+              <legend>Close the incoming request</legend>
+              <div class="ds-field">
+                <label [for]="'inc-c-' + r.id">Reason</label>
+                <input
+                  [id]="'inc-c-' + r.id"
+                  name="closeReason"
+                  maxlength="2000"
+                  [(ngModel)]="f.closeReason"
+                />
+              </div>
+              <div class="actions ds-form-actions">
+                <button type="submit" class="ds-btn" [disabled]="busy() || f.closeReason.trim().length < 5">
+                  Close
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      </article>
+    } @empty {
+      @if (loaded()) {
+        <ds-empty-state
+          art="documents"
+          [title]="admin() ? 'No incoming request yet.' : 'No incoming request is assigned to you.'"
+        />
+      }
+    }
+
+    @if (admin()) {
+      <form class="block" (ngSubmit)="doRegister()">
+        <fieldset class="ds-form-panel ds-form-group">
+          <legend><ds-icon name="send" [size]="20" />Register an incoming request</legend>
+          <div class="ds-field">
+            <label for="reg-st">Sending state</label>
+            <select id="reg-st" name="sendingState" [(ngModel)]="register.sendingState">
+              <option value="">Choose…</option>
+              @for (o of codes.options('us-state'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="reg-ref">Sending state's reference</label>
+            <input
+              id="reg-ref"
+              name="sendingReference"
+              maxlength="100"
+              [(ngModel)]="register.sendingReference"
+            />
+          </div>
+          <div class="ds-field">
+            <label for="reg-on">Received on</label>
+            <input id="reg-on" name="receivedOn" type="date" [(ngModel)]="register.receivedOn" />
+          </div>
+          <div class="ds-field">
+            <label for="reg-pt">Placement type</label>
+            <select id="reg-pt" name="placementType" [(ngModel)]="register.placementType">
+              <option value="">Choose…</option>
+              @for (o of codes.options('icpc-placement-type'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="reg-rn">Placement resource</label>
+            <input id="reg-rn" name="resourceName" maxlength="200" [(ngModel)]="register.resourceName" />
+          </div>
+          <!-- Address lookup: the chosen address fills the box below. -->
+          <ccwis-address-search
+            label="Search for the resource's address"
+            [(line)]="register.resourceAddress"
+          />
+          <div class="ds-field">
+            <label for="reg-ra">Resource address</label>
+            <input
+              id="reg-ra"
+              name="resourceAddress"
+              maxlength="500"
+              [(ngModel)]="register.resourceAddress"
+            />
+          </div>
+          @for (c of register.children; track $index; let i = $index) {
+            <fieldset class="ds-form-panel">
+              <legend>Child {{ i + 1 }}</legend>
+              <div class="ds-field">
+                <label [for]="'reg-g-' + i">Given name</label>
+                <input [id]="'reg-g-' + i" [name]="'given-' + i" maxlength="100" [(ngModel)]="c.givenName" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'reg-f-' + i">Family name</label>
+                <input
+                  [id]="'reg-f-' + i"
+                  [name]="'family-' + i"
+                  maxlength="100"
+                  [(ngModel)]="c.familyName"
+                />
+              </div>
+              <div class="ds-field">
+                <label [for]="'reg-b-' + i">Date of birth</label>
+                <input [id]="'reg-b-' + i" [name]="'birth-' + i" type="date" [(ngModel)]="c.birthDate" />
+              </div>
+            </fieldset>
+          }
+          <div class="actions ds-form-actions">
+            <button type="button" class="ds-btn" (click)="addChild()">
+              <ds-icon name="add" [size]="18" /> Add a sibling
+            </button>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !registerReady()">
+              Register
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

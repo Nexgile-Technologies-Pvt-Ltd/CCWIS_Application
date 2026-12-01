@@ -1,0 +1,258 @@
+@let v = view();
+@if (b(); as b) {
+  @if (v.status !== 'finalised') {
+    <ds-alert type="info" heading="Not yet">
+      <p>Break the link opens once the adoption is finalised.</p>
+    </ds-alert>
+  }
+  @if (b.status === 'returned') {
+    <ds-alert type="warning" heading="Returned by the supervisor">
+      <p>{{ b.note || 'Make the changes and submit break the link again.' }}</p>
+    </ds-alert>
+  } @else if (b.status === 'submitted') {
+    <ds-alert type="info" heading="With the supervisor">
+      <p>Break the link was submitted for approval. It is read-only until the supervisor decides.</p>
+    </ds-alert>
+  }
+
+  <div class="grid-head">
+    <h3 id="bl-grid-h">Break the link</h3>
+    @if (canAdd()) {
+      <button type="button" class="ds-btn primary" (click)="open('edit')">
+        <ds-icon name="add" [size]="18" /> Add break link
+      </button>
+    }
+  </div>
+  <div class="table-wrap" role="region" aria-labelledby="bl-grid-h" tabindex="0">
+    <table>
+      <caption class="sr-only">
+        Break the link requests
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Adoption plan begin date</th>
+          <th scope="col">Legally free</th>
+          <th scope="col">Adoptive placement</th>
+          <th scope="col">Placement agreement</th>
+          <th scope="col">Adoption finalization</th>
+          <th scope="col">Case creation date</th>
+          <th scope="col">Status</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of b.records; track $index) {
+          <tr>
+            <td>{{ r.planBeginOn ? date(r.planBeginOn) : '—' }}</td>
+            @for (m of [r.legallyFree, r.placement, r.agreement, r.finalized]; track $index) {
+              <td>
+                @if (m) {
+                  <ds-icon name="check_circle" [size]="18" class="met" /><span class="sr-only">Yes</span>
+                } @else {
+                  <span aria-label="No">—</span>
+                }
+              </td>
+            }
+            <td>{{ r.caseCreatedOn ? date(r.caseCreatedOn) : '—' }}</td>
+            <td>{{ r.statusLabel }}</td>
+            <td class="row-actions">
+              @if (b.editable) {
+                <button type="button" class="ds-btn" (click)="open('edit')">
+                  <ds-icon name="edit" [size]="16" /> Edit<span class="sr-only"> break link</span>
+                </button>
+              }
+              <button type="button" class="ds-btn" (click)="open('view')">
+                <ds-icon name="visibility" [size]="16" /> View<span class="sr-only"> break link</span>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="ds-muted">No break link added</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (created() ?? b.adoptionCase; as made) {
+    <p class="created" role="status">
+      <ds-icon name="check_circle" [size]="20" class="met" />
+      <strong>Adoption case: {{ made.caseNumber }}</strong>
+      <a
+        class="ds-btn"
+        [routerLink]="['/app/casework/cases', created()?.adoptionCaseId ?? b.adoptionCase?.id]"
+      >
+        <ds-icon name="folder_open" [size]="18" /> Open the adoption case
+      </a>
+    </p>
+  } @else if (b.canCreateCase) {
+    <div class="created">
+      <button type="button" class="ds-btn primary" (click)="createCase()">
+        <ds-icon name="group_add" [size]="18" /> Create the adoption case
+      </button>
+    </div>
+    <ccwis-route-adoption-case
+      [adoptionId]="v.id"
+      (created)="caseCreated($event)"
+      (failed)="failed.emit($event)"
+    />
+  } @else if (b.status === 'approved') {
+    <p class="ds-muted created">The family worker creates the adoption case.</p>
+  }
+
+  <dialog #dialog class="wide" aria-labelledby="bl-form-h">
+    <h2 id="bl-form-h">
+      <span>{{
+        mode() === 'edit' ? (b.records.length ? 'Edit break link' : 'Add break link') : 'View break link'
+      }}</span>
+      <button type="button" class="icon-btn" aria-label="Close" (click)="close()">
+        <ds-icon name="close" [size]="20" />
+      </button>
+    </h2>
+    @if (problem()) {
+      <p class="ds-error" role="alert">{{ problem() }}</p>
+    }
+    <div class="facts">
+      <section class="ds-form-group" aria-labelledby="bl-plan-h">
+        <h3 id="bl-plan-h" class="h4"><ds-icon name="flag" [size]="20" /> Adoption planning</h3>
+        <dl class="ds-dl">
+          <dt>Adoption plan begin date</dt>
+          <dd>{{ b.planBeginOn ? date(b.planBeginOn) : '—' }}</dd>
+          <dt>Narrative and checklist approval status</dt>
+          <dd>{{ b.planningStatus }}</dd>
+        </dl>
+      </section>
+      <section class="ds-form-group" aria-labelledby="bl-free-h">
+        <h3 id="bl-free-h" class="h4"><ds-icon name="account_balance" [size]="20" /> Legally free</h3>
+        <label class="ds-check"
+          ><input type="checkbox" disabled [checked]="b.legallyFree.met" /> Child is legally free
+          <span class="ds-req">(required)</span></label
+        >
+        <dl class="ds-dl">
+          <dt>TPR date of parent 1</dt>
+          <dd>{{ b.legallyFree.tprParent1On ? date(b.legallyFree.tprParent1On) : 'NA' }}</dd>
+          <dt>TPR date of parent 2</dt>
+          <dd>{{ b.legallyFree.tprParent2On ? date(b.legallyFree.tprParent2On) : 'NA' }}</dd>
+        </dl>
+      </section>
+      <section class="ds-form-group" aria-labelledby="bl-place-h">
+        <h3 id="bl-place-h" class="h4"><ds-icon name="home" [size]="20" /> Pre-adoptive placement</h3>
+        <label class="ds-check"
+          ><input type="checkbox" disabled [checked]="b.placement.met" /> Child was in an approved
+          pre-adoptive placement and removal <span class="ds-req">(required)</span></label
+        >
+        <dl class="ds-dl">
+          <dt>Provider name</dt>
+          <dd>{{ b.placement.providerName ?? 'NA' }}</dd>
+          <dt>Placement structure</dt>
+          <dd>{{ b.placement.setting ? codes.label('placement-setting', b.placement.setting) : 'NA' }}</dd>
+          <dt>Placement begin date</dt>
+          <dd>{{ b.placement.beginOn ? date(b.placement.beginOn) : 'NA' }}</dd>
+          <dt>Placement end date</dt>
+          <dd>{{ b.placement.endOn ? date(b.placement.endOn) : 'NA' }}</dd>
+          <dt>Approval status</dt>
+          <dd>{{ b.placement.approvalStatus ?? 'NA' }}</dd>
+          <dt>Child removal start date</dt>
+          <dd>{{ b.placement.removalStartOn ? date(b.placement.removalStartOn) : 'NA' }}</dd>
+          <dt>Child removal end date</dt>
+          <dd>{{ b.placement.removalEndOn ? date(b.placement.removalEndOn) : 'NA' }}</dd>
+        </dl>
+      </section>
+      <section class="ds-form-group" aria-labelledby="bl-agr-h">
+        <h3 id="bl-agr-h" class="h4">
+          <ds-icon name="file_present" [size]="20" /> Adoptive placement agreement
+        </h3>
+        <label class="ds-check"
+          ><input type="checkbox" disabled [checked]="b.agreement.met" /> Adoptive placement agreement has
+          been signed <span class="ds-req">(required)</span></label
+        >
+        @if (mode() === 'edit' && !b.agreement.fromSubsidy) {
+          <div class="ds-field">
+            <label for="bl-agr-on">Date agreement signed</label>
+            <input
+              id="bl-agr-on"
+              type="date"
+              [ngModel]="agreementOn()"
+              (ngModelChange)="agreementOn.set($event)"
+            />
+          </div>
+        } @else {
+          <dl class="ds-dl">
+            <dt>Date agreement signed</dt>
+            <dd>{{ b.agreement.signedOn ? date(b.agreement.signedOn) : 'NA' }}</dd>
+          </dl>
+        }
+      </section>
+      <section class="ds-form-group" aria-labelledby="bl-fin-h">
+        <h3 id="bl-fin-h" class="h4"><ds-icon name="verified" [size]="20" /> Finalization</h3>
+        <label class="ds-check"
+          ><input type="checkbox" disabled [checked]="b.finalization.met" /> Adoption has been finalized
+          <span class="ds-req">(required)</span></label
+        >
+        @if (mode() === 'edit') {
+          <div class="ds-field">
+            <label for="bl-court-on"
+              >Associated court order date <span class="ds-req">(required)</span></label
+            >
+            <input
+              id="bl-court-on"
+              type="date"
+              required
+              [ngModel]="courtOrderOn()"
+              (ngModelChange)="courtOrderOn.set($event)"
+            />
+          </div>
+        }
+        <dl class="ds-dl">
+          @if (mode() === 'view') {
+            <dt>Associated court order date</dt>
+            <dd>{{ b.courtOrderOn ? date(b.courtOrderOn) : 'NA' }}</dd>
+          }
+          <dt>Finalization date (adoption decree)</dt>
+          <dd>{{ b.finalization.finalizationOn ? date(b.finalization.finalizationOn) : 'NA' }}</dd>
+        </dl>
+      </section>
+    </div>
+    <p class="note">{{ note }}</p>
+    @if (b.decision && mode() === 'view') {
+      <div class="ds-field">
+        <label for="bl-dec-note">Comments (required to return)</label>
+        <textarea
+          id="bl-dec-note"
+          rows="2"
+          [ngModel]="decisionNote()"
+          (ngModelChange)="decisionNote.set($event)"
+        ></textarea>
+      </div>
+    }
+    <div class="footer">
+      <span
+        >Approval status: <strong>{{ b.statusLabel }}</strong>
+        @if (b.decidedByName && b.decidedAt) {
+          <span class="ds-muted"> · {{ b.decidedByName }}, {{ dateTime(b.decidedAt) }}</span>
+        } @else if (b.submittedByName && b.submittedAt) {
+          <span class="ds-muted"> · sent by {{ b.submittedByName }}, {{ dateTime(b.submittedAt) }}</span>
+        }
+      </span>
+      <span class="actions">
+        @if (mode() === 'edit' && b.editable) {
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="submit()">
+            <ds-icon name="send" [size]="18" /> Submit for approval
+          </button>
+        }
+        @if (b.decision && mode() === 'view') {
+          <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="decide('approve')">
+            <ds-icon name="check" [size]="18" /> Approve
+          </button>
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="decide('return')">
+            <ds-icon name="undo" [size]="18" /> Return
+          </button>
+        }
+        <button type="button" class="ds-btn" (click)="close()">Close</button>
+      </span>
+    </div>
+  </dialog>
+} @else {
+  <p class="ds-muted">Break the link is not available for this adoption.</p>
+}

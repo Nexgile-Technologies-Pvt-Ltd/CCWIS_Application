@@ -1,0 +1,168 @@
+@let h = hearing();
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<form class="sub" (ngSubmit)="save()">
+  <fieldset class="ds-form-panel ds-form-group">
+    <legend>
+      <ds-icon name="account_balance" [size]="20" />Update the
+      {{ codes.label('hearing-type', h.type).toLowerCase() }} hearing
+    </legend>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="event" [size]="20" />Hearing</legend>
+      <fieldset class="checks">
+        <legend>Hearing type <span class="ds-req">(required)</span></legend>
+        @for (x of codes.options('hearing-type'); track x.key) {
+          <label class="ds-check"
+            ><input type="checkbox" [name]="'ht-' + x.key" [(ngModel)]="types[x.key]" /> {{ x.label }}</label
+          >
+        }
+      </fieldset>
+      <div class="ds-field">
+        <label [for]="'oc-n-' + h.id">Hearing notes</label>
+        <textarea [id]="'oc-n-' + h.id" name="notes" rows="2" [(ngModel)]="f.notes"></textarea>
+      </div>
+      <div class="row ds-form-row">
+        <div class="ds-field">
+          <label [for]="'oc-st-' + h.id">State (two letters)</label>
+          <input [id]="'oc-st-' + h.id" name="state" maxlength="2" [(ngModel)]="f.state" />
+        </div>
+        <div class="ds-field">
+          <label [for]="'oc-co-' + h.id">County</label>
+          <input [id]="'oc-co-' + h.id" name="county" [(ngModel)]="f.county" />
+        </div>
+      </div>
+      <div class="ds-field">
+        <label [for]="'oc-s-' + h.id">Hearing status <span class="ds-req">(required)</span></label>
+        <select [id]="'oc-s-' + h.id" name="status" [(ngModel)]="f.status">
+          <option value="scheduled">Scheduled</option>
+          <option value="held">Concluded</option>
+          <option value="continued">Continued</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      @if (f.status === 'held') {
+        <div class="ds-field">
+          <label [for]="'oc-at-' + h.id">Held on</label>
+          <input [id]="'oc-at-' + h.id" type="datetime-local" name="at" [(ngModel)]="f.at" />
+        </div>
+      } @else if (f.status !== 'scheduled') {
+        <div class="ds-field">
+          <label [for]="'oc-r-' + h.id">Reason <span class="ds-req">(required)</span></label>
+          <input [id]="'oc-r-' + h.id" name="reason" [(ngModel)]="f.reason" />
+        </div>
+        @if (f.status === 'continued') {
+          <div class="ds-field">
+            <label [for]="'oc-to-' + h.id">Continued to</label>
+            <input [id]="'oc-to-' + h.id" type="datetime-local" name="to" [(ngModel)]="f.to" />
+          </div>
+        }
+      }
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="people" [size]="20" />Court and parties</legend>
+      @if (clients().length) {
+        <fieldset class="checks">
+          <legend>No further involvement with court</legend>
+          @for (c of clients(); track c.id) {
+            <label class="ds-check"
+              ><input type="checkbox" [name]="'nfi-' + c.id" [(ngModel)]="noFurther[c.id]" />
+              {{ c.name }}</label
+            >
+          }
+        </fieldset>
+      }
+      <label class="ds-check"
+        ><input type="checkbox" name="eaf" [(ngModel)]="f.exceptionAppealFiled" /> Exception or appeal
+        filed</label
+      >
+      <div class="row ds-form-row">
+        <div class="ds-field">
+          <label [for]="'oc-m-' + h.id">Magistrate's name</label>
+          <input [id]="'oc-m-' + h.id" name="magistrate" [(ngModel)]="f.magistrate" />
+        </div>
+        <div class="ds-field">
+          <label [for]="'oc-j-' + h.id">Judge's name</label>
+          <input [id]="'oc-j-' + h.id" name="judge" [(ngModel)]="f.judge" />
+        </div>
+      </div>
+      <div class="row ds-form-row">
+        <div class="ds-field">
+          <label [for]="'oc-ns-' + h.id">Date notice of hearing was sent to all parties</label>
+          <input [id]="'oc-ns-' + h.id" type="date" name="noticeSent" [(ngModel)]="f.noticeSentOn" />
+        </div>
+        <div class="ds-field">
+          <label [for]="'oc-an-' + h.id">Annual notice of benefits</label>
+          <input [id]="'oc-an-' + h.id" type="date" name="annual" [(ngModel)]="f.annualNoticeOn" />
+        </div>
+      </div>
+      <label class="ds-check"
+        ><input type="checkbox" name="cop" [(ngModel)]="f.changeOfPermanency" /> Change of permanency will be
+        requested during this hearing</label
+      >
+      @if (f.changeOfPermanency) {
+        <label class="ds-check"
+          ><input type="checkbox" name="ftdm" [(ngModel)]="f.changeOfPermanencyFtdm" /> Change of permanency
+          family team decision meeting held</label
+        >
+      }
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="flag" [size]="20" />Next hearing</legend>
+      @if (f.status === 'held') {
+        <fieldset class="checks">
+          <legend>Is there another court hearing scheduled?</legend>
+          <div class="row">
+            <label class="ds-check"
+              ><input type="radio" name="another" value="yes" [(ngModel)]="f.another" /> Yes</label
+            >
+            <label class="ds-check"
+              ><input type="radio" name="another" value="no" [(ngModel)]="f.another" /> No</label
+            >
+          </div>
+        </fieldset>
+        @if (f.another === 'yes') {
+          <div class="row">
+            <div class="ds-field">
+              <label [for]="'oc-na-' + h.id">Next hearing date <span class="ds-req">(required)</span></label>
+              <input [id]="'oc-na-' + h.id" type="date" name="nextOn" [(ngModel)]="f.nextOn" />
+            </div>
+            <div class="ds-field">
+              <label [for]="'oc-nh-' + h.id">Next hearing time</label>
+              <input
+                [id]="'oc-nh-' + h.id"
+                type="time"
+                name="nextTime"
+                [attr.aria-describedby]="'oc-nh-hint-' + h.id"
+                [(ngModel)]="f.nextTime"
+              />
+              <p class="ds-hint" [id]="'oc-nh-hint-' + h.id">Without a time, the time of this hearing.</p>
+            </div>
+            <div class="ds-field">
+              <label [for]="'oc-nt-' + h.id">Next hearing type <span class="ds-req">(required)</span></label>
+              <select [id]="'oc-nt-' + h.id" name="nextType" [(ngModel)]="f.nextType">
+                <option value="">Choose…</option>
+                @for (x of codes.options('hearing-type'); track x.key) {
+                  <option [value]="x.key">{{ x.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+      }
+    </fieldset>
+    <div class="row ds-form-actions">
+      <button type="button" class="ds-btn" (click)="cancelled.emit()">
+        <ds-icon name="close" [size]="18" /> Cancel
+      </button>
+      <button type="submit" class="ds-btn primary" [disabled]="busy() || !complete()">
+        <ds-icon name="check" [size]="18" /> Update
+      </button>
+    </div>
+  </fieldset>
+</form>

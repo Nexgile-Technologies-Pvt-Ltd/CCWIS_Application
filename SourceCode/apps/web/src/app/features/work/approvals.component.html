@@ -1,0 +1,167 @@
+<!-- Mockups 2026-11-06: the shield icon header (ccwis-work-page-header until ds-page-header has an icon). -->
+<ccwis-work-page-header
+  title="Approval Queue"
+  icon="verified_user"
+  subtitle="Decisions waiting for you, the earliest due first. Each opens the record it belongs to. You cannot approve your own submissions."
+  [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: 'Approval queue' }]"
+/>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+  <!-- Increment 229 (OOH-D-47): the information the record type gives the approver. -->
+  @if (outcome(); as o) {
+    <ds-alert type="info" heading="Please check">
+      <p>{{ o.message }}</p>
+      @if (o.link; as l) {
+        <p>
+          <a [routerLink]="l.path" [queryParams]="l.query ?? {}">Open the child’s Hospitalization tab</a>
+        </p>
+      }
+    </ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">{{ p.message }}</ds-alert>
+}
+<!-- Increment 197: the queue in the main column, its figures on the right rail. -->
+<ds-dashboard-grid railLabel="Queue at a glance">
+  <!-- Increment 257: figures only once the queue has loaded (a failure is not zero). -->
+  @if (state() === 'ready') {
+    <ds-kpi-row kpis fit label="Approvals at a glance" [tiles]="kpis()" />
+  }
+  <div class="ds-card queue">
+    <ccwis-inbox-tabs [tabs]="tabs()" [selected]="tab()" (chosen)="show($event)" />
+    <div id="ap-panel" class="panel" role="tabpanel" [attr.aria-labelledby]="'ap-tab-' + tab()">
+      <div class="filters">
+        <div class="ds-field filter who">
+          <label for="ap-who">Show items assigned to</label>
+          <select id="ap-who" [ngModel]="who()" (ngModelChange)="who.set($event)">
+            <option value="">Anyone</option>
+            <option value="me">Me</option>
+            @for (u of supervisors(); track u.id) {
+              <option [value]="u.id">{{ u.name }}</option>
+            }
+          </select>
+        </div>
+        @if (queueTab()) {
+          <!-- The grid's search name, kept for the live walks. -->
+          <div class="ds-field filter find">
+            <label for="ap-search">Search<span class="sr-only"> Approvals</span></label>
+            <input
+              id="ap-search"
+              type="search"
+              placeholder="Case number, item or summary"
+              [ngModel]="search()"
+              (ngModelChange)="search.set($event)"
+            />
+          </div>
+          <div class="tools">
+            <button
+              type="button"
+              class="ds-btn"
+              aria-controls="ap-more-filters"
+              [attr.aria-expanded]="moreOpen()"
+              (click)="moreOpen.set(!moreOpen())"
+            >
+              <ds-icon name="filter_alt" [size]="18" />More filters
+              @if (narrowed()) {
+                <span class="sr-only"> (in use)</span><span class="dot" aria-hidden="true"></span>
+              }
+            </button>
+            <button type="button" class="ds-btn reset" (click)="reset()">
+              Reset<span class="sr-only"> the approval filters</span>
+            </button>
+          </div>
+        }
+      </div>
+      @if (queueTab()) {
+        @if (state() === 'ready') {
+          <!-- Increments 82-83 and 257: the status tiles and the kind filter, under More filters. -->
+          <div id="ap-more-filters" class="more-filters" [hidden]="!moreOpen()">
+            <ds-status-tiles
+              label="Approvals summary"
+              [tiles]="summary()"
+              [selected]="tile()"
+              (picked)="tile.set(tile() === $event ? null : $event)"
+            />
+            <div class="chips" role="group" aria-label="Filter Approvals by kind">
+              @for (c of chips(); track c.key) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="shownChip() === c.key"
+                  (click)="kindChip.set(c.key)"
+                >
+                  {{ c.label }} <span class="n">{{ c.count }}</span>
+                </button>
+              }
+            </div>
+          </div>
+          <ccwis-approval-table [rows]="queue()" (acted)="act($event)" />
+        } @else if (state() === 'loading') {
+          <p class="ds-muted" role="status">Loading the approvals…</p>
+        }
+      } @else if (tab() === 'history') {
+        <ds-kpi-grid
+          caption="All approval records"
+          [columns]="historyColumns"
+          [rows]="filtered(history())"
+          [state]="historyState()"
+          [exportable]="true"
+          emptyMessage="No decisions in the last 90 days."
+        />
+      } @else {
+        <ds-kpi-grid
+          caption="Approvals"
+          [tiles]="tiles"
+          [compactTiles]="true"
+          [columns]="tabColumns()"
+          [rows]="filtered(inTab())"
+          [state]="state()"
+          [status]="kind"
+          emptyMessage="Nothing is waiting for a decision."
+        />
+      }
+    </div>
+  </div>
+  <ccwis-approvals-rail
+    rail
+    [rows]="rows()"
+    [history]="history()"
+    [ready]="state() === 'ready'"
+    [historyReady]="historyState() === 'ready'"
+    (chosen)="show($event)"
+  />
+</ds-dashboard-grid>
+<!-- Increment 249 (part B; Q-A4): one decision dialog, worded per kind by work.approval-decisions. -->
+<ds-confirm-dialog
+  [heading]="pending ? words.confirmHeading(pending, pendingDecision) : ''"
+  [confirmLabel]="pending ? words.confirmLabel(pending, pendingDecision) : 'Approve'"
+  [canConfirm]="checkComment"
+  (confirmed)="decide()"
+>
+  <p>{{ pending?.title }}</p>
+  <label for="ap-note"
+    >Comments
+    @if (words.commentRequired(pendingDecision)) {
+      <span class="ds-req">(required: tell the worker what to change)</span>
+    } @else {
+      (optional)
+    }
+  </label>
+  <textarea
+    id="ap-note"
+    rows="3"
+    [attr.aria-invalid]="commentMissing() ? true : null"
+    [attr.aria-describedby]="commentMissing() ? 'ap-note-error' : null"
+    [(ngModel)]="note"
+  ></textarea>
+  @if (commentMissing(); as m) {
+    <p id="ap-note-error" class="note-error" role="alert">{{ m }}</p>
+  }
+</ds-confirm-dialog>
+<!-- Increment 225 (OOH-D-5, Q-10): Case Connect (new or existing case), then Assign Service Case. -->
+<ccwis-case-connect-dialog (done)="connected($event)" (changed)="reload()" />
+<!-- Increment 243 (OOH-31, B6): Placement review, with Approve pre-selected or Return to worker. -->
+<ccwis-placement-review (decided)="connected($event); reload()" />

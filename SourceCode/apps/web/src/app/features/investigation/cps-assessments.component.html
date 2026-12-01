@@ -1,0 +1,193 @@
+@let c = case();
+@if (problem()) {
+  <p class="ds-error" role="alert">{{ problem() }}</p>
+}
+<!-- Increment 253 (look kit): the case's assessments by status, as the kit's tinted figures. -->
+<ds-kpi-row class="figures" fit label="Assessments at a glance" [tiles]="figures()" />
+<div class="wrap" tabindex="0" role="region" aria-label="Assessments on this investigation">
+  <table class="ds-table grid">
+    <caption>
+      Assessments on this case
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">CPS ID/Case ID</th>
+        <th scope="col">Assessments</th>
+        <th scope="col">Updated by</th>
+        <th scope="col">Updated date</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (a of c.assessments; track a.id) {
+        <tr [id]="'as-row-' + a.id">
+          <td>{{ c.caseNumber }}</td>
+          <td>
+            <strong>{{ codes.label('assessment-type', a.type) }}</strong>
+            @if (children(a); as kids) {
+              <span class="ds-muted"> · {{ kids }}</span>
+            }
+            <br /><span class="ds-muted">Result: {{ resultLabel(a) }}</span>
+          </td>
+          <td>{{ a.updatedByName ?? a.createdByName ?? '—' }}</td>
+          <td>{{ dateTime(a.updatedAt ?? a.createdAt) }}</td>
+          <td><ds-status-chip [label]="statusText(a.status)" [tone]="statusTone(a.status)" /></td>
+          <td class="actions">
+            @let what = codes.label('assessment-type', a.type);
+            <button
+              type="button"
+              class="ds-btn small"
+              [attr.aria-expanded]="viewing() === a.id"
+              (click)="toggleView(a)"
+            >
+              {{ viewing() === a.id ? 'Hide' : 'View' }}<span class="sr-only"> {{ what }}</span>
+            </button>
+            @if (canWork() && editable(a.status)) {
+              <button type="button" class="ds-btn small" (click)="edit(a)">
+                Edit<span class="sr-only"> {{ what }}</span>
+              </button>
+            }
+            @if (canWork() && a.status === 'draft') {
+              <button type="button" class="ds-btn small danger" (click)="remove(a)">
+                Delete<span class="sr-only"> {{ what }} draft</span>
+              </button>
+            }
+            @if (canCopy(a)) {
+              <button type="button" class="ds-btn small" (click)="copy(a)">
+                Copy<span class="sr-only"> {{ what }} to a new draft</span>
+              </button>
+            }
+          </td>
+        </tr>
+        @if (viewing() === a.id) {
+          <tr>
+            <td colspan="6">
+              <ccwis-assessment-record
+                [item]="instance(a)"
+                [title]="codes.label('assessment-type', a.type)"
+                [caseNumber]="c.caseNumber"
+                [defaultSupervisor]="c.supervisor.name"
+                [form]="viewForm()"
+                [options]="options()"
+                [reviewedDate]="!!entry(a.type)?.reviewedDate"
+                [canReview]="canReview(a)"
+                kind="cps"
+                [caseId]="c.id"
+                (reviewed)="reviewed($event)"
+              />
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr>
+          <td colspan="6" class="ds-muted">
+            No assessments yet. A safety assessment for each alleged victim and a risk assessment are
+            required.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (c.assessmentCatalogue?.length) {
+  <ccwis-assessment-templates
+    [rows]="templateRows()"
+    [canLaunch]="canWork() && !editing()"
+    (launch)="pick($event)"
+    (openInstance)="showInstance($event)"
+  />
+}
+
+@if (canWork()) {
+  <!-- Increment 253 (look kit): the new or changed assessment in a banded card. -->
+  <section class="ds-card ds-banded block" aria-labelledby="as-new-h">
+    <header>
+      <h3 id="as-new-h">{{ editing() ? 'Change assessment' : 'New assessment' }}</h3>
+    </header>
+    <div class="ds-card-body">
+      <div class="row">
+        @if (!editing()) {
+          <div class="ds-field">
+            <label for="as-type">Instrument</label>
+            <select id="as-type" name="astype" [ngModel]="template()" (ngModelChange)="pick($event)">
+              <option value="">Choose…</option>
+              @for (e of startable(); track e.template) {
+                <option [value]="e.template">{{ codes.label('assessment-type', e.template) }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <p class="ds-hint">
+            Changing the {{ codes.label('assessment-type', template()) }} ({{
+              statusText(editing()!.status)
+            }}).
+            <button type="button" class="ds-btn small" (click)="reset()">Stop changing</button>
+          </p>
+        }
+        @if (needsChild() && !editing()) {
+          <div class="ds-field">
+            <!-- CW-ASMT-010 (client): the child is required to submit (a draft may leave it). -->
+            <label for="as-child">Child <span class="ds-req">(required)</span></label>
+            <select
+              id="as-child"
+              name="aschild"
+              aria-required="true"
+              [attr.aria-invalid]="childMissing() || null"
+              [attr.aria-describedby]="childMissing() ? 'as-child-error' : null"
+              [(ngModel)]="childPersonId"
+              (ngModelChange)="childMissing.set(false)"
+            >
+              <option value="">Choose…</option>
+              @for (o of childOptions(); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+            @if (childMissing()) {
+              <p class="ds-error" id="as-child-error">Choose the child this assessment is for.</p>
+            }
+          </div>
+        }
+        @if (form() && !entry(template())?.noApproval) {
+          <div class="ds-field">
+            <label for="as-sup">Route to supervisor</label>
+            <select id="as-sup" name="assup" [(ngModel)]="supervisorId">
+              <option value="">{{ c.supervisor.name }} (case supervisor)</option>
+              @for (u of supervisors(); track u.id) {
+                <option [value]="u.id">{{ u.displayName }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+      @if (form(); as f) {
+        <!-- Increment 201 (A-18): the documents checklist; uploads are filed on the case. -->
+        <ccwis-assessment-documents
+          [items]="entry(template())?.documents ?? []"
+          subjectType="investigation.case"
+          [subjectId]="c.id"
+          [(attached)]="documentIds"
+        />
+        <!-- Increment 206: the form with step drafts, checklist uploads and the form rail. -->
+        <ccwis-assessment-form
+          [definition]="f"
+          [options]="options()"
+          [initial]="initial()"
+          [context]="context()"
+          [busy]="busy()"
+          [submitLabel]="entry(template())?.noApproval ? 'Save and complete' : 'Submit for approval'"
+          subjectType="investigation.case"
+          [subjectId]="c.id"
+          [trail]="trail()"
+          [followUps]="followUps()"
+          (startFollowUp)="startFollowUp($event)"
+          (submitted)="send($event)"
+          (secondary)="draft($event)"
+          (stepSaved)="saveStep($event)"
+          (attached)="attach($event)"
+        />
+      }
+    </div>
+  </section>
+}

@@ -1,0 +1,158 @@
+<!-- Phones hide the headers; this select sorts instead (as the shared grid's "Sort by"). -->
+<label class="mobile-sort"
+  >Sort by
+  <select (change)="onSortSelect($event)">
+    <option value="" [selected]="!sort()">Earliest due first</option>
+    @for (h of headers; track h.key) {
+      <option [value]="h.key + ':1'" [selected]="sort()?.key === h.key && sort()?.dir === 1">
+        {{ h.label }}, ascending
+      </option>
+      <option [value]="h.key + ':-1'" [selected]="sort()?.key === h.key && sort()?.dir === -1">
+        {{ h.label }}, descending
+      </option>
+    }
+  </select>
+</label>
+<div class="wrap" role="region" [attr.aria-label]="caption()" tabindex="0">
+  <table>
+    <caption class="sr-only">
+      {{
+        caption()
+      }}
+    </caption>
+    <thead>
+      <tr>
+        @for (h of headers; track h.key) {
+          <th scope="col" [attr.aria-sort]="ariaSort(h.key)">
+            <button type="button" (click)="sortBy(h.key)">
+              {{ h.label }}<ds-icon class="arrow" name="unfold_more" [size]="14" />
+            </button>
+          </th>
+        }
+        <th scope="col">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of view(); track r.key) {
+        <tr>
+          <td data-label="ID / Case">
+            @if (r.id; as id) {
+              <a class="case" [routerLink]="route(id.link)" [attr.aria-label]="id.name">{{ id.label }}</a>
+            } @else {
+              —
+            }
+          </td>
+          <td data-label="Type" class="type">
+            <span class="main">{{ r.type }}</span>
+            @if (r.detail) {
+              <span class="sub">{{ r.detail }}</span>
+            }
+          </td>
+          <td data-label="Submitted by">{{ r.by }}</td>
+          <td data-label="Submitted date & time" class="when">{{ r.submitted }}</td>
+          <td data-label="Due date">
+            <span class="pills">
+              <span [class]="pill(r.due.tone)">{{ r.due.label }}</span>
+              @if (r.fast; as f) {
+                <span [class]="pill(f.tone)">{{ f.label }}</span>
+              }
+            </span>
+          </td>
+          <td data-label="Status">
+            <span class="ds-pill tone-info">Pending approval</span>
+            <span class="sub">{{ r.waits }}</span>
+          </td>
+          <td data-label="Action">
+            <span class="acts">
+              <button
+                type="button"
+                class="ds-btn primary small decide"
+                [disabled]="r.decide.disabled"
+                [attr.aria-label]="r.decide.name"
+                (click)="act(r.key, 'decide')"
+              >
+                {{ r.decide.label }}
+                @if (!r.decide.disabled) {
+                  <ds-icon name="chevron_right" [size]="14" />
+                }
+              </button>
+              @if (r.ret; as ret) {
+                <span class="more">
+                  <button
+                    type="button"
+                    class="kebab"
+                    [id]="'ap-more-' + r.key"
+                    [attr.aria-expanded]="openMenu() === r.key"
+                    [attr.aria-controls]="'ap-menu-' + r.key"
+                    (click)="toggleMenu(r.key, $event)"
+                  >
+                    <ds-icon name="more_vert" [size]="20" /><span class="sr-only"
+                      >More actions: {{ r.id?.name ?? r.type }}</span
+                    >
+                  </button>
+                  @if (openMenu() === r.key) {
+                    <!-- A disclosure: the row's other decision, under the button. -->
+                    <ul
+                      class="menu"
+                      [id]="'ap-menu-' + r.key"
+                      (click)="$event.stopPropagation()"
+                      (keydown)="menuKey($event, r.key)"
+                    >
+                      <li>
+                        <button type="button" [attr.aria-label]="ret.name" (click)="act(r.key, 'return')">
+                          <ds-icon name="undo" [size]="18" />{{ ret.label }}
+                        </button>
+                      </li>
+                    </ul>
+                  }
+                </span>
+              }
+            </span>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty">{{ empty() }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (rows().length) {
+  <nav class="pager" aria-label="Approval pages">
+    <label class="size"
+      >Rows per page
+      <select (change)="onSize($event)">
+        @for (n of sizes; track n) {
+          <option [value]="n" [selected]="size() === n">{{ n }}</option>
+        }
+      </select>
+    </label>
+    <span class="showing" aria-live="polite"
+      >Showing {{ window().from }}–{{ window().to }} of {{ rows().length }}</span
+    >
+    <span class="pages">
+      <button type="button" class="pg" [disabled]="window().page === 1" (click)="goTo(window().page - 1)">
+        <ds-icon name="navigate_before" [size]="18" /><span class="sr-only">Previous page</span>
+      </button>
+      @for (p of pageList(); track p) {
+        <button
+          type="button"
+          class="pg"
+          [attr.aria-current]="window().page === p ? 'page' : null"
+          (click)="goTo(p)"
+        >
+          <span class="sr-only">Page </span>{{ p }}
+        </button>
+      }
+      <button
+        type="button"
+        class="pg"
+        [disabled]="window().page === window().pages"
+        (click)="goTo(window().page + 1)"
+      >
+        <ds-icon name="navigate_next" [size]="18" /><span class="sr-only">Next page</span>
+      </button>
+    </span>
+  </nav>
+}

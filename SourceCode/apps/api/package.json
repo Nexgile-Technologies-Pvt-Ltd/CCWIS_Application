@@ -1,0 +1,52 @@
+{
+  "name": "@ccwis/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "NestJS modular monolith (engineering-standard section 1)",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1147.0",
+    "@aws-sdk/credential-provider-node": "^3.972.88",
+    "@aws-sdk/s3-request-presigner": "^3.1147.0",
+    "@ccwis/contracts": "workspace:*",
+    "@ccwis/db": "workspace:*",
+    "@ccwis/engine-forms": "workspace:*",
+    "@ccwis/engine-interfaces": "workspace:*",
+    "@ccwis/engine-notify": "workspace:*",
+    "@ccwis/engine-rules": "workspace:*",
+    "@ccwis/engine-workflow": "workspace:*",
+    "@ccwis/model": "workspace:*",
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@nestjs/platform-express": "^11.1.6",
+    "@opensearch-project/opensearch": "^3.9.0",
+    "aws-msk-iam-sasl-signer-js": "^1.0.3",
+    "drizzle-orm": "^0.45.3",
+    "jose": "^6.2.12",
+    "kafkajs": "^2.2.4",
+    "pdf-lib": "1.17.1",
+    "pg": "^8.13.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@ccwis/testing": "workspace:*",
+    "@nestjs/testing": "^11.1.6",
+    "@types/express": "^5.0.0",
+    "@types/pg": "^8.11.10",
+    "@types/supertest": "^6.0.2",
+    "supertest": "^7.0.0"
+  }
+}

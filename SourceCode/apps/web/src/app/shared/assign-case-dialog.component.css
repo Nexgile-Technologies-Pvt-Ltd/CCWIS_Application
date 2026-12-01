@@ -1,0 +1,94 @@
+dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: 1.25rem;
+  width: min(64rem, calc(100vw - 2rem));
+}
+dialog::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.approved {
+  flex: 1 1 18rem;
+  text-align: center;
+}
+.approved p {
+  margin: 0.25rem 0;
+}
+.unit {
+  flex: 0 1 18rem;
+}
+h2 {
+  margin: 0.5rem 0;
+  font-size: 1.25rem;
+}
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+}
+.tabs button:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.wrap {
+  overflow: auto;
+  max-height: 45vh;
+  margin: 0.5rem 0 1rem;
+}
+.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid th,
+.grid td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.grid th[scope='row'] {
+  font-weight: normal;
+}
+.program {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.program legend {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.program .ds-field {
+  flex: 1 1 16rem;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

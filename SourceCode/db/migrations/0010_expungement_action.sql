@@ -1,0 +1,1 @@
+ALTER TABLE "investigation"."investigation" ADD COLUMN "expungement_action" text;

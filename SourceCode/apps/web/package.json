@@ -1,0 +1,40 @@
+{
+  "name": "@ccwis/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Angular application for agency staff: role shells, screens, design system usage",
+  "type": "module",
+  "scripts": {
+    "start": "ng serve --port 4200",
+    "build": "node ../../tools/ng-build.mjs",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
+    "lint": "eslint src e2e",
+    "test": "vitest run",
+    "test:a11y": "node ../../tools/ng-build.mjs --configuration e2e && playwright test",
+    "test:live": "playwright test --config playwright.live.config.ts"
+  },
+  "dependencies": {
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@ccwis/contracts": "workspace:*",
+    "@ccwis/design": "workspace:*",
+    "@ccwis/engine-forms": "workspace:*",
+    "@uswds/uswds": "3.14.0",
+    "angular-auth-oidc-client": "^22.0.1",
+    "rxjs": "^7.8.1",
+    "tslib": "^2.8.1",
+    "zone.js": "~0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.26",
+    "@angular/cli": "^21.2.0",
+    "@angular/compiler-cli": "^21.2.0",
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "1.63.0",
+    "playwright-core": "1.63.0"
+  }
+}

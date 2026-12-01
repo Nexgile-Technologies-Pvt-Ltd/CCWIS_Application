@@ -1,0 +1,388 @@
+@let f = model();
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+<!-- Increment 242 (B4): a missing required field shows "Please fill required field", with a link to each. -->
+@if (missing().length) {
+  <div class="missing" id="rf-missing" tabindex="-1" role="alert" aria-labelledby="rf-missing-h">
+    <p class="h4" id="rf-missing-h"><ds-icon name="cancel" [size]="18" /> {{ text('required-field') }}</p>
+    <ul>
+      @for (m of missing(); track m.id + m.label) {
+        <li>
+          <a [href]="'#' + m.id" (click)="goTo(m, $event)">{{ m.label }}</a>
+        </li>
+      }
+    </ul>
+  </div>
+}
+<form class="sub" (ngSubmit)="save()" novalidate>
+  <fieldset class="ds-form-group">
+    <legend>
+      <ds-icon name="flag" [size]="20" />{{ removal() ? 'Change the removal details' : 'Record a removal' }}
+    </legend>
+    <p class="ds-hint">Fields marked (required) must be filled before the removal is saved.</p>
+    <!-- Increment 228 (OOH-D-13): the children come from the ticked cards, one record each. -->
+    <p class="chosen" role="status" id="rf-children" tabindex="-1">
+      @if (chosen().length) {
+        <strong>{{ chosen().length > 1 ? 'Children' : 'Child' }}:</strong> {{ chosenNames() }}
+        @if (chosen().length > 1) {
+          <span class="ds-muted"> · one removal record per child</span>
+        }
+      } @else {
+        Tick one or more children in the cards above to record their removal.
+      }
+    </p>
+
+    <!-- Increment 242 (B4): the sub-sections Removal / Shelter Authorization / Audit Log. -->
+    <div class="sub-tabs" role="tablist" aria-label="Child removal sections" (keydown)="onSubKey($event)">
+      @for (t of subTabs; track t[0]) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'rf-sub-' + t[0]"
+          [attr.aria-selected]="sub() === t[0]"
+          [attr.aria-controls]="'rf-panel-' + t[0]"
+          [attr.tabindex]="sub() === t[0] ? 0 : -1"
+          (click)="sub.set(t[0])"
+        >
+          {{ t[1] }}
+        </button>
+      }
+    </div>
+
+    <div
+      role="tabpanel"
+      id="rf-panel-removal"
+      aria-labelledby="rf-sub-removal"
+      [hidden]="sub() !== 'removal'"
+    >
+      <!-- Increment 228 (OOH-17): a radio group, Judicial determination pre-selected. -->
+      <fieldset class="answer">
+        <legend>Removal Type <span class="ds-req">(required)</span></legend>
+        @for (o of codes.options('removal-manner'); track o.key; let first = $first) {
+          <label class="ds-check"
+            ><input
+              type="radio"
+              name="manner"
+              [id]="first ? 'rf-manner-first' : 'rf-manner-' + o.key"
+              [value]="o.key"
+              [(ngModel)]="f.manner"
+            />
+            {{ o.label }}</label
+          >
+        }
+      </fieldset>
+      <div class="row">
+        <div class="ds-field">
+          <label for="rf-on">Removal Date <span class="ds-req">(required)</span></label>
+          <input
+            id="rf-on"
+            type="date"
+            name="on"
+            [(ngModel)]="f.removedOn"
+            [attr.aria-invalid]="invalid('rf-on')"
+          />
+        </div>
+        <div class="ds-field">
+          <label for="rf-time">Removal Time <span class="ds-req">(required)</span></label>
+          <input
+            id="rf-time"
+            type="time"
+            name="time"
+            [(ngModel)]="f.removedTime"
+            [attr.aria-invalid]="invalid('rf-time')"
+          />
+        </div>
+      </div>
+      <div class="ds-field">
+        <label for="rf-env">Environment at Removal</label>
+        <select id="rf-env" name="env" [(ngModel)]="f.environmentAtRemoval">
+          <option value="">Choose…</option>
+          @for (o of codes.options('removal-environment'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="rf-fs">Family Structure</label>
+        <select id="rf-fs" name="fs" [(ngModel)]="f.caretakerStructure">
+          <option value="">Choose…</option>
+          @for (o of codes.options('caretaker-structure'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="rf-entry"
+          >Where is the child going to be placed on entry? <span class="ds-req">(required)</span></label
+        >
+        <select
+          id="rf-entry"
+          name="entry"
+          [(ngModel)]="f.placedOnEntry"
+          [attr.aria-invalid]="invalid('rf-entry')"
+        >
+          <option value="">Choose…</option>
+          @for (o of codes.options('placement-on-entry'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+
+      <fieldset class="answers" id="rf-circumstances" tabindex="-1" aria-describedby="rf-ci-h">
+        <legend>Circumstances At Removal <span class="ds-req">(required)</span></legend>
+        <p class="ds-hint" id="rf-ci-h">{{ text('circumstances-instruction') }}</p>
+        @for (o of codes.options('removal-reason'); track o.key) {
+          <fieldset class="answer toggle">
+            <legend>{{ o.label }}</legend>
+            <label class="ds-check"
+              ><input
+                type="radio"
+                [name]="'ca-' + o.key"
+                value="does-not-apply"
+                [(ngModel)]="f.answers[o.key]"
+              />
+              Does not Apply</label
+            >
+            <label class="ds-check"
+              ><input type="radio" [name]="'ca-' + o.key" value="applies" [(ngModel)]="f.answers[o.key]" />
+              Applies</label
+            >
+          </fieldset>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Child Removed From</legend>
+        <div class="ds-field">
+          <label for="rf-pc">Primary Caregiver</label>
+          <select
+            id="rf-pc"
+            name="pc"
+            [ngModel]="f.primaryCaregiverPersonId"
+            (ngModelChange)="caregiverChosen('primary', $event)"
+          >
+            <option value="">Choose…</option>
+            @for (m of adults(); track m.personId) {
+              <option [value]="m.personId">{{ name(m.person) }}</option>
+            }
+          </select>
+        </div>
+        <div class="ds-field">
+          <label for="rf-pa">Address of Primary Caregiver <span class="ds-req">(required)</span></label>
+          <p class="ds-hint" id="rf-pa-h">Filled in from the caregiver's person card; change it if needed.</p>
+          <input
+            id="rf-pa"
+            name="pa"
+            aria-describedby="rf-pa-h"
+            [(ngModel)]="f.primaryAddress"
+            [attr.aria-invalid]="invalid('rf-pa')"
+          />
+        </div>
+        <fieldset class="answer">
+          <legend>Address Verified <span class="ds-req">(required)</span></legend>
+          <label class="ds-check"
+            ><input
+              id="rf-pav-yes"
+              type="radio"
+              name="pav"
+              value="yes"
+              [(ngModel)]="f.primaryAddressVerified"
+            />
+            Yes</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="pav" value="no" [(ngModel)]="f.primaryAddressVerified" /> No</label
+          >
+        </fieldset>
+        <fieldset class="answer">
+          <legend>Child Home Address Same as Primary Caregiver address?</legend>
+          <label class="ds-check"
+            ><input type="radio" name="same" value="yes" [(ngModel)]="f.childAddressSameAsPrimary" />
+            Yes</label
+          >
+          <label class="ds-check"
+            ><input type="radio" name="same" value="no" [(ngModel)]="f.childAddressSameAsPrimary" /> No</label
+          >
+        </fieldset>
+        @if (f.childAddressSameAsPrimary === 'no') {
+          <!-- Address lookup: the chosen address fills the box below. -->
+          <ccwis-address-search
+            label="Search for the address the child was removed from"
+            [(line)]="f.physicalAddress"
+          />
+          <div class="ds-field">
+            <label for="rf-ph">Physical address from where child was removed</label>
+            <input id="rf-ph" name="ph" [(ngModel)]="f.physicalAddress" />
+          </div>
+          <label class="ds-check"
+            ><input type="checkbox" name="phv" [(ngModel)]="f.physicalAddressVerified" /> Physical address
+            verified</label
+          >
+        }
+        <div class="ds-field">
+          <label for="rf-sc">Secondary Caregiver</label>
+          <select
+            id="rf-sc"
+            name="sc"
+            [ngModel]="f.secondaryCaregiverPersonId"
+            (ngModelChange)="caregiverChosen('secondary', $event)"
+          >
+            <option value="">Choose…</option>
+            @for (m of adults(); track m.personId) {
+              <option [value]="m.personId">{{ name(m.person) }}</option>
+            }
+          </select>
+        </div>
+        <!-- Address lookup: the chosen address fills the box below. -->
+        <ccwis-address-search
+          label="Search for the secondary caregiver's address"
+          [(line)]="f.secondaryAddress"
+        />
+        <div class="ds-field">
+          <label for="rf-sa">Address of Secondary Caregiver</label>
+          <input id="rf-sa" name="sa" [(ngModel)]="f.secondaryAddress" />
+        </div>
+        <label class="ds-check"
+          ><input type="checkbox" name="sav" [(ngModel)]="f.secondaryAddressVerified" /> Secondary address
+          verified</label
+        >
+      </fieldset>
+
+      <fieldset>
+        <legend>Factors and reasonable efforts</legend>
+        <div class="ds-field">
+          <label for="rf-fa">Factors at Removal</label>
+          <textarea id="rf-fa" name="fa" rows="2" [(ngModel)]="f.factors"></textarea>
+        </div>
+        <fieldset class="answer multi" id="rf-efforts" tabindex="-1">
+          <legend>
+            Reasonable efforts made to prevent child removal
+            <span class="ds-req">(required; choose all that apply)</span>
+          </legend>
+          @for (o of codes.options('reasonable-efforts'); track o.key) {
+            <label class="ds-check"
+              ><input
+                type="checkbox"
+                [name]="'re-' + o.key"
+                [ngModel]="isMade(o.key)"
+                (ngModelChange)="toggleMade(o.key, $event)"
+              />
+              {{ o.label }}</label
+            >
+          }
+        </fieldset>
+        @if (reasonShown()) {
+          <div class="ds-field">
+            <label for="rf-rn"
+              >Reason for not making reasonable efforts <span class="ds-req">(required)</span></label
+            >
+            <select id="rf-rn" name="rn" [(ngModel)]="f.reasonNotMade" [attr.aria-invalid]="invalid('rf-rn')">
+              <option value="">Choose…</option>
+              @for (o of codes.options('no-efforts-reason'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="ds-field">
+          <label for="rf-na">Narrative <span class="ds-req">(required)</span></label>
+          <textarea
+            id="rf-na"
+            name="na"
+            rows="3"
+            [(ngModel)]="f.circumstances"
+            [attr.aria-invalid]="invalid('rf-na')"
+          ></textarea>
+        </div>
+        @if (needsNoUnsafeReason()) {
+          <div class="ds-field">
+            <label for="rf-nu"
+              >Why there is no unsafe safety decision for this child
+              <span class="ds-req">(required)</span></label
+            >
+            <p class="ds-hint" id="rf-nu-h">
+              The child has no unsafe safety decision, for example after an emergency removal by police.
+            </p>
+            <textarea
+              id="rf-nu"
+              name="nu"
+              rows="2"
+              aria-describedby="rf-nu-h"
+              [(ngModel)]="f.noUnsafeReason"
+              [attr.aria-invalid]="invalid('rf-nu')"
+            ></textarea>
+          </div>
+        }
+      </fieldset>
+
+      <ccwis-removal-disability-band
+        [form]="f"
+        [caseId]="case().id"
+        [childIds]="chosenIds()"
+        [canSave]="case().isFamilyWorker && case().status === 'open'"
+      />
+    </div>
+
+    <div
+      role="tabpanel"
+      id="rf-panel-shelter"
+      aria-labelledby="rf-sub-shelter"
+      [hidden]="sub() !== 'shelter'"
+    >
+      <fieldset class="answer">
+        <legend>Shelter Authorization completed? <span class="ds-req">(required)</span></legend>
+        <label class="ds-check"
+          ><input id="rf-sh-yes" type="radio" name="sh" value="yes" [(ngModel)]="f.shelterCompleted" />
+          Yes</label
+        >
+        <label class="ds-check"
+          ><input type="radio" name="sh" value="no" [(ngModel)]="f.shelterCompleted" /> No</label
+        >
+      </fieldset>
+      @if (f.shelterCompleted === 'yes') {
+        <fieldset class="answer">
+          <legend>Completed by <span class="ds-req">(required)</span></legend>
+          @for (o of codes.options('shelter-completed-by'); track o.key; let first = $first) {
+            <label class="ds-check"
+              ><input
+                type="radio"
+                name="shb"
+                [id]="first ? 'rf-shb-first' : 'rf-shb-' + o.key"
+                [value]="o.key"
+                [(ngModel)]="f.shelterCompletedBy"
+              />
+              {{ o.label }}</label
+            >
+          }
+        </fieldset>
+      }
+    </div>
+
+    <div role="tabpanel" id="rf-panel-audit" aria-labelledby="rf-sub-audit" [hidden]="sub() !== 'audit'">
+      @if (removal(); as r) {
+        <ccwis-removal-audit-log [removalId]="r.id" [label]="'the removal of ' + name(r.child)" />
+      } @else {
+        <p class="ds-muted">The audit log starts when the removal is saved.</p>
+      }
+    </div>
+
+    <div class="row">
+      <button type="submit" class="ds-btn" [disabled]="busy()">
+        <ds-icon name="check" [size]="18" /> {{ removal() ? 'Save the changes' : 'Save as draft' }}
+      </button>
+      <!-- Increment 228 (B4): SEND FOR APPROVAL beside SAVE AS DRAFT; the checklist pop-up follows. -->
+      <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save(true)">
+        <ds-icon name="send" [size]="18" /> Send for approval
+      </button>
+      @if (removal()) {
+        <button type="button" class="ds-btn" (click)="cancel()">Cancel</button>
+      }
+    </div>
+  </fieldset>
+</form>

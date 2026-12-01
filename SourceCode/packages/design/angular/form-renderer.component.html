@@ -1,0 +1,425 @@
+<form [formGroup]="group()" (ngSubmit)="submit()" novalidate>
+  @if (errors().length) {
+    <div class="summary" [id]="idPrefix + '-summary'" tabindex="-1" role="alert">
+      <p class="summary-heading">
+        There {{ errors().length === 1 ? 'is a problem' : 'are ' + errors().length + ' problems' }} with this
+        form
+      </p>
+      <ul>
+        @for (e of errors(); track $index) {
+          <li>
+            @if (e.field) {
+              <a [href]="'#' + fieldId(e.field)" (click)="jump($event, e.field)">{{ summaryText(e) }}</a>
+            } @else {
+              {{ e.message }}
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (definition().stepper) {
+    <!-- Increment 203 (A-9): one step at a time beside a vertical step list with icons and ticks. -->
+    <div class="stepper-wrap">
+      <div class="stepper-form">
+        <ds-stepper
+          class="steps"
+          label="Form steps"
+          [steps]="steps()"
+          [current]="currentStep()"
+          [done]="doneSteps()"
+          (selected)="goTo($event)"
+        />
+        @for (section of definition().sections; track section.key; let i = $index) {
+          @if (section.key === currentStep()) {
+            <fieldset class="step ds-form-group" [id]="idPrefix + '-step-' + section.key" tabindex="-1">
+              <legend>
+                <ds-icon [name]="icon(section)" [size]="20" />Step {{ i + 1 }} of
+                {{ definition().sections.length }}:
+                {{ section.label }}
+              </legend>
+              <ng-container *ngTemplateOutlet="body; context: { $implicit: section }" />
+            </fieldset>
+          }
+        }
+      </div>
+    </div>
+    <ds-action-bar label="Form actions" [status]="barStatus()">
+      @if (stepIndex() > 0) {
+        <button type="button" class="btn" (click)="move(-1)">Back</button>
+      }
+      @if (stepIndex() < definition().sections.length - 1) {
+        <button type="button" class="btn" (click)="move(1)">Next</button>
+      }
+      @if (!readOnly()) {
+        <button type="button" class="btn" [disabled]="busy()" (click)="saveStep()">{{ draftLabel() }}</button>
+        <button type="submit" class="btn primary" [disabled]="busy()">{{ submitLabel() }}</button>
+      }
+    </ds-action-bar>
+  } @else {
+    @for (section of definition().sections; track section.key) {
+      <!-- PO 2026-11-11 (context mockup): each section is a card with an icon and its name. -->
+      <fieldset class="ds-form-group">
+        <legend><ds-icon [name]="icon(section)" [size]="20" />{{ section.label }}</legend>
+        <ng-container *ngTemplateOutlet="body; context: { $implicit: section }" />
+      </fieldset>
+    }
+  }
+
+  <ng-template #body let-section>
+    @if (section.repeat) {
+      <!-- Increment 203 (A-15): the section repeats once per person. -->
+      <ds-form-repeat
+        [section]="section"
+        [rows]="rowsOf(section.key)"
+        [idPrefix]="idPrefix"
+        [errorFor]="errorForFn"
+        [options]="options()"
+        [attributes]="context().attributes ?? {}"
+        [readOnly]="readOnly()"
+        (rowsChange)="setRows(section.key, $event)"
+      />
+      @if (errorFor(section.key); as message) {
+        <p class="error" [id]="fieldId(section.key) + '-error'">{{ message }}</p>
+      }
+    }
+    <!-- 2026-11-06 (record mockup): two columns at wide widths, in field order (form-layout.ts). -->
+    <div class="fields">
+      @for (field of section.repeat ? [] : section.fields; track field.key) {
+        @if (visible(field)) {
+          <div
+            class="field"
+            [class.full]="full(field)"
+            [class.wide]="field.type === 'grid' || field.type === 'guidance' || field.type === 'checklist'"
+            [class.indent]="!!field.indent"
+            [class.has-error]="errorFor(field.key)"
+          >
+            <!-- Increment 240 (OOH-48): where the field's value comes from (automatic or user input). -->
+            @if (fieldInfo()[field.key]; as info) {
+              <ds-field-info class="field-info" [label]="field.label" [text]="info" />
+            }
+            @switch (field.type) {
+              @case ('guidance') {
+                <div class="guidance" [id]="fieldId(field.key)">
+                  <p>
+                    <strong>{{ field.label }}</strong> {{ field.text }}
+                  </p>
+                  @if (field.items?.length) {
+                    <ol>
+                      @for (item of field.items; track $index) {
+                        <li>{{ item }}</li>
+                      }
+                    </ol>
+                  }
+                  @if (field.table; as t) {
+                    <table class="ref">
+                      <thead>
+                        <tr>
+                          @for (c of t.columns; track $index) {
+                            <th scope="col">{{ c }}</th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (r of t.rows; track $index) {
+                          <tr>
+                            @for (cell of r; track $index) {
+                              <td>{{ cell }}</td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                  <!-- Increment 183: a live summary of other sections (CJAMS POSC Section V). -->
+                  @if (field.summaryOf?.length) {
+                    @let lines = summaryLines(field);
+                    @if (lines.length) {
+                      <dl class="answers">
+                        @for (l of lines; track $index) {
+                          <dt>{{ l.section }}: {{ l.label }}</dt>
+                          <dd>{{ l.value }}</dd>
+                        }
+                      </dl>
+                    } @else {
+                      <p class="hint">Nothing is entered in those sections yet.</p>
+                    }
+                  }
+                </div>
+              }
+              @case ('grid') {
+                <ds-form-grid
+                  [id]="fieldId(field.key)"
+                  [field]="field"
+                  [definition]="definition()"
+                  [response]="value()"
+                  [readOnly]="readOnly()"
+                  [idPrefix]="idPrefix"
+                  [errorFor]="errorForFn"
+                  [options]="options()"
+                  [attributes]="context().attributes ?? {}"
+                  (rowsChange)="setRows(field.key, $event)"
+                />
+              }
+              @case ('signature') {
+                <p class="sig-label" [id]="fieldId(field.key) + '-label'">{{ field.label }}</p>
+                @if (readOnly() || field.readOnly) {
+                  @if (text(field.key); as src) {
+                    <img [src]="src" [alt]="field.label" class="sig" />
+                  } @else {
+                    <p class="hint">Not signed</p>
+                  }
+                } @else {
+                  <ds-signature-pad
+                    [id]="fieldId(field.key)"
+                    [label]="field.label + ' drawing area'"
+                    [width]="360"
+                    [height]="110"
+                    [value]="text(field.key)"
+                    (drawn)="setValue(field.key, $event)"
+                  />
+                }
+              }
+              @case ('decision') {
+                <fieldset
+                  class="radios"
+                  [attr.aria-invalid]="errorFor(field.key) ? 'true' : null"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                >
+                  <legend>{{ field.label }}</legend>
+                  <p class="hint">
+                    Set from the answers above; you may choose
+                    {{ (field.decision?.manual ?? []).length === 1 ? 'only the option' : 'the options' }}
+                    that can be selected.
+                  </p>
+                  @for (o of optionsFor(field); track o.key; let first = $first) {
+                    <label class="check" [class.system]="!canChoose(field, o.key)">
+                      <input
+                        type="radio"
+                        [attr.id]="first ? fieldId(field.key) : null"
+                        [name]="fieldId(field.key)"
+                        [checked]="decided(field) === o.key"
+                        [disabled]="!canChoose(field, o.key)"
+                        (change)="choose(field.key, o.key)"
+                      />
+                      {{ o.label }}
+                    </label>
+                  }
+                  @if (chosen(field) && !readOnly()) {
+                    <button type="button" class="btn small" (click)="choose(field.key, null)">
+                      Clear my choice
+                    </button>
+                  }
+                </fieldset>
+              }
+              @case ('rating') {
+                <ds-rating-scale
+                  [field]="field"
+                  [controlId]="fieldId(field.key)"
+                  [value]="numberOf(field.key)"
+                  [required]="isRequired(field)"
+                  [invalid]="!!errorFor(field.key)"
+                  [disabled]="readOnly()"
+                  (changed)="setValue(field.key, $event)"
+                />
+              }
+              @case ('checklist') {
+                <ds-doc-checklist
+                  [field]="field"
+                  [rows]="rowsOf(field.key)"
+                  [idPrefix]="idPrefix"
+                  [errorFor]="errorForFn"
+                  [readOnly]="readOnly()"
+                  (rowsChange)="setRows(field.key, $event)"
+                  (upload)="askUpload(field, $event)"
+                />
+              }
+              @case ('checkbox') {
+                <label class="check" [for]="fieldId(field.key)">
+                  <input type="checkbox" [id]="fieldId(field.key)" [formControlName]="field.key" />
+                  {{ field.label }}
+                </label>
+              }
+              @case ('multiselect') {
+                <fieldset
+                  class="radios"
+                  [attr.aria-invalid]="errorFor(field.key) ? 'true' : null"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                >
+                  <legend>
+                    {{ field.label }}
+                    @if (isRequired(field)) {
+                      <span class="req">(required)</span>
+                    }
+                  </legend>
+                  @for (o of optionsFor(field); track o.key; let first = $first) {
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        [attr.id]="first ? fieldId(field.key) : null"
+                        [checked]="isPicked(field.key, o.key)"
+                        [disabled]="readOnly()"
+                        (change)="toggle(field.key, o.key, $any($event.target).checked)"
+                      />
+                      {{ o.label }}
+                    </label>
+                  }
+                </fieldset>
+              }
+              @case ('radio') {
+                <fieldset
+                  class="radios"
+                  [attr.aria-invalid]="errorFor(field.key) ? 'true' : null"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                >
+                  <legend>
+                    {{ field.label }}
+                    @if (isRequired(field)) {
+                      <span class="req">(required)</span>
+                    }
+                  </legend>
+                  @for (o of optionsFor(field); track o.key; let first = $first) {
+                    <label class="check">
+                      <input
+                        type="radio"
+                        [attr.id]="first ? fieldId(field.key) : null"
+                        [value]="o.key"
+                        [formControlName]="field.key"
+                      />
+                      {{ o.label }}
+                    </label>
+                  }
+                  <!-- CW-ASMT-008 (client): an answer picked by mistake can be cleared before saving
+                       (a required question is then flagged again by the usual check). -->
+                  @if (answered(field.key) && !readOnly() && !field.readOnly) {
+                    <button
+                      type="button"
+                      class="btn small clear"
+                      [attr.aria-label]="'Clear selection: ' + field.label"
+                      (click)="setValue(field.key, null)"
+                    >
+                      Clear selection
+                    </button>
+                  }
+                </fieldset>
+              }
+              @default {
+                <label [for]="fieldId(field.key)">
+                  {{ field.label }}
+                  @if (isRequired(field)) {
+                    <span class="req">(required)</span>
+                  }
+                </label>
+              }
+            }
+            @if (errorFor(field.key); as message) {
+              <p class="error" [id]="fieldId(field.key) + '-error'">{{ message }}</p>
+            }
+            @switch (field.type) {
+              @case ('textarea') {
+                <textarea
+                  [id]="fieldId(field.key)"
+                  rows="4"
+                  [formControlName]="field.key"
+                  [readOnly]="readOnly()"
+                  [attr.aria-invalid]="!!errorFor(field.key)"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                ></textarea>
+              }
+              @case ('select') {
+                <select
+                  [id]="fieldId(field.key)"
+                  [formControlName]="field.key"
+                  [attr.aria-invalid]="!!errorFor(field.key)"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                >
+                  <option [ngValue]="null">Select…</option>
+                  @for (o of optionsFor(field); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              }
+              @case ('checkbox') {}
+              @case ('rating') {}
+              @case ('checklist') {}
+              @case ('guidance') {}
+              @case ('grid') {}
+              @case ('decision') {}
+              @case ('signature') {}
+              @case ('radio') {}
+              @case ('multiselect') {}
+              @case ('currency') {
+                <!-- Money is typed in dollars and stored as integer cents (engineering standard). -->
+                <!-- A text box in decimal mode: a number box moves the caret when its text is set while typing. -->
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [id]="fieldId(field.key)"
+                  [value]="dollarsOf(field.key)"
+                  [readOnly]="readOnly() || !!field.readOnly"
+                  [class.prefilled]="!!field.readOnly"
+                  [attr.aria-invalid]="!!errorFor(field.key)"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                  (input)="setMoney(field.key, $any($event.target).value)"
+                />
+              }
+              @default {
+                <input
+                  [id]="fieldId(field.key)"
+                  [formControlName]="field.key"
+                  [readOnly]="readOnly() || !!field.readOnly"
+                  [class.prefilled]="!!field.readOnly"
+                  [type]="
+                    field.type === 'datetime'
+                      ? 'datetime-local'
+                      : field.type === 'date'
+                        ? 'date'
+                        : field.type === 'number' || field.type === 'currency'
+                          ? 'number'
+                          : field.type === 'phone'
+                            ? 'tel'
+                            : 'text'
+                  "
+                  [attr.autocomplete]="field.type === 'ssn' ? 'off' : null"
+                  [attr.inputmode]="field.type === 'ssn' ? 'numeric' : null"
+                  [attr.aria-invalid]="!!errorFor(field.key)"
+                  [attr.aria-describedby]="errorFor(field.key) ? fieldId(field.key) + '-error' : null"
+                />
+              }
+            }
+            @if (scoreFor(field.key); as sc) {
+              <p class="score">
+                @for (c of sc; track c.label) {
+                  <span
+                    >{{ c.label }}: <strong>{{ c.value }}</strong></span
+                  >
+                }
+              </p>
+            }
+          </div>
+        }
+        @if (totalAfter(field.key); as total) {
+          <p class="score total" role="status">
+            <span>Total score</span>
+            @for (c of total; track c.label) {
+              <span
+                >{{ c.label }}: <strong>{{ c.value }}</strong></span
+              >
+            }
+          </p>
+        }
+      }
+    </div>
+  </ng-template>
+
+  @if (!readOnly() && !definition().stepper) {
+    <button type="submit" class="btn primary" [disabled]="busy()">{{ submitLabel() }}</button>
+    @if (secondaryLabel()) {
+      <button type="button" class="btn" [disabled]="busy()" (click)="saveSecondary()">
+        {{ secondaryLabel() }}
+      </button>
+    }
+  }
+</form>

@@ -1,0 +1,13 @@
+# Secret scanning (engineering-standard §2, §7.2). Default rules plus repository-specific allowances.
+# Add an allowance only for a reviewed false positive, with the reason next to it.
+title = "ccwis-platform gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+paths = [
+  # Lockfile integrity hashes are not secrets.
+  '''pnpm-lock\.yaml''',
+]

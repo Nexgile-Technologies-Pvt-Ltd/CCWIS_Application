@@ -1,0 +1,264 @@
+<ds-page-header
+  title="ICPC requests"
+  subtitle="Interstate placement requests: outgoing to other states and incoming from them."
+  [crumbs]="[{ label: 'Workspace', link: '/app/home' }, { label: 'ICPC requests' }]"
+  art="documents"
+>
+  @if (isAdmin()) {
+    <button type="button" class="ds-btn primary" (click)="toRegister()">
+      <ds-icon name="add" [size]="18" /> New incoming request
+    </button>
+  }
+</ds-page-header>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+<!-- Increment 258 (look kit): figures, status tiles and the request cards in the centre; the
+     requests at a glance on the right (alerts, donut by status, recent activity, links). -->
+<ds-dashboard-grid railLabel="Requests at a glance">
+  @if (isAdmin() && loaded()) {
+    <ds-kpi-row kpis fit label="Outgoing requests at a glance" [tiles]="kpis()" />
+  }
+  @if (isAdmin()) {
+    <section class="ds-card ds-banded" aria-labelledby="icpc-out-h">
+      <header>
+        <h2 id="icpc-out-h">Outgoing requests</h2>
+        @if (loaded()) {
+          <span class="ds-muted">{{ shownRequests().length }} shown</span>
+        }
+      </header>
+      <div class="ds-card-body out">
+        @if (waiting()) {
+          <ds-alert type="info">
+            <p>
+              {{ waiting() }} request(s) wait for your review. Approve them for sending or return them from
+              <a routerLink="/app/work/approvals">Approvals</a>.
+            </p>
+          </ds-alert>
+        }
+
+        <ds-status-tiles
+          label="ICPC requests summary"
+          [tiles]="statusTiles()"
+          [selected]="chosen()"
+          (picked)="chosen.set(chosen() === $event ? null : $event)"
+        />
+
+        @for (r of shownRequests(); track r.id) {
+          <section class="ds-card ds-banded" [attr.aria-labelledby]="'ir-' + r.id">
+            <header>
+              <h3 [id]="'ir-' + r.id">
+                {{ r.requestNumber }} · {{ r.childName }}
+                <ds-status-chip [label]="label(r.status)" [tone]="statusOf(r.status).tone" />
+                <!-- Increment 180: a priority request under ICPC Regulation No. 7. -->
+                @if (r.priority) {
+                  <ds-status-chip label="Priority (Regulation 7)" tone="warning" />
+                }
+              </h3>
+            </header>
+            <div class="ds-card-body">
+              <div class="ds-detail-groups">
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="person" [size]="20" />Case and child</h4>
+                  <dl class="ds-dl">
+                    <dt>Case</dt>
+                    <dd>{{ r.caseNumber }}</dd>
+                    <dt>Date of birth</dt>
+                    <dd>{{ r.childBirthDate ? date(r.childBirthDate) : 'Not known' }}</dd>
+                  </dl>
+                </section>
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="location_on" [size]="20" />Placement</h4>
+                  <dl class="ds-dl">
+                    <dt>Receiving state</dt>
+                    <dd>{{ codes.label('us-state', r.receivingState) }}</dd>
+                    <dt>Placement</dt>
+                    <dd>
+                      {{ codes.label('icpc-placement-type', r.placementType) }}: {{ r.resourceName
+                      }}{{ r.resourceAddress ? ', ' + r.resourceAddress : '' }}
+                    </dd>
+                    <dt>Documents</dt>
+                    <dd>{{ completed(r) }} of {{ r.documents.length }} complete</dd>
+                  </dl>
+                </section>
+              </div>
+              @if (adminTicks(r)) {
+                <fieldset class="block ds-form-panel">
+                  <legend>Required documents</legend>
+                  @for (d of r.documents; track d.key) {
+                    <label class="ds-check">
+                      <input
+                        type="checkbox"
+                        [checked]="!!d.completedOn"
+                        [disabled]="busy()"
+                        (change)="toggle(r, d.key, $any($event.target).checked)"
+                      />
+                      {{ codes.label('icpc-document', d.key) }}
+                    </label>
+                  }
+                </fieldset>
+              }
+              <dl class="ds-dl">
+                @if (r.sentAt) {
+                  <dt>Sent</dt>
+                  <dd>
+                    {{ date(r.sentAt) }}{{ r.sendCount > 1 ? ' (sent ' + r.sendCount + ' times)' : '' }}
+                  </dd>
+                }
+                @if (r.decisionOn) {
+                  <dt>Decision</dt>
+                  <dd>{{ date(r.decisionOn) }}: {{ r.decisionNote }}</dd>
+                }
+              </dl>
+              @if (r.communications.length) {
+                <h4 class="h4">Communications</h4>
+                <ul class="plain">
+                  @for (c of r.communications; track $index) {
+                    <li>
+                      {{ date(c.at) }} · {{ c.direction === 'sent' ? 'To' : 'From' }} the receiving state:
+                      {{ c.note }}
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (r.status === 'sent') {
+                @let f = formFor(r.id);
+                <form class="month block" (ngSubmit)="decide(r)">
+                  <fieldset class="ds-form-panel">
+                    <legend>Receiving state's decision</legend>
+                    <div class="ds-field">
+                      <label [for]="'ir-o-' + r.id">Decision</label>
+                      <select [id]="'ir-o-' + r.id" name="outcome" [(ngModel)]="f.outcome">
+                        <option value="">Choose…</option>
+                        <option value="approved">Placement approved</option>
+                        <option value="denied">Placement denied</option>
+                      </select>
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ir-d-' + r.id">Decision date</label>
+                      <input [id]="'ir-d-' + r.id" name="decisionOn" type="date" [(ngModel)]="f.decisionOn" />
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ir-n-' + r.id">Note</label>
+                      <input
+                        [id]="'ir-n-' + r.id"
+                        name="decisionNote"
+                        maxlength="2000"
+                        [(ngModel)]="f.decisionNote"
+                      />
+                    </div>
+                    <div class="actions ds-form-actions">
+                      <button
+                        type="submit"
+                        class="ds-btn primary"
+                        [disabled]="busy() || !f.outcome || !f.decisionOn || f.decisionNote.trim().length < 5"
+                      >
+                        Record the decision
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+                <form class="month block" (ngSubmit)="resend(r)">
+                  <fieldset class="ds-form-panel">
+                    <legend>Send again</legend>
+                    <div class="ds-field">
+                      <label [for]="'ir-r-' + r.id">What changed</label>
+                      <input
+                        [id]="'ir-r-' + r.id"
+                        name="resendNote"
+                        maxlength="2000"
+                        [(ngModel)]="f.resendNote"
+                      />
+                    </div>
+                    <div class="actions ds-form-actions">
+                      <button
+                        type="submit"
+                        class="ds-btn"
+                        [disabled]="busy() || f.resendNote.trim().length < 5"
+                      >
+                        Send again
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+              }
+              @if (r.status === 'sent' || r.status === 'approved' || r.status === 'denied') {
+                @let f = formFor(r.id);
+                <form class="month block" (ngSubmit)="communicate(r)">
+                  <fieldset class="ds-form-panel">
+                    <legend>Log a communication</legend>
+                    <div class="ds-field">
+                      <label [for]="'ir-cd-' + r.id">Direction</label>
+                      <select [id]="'ir-cd-' + r.id" name="direction" [(ngModel)]="f.direction">
+                        <option value="">Choose…</option>
+                        <option value="sent">To the receiving state</option>
+                        <option value="received">From the receiving state</option>
+                      </select>
+                    </div>
+                    <div class="ds-field">
+                      <label [for]="'ir-cn-' + r.id">Note</label>
+                      <input [id]="'ir-cn-' + r.id" name="note" maxlength="2000" [(ngModel)]="f.note" />
+                    </div>
+                    <div class="actions ds-form-actions">
+                      <button
+                        type="submit"
+                        class="ds-btn"
+                        [disabled]="busy() || !f.direction || f.note.trim().length < 5"
+                      >
+                        Log it
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+              }
+            </div>
+          </section>
+        } @empty {
+          @if (loaded()) {
+            <ds-empty-state
+              art="documents"
+              [title]="
+                requests().length
+                  ? 'No request has this status.'
+                  : 'No ICPC request has been sent for review yet.'
+              "
+              [text]="requests().length ? 'Choose the tile again to show every request.' : ''"
+            />
+          }
+        }
+      </div>
+    </section>
+  }
+  <ccwis-icpc-incoming [admin]="isAdmin()" />
+  <div rail class="ds-rail-stack">
+    @if (isAdmin() && loaded()) {
+      <ds-priority-alerts [alerts]="alerts()" />
+      @if (byStatus().length) {
+        <ds-donut-card
+          heading="Requests by status"
+          label="Outgoing requests by status"
+          unit="Requests"
+          [slices]="byStatus()"
+        />
+      }
+      <ds-recent-activity
+        heading="Recent activity"
+        [items]="recent()"
+        empty="No request has been sent yet."
+      />
+    }
+    <ccwis-useful-links />
+  </div>
+</ds-dashboard-grid>

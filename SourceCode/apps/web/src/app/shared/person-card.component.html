@@ -1,0 +1,139 @@
+<article class="person-card" [attr.aria-labelledby]="id + '-name'">
+  <header class="head">
+    <span class="photo">
+      @if (photoUrl(); as src) {
+        <img [src]="src" alt="" width="48" height="48" />
+      } @else {
+        <ds-avatar [name]="name()" />
+      }
+    </span>
+    <span class="title">
+      <strong class="name" [id]="id + '-name'"
+        ><a [routerLink]="['/app/persons', card().personId]">{{ name() }}</a></strong
+      >
+      @if (card().headOfHousehold) {
+        <span class="tag">Head of household</span>
+      }
+    </span>
+    @if (card().phones.length) {
+      <span class="tipped" (mouseenter)="show('phone')" (mouseleave)="hide('phone')">
+        <button
+          type="button"
+          class="icon-btn"
+          [attr.aria-label]="'Phone numbers of ' + name()"
+          [attr.aria-describedby]="id + '-phones'"
+          [attr.aria-expanded]="tip() === 'phone'"
+          (focus)="show('phone')"
+          (blur)="hide('phone')"
+          (click)="tip() === 'phone' ? hide() : show('phone')"
+          (keydown.escape)="hide()"
+        >
+          <ds-icon name="phone" [size]="20" />
+        </button>
+        <span class="tip phones" role="tooltip" [id]="id + '-phones'" [hidden]="tip() !== 'phone'">
+          @for (p of card().phones; track p.value) {
+            <span class="phone-line"
+              >{{ phoneType(p.type) }}: {{ p.value }}{{ p.preferred ? ' (primary)' : '' }}</span
+            >
+          }
+        </span>
+      </span>
+    }
+  </header>
+
+  <button
+    type="button"
+    class="program"
+    [attr.aria-label]="'Program area: ' + program() + '. All program assignments of ' + name()"
+    (click)="open(history, 'programs', $event)"
+  >
+    <ds-icon name="work" [size]="16" />
+    <span>{{ program() }}</span>
+    @if (card().programHistoryCount) {
+      <span class="count" aria-hidden="true">{{ card().programHistoryCount }}</span>
+    }
+  </button>
+
+  <dl class="facts">
+    <div>
+      <dt>Person ID</dt>
+      <dd>{{ personId() || '—' }}</dd>
+    </div>
+    <div>
+      <dt>Date of birth</dt>
+      <dd>
+        {{ card().birthDate ? date(card().birthDate) : '—'
+        }}{{ card().birthDate && card().birthDateEstimated ? ' (estimated)' : '' }}
+      </dd>
+    </div>
+    <div>
+      <dt>Age</dt>
+      <dd>{{ ageText(age()) }}</dd>
+    </div>
+    <div>
+      <dt>Age at referral</dt>
+      <dd>{{ ageText(ageAtReferral()) }}</dd>
+    </div>
+    <div>
+      <dt>Gender</dt>
+      <dd>{{ codes.label('sex', card().sex) || '—' }}</dd>
+    </div>
+    <div class="wide">
+      <dt>Address</dt>
+      <dd>
+        {{ card().address ?? (card().addressConfidential ? 'Confidential' : '—') }}
+      </dd>
+    </div>
+    <div class="wide">
+      <dt>Roles</dt>
+      <dd>{{ roleText() || '—' }}</dd>
+    </div>
+  </dl>
+
+  <div class="extra"><ng-content /></div>
+
+  <footer class="foot">
+    @for (b of footer(); track b.key) {
+      <span class="tipped" (mouseenter)="show(b.key)" (mouseleave)="hide(b.key)">
+        @if (b.link) {
+          <a
+            class="icon-btn"
+            [routerLink]="['/app/persons', card().personId]"
+            [queryParams]="b.key === 'edit' ? { edit: 'person' } : null"
+            [attr.aria-label]="b.label + ' of ' + name()"
+            (focus)="show(b.key)"
+            (blur)="hide(b.key)"
+            (keydown.escape)="hide()"
+          >
+            <ds-icon [name]="b.icon" [size]="20" />
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="icon-btn"
+            [attr.aria-label]="b.label + ' of ' + name()"
+            (focus)="show(b.key)"
+            (blur)="hide(b.key)"
+            (keydown.escape)="hide()"
+            (click)="open(history, $any(b.key), $event)"
+          >
+            <ds-icon [name]="b.icon" [size]="20" />
+          </button>
+        }
+        <span
+          class="tip"
+          role="tooltip"
+          aria-hidden="true"
+          [id]="id + '-' + b.key"
+          [hidden]="tip() !== b.key"
+          >{{ b.label }}</span
+        >
+      </span>
+    }
+    @if (initialContactCaregiver()) {
+      <!-- The role mark is not a control: an icon with its words, no tooltip needed. -->
+      <span class="icc"><ds-icon name="support" [size]="20" /> Initial contact caregiver</span>
+    }
+  </footer>
+  <ccwis-person-history-dialog #history [personId]="card().personId" [name]="name()" />
+</article>

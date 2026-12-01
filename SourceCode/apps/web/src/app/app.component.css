@@ -1,0 +1,237 @@
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--primary-darker);
+  color: var(--bg);
+  padding: 0.5rem 1rem;
+  z-index: 1000;
+}
+.skip:focus {
+  left: 0;
+}
+.banner {
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs);
+  padding: 0.2rem 1rem;
+}
+/* Increment 195: the compact header, one bar about 56px high. Increment 224 (intake redesign): the
+   dark navy bar (`--header`, white `--header-text`): logo and product, a divider and the
+   jurisdiction on the left, a wide centred search, the tools and the user on the right. */
+.site {
+  /* Missouri RFP: a theme may paint the bar with a gradient (--header-fill, else the header colour). */
+  background: var(--header-fill, var(--header));
+  color: var(--header-text);
+  border-bottom: 1px solid var(--header);
+}
+.site .bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  padding: 0.25rem clamp(0.5rem, 1.5vw, 1.5rem);
+}
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+/* Every control on the header bar rings in the header text colour (7:1 on any header fill). */
+.site :focus-visible {
+  outline-color: var(--header-text);
+}
+.logo {
+  width: 2.5rem;
+  height: 2rem;
+  fill: currentColor;
+  flex: none;
+}
+.product {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--leading-tight);
+}
+.acronym {
+  font-weight: 800;
+  font-size: var(--text-lg);
+  letter-spacing: 0.02em;
+}
+.full {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.agency {
+  font-weight: 700;
+  font-size: var(--text-lg);
+  white-space: nowrap;
+  padding-left: var(--space-4);
+  border-left: 1px solid color-mix(in srgb, var(--header-text) 45%, transparent);
+}
+/* Increment 262: the agency's logo (tenant branding) in place of the CCWIS mark, 48px high (fills the 56px bar
+   without growing it; PO 2026-11-10 "make it big"); shown on phones too. */
+.agency-brand {
+  display: block;
+  flex: none;
+  height: 3rem;
+  width: auto;
+  max-width: 16rem;
+  object-fit: contain;
+}
+/* PO 2026-11-11: the agency name in words to the right of its logo, on two lines, in the header text
+   colour (7:1 on every header fill); from 80rem (1280px), the header's own breakpoint for words, so the
+   bar never wraps; tablets and phones keep the logo alone. */
+.agency-brand-name {
+  max-width: 12rem;
+  color: var(--header-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+}
+@media (max-width: 79.99rem) {
+  .agency-brand-name {
+    display: none;
+  }
+}
+.centre {
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  /* Mockups 2026-11-06: the menu words show from 80rem; the search keeps a usable width. */
+  min-width: 14rem;
+}
+.centre .search {
+  width: 100%;
+  max-width: 38rem;
+}
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* Increment 157: the header tools; increment 195: a quiet tint on hover instead of a frame. */
+.tools .tool-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+.tools .tool-link:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.who-box {
+  margin-left: var(--space-1);
+}
+/* Increment 199: the LEFT application navigation beside the work area (the centre and its rail). */
+.shell {
+  display: flex;
+  align-items: stretch;
+  /* UI refresh 2026-11: the shell grows to fill the window, so the footer stays at the bottom of
+     short pages (ccwis-root is a full-height column in styles.css; `main` is inside the shell). */
+  flex: 1 0 auto;
+}
+.site-footer {
+  margin-top: auto;
+}
+.work-area {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Pages use the full width of the window (product owner, 2026-10-16; 2026-11-09: no upper limit and
+   slimmer side padding, so wide screens are used edge to edge). */
+main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  /* Phase 2: a 16px phone gutter and a little more air above the page header. */
+  padding: 1.25rem clamp(1rem, 1.5vw, 1.75rem) 2rem;
+}
+/* Increment 224: below 90rem the long product name folds (the logo keeps its name), so the search box keeps its width beside the tools. */
+@media (max-width: 89.99rem) {
+  .full {
+    display: none;
+  }
+}
+/* Narrow screens (below 64rem): the tools join the bar's own row, after the logo, and the search box
+   takes its own row under it, so every tool stays on screen (increment 199: at 768px the user menu
+   used to fall off the right edge). */
+@media (max-width: 63.99rem) {
+  .product {
+    display: none;
+  }
+  .site .bar {
+    flex-wrap: wrap;
+    gap: 0.25rem var(--space-2);
+  }
+  .tools {
+    margin-left: auto;
+  }
+  .centre {
+    order: 10;
+    flex: 1 0 100%;
+    margin: 0 0 0.25rem;
+  }
+  .centre:empty {
+    display: none;
+  }
+  .centre .search {
+    max-width: none;
+  }
+}
+/* Phones: the jurisdiction folds away and the icons close up. */
+@media (max-width: 40rem) {
+  .agency {
+    display: none;
+  }
+  .tools .tool-link {
+    min-width: 2.25rem;
+  }
+  .who-box {
+    margin-left: 0;
+  }
+}
+
+/* Increment 81: the common footer, with "Powered by Strategic MindZ LLC" on the right. */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.9rem 1.25rem 0.9rem;
+  padding-right: 5.5rem; /* clear of the floating theme button */
+  margin-top: 2rem;
+  background: var(--primary-darker);
+  color: var(--nav-text);
+  font-size: 0.875rem;
+}
+.site-footer a {
+  color: var(--nav-text);
+  font-weight: 700;
+}
+/* The Strategic MindZ logo on a chip in the footer text colour (white in every theme), so its colours read. */
+.site-footer .powered {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.site-footer .vendor {
+  display: inline-flex;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  background: var(--nav-text);
+  line-height: 0;
+}
+.site-footer .vendor img {
+  display: block;
+  height: 2.25rem;
+  width: auto;
+}

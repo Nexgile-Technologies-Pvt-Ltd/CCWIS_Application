@@ -1,0 +1,5 @@
+# Copy to backend.hcl (git-ignored). The state bucket is created once per account by the platform team.
+bucket     = "ccwis-terraform-state-<account-id>"
+key        = "demo/terraform.tfstate"
+region     = "us-gov-west-1"
+kms_key_id = "alias/ccwis-terraform-state"

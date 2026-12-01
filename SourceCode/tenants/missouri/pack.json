@@ -1,0 +1,206 @@
+{
+  "pack": "missouri",
+  "description": "Missouri tenant pack (increment 262): the agency, its counties with Census FIPS codes, tenant roles, synthetic test staff and branding. Tenant data only: nothing here changes the product defaults or another tenant.",
+  "agency": {
+    "name": "Missouri Children's Division",
+    "type": "state",
+    "timeZone": "America/Chicago",
+    "stateFips": "29"
+  },
+  "branding": {
+    "logoFileVariable": "TENANT_LOGO_FILE",
+    "logoAlt": "Missouri Department of Social Services",
+    "source": "https://dss.mo.gov/sites/mydss/files/dss_bootstrap_headerlogo_0.png (440 x 100 PNG), trimmed to its artwork (112 x 88) so it shows large in the header. Kept outside the code repository; the seed reads the file named by TENANT_LOGO_FILE."
+  },
+  "settings": {
+    "$comment": "Agency versions of product settings (decision table key => rule id => value), applied by tools/seed-tenant-pack.mjs as one promoted change package. The Missouri colour theme is the agency default; a user's own pick still wins.",
+    "ui.layout": { "default-theme": "missouri" },
+    "casework.office-hours": { "weekdays": { "officeHours": true }, "other": { "officeHours": true } }
+  },
+  "regions": [
+    {
+      "key": "placeholder",
+      "name": "Children's Division Region (to be confirmed)",
+      "note": "The RFP says the Children's Division works through six regional offices but does not say which county belongs to which region, so every county sits under this one placeholder until the mapping is confirmed."
+    }
+  ],
+  "roles": [
+    {
+      "key": "appeal-coordinator",
+      "name": "Appeal coordinator",
+      "grantsLike": "appeal",
+      "note": "A Missouri tenant role. Exactly the product appeal worker's permissions; nothing added."
+    },
+    {
+      "key": "admin",
+      "name": "Administrator",
+      "grants": [
+        ["platform.session.read", "read"],
+        ["config.change-package.read", "use"],
+        ["config.change-package.author", "use"],
+        ["config.change-package.approve", "use"],
+        ["config.change-package.promote", "use"],
+        ["config.code-table.read", "read"],
+        ["documents.document.read", "read"],
+        ["documents.document.upload", "use"],
+        ["search.global.read", "read"],
+        ["platform.org-unit.manage", "use"],
+        ["platform.branding.manage", "use"],
+        ["person.person.read", "read"],
+        ["interfaces.adapter.read", "read"]
+      ]
+    }
+  ],
+  "staff": {
+    "passwordVariable": "DEV_USER_PASSWORD",
+    "teamsPerCounty": 5,
+    "counties": [
+      { "fips": "29095", "slug": "jackson" },
+      { "fips": "29189", "slug": "stlouis-county" },
+      { "fips": "29510", "slug": "stlouis-city" },
+      { "fips": "29077", "slug": "greene" },
+      { "fips": "29019", "slug": "boone" }
+    ],
+    "perCounty": [
+      { "role": "intake", "login": "intake", "count": 5, "home": "team" },
+      { "role": "caseworker", "login": "caseworker", "count": 5, "home": "team" },
+      { "role": "casesup", "login": "supervisor", "count": 5, "home": "team" },
+      { "role": "appeal-coordinator", "login": "appeal", "count": 2, "home": "county" }
+    ],
+    "administrators": [
+      { "login": "mo.admin.01", "name": "Rowan Hartsell", "role": "admin", "home": "state" }
+    ],
+    "firstNames": [
+      "Avery",
+      "Blake",
+      "Camden",
+      "Dakota",
+      "Emerson",
+      "Finley",
+      "Greer",
+      "Harper",
+      "Indigo",
+      "Jules",
+      "Kendall",
+      "Lennox",
+      "Marlow",
+      "Nolan",
+      "Oakley",
+      "Peyton",
+      "Quinlan",
+      "Reese",
+      "Sawyer",
+      "Tatum"
+    ],
+    "lastNames": [
+      "Ashbrook",
+      "Bramblewood",
+      "Cedarholt",
+      "Dunmere",
+      "Elmsworth",
+      "Fairhollow",
+      "Glenridge",
+      "Hollins Vale",
+      "Ironwood",
+      "Juniper Lane",
+      "Kestrelton",
+      "Larchmont",
+      "Mossgrove",
+      "Northwold",
+      "Oakhaven",
+      "Pinecroft",
+      "Quarrystone",
+      "Ravensford",
+      "Sablecreek",
+      "Thistledown",
+      "Underhill",
+      "Valemont",
+      "Willowmere"
+    ]
+  },
+  "providers": {
+    "$comment": "Synthetic placement providers (increment 289) until the provider product sends Missouri resource homes and facilities: every kind of provider in each staffed county, so a worker can validate the placement flow (search, select, capacity, household). Names, addresses and phones are fictitious (SYN prefix, 555-01xx range). Values are product codes: provider-type, licence-status, provider-sector, placement-provider-category, placement-structure, placement-child-characteristic, bundled-placement-service.",
+    "state": "MO",
+    "perCounty": [
+      {
+        "label": "Foster Home",
+        "type": "foster-home",
+        "licence": "licensed",
+        "capacity": 6,
+        "sector": "public",
+        "category": "resource-home",
+        "preferred": true,
+        "structures": ["regular-foster-care", "emergency-foster-care", "pre-finalized-adoptive-home"],
+        "characteristics": ["sibling-group"],
+        "ages": [0, 17],
+        "household": true
+      },
+      {
+        "label": "Agency Foster Home",
+        "type": "foster-home",
+        "licence": "licensed",
+        "capacity": 3,
+        "sector": "private",
+        "category": "treatment-foster-home",
+        "structures": ["agency-foster-home", "regular-foster-care"],
+        "characteristics": ["behavioral-needs", "medically-fragile"],
+        "bundled": ["treatment-foster-care", "respite"],
+        "ages": [0, 17],
+        "household": true
+      },
+      {
+        "label": "Kinship Home",
+        "type": "kin-home",
+        "licence": "provisional",
+        "capacity": 3,
+        "sector": "public",
+        "category": "kinship-home",
+        "structures": ["relative-foster-care"],
+        "characteristics": ["sibling-group"],
+        "ages": [0, 17],
+        "household": true
+      },
+      {
+        "label": "Group Home",
+        "type": "group-home",
+        "licence": "licensed",
+        "capacity": 8,
+        "sector": "private",
+        "category": "group-care",
+        "structures": ["group-home"],
+        "characteristics": ["behavioral-needs"],
+        "ages": [12, 17]
+      },
+      {
+        "label": "Residential Centre",
+        "type": "residential",
+        "licence": "licensed",
+        "capacity": 16,
+        "sector": "private",
+        "category": "residential-treatment",
+        "structures": ["residential-treatment", "qualified-residential"],
+        "characteristics": ["behavioral-needs", "developmental-disability"],
+        "bundled": ["therapeutic-services"],
+        "ages": [10, 17]
+      },
+      {
+        "label": "Independent Living",
+        "type": "independent-living",
+        "licence": "licensed",
+        "capacity": 4,
+        "sector": "private",
+        "category": "independent-living",
+        "structures": ["independent-living"],
+        "characteristics": ["pregnant-parenting"],
+        "ages": [16, 21]
+      }
+    ],
+    "counties": [
+      { "fips": "29095", "city": "Kansas City", "zip": "64106" },
+      { "fips": "29189", "city": "Clayton", "zip": "63105" },
+      { "fips": "29510", "city": "St. Louis", "zip": "63103" },
+      { "fips": "29077", "city": "Springfield", "zip": "65806" },
+      { "fips": "29019", "city": "Columbia", "zip": "65201" }
+    ]
+  }
+}

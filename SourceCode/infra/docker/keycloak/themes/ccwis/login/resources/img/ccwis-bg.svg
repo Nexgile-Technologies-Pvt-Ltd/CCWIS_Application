@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- CCWIS sign-in background (increment 81): original artwork in the logo's colours; a sky, the
+       continuity-of-care ring, rolling hills and small homes, each with a heart. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8F4FC"/>
+      <stop offset="0.6" stop-color="#F7FBFE"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="hillA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFE0F6"/>
+      <stop offset="1" stop-color="#9CCBEE"/>
+    </linearGradient>
+    <linearGradient id="hillB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7CC4F2"/>
+      <stop offset="1" stop-color="#4F8FD0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CC4F2"/>
+      <stop offset="1" stop-color="#2F6DB5"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE9C7" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFE9C7" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="home" viewBox="0 0 60 60">
+      <path d="M8 30 L30 10 L52 30" fill="none" stroke="#2F6DB5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M30 52 C19 44 15 39 17.6 34 C20.2 29 26 29.4 30 34 C34 29.4 39.8 29 42.4 34 C45 39 41 44 30 52 Z" fill="#E0303A"/>
+    </symbol>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1270" cy="210" r="260" fill="url(#sun)"/>
+  <g fill="none" stroke="url(#ring)" stroke-width="18" stroke-linecap="round" opacity="0.10">
+    <path d="M140 420 A560 560 0 0 1 1460 420"/>
+    <path d="M1460 640 A560 560 0 0 1 140 640"/>
+  </g>
+  <g fill="none" stroke="url(#ring)" stroke-width="6" stroke-linecap="round" opacity="0.12">
+    <path d="M300 430 A420 420 0 0 1 1300 430"/>
+  </g>
+  <path d="M0 760 C220 690 420 700 620 745 C820 790 1040 700 1260 690 C1420 684 1520 712 1600 730 L1600 1000 L0 1000 Z" fill="url(#hillA)" opacity="0.65"/>
+  <path d="M0 850 C260 790 520 820 760 860 C1000 900 1240 830 1600 820 L1600 1000 L0 1000 Z" fill="url(#hillB)" opacity="0.55"/>
+  <g opacity="0.35">
+    <use href="#home" x="170" y="690" width="54" height="54"/>
+    <use href="#home" x="560" y="700" width="40" height="40"/>
+    <use href="#home" x="1080" y="650" width="46" height="46"/>
+    <use href="#home" x="1380" y="680" width="38" height="38"/>
+    <use href="#home" x="820" y="770" width="34" height="34"/>
+  </g>
+</svg>

@@ -1,0 +1,124 @@
+<section class="ds-card ds-banded removals" aria-labelledby="sc-h">
+  <header>
+    <h2 id="sc-h">Plan of Safe Care (POSC)</h2>
+  </header>
+  <div class="ds-card-body">
+    <p class="ds-muted">
+      A Plan of Safe Care supports a substance-exposed newborn and the caregivers. It can be created once the
+      newborn is flagged in the person profile and the Caregiver Substance Use Screening on the Assessments
+      tab is approved; the supervisor approves the plan.
+    </p>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        }
+      </ds-alert>
+    }
+    @for (p of plans(); track p.id) {
+      <article class="episode" [attr.aria-labelledby]="'sc-' + p.id">
+        <h3 class="h3" [id]="'sc-' + p.id">
+          {{ childName(p.childPersonId) }} · version {{ p.versionNo }}
+          <ds-status-chip [label]="label(p.status)" [tone]="statusOf(p.status).tone" />
+        </h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="medical_services" [size]="20" />Screening</h4>
+            <dl class="ds-dl">
+              @if (needsPads(p)) {
+                <dt>Caregiver screening</dt>
+                <!-- Increment 206: a screening recorded on the version 2 form has no single result. -->
+                <dd>
+                  {{
+                    p.pads
+                      ? p.pads['result']
+                        ? answer(p.pads, 'result', 'pads-result')
+                        : 'Recorded'
+                      : 'Not recorded'
+                  }}
+                </dd>
+              }
+              <dt>Date</dt>
+              <dd>{{ answer(p.plan, 'planDate') }}</dd>
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="verified" [size]="20" />Decision</h4>
+            <dl class="ds-dl">
+              <dt>Service status decision</dt>
+              <dd>{{ answer(p.plan, 'serviceStatusDecision', 'posc-service-status') }}</dd>
+              <dt>Additional comments</dt>
+              <dd>{{ answer(p.plan, 'additionalComments') }}</dd>
+              @if (p.decisionNote) {
+                <dt>Supervisor's note</dt>
+                <dd>{{ p.decisionNote }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+        @if (canWork() && (p.status === 'draft' || p.status === 'returned')) {
+          @if (forms(); as f) {
+            @if (needsPads(p)) {
+              <ds-form-renderer
+                [definition]="f.pads"
+                [options]="options(f.pads)"
+                [initial]="p.pads"
+                submitLabel="Save the screening"
+                (submitted)="saveForm(p, 'pads', $event)"
+              />
+            }
+            <ds-form-renderer
+              [definition]="f.plan"
+              [options]="options(f.plan)"
+              [initial]="p.plan"
+              [context]="context()"
+              submitLabel="Save the plan"
+              (submitted)="saveForm(p, 'plan', $event)"
+            />
+          }
+          <ds-checklist [items]="p.checks" />
+          <div class="ds-field">
+            <label [for]="'sc-sup-' + p.id">Send for approval to</label>
+            <select [id]="'sc-sup-' + p.id" name="supervisor" [(ngModel)]="supervisorId">
+              <option value="">Any supervisor</option>
+              @for (s of supervisors(); track s.id) {
+                <option [value]="s.id">{{ s.displayName }}</option>
+              }
+            </select>
+          </div>
+          <button
+            type="button"
+            class="ds-btn primary"
+            (click)="submit(p)"
+            [disabled]="busy() || !p.checks.every((c) => c.met)"
+          >
+            <ds-icon name="send" [size]="18" /> Submit for approval
+          </button>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No Plan of Safe Care yet.</p>
+    }
+
+    @if (canWork() && canStart().length) {
+      <form class="sub" (ngSubmit)="start()">
+        <fieldset>
+          <legend>Create Plan of Safe Care (POSC)</legend>
+          <div class="ds-field">
+            <label for="sc-child">Newborn <span class="ds-req">(required)</span></label>
+            <select id="sc-child" name="child" [(ngModel)]="childPersonId">
+              <option value="">Choose a child…</option>
+              @for (m of canStart(); track m.personId) {
+                <option [value]="m.personId">{{ childName(m.personId) }}</option>
+              }
+            </select>
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy() || !childPersonId">
+            <ds-icon name="add" [size]="18" /> Create Plan of Safe Care (POSC)
+          </button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

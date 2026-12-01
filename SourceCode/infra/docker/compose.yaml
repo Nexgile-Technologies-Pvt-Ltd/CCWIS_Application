@@ -1,0 +1,84 @@
+# Development stack (engineering-standard §7.5): PostgreSQL 16, Keycloak, OpenSearch, S3-compatible store, Redpanda.
+# Usage: copy .env.example to .env, set passwords, then `pnpm dev:stack`. Synthetic data only.
+# Ports bind to 127.0.0.1 so nothing is exposed beyond this machine.
+name: ccwis
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    ports: ['127.0.0.1:${POSTGRES_PORT:-5433}:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?set in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set in .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${POSTGRES_USER}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_HEALTH_ENABLED: 'true'
+    ports: ['127.0.0.1:${KEYCLOAK_PORT:-8080}:8080']
+    volumes:
+      - ./keycloak/realm-ccwis.json:/opt/keycloak/data/import/realm-ccwis.json:ro
+      # Increment 81: the CCWIS sign-in theme.
+      - ./keycloak/themes/ccwis:/opt/keycloak/themes/ccwis:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.2
+    environment:
+      discovery.type: single-node
+      # Dev only: the security plugin is disabled on a loopback-bound port; never in shared environments.
+      DISABLE_SECURITY_PLUGIN: 'true'
+      DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ['127.0.0.1:9200:9200']
+    volumes:
+      - osdata:/usr/share/opensearch/data
+
+  # S3-compatible object store. The engineering standard names MinIO, but MinIO no longer publishes
+  # pullable images (2025); SeaweedFS stands in for dev only. Production uses Amazon S3 (ADR to confirm).
+  object-store:
+    image: chrislusf/seaweedfs:3.97
+    command: ['server', '-dir=/data', '-s3', '-s3.port=8333']
+    environment:
+      AWS_ACCESS_KEY_ID: ${OBJECT_STORE_ACCESS_KEY:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${OBJECT_STORE_SECRET_KEY:?set in .env}
+    ports: ['127.0.0.1:8333:8333']
+    volumes:
+      - objectdata:/data
+
+  redpanda:
+    image: redpandadata/redpanda:v24.3.11
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports: ['127.0.0.1:19092:19092']
+    volumes:
+      - rpdata:/var/lib/redpanda/data
+
+volumes:
+  pgdata:
+  osdata:
+  objectdata:
+  rpdata:

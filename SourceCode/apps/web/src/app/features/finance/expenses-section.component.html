@@ -1,0 +1,211 @@
+<section class="ds-card removals" aria-labelledby="ex-h">
+  <header>
+    <h2 id="ex-h">Provider expenses</h2>
+  </header>
+  <div class="ds-card-body">
+    <p class="ds-muted">One-time costs for a child's placement that the monthly board rate does not cover.</p>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    @for (e of view()?.payments ?? []; track e.id) {
+      <article class="episode" [attr.aria-labelledby]="'ex-' + e.id">
+        <h3 class="h3" [id]="'ex-' + e.id">
+          {{ codes.label('ancillary-payment-type', e.paymentType) }} · {{ money(e.amountCents) }}
+          <ds-status-chip [label]="label(e.status)" [tone]="statusOf(e.status).tone" />
+        </h3>
+        <div class="ds-detail-groups">
+          <section class="ds-detail-group">
+            <h4><ds-icon name="attach_money" [size]="20" />Expense</h4>
+            <dl class="ds-dl">
+              <dt>Child</dt>
+              <dd>{{ name(e.childPersonId) }}</dd>
+              <dt>Provider</dt>
+              <dd>{{ e.providerName }}</dd>
+              <dt>Dates</dt>
+              <dd>{{ date(e.fromOn) }} to {{ date(e.toOn) }}</dd>
+              @if (e.comments) {
+                <dt>Comments</dt>
+                <dd>{{ e.comments }}</dd>
+              }
+            </dl>
+          </section>
+          <section class="ds-detail-group">
+            <h4><ds-icon name="verified" [size]="20" />Approval</h4>
+            <dl class="ds-dl">
+              <dt>Approvals</dt>
+              <dd>
+                <ol>
+                  @for (l of e.levels; track l; let i = $index) {
+                    <li>
+                      {{ level(l) }}:
+                      @if (i < e.approvedLevels) {
+                        approved
+                      } @else if (l === e.nextLevel) {
+                        waiting
+                      } @else {
+                        not yet
+                      }
+                    </li>
+                  }
+                </ol>
+              </dd>
+              @if (e.calculation; as c) {
+                <dt>Calculated</dt>
+                <dd>
+                  <ul class="plain">
+                    @for (l of c.result.trace; track $index) {
+                      <li>{{ l.label }}: {{ l.value }}</li>
+                    }
+                  </ul>
+                </dd>
+              }
+              @if (e.decisionNote && e.status === 'returned') {
+                <dt>Returned because</dt>
+                <dd>{{ e.decisionNote }}</dd>
+              }
+            </dl>
+          </section>
+        </div>
+        @if (e.status === 'submitted' && canRequest()) {
+          <button type="button" class="ds-btn" [disabled]="busy()" (click)="withdraw(e)">
+            Withdraw the expense
+          </button>
+        }
+      </article>
+    } @empty {
+      <p class="ds-muted">No provider expenses requested on this case.</p>
+    }
+
+    @if (canRequest() && placements().length) {
+      <form class="sub" (ngSubmit)="request()">
+        <fieldset class="ds-form-group">
+          <legend><ds-icon name="attach_money" [size]="20" />Request a provider expense</legend>
+          <div class="ds-field">
+            <label for="ex-pl">Placement</label>
+            <select id="ex-pl" name="placement" [(ngModel)]="draft.placementId">
+              <option value="">Choose…</option>
+              @for (p of placements(); track p.id) {
+                <option [value]="p.id">{{ p.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="ex-type">Payment type</label>
+            <select id="ex-type" name="type" [(ngModel)]="draft.paymentType">
+              <option value="">Choose…</option>
+              @for (o of codes.options('ancillary-payment-type'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="ex-from">From</label>
+            <input id="ex-from" name="from" type="date" [(ngModel)]="draft.fromOn" />
+          </div>
+          <div class="ds-field">
+            <label for="ex-to">To</label>
+            <input id="ex-to" name="to" type="date" [(ngModel)]="draft.toOn" />
+          </div>
+          @if (isChildCare()) {
+            <div class="ds-field">
+              <label for="ex-cc-type">Child-care provider type</label>
+              <select id="ex-cc-type" name="providerType" [(ngModel)]="draft.providerType">
+                <option value="">Choose…</option>
+                @for (o of codes.options('child-care-provider-type'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="ex-cc-region">Rate region</label>
+              <select id="ex-cc-region" name="region" [(ngModel)]="draft.region">
+                <option value="">Choose…</option>
+                @for (o of codes.options('child-care-region'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="ex-cc-unit">Unit of care</label>
+              <select id="ex-cc-unit" name="unit" [(ngModel)]="draft.unit">
+                @for (o of codes.options('child-care-unit'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="ds-field">
+              <label for="ex-cc-qty">How many units in these dates</label>
+              <input
+                id="ex-cc-qty"
+                name="quantity"
+                type="number"
+                min="1"
+                step="1"
+                [(ngModel)]="draft.quantity"
+              />
+            </div>
+            <button type="button" class="ds-btn" [disabled]="busy() || !canCalculate()" (click)="calculate()">
+              Calculate the child care
+            </button>
+            <div aria-live="polite">
+              @if (calculated(); as r) {
+                <p>
+                  <strong>Authorised amount: {{ money(r.amountCents) }}</strong>
+                </p>
+                <ul class="plain">
+                  @for (l of r.trace; track $index) {
+                    <li>{{ l.label }}: {{ l.value }}</li>
+                  }
+                </ul>
+                <p class="ds-muted">Rules: {{ r.ruleRefs.join(', ') }}</p>
+              }
+            </div>
+          } @else {
+            <div class="ds-field">
+              <label for="ex-amount">Cost cap (dollars)</label>
+              <input
+                id="ex-amount"
+                name="amount"
+                type="number"
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="draft.amount"
+              />
+            </div>
+          }
+          <div class="ds-field">
+            <label for="ex-comments">Comments</label>
+            <textarea
+              id="ex-comments"
+              name="comments"
+              rows="2"
+              maxlength="2000"
+              [(ngModel)]="draft.comments"
+            ></textarea>
+          </div>
+          <button
+            type="submit"
+            class="ds-btn"
+            [disabled]="
+              busy() ||
+              !draft.placementId ||
+              !draft.paymentType ||
+              !draft.fromOn ||
+              !draft.toOn ||
+              (isChildCare() ? !canCalculate() : !draft.amount)
+            "
+          >
+            Send for approval
+          </button>
+        </fieldset>
+      </form>
+    }
+  </div>
+</section>

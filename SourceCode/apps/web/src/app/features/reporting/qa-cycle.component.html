@@ -1,0 +1,166 @@
+@if (cycle(); as c) {
+  <ds-breadcrumb [crumbs]="[{ label: 'QA case reviews', link: '/app/reporting/qa' }, { label: c.name }]" />
+  <!-- Increment 260 (look kit): the header card with the orange accent, pills and fact strip. -->
+  <ds-record-header
+    accent="highlight"
+    [title]="c.name"
+    [subtitle]="label(c.status)"
+    [meta]="[
+      {
+        label: 'Sample',
+        value: c.reviews.length + (c.poolSize !== null ? ' of ' + c.poolSize + ' eligible' : ''),
+      },
+      { label: 'Approved', value: done() + ' of ' + c.reviews.length },
+      { label: 'Period under review', value: period() },
+      { label: 'Seed', value: c.seed !== null ? '' + c.seed : 'Not drawn' },
+    ]"
+  >
+    <ng-container eyebrow>
+      <ds-status-chip [label]="label(c.status)" [tone]="cycleTone(c.status)" />
+    </ng-container>
+    <button type="button" class="ds-btn accent no-print" (click)="print()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+    @if (canManage() && c.status === 'configured') {
+      <button type="button" class="ds-btn primary" (click)="sample()" [disabled]="busy()">
+        Draw the sample
+      </button>
+    }
+    <button
+      type="button"
+      class="ds-btn"
+      (click)="exportLog()"
+      [disabled]="busy() || c.status === 'configured'"
+    >
+      Export the audit log
+    </button>
+  </ds-record-header>
+  <!-- Increment 196: the cycle, with the at-a-glance rail on the right. -->
+  <ds-record-layout stickyRail railLabel="Cycle at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      mode="links"
+      label="Cycle sections"
+      [numbered]="true"
+      [groups]="[{ items: sections() }]"
+      [orientation]="ui.sectionMenu()"
+    />
+    <ccwis-glance-rail
+      rail
+      label="Cycle at a glance"
+      [figures]="glance.figures(c)"
+      [alerts]="glance.alerts(c)"
+      [people]="glance.people(c)"
+      peopleHeading="QA reviewers"
+      [activity]="glance.activity(c)"
+      (picked)="jump($event)"
+    >
+      <ccwis-useful-links />
+    </ccwis-glance-rail>
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        @for (d of p.details; track $index) {
+          <p>{{ d.message }}</p>
+        } @empty {
+          <p>{{ p.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <section class="ds-card ds-banded block" aria-labelledby="qr-h">
+      <header><h2 id="qr-h">Sampled cases</h2></header>
+      <div class="ds-card-body">
+        <p class="ds-muted">Instrument {{ c.instrument.key }}, version {{ c.instrument.version }}.</p>
+        @for (r of c.reviews; track r.id) {
+          <article class="block" [attr.aria-labelledby]="'qr-' + r.id">
+            <h3 class="h3" [id]="'qr-' + r.id">
+              {{ r.caseNumber }}
+              <ds-status-chip [label]="status(r.status).label" [tone]="status(r.status).tone" />
+            </h3>
+            @if (r.reviewerName) {
+              <p class="ds-muted">
+                Reviewer: {{ r.reviewerName }}
+                @if (r.completedAt) {
+                  · approved {{ date(r.completedAt) }}
+                }
+                @if (r.outcome) {
+                  · {{ codes.label('qa-outcome', r.outcome) }}
+                }
+              </p>
+            }
+            <p>
+              <a [routerLink]="['/app/reporting/qa/reviews', r.id]"
+                >Open the review<span class="sr-only"> of {{ r.caseNumber }}</span></a
+              >
+              @if (canReadCases() && c.status === 'sampled') {
+                ·
+                <a [routerLink]="['/app/casework/cases', r.caseId]"
+                  >Open the case<span class="sr-only"> {{ r.caseNumber }}</span></a
+                >
+              }
+            </p>
+            @if (assignable(r)) {
+              <div class="month">
+                <div class="ds-field">
+                  <label [for]="'qa-rv-' + r.id">Reviewer for {{ r.caseNumber }}</label>
+                  <select [id]="'qa-rv-' + r.id" [name]="'rv-' + r.id" [(ngModel)]="choice[r.id]">
+                    <option value="">Choose…</option>
+                    @for (u of reviewers(); track u.id) {
+                      <option [value]="u.id">{{ u.name }}</option>
+                    }
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  class="ds-btn"
+                  (click)="assign(r)"
+                  [disabled]="busy() || !choice[r.id] || choice[r.id] === r.reviewerId"
+                >
+                  Assign<span class="sr-only"> {{ r.caseNumber }}</span>
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <p class="ds-muted">The sample has not been drawn yet.</p>
+        }
+      </div>
+    </section>
+
+    @if (c.status !== 'configured') {
+      <ccwis-qa-results [cycleId]="c.id" />
+    }
+
+    @if (canManage() && c.status === 'sampled') {
+      <form id="qc-close" class="ds-card block" (ngSubmit)="close()">
+        <div class="ds-card-body">
+          <fieldset>
+            <legend>Close the cycle</legend>
+            <div class="ds-field">
+              <label for="qc-note">Summary of findings</label>
+              <textarea id="qc-note" name="note" rows="3" maxlength="4000" [(ngModel)]="closeNote"></textarea>
+            </div>
+            <button
+              type="submit"
+              class="ds-btn"
+              [disabled]="busy() || done() < c.reviews.length || closeNote.trim().length < 5"
+            >
+              Close the cycle
+            </button>
+            @if (done() < c.reviews.length) {
+              <p class="ds-hint">Every sampled case's review must be approved first.</p>
+            }
+          </fieldset>
+        </div>
+      </form>
+    }
+    @if (c.closeNote) {
+      <p class="block"><strong>Findings:</strong> {{ c.closeNote }}</p>
+    }
+  </ds-record-layout>
+}

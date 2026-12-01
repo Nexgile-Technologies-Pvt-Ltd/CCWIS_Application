@@ -1,0 +1,94 @@
+@let c = case();
+@if (problem(); as p) {
+  <p class="ds-error" role="alert">{{ p }}</p>
+}
+@for (a of c.allegations; track a.id) {
+  <details class="panel" open>
+    <summary>
+      Victim: {{ who(a.victimPersonId) }} | Maltreatment type:
+      {{ codes.label('maltreatment-type', a.type) }} | Alleged maltreator: {{ who(a.maltreatorPersonId) }}
+    </summary>
+    <div class="panel-body">
+      <div
+        class="table-wrap"
+        role="region"
+        tabindex="0"
+        [attr.aria-label]="'Finding for ' + who(a.victimPersonId)"
+      >
+        <table class="ds-table">
+          <caption class="sr-only">
+            Finding for
+            {{
+              who(a.victimPersonId)
+            }},
+            {{
+              codes.label('maltreatment-type', a.type)
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Victim Name</th>
+              <th scope="col">Maltreatment Type</th>
+              <th scope="col">Alleged Maltreator</th>
+              <th scope="col">Relationship to Maltreator</th>
+              <th scope="col">Findings</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ who(a.victimPersonId) }}</td>
+              <td>{{ codes.label('maltreatment-type', a.type) }}</td>
+              <td>{{ who(a.maltreatorPersonId) }}</td>
+              <td>{{ relationship(a) }}</td>
+              <td>
+                @if (canWork()) {
+                  <label class="sr-only" [for]="'fd-' + a.id">Findings</label>
+                  <select [id]="'fd-' + a.id" [value]="a.finding?.finding ?? ''" (change)="choose(a, $event)">
+                    <option value="">Select Option</option>
+                    @for (f of codes.options('finding'); track f.key) {
+                      <option [value]="f.key" [selected]="a.finding?.finding === f.key">{{ f.label }}</option>
+                    }
+                  </select>
+                } @else {
+                  {{ a.finding ? codes.label('finding', a.finding.finding) : '—' }}
+                }
+              </td>
+              <td>
+                @if (a.finding; as f) {
+                  <div class="row-actions">
+                    <button type="button" class="ds-btn small" (click)="openDialog(a, f.finding, true)">
+                      View<span class="sr-only"> the finding for {{ who(a.victimPersonId) }}</span>
+                    </button>
+                    @if (canWork()) {
+                      <button type="button" class="ds-btn small" (click)="openDialog(a, f.finding, false)">
+                        Edit<span class="sr-only"> the finding for {{ who(a.victimPersonId) }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      @if (explanations(); as def) {
+        <ds-form-renderer
+          [definition]="def"
+          [initial]="ff()?.byAllegation?.[a.id] ?? null"
+          [readOnly]="!canWork()"
+          [busy]="busy()"
+          submitLabel="Save"
+          (submitted)="saveExplanations(a.id, $event)"
+        />
+      }
+      <ccwis-change-history
+        [entries]="ff()?.audit?.[a.id] ?? []"
+        [caption]="'Changes to the finding for ' + who(a.victimPersonId)"
+      />
+    </div>
+  </details>
+} @empty {
+  <p class="ds-muted">No allegations on this case.</p>
+}
+<ccwis-finding-dialog (saved)="changed.emit($event)" />

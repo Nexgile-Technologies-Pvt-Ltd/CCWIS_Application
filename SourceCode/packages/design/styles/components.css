@@ -1,0 +1,424 @@
+/*
+ * Shared control styles (engineering-standard §5a): buttons, fields, cards and tone helpers.
+ * Theme tokens only; every tone is paired with an icon or text so colour is never the only signal.
+ */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  border: 2px solid var(--primary);
+  background: var(--bg);
+  color: var(--primary);
+  text-decoration: none;
+}
+.ds-btn:hover {
+  background: var(--bg-alt);
+}
+.ds-btn.primary {
+  background: var(--primary);
+  color: var(--bg);
+}
+.ds-btn.primary:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+/* Increment 224 (intake redesign): an outlined button in the record accent (Print on an intake record). */
+.ds-btn.accent {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+.ds-btn.small {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.875rem;
+}
+.ds-btn[disabled],
+.ds-btn[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ds-field {
+  margin: 0 0 1rem;
+}
+.ds-field > label,
+.ds-field > .ds-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.ds-field .ds-hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0 0 0.25rem;
+}
+.ds-field input:not([type='checkbox']):not([type='radio']),
+.ds-field select,
+.ds-field textarea {
+  font: inherit;
+  width: 100%;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--text);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+.ds-field .ds-req {
+  font-weight: 400;
+  color: var(--muted);
+}
+.ds-check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.35rem 0;
+}
+.ds-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 1rem;
+}
+
+/* Increment 224: softer cards (12px radius, a quiet shadow, a lighter frame) on the page canvas. */
+.ds-card {
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, var(--bg));
+  border-radius: var(--radius-card, 12px);
+  box-shadow: var(--elev-card, var(--elev-1));
+  overflow: hidden;
+}
+.ds-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.ds-card > header h2,
+.ds-card > header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.ds-card > .ds-card-body {
+  padding: 0.75rem 1rem 1rem;
+}
+
+.ds-layout-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.ds-layout-three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (max-width: 1100px) {
+  .ds-layout-main,
+  .ds-layout-three {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ds-stack > * + * {
+  margin-top: 1rem;
+}
+.ds-muted {
+  color: var(--muted);
+}
+.ds-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+/* Increment 224: the two-column label and value read view, with room between the columns. */
+.ds-dl {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) 1fr;
+  gap: 0.6rem 2rem;
+  margin: 0;
+}
+.ds-dl dt {
+  color: var(--muted);
+}
+.ds-dl dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/*
+ * Increment 251 (look kit, docs/design/look-kit.md): the light blue heading band of a section card
+ * built from `.ds-card` (`<section class="ds-card ds-banded">`); `ds-section-card banded` draws the
+ * same band. Record section cards and wizard steps use it. On a record page (`.ds-record`, below)
+ * the band is the quieter raised surface of the 2026-11-06 mockup.
+ */
+/* Increment 251: the column of rail cards (`<div rail class="ds-rail-stack">`). */
+.ds-rail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--density-gap);
+}
+/*
+ * Increment 254 (look kit append): the grid pill of increment 224 for hand-written tables
+ * (`<span class="ds-pill tone-warning">Overdue</span>`), the same look as a `ds-data-grid` column's
+ * `pill`. The words carry the meaning; the tone only tints the pill.
+ */
+.ds-pill {
+  display: inline-block;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ds-pill.tone-info {
+  background: var(--info-subtle);
+  border-color: var(--info);
+}
+.ds-pill.tone-success {
+  background: var(--success-subtle);
+  border-color: var(--success);
+}
+.ds-pill.tone-warning {
+  background: var(--warning-subtle);
+  border-color: var(--warning);
+}
+.ds-pill.tone-error {
+  background: var(--error-subtle);
+  border-color: var(--error);
+}
+
+/*
+ * 2026-11-06 (record mockup approved by the product owner): record pages (`ds-record-layout`, and a
+ * `ds-record-header accent="highlight"`) carry `.ds-record`: their section bands are the quiet
+ * raised surface. Colours follow the selected theme only (product owner, 2026-11-06): actions,
+ * the current stage and the current section use the theme's own primary, as on every page.
+ */
+.ds-record {
+  --ds-band: var(--surface-raised);
+  --ds-band-border: var(--border);
+}
+.ds-card.ds-banded > header {
+  background: var(--ds-band, var(--primary-subtle));
+  border-bottom-color: var(--ds-band-border, color-mix(in srgb, var(--primary) 25%, var(--bg)));
+}
+.ds-card.ds-banded > header h2 {
+  font-size: var(--text-lg);
+}
+/*
+ * Unified pass (mockup board "Record details", the "Report information / Key details" cards): on a
+ * record page the label/value read view is one summary style, shared with the record header's
+ * facts: a quiet sentence-case label and a strong value on one row, hairlines between the rows.
+ * On a phone the label sits over its value. Same fields, same order.
+ */
+/*
+ * PO 2026-11-11 (context mockup, all record pages): the read view flows into columns to avoid long
+ * vertical scrolling: each field is its label over its value, hairlines between fields, and the
+ * fields fill up to four columns (down each column in their order) as the width allows; narrow
+ * places (the rail, phones) keep one column. A field never splits across columns.
+ */
+.ds-record .ds-dl {
+  display: block;
+  columns: 4 10rem;
+  column-gap: var(--space-5, 1.5rem);
+}
+.ds-record .ds-dl > dt,
+.ds-record .ds-dl > dd {
+  min-width: 0;
+  line-height: 1.4;
+}
+.ds-record .ds-dl > dt {
+  padding-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  break-after: avoid;
+  break-after: avoid-column;
+}
+.ds-record .ds-dl > dd {
+  margin: 0;
+  padding: 0.125rem 0 var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  break-before: avoid;
+  break-before: avoid-column;
+  break-inside: avoid;
+}
+/* The same when each field is wrapped (`<dl class="ds-dl"><div><dt>…</dt><dd>…</dd></div>…`). */
+.ds-record .ds-dl > div {
+  break-inside: avoid;
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line-soft);
+  line-height: 1.4;
+}
+.ds-record .ds-dl > div > dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.ds-record .ds-dl > div > dd {
+  margin: 0.125rem 0 0;
+  color: var(--text);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* The rail's cards keep the compact label-and-value rows. */
+.ds-record aside .ds-dl {
+  display: grid;
+  columns: auto;
+  grid-template-columns: minmax(6rem, 40%) minmax(0, 1fr);
+  gap: 0 var(--space-3);
+}
+.ds-record aside .ds-dl > dt,
+.ds-record aside .ds-dl > dd {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ds-record aside .ds-dl > :nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+
+/*
+ * PO 2026-11-11 (context mockup): grouped details. A read view whose fields fall into groups shows
+ * each group as a small card with an icon and a heading, the cards side by side in up to four
+ * columns (`<div class="ds-detail-groups"><section class="ds-detail-group"><h3><ds-icon …/>
+ * Demographics</h3><dl class="ds-dl">…</dl></section>…</div>`). Inside a card the fields are one
+ * column. Theme tokens only.
+ */
+.ds-detail-groups {
+  display: grid;
+  /* Up to four cards a row, each at least 10rem; fewer as the width shrinks. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(10rem, calc((100% - 3 * var(--space-3)) / 4))), 1fr)
+  );
+  gap: var(--space-3);
+  align-items: stretch;
+}
+.ds-detail-group {
+  min-width: 0;
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.ds-detail-group > :is(h2, h3, h4, h5, h6) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line, var(--border));
+  font-size: var(--text-md);
+  font-weight: 700;
+  color: var(--text);
+}
+.ds-detail-group > :is(h2, h3, h4, h5, h6) ds-icon {
+  color: var(--primary-dark, var(--primary));
+  flex: none;
+}
+.ds-detail-group > .ds-dl,
+.ds-record .ds-detail-group > .ds-dl {
+  columns: 1;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-1);
+}
+.ds-detail-group > .ds-dl > :last-child {
+  border-bottom: 0;
+}
+/*
+ * Unified pass (record frame): one 16px rhythm. The record layout's content column and rail space
+ * their cards with the layout gap, so a card's own top margin (`.block`) does not add to it, and an
+ * empty element there (a polite live region before it speaks, a rail part with nothing to show)
+ * takes no room. Nothing is hidden: the element stays in place and fills in as before.
+ */
+ds-record-layout .main > .block {
+  margin-top: 0;
+}
+ds-record-layout .main > :empty,
+ds-record-layout .rail > :empty {
+  margin-bottom: calc(-1 * var(--density-gap));
+}
+/* 2026-11-06: the actions in a record header's "More actions" list, one per row. */
+.ds-more-menu .ds-btn {
+  width: 100%;
+  justify-content: flex-start;
+  border-color: transparent;
+}
+.ds-more-menu .ds-btn:hover {
+  border-color: var(--border);
+}
+/* The More actions button sits before the header's filled (primary) actions, which come last. */
+ds-record-header .actions > .more {
+  order: 1;
+}
+ds-record-header .actions > .ds-btn.primary {
+  order: 2;
+}
+
+/*
+ * PO 2026-11-11 (context mockup, add and edit pages too): a form's groups of fields are cards with an
+ * icon and a heading, like the read views (\`<fieldset class="ds-form-group"><legend><ds-icon …/>
+ * Demographics</legend>…</fieldset>\`). The fields inside keep their own layout and order. Groups
+ * stack, or sit two a row where each has at least 24rem (\`<div class="ds-form-groups">\`). The legend
+ * floats so it can be the card's full-width band; the next element clears it.
+ */
+.ds-form-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+html body fieldset.ds-form-group {
+  min-width: 0;
+  margin: 0 0 var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+html body .ds-form-groups > fieldset.ds-form-group {
+  margin: 0;
+}
+html body fieldset.ds-form-group > legend {
+  float: left;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: calc(100% + 2 * var(--space-3));
+  margin: 0 calc(-1 * var(--space-3)) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+html body fieldset.ds-form-group > legend ~ :not(.ds-fg-toggle) {
+  clear: both;
+}
+/* The expand/collapse toggle (form-assist) sits inside the card's band, at its right. */
+html body fieldset.ds-form-group.ds-fg > .ds-fg-toggle {
+  top: var(--space-2);
+  right: var(--space-2);
+}
+html body fieldset.ds-form-group > legend ds-icon {
+  flex: none;
+  color: var(--primary-dark, var(--primary));
+}

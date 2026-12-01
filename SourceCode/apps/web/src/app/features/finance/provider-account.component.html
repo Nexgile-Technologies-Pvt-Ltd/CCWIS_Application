@@ -1,0 +1,415 @@
+@let v = view();
+<!-- Increment 259 (look kit): the breadcrumb, then the header card with the orange accent and its fact strip. -->
+<ds-breadcrumb
+  [crumbs]="[
+    { label: 'Workspace', link: '/app/home' },
+    { label: 'Payments', link: '/app/finance' },
+    { label: 'Receivables', link: '/app/finance/receivables' },
+    { label: v?.provider?.name ?? 'Provider' },
+  ]"
+/>
+<ds-record-header
+  accent="highlight"
+  [title]="v ? 'Accounts receivable · ' + v.provider.name : 'Accounts receivable'"
+  [meta]="
+    v
+      ? [
+          { label: 'Provider ID', value: v.provider.externalId },
+          { label: 'County', value: v.provider.county ?? 'Not recorded' },
+          { label: 'Receivables', value: '' + v.overpayments.length },
+        ]
+      : []
+  "
+>
+  <ng-container eyebrow>
+    <ds-badge tone="info">Provider account</ds-badge>
+  </ng-container>
+  <button type="button" class="ds-btn accent no-print" (click)="print()">
+    <ds-icon name="print" [size]="18" /> Print
+  </button>
+</ds-record-header>
+<p class="intro">What the provider owes, how it is collected and the payment plans.</p>
+<div aria-live="polite">
+  @if (notice()) {
+    <ds-alert type="success">{{ notice() }}</ds-alert>
+  }
+</div>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+
+@if (v) {
+  <!-- Increment 196: the tabs in the left menu (page-menu setting), the panel, the rail on the right. -->
+  <ds-record-layout stickyRail railLabel="Account at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      label="Accounts receivable sections"
+      idPrefix="patab-"
+      panel="pa-panel"
+      [numbered]="true"
+      [groups]="menu"
+      [current]="tab()"
+      [orientation]="ui.sectionMenu()"
+      (selected)="tab.set($any($event))"
+    />
+    <ccwis-glance-rail
+      rail
+      label="Account at a glance"
+      [figures]="glance.figures(v)"
+      [alerts]="glance.alerts(v)"
+      [activity]="glance.activity(v, kind)"
+      historyLabel="See the collection history"
+      (picked)="tab.set($any($event))"
+      (fullHistory)="tab.set('collections')"
+    />
+    <section
+      id="pa-panel"
+      class="ds-card ds-banded"
+      role="tabpanel"
+      [attr.aria-labelledby]="'patab-' + tab()"
+    >
+      <header>
+        <h2>{{ tabLabel() }}</h2>
+      </header>
+      <div class="ds-card-body">
+        @switch (tab()) {
+          @case ('summary') {
+            <ccwis-provider-info
+              [info]="v.information"
+              [name]="v.provider.name"
+              [providerRefId]="v.provider.id"
+            />
+            <h2 class="h3 block">Receivables summary</h2>
+            <dl class="ds-dl">
+              <dt>Provider ID</dt>
+              <dd>{{ v.provider.externalId }}</dd>
+              <dt>Total overpayments</dt>
+              <dd>{{ money(v.summary.totalOverpaymentCents) }}</dd>
+              <dt>Total balance due</dt>
+              <dd>{{ money(v.summary.totalBalanceCents) }}</dd>
+              <dt>Pending approval</dt>
+              <dd>{{ money(v.summary.pendingApprovalCents) }}</dd>
+            </dl>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Receivables by receivable type">
+              <table class="ds-table">
+                <caption>
+                  Receivables by receivable type
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Receivable type</th>
+                    <th scope="col">Current A/R balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of v.summary.byType; track b.type) {
+                    <tr>
+                      <td>{{ typeLabel(b.type) }}</td>
+                      <td>{{ money(b.balanceCents) }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="2">No balance due.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @case ('overpayments') {
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Provider overpayments">
+              <table class="ds-table">
+                <caption>
+                  Provider overpayments
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Receivable detail ID</th>
+                    <th scope="col">Client</th>
+                    <th scope="col">Date identified</th>
+                    <th scope="col">Overpayment</th>
+                    <th scope="col">A/R approval status</th>
+                    <th scope="col">From</th>
+                    <th scope="col">To</th>
+                    <th scope="col">Aging (days)</th>
+                    <th scope="col">Balance</th>
+                    <th scope="col">A/R status</th>
+                    <th scope="col">Collection status</th>
+                    <th scope="col">Write-off amount</th>
+                    <th scope="col">Write-off status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (o of v.overpayments; track o.id) {
+                    <tr>
+                      <td>{{ o.receivableNumber ?? 'New' }}</td>
+                      <td>{{ o.clientName ?? '' }} {{ o.clientNumber ? '(' + o.clientNumber + ')' : '' }}</td>
+                      <td>{{ date(o.identifiedOn) }}</td>
+                      <td>{{ money(o.overpaymentCents) }}</td>
+                      <td>{{ o.approvalStatus }}</td>
+                      <td>{{ o.serviceFrom ? date(o.serviceFrom) : '' }}</td>
+                      <td>{{ o.serviceTo ? date(o.serviceTo) : '' }}</td>
+                      <td>{{ o.agingDays ?? '' }}</td>
+                      <td>{{ money(o.balanceCents) }}</td>
+                      <td>{{ codes.label('ar-status', o.arStatus) }}</td>
+                      <td>{{ codes.label('collection-status', o.collectionStatus) }}</td>
+                      <td>{{ money(o.writeOffCents) }}</td>
+                      <td>{{ o.writeOffStatus ?? '' }}</td>
+                      <td>
+                        <button type="button" class="ds-btn" (click)="details(o)">
+                          Details<span class="sr-only">
+                            of {{ o.receivableNumber ?? 'the new receivable' }}</span
+                          >
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (current(); as o) {
+              <ccwis-overpayment-details
+                [overpayment]="o"
+                [writeOffs]="writeOffsOf(o.id)"
+                [canEnter]="canEnter()"
+                (changed)="changed($event)"
+              />
+            }
+          }
+          @case ('collections') {
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Overpayments collection history">
+              <table class="ds-table">
+                <caption>
+                  Overpayments collection history
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Original payment ID</th>
+                    <th scope="col">Receivable detail ID</th>
+                    <th scope="col">Client ID</th>
+                    <th scope="col">Client name</th>
+                    <th scope="col">Overpayment amount</th>
+                    <th scope="col">Collected amount</th>
+                    <th scope="col">Balance</th>
+                    <th scope="col">Approval status</th>
+                    <th scope="col">A/R status</th>
+                    <th scope="col">Collection status</th>
+                    <th scope="col">Write-off approval status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (o of v.overpayments; track o.id) {
+                    <tr>
+                      <td>{{ o.originalPaymentRef ?? 'Not linked' }}</td>
+                      <td>{{ o.receivableNumber ?? 'New' }}</td>
+                      <td>{{ o.clientNumber ?? '' }}</td>
+                      <td>{{ o.clientName ?? '' }}</td>
+                      <td>{{ money(o.overpaymentCents) }}</td>
+                      <td>{{ money(o.collectedCents) }}</td>
+                      <td>{{ money(o.balanceCents) }}</td>
+                      <td>{{ o.approvalStatus }}</td>
+                      <td>{{ o.arStatus ? codes.label('ar-status', o.arStatus) : '' }}</td>
+                      <td>
+                        {{ o.collectionStatus ? codes.label('collection-status', o.collectionStatus) : '' }}
+                      </td>
+                      <td>{{ o.writeOffStatus ?? '' }}</td>
+                      <td>
+                        <button
+                          type="button"
+                          class="ds-btn"
+                          [attr.aria-pressed]="receiptsFor() === o.id"
+                          (click)="receiptsFor.set(o.id)"
+                        >
+                          View receipts<span class="sr-only">
+                            of {{ o.receivableNumber ?? 'the new receivable' }}</span
+                          >
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="12">No overpayments.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (receiptsFor(); as rid) {
+              <div class="table-wrap" tabindex="0" role="region" aria-label="Offset and receipt payments">
+                <table class="ds-table">
+                  <caption>
+                    Offset and receipt payments of
+                    {{
+                      numberOf(rid) || 'the new receivable'
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Receivable detail ID</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Received or offset date</th>
+                      <th scope="col">Receipt type</th>
+                      <th scope="col">Payment type</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col">Reference</th>
+                      <th scope="col">Entered by</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of collectionsOf(rid); track c.id) {
+                      <tr>
+                        <td>{{ c.receivableNumber ?? '' }}</td>
+                        <td>{{ kind(c.kind) }}</td>
+                        <td>{{ date(c.receivedOn) }}</td>
+                        <td>{{ c.kind === 'receipt' ? codes.label('receipt-method', c.method) : '' }}</td>
+                        <td>{{ codes.label('receivable-payment-type', c.paymentType) }}</td>
+                        <td>{{ money(c.amountCents) }}</td>
+                        <td>{{ c.reference ?? '' }}</td>
+                        <td>{{ c.enteredBy ?? '' }}</td>
+                        <td>{{ entryStatus(c.status) }}</td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="9">No collections yet.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+          @case ('plans') {
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Payment plans">
+              <table class="ds-table">
+                <caption>
+                  Payment plans
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Start date</th>
+                    <th scope="col">End date</th>
+                    <th scope="col">Receivable ID</th>
+                    <th scope="col">Amount due a month</th>
+                    <th scope="col">Percentage</th>
+                    <th scope="col">Months</th>
+                    <th scope="col">Entered by</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of v.paymentPlans; track p.id) {
+                    <tr>
+                      <td>{{ date(p.startOn) }}</td>
+                      <td>{{ date(p.endOn) }}</td>
+                      <td>{{ numberOf(p.receivableId) }}</td>
+                      <td>{{ money(p.monthlyCents) }}</td>
+                      <td>{{ p.percent }}%</td>
+                      <td>{{ p.months }}</td>
+                      <td>{{ p.enteredBy ?? '' }}</td>
+                      <td>{{ p.status === 'active' ? 'Active' : 'Replaced' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="8">No payment plans.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (canEnter() && open().length) {
+              <form class="month block" (ngSubmit)="savePlan()">
+                <fieldset class="ds-form-group">
+                  <legend><ds-icon name="attach_money" [size]="20" />Payment plan details</legend>
+                  <div class="ds-field">
+                    <label for="pp-r">Receivable</label>
+                    <select id="pp-r" name="receivable" [(ngModel)]="plan.receivableId">
+                      <option value="">Choose…</option>
+                      @for (o of open(); track o.id) {
+                        <option [value]="o.id">
+                          {{ o.receivableNumber }} · {{ money(o.balanceCents) }} due
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <fieldset>
+                    <legend>Payment option</legend>
+                    <label class="ds-check"
+                      ><input type="radio" name="option" value="percentage" [(ngModel)]="plan.option" />
+                      Percentage</label
+                    >
+                    <label class="ds-check"
+                      ><input type="radio" name="option" value="monthly-amount" [(ngModel)]="plan.option" />
+                      Monthly amount</label
+                    >
+                    <label class="ds-check"
+                      ><input type="radio" name="option" value="number-of-months" [(ngModel)]="plan.option" />
+                      Number of months</label
+                    >
+                  </fieldset>
+                  <div class="ds-field">
+                    <label for="pp-v">{{
+                      plan.option === 'monthly-amount'
+                        ? 'Monthly amount (dollars)'
+                        : plan.option === 'percentage'
+                          ? 'Percentage'
+                          : 'Number of months'
+                    }}</label>
+                    <input
+                      id="pp-v"
+                      name="value"
+                      type="number"
+                      min="1"
+                      [step]="plan.option === 'monthly-amount' ? 0.01 : 1"
+                      [(ngModel)]="plan.value"
+                    />
+                    <p class="ds-hint">
+                      The other two values and the end date are calculated from the balance.
+                    </p>
+                  </div>
+                  <div class="ds-field">
+                    <label for="pp-s">Start date</label>
+                    <input id="pp-s" name="startOn" type="date" [min]="today" [(ngModel)]="plan.startOn" />
+                  </div>
+                  <div class="ds-field">
+                    <label for="pp-n">Reasons and additional information</label>
+                    <textarea
+                      id="pp-n"
+                      name="reasons"
+                      rows="3"
+                      maxlength="2000"
+                      [(ngModel)]="plan.reasons"
+                    ></textarea>
+                  </div>
+                  <button
+                    type="submit"
+                    class="ds-btn primary"
+                    [disabled]="busy() || !plan.receivableId || !plan.value || !plan.startOn"
+                  >
+                    Save the payment plan
+                  </button>
+                </fieldset>
+              </form>
+            }
+          }
+          @case ('documents') {
+            <ccwis-documents-panel
+              subjectType="finance.provider-account"
+              [subjectId]="v.provider.id"
+              [canUpload]="canEnter()"
+              [heading]="'Documents of ' + v.provider.name"
+            />
+          }
+        }
+      </div>
+    </section>
+  </ds-record-layout>
+}

@@ -1,0 +1,210 @@
+.crumbs {
+  font-size: 0.875rem;
+  margin-bottom: 0.4rem;
+}
+.block {
+  margin-top: 1rem;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+.h3 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.3rem;
+}
+.plain {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.due {
+  margin: 0.5rem 0 0;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.results {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 0.5rem;
+}
+.results th,
+.results td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+/* Increment 160: the household editor. */
+.check {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.member {
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.75rem 0;
+}
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+/* Increment 170: the signatures. */
+.sigs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.sigs img {
+  max-width: 18rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+/* Increment 183: read-only identifying information and inherited sections. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.facts dt {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Increment 188: the IV-E dashboard's program tabs and the determination's section links. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.tabs button {
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 0.25rem solid transparent;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+}
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.scroll {
+  overflow-x: auto;
+}
+/* Increment 196: the record layout (section links, the page, the rail). */
+ds-record-layout {
+  margin-top: 1rem;
+}
+
+/* ---------- Phase 2 page modernization (appearance only; theme tokens only) ---------- */
+
+/* Search filters: one grouped panel, fields share each row, the actions sit at the end. */
+form.inline[role='search'] {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  gap: var(--space-3) var(--space-4);
+}
+form.inline[role='search'] > .ds-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+}
+form.inline[role='search'] > .ds-btn {
+  flex: none;
+}
+
+/* The program tabs: a clear selected state (bold text plus the bar) and a hover tint. */
+.tabs button {
+  min-height: 2.75rem;
+  border-radius: var(--control-radius) var(--control-radius) 0 0;
+}
+.tabs button:hover {
+  background: var(--hover);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* The count above a program list. */
+.ive-total {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Result tables: quiet header band, row hover, dates and ids that never break mid-value. */
+.scroll {
+  position: relative;
+}
+.results th {
+  background: var(--bg-alt);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--line);
+}
+.results td {
+  border-bottom-color: var(--line-soft);
+}
+.results tbody tr:hover > td {
+  background: var(--hover);
+}
+.results .nowrap {
+  white-space: nowrap;
+}
+.results td.empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+/* ---------- Unified pass (record frame): one 16px rhythm between the record's cards ---------- */
+/* On a record page the content column already spaces its cards (the layout's gap), so a card's
+   own top margin doubled it to 32px; nested cards (steps, household, records) keep one gap between
+   them (the content column itself: packages/design/styles/components.css). */
+.ds-record .block,
+:host-context(.ds-record) .block {
+  margin-top: 0;
+}
+:host-context(.ds-record) .block + .block {
+  margin-top: var(--density-gap);
+}
+
+/* Unified pass (U-GRID): the foster care search criteria as a full row of the grid toolbar
+   (no frame of their own: the grid panel groups them). */
+form.inline.in-toolbar[role='search'] {
+  flex: 1 1 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: var(--space-2) var(--space-3);
+}
+form.inline.in-toolbar[role='search'] > .ds-field {
+  flex: 1 1 9rem;
+  max-width: 14rem;
+}

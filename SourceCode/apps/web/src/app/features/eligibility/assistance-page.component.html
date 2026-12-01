@@ -1,0 +1,223 @@
+@if (d(); as d) {
+  <!-- Increment 259 (look kit): the breadcrumb, then the header card with the orange accent. -->
+  <ds-breadcrumb
+    [crumbs]="[
+      { label: 'Workspace', link: '/app/home' },
+      { label: 'IV-E assistance', link: '/app/eligibility/assistance' },
+      { label: d.child?.name ?? 'Determination' },
+    ]"
+  />
+  <ds-record-header
+    accent="highlight"
+    [title]="title() + ' · ' + (d.child?.name ?? '')"
+    [subtitle]="
+      'Case ' +
+      d.caseNumber +
+      (d.periodStart ? ' · period ' + date(d.periodStart) + ' to ' + date(d.periodEnd ?? d.periodStart) : '')
+    "
+    [meta]="[
+      { label: 'Client ID', value: d.child?.personNumber ?? '' },
+      { label: 'Specialist', value: d.specialist?.name || 'Not assigned' },
+      { label: 'Eligibility', value: outcomeLabel(d) },
+    ]"
+  >
+    <ng-container eyebrow>
+      <ds-badge tone="info">{{
+        d.program === 'guardianship' ? 'Guardianship assistance' : 'Adoption assistance'
+      }}</ds-badge>
+      <ds-status-chip [label]="d.statusLabel" [tone]="d.status === 'approved' ? 'success' : 'info'" />
+    </ng-container>
+    <button type="button" class="ds-btn accent no-print" (click)="printPage()">
+      <ds-icon name="print" [size]="18" /> Print
+    </button>
+  </ds-record-header>
+
+  <!-- Increment 196: the determination, with the at-a-glance rail on the right. -->
+  <!-- Increment 259: the numbered section menu on the left; every section shows, the menu moves to it. -->
+  <ds-record-layout stickyRail railLabel="Determination at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      mode="links"
+      label="Determination sections"
+      [numbered]="true"
+      [groups]="menu(d)"
+      [orientation]="ui.sectionMenu()"
+    />
+    <ccwis-glance-rail
+      rail
+      label="Determination at a glance"
+      [figures]="figures(d)"
+      [alerts]="alerts(d)"
+      [people]="people(d)"
+      peopleHeading="On this determination"
+      (picked)="jump($event)"
+    />
+
+    <div aria-live="polite">
+      @if (notice()) {
+        <ds-alert type="success">{{ notice() }}</ds-alert>
+      }
+    </div>
+    @if (problem(); as p) {
+      <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+        <p>{{ p.message }}</p>
+        @for (x of p.details; track $index) {
+          <p>{{ x.field ? x.field + ': ' : '' }}{{ x.message }}</p>
+        }
+      </ds-alert>
+    }
+
+    <ccwis-assistance-details [view]="d" />
+
+    @if (d.canAssign) {
+      <section class="ds-card ds-banded block" aria-labelledby="as-h">
+        <header><h2 id="as-h">Assign an IV-E specialist</h2></header>
+        <div class="ds-card-body">
+          <form class="inline" (ngSubmit)="assign()">
+            <div class="ds-field">
+              <label for="as-w">IV-E specialist <span class="ds-req">(required)</span></label>
+              <select id="as-w" name="w" [(ngModel)]="assignTo">
+                <option value="">Choose…</option>
+                @for (w of specialists(); track w.id) {
+                  <option [value]="w.id">{{ w.displayName }}</option>
+                }
+              </select>
+            </div>
+            <button type="submit" class="ds-btn primary" [disabled]="busy() || !assignTo">Assign</button>
+          </form>
+        </div>
+      </section>
+    }
+
+    @if (acaForm(); as af) {
+      <section class="ds-card ds-banded block" aria-labelledby="aca-h">
+        <header>
+          <h2 id="aca-h">
+            Applicable Child Assessment{{
+              d.acaStatus ? ' · ' + codes.label('ive-aca-status', d.acaStatus) : ''
+            }}
+          </h2>
+        </header>
+        <div class="ds-card-body">
+          <ds-form-renderer [definition]="af" [options]="options(af)" [initial]="d.aca" [readOnly]="true" />
+          <h3 class="h3">Case Worker Details</h3>
+          <div class="sigs">
+            <figure>
+              @if (d.caseworker.signature) {
+                <img [src]="d.caseworker.signature" alt="Caseworker signature" />
+              }
+              <figcaption>
+                Caseworker name: {{ d.caseworker.name || 'Not recorded' }} · Date:
+                {{ d.caseworker.signedOn ? date(d.caseworker.signedOn) : 'Not signed' }}
+              </figcaption>
+            </figure>
+          </div>
+          @if (d.resubmission; as r) {
+            <h3 class="h3">Resubmission of Request</h3>
+            <div class="sigs">
+              <figure>
+                @if (r.signature) {
+                  <img [src]="r.signature" alt="Caseworker signature on the resubmission" />
+                }
+                <figcaption>
+                  Caseworker name: {{ r.name }} · Date: {{ r.signedOn ? date(r.signedOn) : 'Not signed' }}
+                </figcaption>
+              </figure>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="ds-card ds-banded block" aria-labelledby="res-h">
+      <header>
+        <h2 id="res-h">{{ d.kind === 'aca' ? 'Applicability decision' : 'Eligibility details' }}</h2>
+      </header>
+      <div class="ds-card-body">
+        @if (d.components.length) {
+          <ds-data-grid
+            caption="Component status"
+            [columns]="componentColumns"
+            [rows]="d.components"
+            [status]="componentResult"
+            [searchable]="false"
+            [filterable]="false"
+          />
+          @if (d.outcomeBasis; as b) {
+            <p class="ds-muted">Outcome rule {{ b.rule }}: {{ b.citation }}</p>
+          }
+        } @else {
+          <p class="ds-muted">Not determined yet.</p>
+        }
+        @if (d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')) {
+          <button type="button" class="ds-btn" (click)="determine()" [disabled]="busy()">
+            Determine eligibility
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (d.isSpecialist && (d.status === 'in-progress' || d.status === 'returned')) {
+      @if (form(); as f) {
+        <section class="ds-card ds-banded block" aria-labelledby="ws-h">
+          <header>
+            <h2 id="ws-h">{{ d.kind === 'aca' ? 'Complete the form' : 'Eligibility worksheet' }}</h2>
+          </header>
+          <div class="ds-card-body">
+            <ds-form-renderer
+              [definition]="f"
+              [options]="options(f)"
+              [initial]="initial()"
+              [submitLabel]="'Save'"
+              (submitted)="save($event)"
+            />
+          </div>
+        </section>
+      }
+      <ccwis-ive-sign
+        heading="Send to the IV-E supervisor"
+        who="IV-E Specialist"
+        [checks]="d.checks"
+        [narrative]="d.narrative ?? ''"
+        [busy]="busy()"
+        [canSend]="!!d.outcome"
+        (send)="submit($event)"
+      />
+    }
+
+    @if (d.canReview) {
+      <ccwis-ive-sign
+        heading="IV-E supervisor review"
+        who="IV-E Supervisor"
+        [review]="true"
+        [narrative]="d.narrative ?? ''"
+        [busy]="busy()"
+        (send)="review($event)"
+      />
+    }
+
+    @if (d.specialistSignature || d.supervisorSignature) {
+      <section class="ds-card ds-banded block" aria-labelledby="sg-h">
+        <header><h2 id="sg-h">Signatures</h2></header>
+        <div class="ds-card-body sigs">
+          @if (d.specialistSignature) {
+            <figure>
+              <img [src]="d.specialistSignature" alt="IV-E Specialist signature" />
+              <figcaption>IV-E Specialist · {{ date(d.specialistSignedOn ?? '') }}</figcaption>
+            </figure>
+          }
+          @if (d.supervisorSignature) {
+            <figure>
+              <img [src]="d.supervisorSignature" alt="IV-E Supervisor signature" />
+              <figcaption>IV-E Supervisor · {{ date(d.supervisorSignedOn ?? '') }}</figcaption>
+            </figure>
+          }
+        </div>
+      </section>
+    }
+  </ds-record-layout>
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="The determination could not be loaded" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+}

@@ -1,0 +1,58 @@
+# Dependencies and build output
+node_modules/
+.pnpm-store/
+dist/
+out-tsc/
+coverage/
+.angular/
+.nx/
+tmp/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+reports/
+
+# Environment and secrets (never commit; see .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+
+# IDE and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+dist-e2e/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+crash.log
+
+# Local Claude Code settings (preview launch config)
+.claude/
+
+# Reference training videos (large; kept locally, not in git)
+docs/references/Video References/
+
+# Terraform plan files can contain generated values.
+*.tfplan
+# Video audit frames and product screenshots (CJAMS client material; kept local, not committed).
+docs/briefs/video-audit-2026-11-01/frames/
+docs/briefs/video-audit-2026-11-01/product/
+.adapter-drop/
+# Increment 192-193 before/after screenshots (kept local, not committed).
+docs/briefs/ux-redesign-2026-11/
+docs/briefs/demo-validation/

@@ -1,0 +1,37 @@
+/*
+ * Increment 258 (look kit): the requests of a case as record cards, with the numbered section menu
+ * at their left from 64rem; below that the menu sits above the records.
+ */
+.icpc-layout.with-menu {
+  display: grid;
+  /* PO 2026-11-11: the requests are tabs above the records (second-level menu). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--density-gap);
+  align-items: start;
+}
+.icpc-menu {
+  position: static;
+}
+.icpc-records {
+  min-width: 0;
+}
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.icpc-records .episode > ds-record-header {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+#icpc-new {
+  scroll-margin-top: var(--space-3);
+}
+@media (max-width: 63.99rem) {
+  .icpc-layout.with-menu {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .icpc-menu {
+    position: static;
+  }
+}

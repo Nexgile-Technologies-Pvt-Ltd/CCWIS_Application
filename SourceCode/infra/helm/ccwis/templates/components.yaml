@@ -1,0 +1,146 @@
+{{- /* One Deployment (plus ServiceAccount, Service, PodDisruptionBudget, autoscaler) per component. */}}
+{{- range $name, $c := .Values.components }}
+{{- if $c.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ccwis-{{ $name }}
+  labels: {{- include "ccwis.labels" $ | nindent 4 }}
+  {{- with $c.serviceAccountRoleArn }}
+  annotations:
+    # IAM role for the pod (EKS Pod Identity or IRSA): no access keys anywhere.
+    eks.amazonaws.com/role-arn: {{ . }}
+  {{- end }}
+automountServiceAccountToken: {{ if $c.serviceAccountRoleArn }}true{{ else }}false{{ end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ccwis-{{ $name }}
+  labels: {{- include "ccwis.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  {{- if not $c.autoscale }}
+  replicas: {{ $c.replicas | default 1 }}
+  {{- end }}
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/name: {{ $name }} }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: {{- include "ccwis.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: {{ $name }}
+    spec:
+      serviceAccountName: ccwis-{{ $name }}
+      securityContext: { runAsNonRoot: true, fsGroup: 101 }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/name: {{ $name }} }
+      containers:
+        - name: {{ $name }}
+          image: {{ include "ccwis.image" (list $ $c.image) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- with $c.args }}
+          # Another entry point of the same image (increment 164: the search indexer).
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- include "ccwis.containerSecurity" $ | nindent 10 }}
+          {{- if $c.port }}
+          ports: [{ name: http, containerPort: {{ $c.port }} }]
+          {{- end }}
+          env:
+            - { name: APP_VERSION, value: {{ $.Values.image.tag | default "dev" | quote }} }
+            {{- if $c.secret }}
+            - { name: OIDC_ISSUER, value: {{ include "ccwis.issuer" $ | quote }} }
+            # Signing keys from the in-cluster Keycloak, not through the public load balancer.
+            - { name: OIDC_JWKS_URL, value: "http://ccwis-keycloak:8080/realms/ccwis/protocol/openid-connect/certs" }
+            {{- range $k, $v := $.Values.config }}
+            {{- if $v }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- if eq $name "web" }}
+            - { name: CCWIS_OIDC_AUTHORITY, value: {{ include "ccwis.issuer" $ | quote }} }
+            - { name: CCWIS_CONNECT_SRC, value: {{ printf "https://%s" $.Values.hosts.sso | quote }} }
+            {{- end }}
+            {{- range $k, $v := $c.env }}
+            - { name: {{ $k }}, value: {{ $v | quote }} }
+            {{- end }}
+          {{- if $c.secret }}
+          envFrom:
+            - secretRef: { name: ccwis-{{ $c.secret }} }
+          {{- end }}
+          {{- with $c.probes }}
+          livenessProbe:
+            httpGet: { path: {{ .liveness }}, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: {{ .readiness }}, port: http }
+            periodSeconds: 10
+          startupProbe:
+            httpGet: { path: {{ .liveness }}, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          {{- end }}
+          resources: {{- toYaml $c.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            {{- if $c.static }}
+            - { name: nginx-cache, mountPath: /var/cache/nginx }
+            - { name: nginx-run, mountPath: /var/run }
+            - { name: nginx-conf, mountPath: /etc/nginx/conf.d }
+            {{- end }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        {{- if $c.static }}
+        - { name: nginx-cache, emptyDir: {} }
+        - { name: nginx-run, emptyDir: {} }
+        - { name: nginx-conf, emptyDir: {} }
+        {{- end }}
+{{- if $c.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ccwis-{{ $name }}
+  labels: {{- include "ccwis.labels" $ | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/name: {{ $name }} }
+  ports: [{ name: http, port: {{ $c.port }}, targetPort: http }]
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ccwis-{{ $name }}
+  labels: {{- include "ccwis.labels" $ | nindent 4 }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/name: {{ $name }} }
+{{- with $c.autoscale }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ccwis-{{ $name }}
+  labels: {{- include "ccwis.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: ccwis-{{ $name }} }
+  minReplicas: {{ .min }}
+  maxReplicas: {{ .max }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ .cpu }} } }
+{{- end }}
+{{- end }}
+{{- end }}

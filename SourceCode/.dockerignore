@@ -1,0 +1,14 @@
+# Keep the build context small and free of local secrets and outputs (infra/images).
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/dist-e2e
+**/.angular
+.nx
+**/test-results
+**/playwright-report
+coverage
+apps/web/src/assets

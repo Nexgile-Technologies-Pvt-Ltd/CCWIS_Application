@@ -1,0 +1,267 @@
+/* UI refresh (Phase 2 + unified pass): the grid toolbar, Filters toggle, headers, scroll cue, states and
+   phone cards. Split from data-grid.component.css to keep each stylesheet within the 8 kB component
+   budget; it loads right after it (styleUrls order), so the cascade is unchanged. */
+/* ---------- UI refresh phase 2: a premium, consistent grid (colours from theme tokens) ---------- */
+.toolbar {
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.search input {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border-color: var(--control-border, var(--border));
+  border-radius: var(--control-radius, var(--radius));
+  background: var(--surface, var(--bg));
+}
+.tool,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font-weight: 600;
+  border-color: var(--line, var(--border));
+  background: var(--surface, var(--bg));
+}
+.tool {
+  border-radius: var(--control-radius, var(--radius));
+}
+.tool:hover,
+.chip:hover {
+  background: var(--hover, var(--bg-alt));
+}
+.tool[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+  color: var(--on-primary, var(--bg));
+}
+.chip[aria-pressed='true'] .n {
+  /* Solid, not translucent: the count keeps full contrast in every theme. */
+  background: var(--surface, var(--bg));
+  color: var(--primary-dark, var(--primary));
+}
+.row-action {
+  min-height: 2rem;
+  border-color: var(--line, var(--border));
+  border-radius: var(--control-radius, var(--radius));
+}
+/* The table sits in a framed, rounded panel. */
+.wrap {
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--surface, var(--bg));
+}
+/* Global alignment pass: one horizontal inset for the caption and every cell, so the grid's title
+   lines up with the first column's text (never flush with the box edge). */
+:host {
+  --grid-cell-x: var(--space-3);
+}
+caption {
+  padding: var(--space-3) var(--grid-cell-x) var(--space-2);
+}
+th,
+td {
+  padding: 0.65rem var(--grid-cell-x);
+  border-bottom-color: var(--line-soft, var(--border));
+}
+thead tr:first-child th {
+  font-size: var(--text-sm);
+  letter-spacing: 0.01em;
+}
+th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  white-space: nowrap;
+}
+.filters th {
+  padding-bottom: var(--space-2);
+}
+.filters input {
+  min-height: 2rem;
+  border-color: var(--line, var(--border));
+  border-radius: var(--control-radius, var(--radius));
+  background: var(--bg-alt);
+}
+.filters input:focus {
+  background: var(--surface, var(--bg));
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* Empty and loading rows: centred and calm. */
+.empty {
+  padding: var(--space-6) var(--space-4) !important;
+  text-align: center;
+}
+.pager {
+  padding: var(--space-3) var(--space-1) 0;
+}
+.size select,
+.buttons button {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border-color: var(--line, var(--border));
+  border-radius: var(--control-radius, var(--radius));
+  background: var(--surface, var(--bg));
+}
+.buttons button:not(:disabled):hover {
+  background: var(--hover, var(--bg-alt));
+}
+
+/* The first column is the record's ID (IR-26-00004, CPS-26-00001): never broken mid-ID.
+   Unified pass (U-GRID): unless its column says it may wrap (nowrap: false). */
+tbody td.nowrap:first-child {
+  white-space: nowrap;
+}
+
+/* UI refresh phase 2: numeric columns (column align: 'end') line up on the right with even digits.
+   On phones the rows become stacked "Label: value" lines, so they stay left-aligned there. */
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+th.num button {
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  td.num {
+    text-align: left;
+  }
+}
+
+/* ---------- Unified pass (U-GRID): toolbar, headers, cells, scroll cue, phone cards ---------- */
+/* Row 1: status buttons. Row 2: search, the page's own filters and Reset at the left; Filters,
+   Columns, Compact rows, Export and the record count at the right. */
+.statuses {
+  margin-bottom: var(--space-3);
+}
+/* Global alignment pass: the tools sit on the same line as the controls of the page's labelled
+   filters (centring left them floating halfway up the labels). */
+.toolbar {
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+.toolbar.bare {
+  margin-bottom: var(--space-3);
+}
+.toolbar.bare:has(> .find:empty) {
+  display: none;
+}
+.find {
+  flex: 1 1 26rem;
+  min-width: 0;
+  align-items: flex-end;
+}
+.find:empty {
+  display: none;
+}
+.tools {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.search {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 22rem;
+  min-width: min(16rem, 100%);
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  padding-left: 2.25rem;
+}
+.search-icon {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+/* The page's own filters (payment month, provider, supervisor): labelled controls in one row. */
+.find > ::ng-deep [toolbar] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+/* A field's bottom margin would lift it off the row's baseline (the row gap spaces them). */
+.find > ::ng-deep [toolbar] .ds-field {
+  margin: 0;
+}
+.find > ::ng-deep [toolbar] label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+.find > ::ng-deep [toolbar] select,
+.find > ::ng-deep [toolbar] input:not([type='checkbox'], [type='radio']) {
+  font: inherit;
+  min-height: 2.5rem;
+  max-width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--control-radius, var(--radius));
+  background-color: var(--surface, var(--bg));
+  color: var(--text);
+}
+.find .tool {
+  min-height: 2.5rem;
+}
+.tool ds-icon {
+  color: var(--muted);
+}
+.tool[aria-pressed='true'] ds-icon,
+.tool[aria-expanded='true'] ds-icon {
+  color: inherit;
+}
+.filters-toggle[aria-expanded='true'] {
+  border-color: var(--primary);
+  background: var(--primary-subtle, var(--bg-alt));
+}
+.filters-toggle .n {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary, var(--bg));
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-align: center;
+}
+.tool.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.tool.quiet:hover {
+  border-color: var(--line, var(--border));
+}
+.count {
+  padding-left: var(--space-1);
+  white-space: nowrap;
+}
+
+/* When the toolbar cannot hold everything on one line, the tools take their own row, starting at
+   the left under the search, with the record count at the far right. */
+.grid-shell {
+  container-type: inline-size;
+}
+@container (max-width: 64rem) {
+  .find {
+    flex-basis: 100%;
+  }
+  .tools {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .count {
+    margin-left: auto;
+  }
+}

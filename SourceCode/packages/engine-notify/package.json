@@ -1,0 +1,27 @@
+{
+  "name": "@ccwis/engine-notify",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Notification engine v0: versioned templates with merge fields (pure TypeScript)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ccwis/contracts": "workspace:*"
+  }
+}

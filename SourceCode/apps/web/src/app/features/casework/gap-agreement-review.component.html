@@ -1,0 +1,118 @@
+@let a = agreement();
+<div class="ds-stack">
+  <div class="ds-detail-groups">
+    <section class="ds-detail-group">
+      <h3><ds-icon name="verified" [size]="20" />Agreement</h3>
+      <dl class="ds-dl">
+        <dt>Status</dt>
+        <dd>{{ status(a.status) }}</dd>
+        <dt>Assistance agreement type</dt>
+        <dd>{{ a.agreementType ? codes.label('subsidy-agreement-type', a.agreementType) : 'Not chosen' }}</dd>
+        <dt>Start date</dt>
+        <dd>{{ a.startOn ? date(a.startOn) : 'Set from the order of custody and guardianship' }}</dd>
+        <dt>End date</dt>
+        <dd>{{ a.endOn ? date(a.endOn) : 'Not set' }}</dd>
+        <dt>Paid to</dt>
+        <dd>
+          @for (p of a.payees ?? []; track p.id) {
+            <span class="payee">{{ p.position === 1 ? 'Primary' : 'Secondary' }}: {{ p.name }} ({{ p.providerId }})</span>
+          } @empty {
+            The guardians, once chosen on the application
+          }
+        </dd>
+        @if (a.submittedAt) {
+          <dt>Sent for approval</dt>
+          <dd>{{ when(a.submittedAt) }}{{ a.submittedByName ? ' · ' + a.submittedByName : '' }}</dd>
+        }
+        @if (a.decidedAt) {
+          <dt>Decided</dt>
+          <dd>{{ when(a.decidedAt) }}{{ a.decidedByName ? ' · ' + a.decidedByName : '' }}</dd>
+        }
+        @if (a.decisionNote) {
+          <dt>Reason</dt>
+          <dd>{{ a.decisionNote }}</dd>
+        }
+        <dt>Updated by</dt>
+        <dd>{{ a.updatedByName ?? '—' }} · {{ when(a.updatedAt) }}</dd>
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h3><ds-icon name="event" [size]="20" />Signature dates</h3>
+      <dl class="ds-dl">
+        @for (s of signers; track s.key) {
+          <dt>{{ s.label }}</dt>
+          <dd>{{ $any(a)[s.date] ? date($any(a)[s.date]) : 'Not entered' }}</dd>
+        }
+        <dt>Signed document uploaded</dt>
+        <dd>{{ a.signedDocumentUploaded ? 'Yes' : 'No' }}</dd>
+      </dl>
+    </section>
+    <section class="ds-detail-group">
+      <h3><ds-icon name="list" [size]="20" />Finalization checklist</h3>
+      <dl class="ds-dl">
+        @for (q of answers(); track q.key) {
+          <dt>{{ q.label }}</dt>
+          <dd>{{ q.text }}</dd>
+        }
+      </dl>
+    </section>
+  </div>
+
+  <section class="ds-form-group" aria-labelledby="gr-sig-h">
+    <h3 class="h3" id="gr-sig-h"><ds-icon name="edit" [size]="20" />Signatures</h3>
+    <div class="sigs">
+      @for (s of signers; track s.key) {
+        <ccwis-gap-agreement-signature
+          [label]="s.label + ' signature'"
+          [required]="s.required"
+          [readOnly]="true"
+          [value]="a.signatures[s.key]"
+        />
+      }
+    </div>
+  </section>
+
+  <section class="ds-form-group" aria-labelledby="gr-cc-h">
+    <h3 class="h3" id="gr-cc-h"><ds-icon name="check_circle" [size]="20" />Completion criteria</h3>
+    <ds-checklist [items]="criteria()" />
+  </section>
+
+  @if (a.approval) {
+    <form class="ds-form-group no-print" (ngSubmit)="decide()" aria-labelledby="gr-dec-h">
+      <h3 class="h3" id="gr-dec-h"><ds-icon name="shield" [size]="20" />Approval status</h3>
+      @if (problem()) {
+        <p class="ds-error" role="alert">{{ problem() }}</p>
+      }
+      <fieldset class="ds-field">
+        <legend>Decision <span class="ds-req">(required)</span></legend>
+        <div class="ds-radio-row">
+          <label
+            ><input type="radio" name="decision" value="approve" [(ngModel)]="decision" /> Approved</label
+          >
+          <label><input type="radio" name="decision" value="return" [(ngModel)]="decision" /> Denied</label>
+        </div>
+      </fieldset>
+      <div class="ds-field">
+        <label for="gr-note"
+          >Reason
+          @if (decision === 'return') {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <textarea id="gr-note" name="note" rows="3" maxlength="2000" [(ngModel)]="note"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="ds-btn" (click)="print()">
+          <ds-icon name="print" [size]="18" /> Print
+        </button>
+        <button type="submit" class="ds-btn primary" [disabled]="busy() || !decision">Submit</button>
+      </div>
+    </form>
+  } @else {
+    <div class="actions no-print">
+      <button type="button" class="ds-btn" (click)="print()">
+        <ds-icon name="print" [size]="18" /> Print
+      </button>
+    </div>
+  }
+</div>

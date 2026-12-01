@@ -1,0 +1,73 @@
+<!-- Increment 252: every role's Workspace composed from the look kit (docs/design/look-kit.md).
+     Mockups 2026-11-06: the greeting with the sun badge, the stacked KPI cards and one tabbed work card. -->
+<ds-greeting-header [name]="displayName()" [now]="now()" [title]="title()" art="" badge>
+  <ng-content select="[actions]" />
+</ds-greeting-header>
+
+<ds-dashboard-grid railLabel="Your week at a glance">
+  @if (tiles().length) {
+    <ds-kpi-row kpis [tiles]="tiles()" selectable stacked [selected]="kpi()" (picked)="picked.emit($event)" />
+  }
+  <ng-container ngProjectAs="[drill]"><ng-content select="[drill]" /></ng-container>
+
+  <ng-content />
+
+  <ds-work-queue
+    [heading]="casesTab() ? 'My work' : 'My Next Up (' + openCount() + ')'"
+    [headingHidden]="casesTab()"
+    headingId="next-up"
+    idPrefix="nu"
+    [tabs]="casesTab() ? tabs() : []"
+    tabsLabel="My work"
+    [(tab)]="tab"
+    [ownPanel]="tab() === 'cases'"
+    [chips]="onQueue() ? chips() : []"
+    chipsLabel="Show in my work"
+    [(chip)]="chip"
+    [sorts]="onQueue() ? sorts : []"
+    sortLabel="Sort"
+    [(sort)]="sort"
+    [filtersLabel]="onQueue() ? 'Filters' : ''"
+    [filtersOn]="kind() === 'all' ? 0 : 1"
+    [rows]="rows()"
+    [view]="view"
+    [groups]="onQueue() ? groups : []"
+    pagerLabel="Pages of my work"
+    countNoun="Tasks"
+    [shownOf]="shownOf()"
+    note="From your tasks and their due dates"
+    [empty]="tab() === 'done' ? 'Nothing completed recently.' : 'Nothing here right now.'"
+  >
+    <div filters>
+      <label class="kind"
+        >Kind of work
+        <select (change)="pickKind($event)">
+          @for (k of kinds; track k.value) {
+            <option [value]="k.value" [selected]="kind() === k.value">{{ k.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div panel><ng-content select="[caselists]" /></div>
+  </ds-work-queue>
+  <!-- Mockups 2026-11-06 (supervisor): the role's own cards under the work card. -->
+  <ng-content select="[below]" />
+
+  <div rail class="ds-rail-stack">
+    <!-- Unified pass: what needs you now comes first in the rail (hidden when there are no alerts). -->
+    <ds-priority-alerts [alerts]="alerts()" />
+    <ds-week-glance [days]="week()" [(offset)]="weekOffset" note="Open work due each day." />
+    <ds-donut-card heading="Workload summary" unit="Total tasks" [slices]="loadSlices()" />
+    <ng-content select="[glance]" />
+    @if (recent(); as r) {
+      <ds-recent-activity
+        [heading]="r.heading"
+        [allLabel]="r.allLabel"
+        [allLink]="r.allLink"
+        [items]="r.items"
+        [empty]="r.empty"
+      />
+    }
+    <ccwis-useful-links />
+  </div>
+</ds-dashboard-grid>

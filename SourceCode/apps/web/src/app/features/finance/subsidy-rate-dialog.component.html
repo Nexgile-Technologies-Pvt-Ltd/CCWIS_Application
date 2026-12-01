@@ -1,0 +1,210 @@
+<dialog #dialog aria-labelledby="sr-dlg-h" (close)="problem.set(null)">
+  @let v = view();
+  @let w = words();
+  <header class="dlg-head">
+    <h2 id="sr-dlg-h">
+      {{ readOnly() ? 'Subsidy rate' : period() ? 'Change the subsidy rate' : 'Add subsidy review/rates' }}
+    </h2>
+    <button type="button" class="ds-btn ghost icon-only" aria-label="Close" (click)="close()">
+      <ds-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <p class="ds-muted">Status: {{ statusText() }}</p>
+
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="The rate was not saved" [reference]="p.reference">
+      @for (x of p.details; track $index) {
+        <p>{{ x.message }}</p>
+      } @empty {
+        <p>{{ p.message }}</p>
+      }
+    </ds-alert>
+  }
+
+  <form (ngSubmit)="save(false)">
+    <fieldset class="ds-form-group" [disabled]="readOnly() || busy()">
+      <legend><ds-icon name="calendar_today" [size]="20" />Rate period</legend>
+      <div class="ds-field-grid">
+        @if (adoption()) {
+          <div class="ds-field">
+            <label for="sr-tx">Transaction date</label>
+            <input id="sr-tx" name="transactionOn" type="date" [(ngModel)]="draft.transactionOn" />
+          </div>
+        } @else {
+          <div class="ds-field">
+            <label for="sr-type">Rate type</label>
+            <select id="sr-type" name="rateType" [(ngModel)]="draft.rateType">
+              <option value="">Not chosen</option>
+              @for (o of codes.options('subsidy-rate-type'); track o.key) {
+                <option [value]="o.key">{{ o.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="ds-field">
+          <label for="sr-begin">{{ w.begin }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="sr-begin"
+            name="beginOn"
+            type="date"
+            required
+            [ngModel]="draft.beginOn"
+            (ngModelChange)="beginChanged($event)"
+          />
+        </div>
+        <div class="ds-field">
+          <label for="sr-end">{{ w.finish }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="sr-end"
+            name="endOn"
+            type="date"
+            required
+            aria-describedby="sr-end-hint"
+            [(ngModel)]="draft.endOn"
+          />
+          <p class="hint" id="sr-end-hint">
+            One year less a day; at most {{ v.parameters?.rateMaxDays ?? 365 }} days.
+          </p>
+        </div>
+        @if (!adoption()) {
+          <div class="ds-field">
+            <span class="label">Rate approval date</span>
+            <p class="value">
+              {{ period()?.approvalOn ? date(period()!.approvalOn!) : 'Set when the supervisor approves' }}
+            </p>
+          </div>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="ds-form-group" [disabled]="readOnly() || busy()">
+      <legend><ds-icon name="attach_money" [size]="20" />Amount</legend>
+      <div class="ds-field-grid">
+        <div class="ds-field">
+          <label for="sr-amt">{{ w.amount }} <span class="req" aria-hidden="true">*</span></label>
+          <div class="money">
+            <span aria-hidden="true">$</span>
+            <input
+              id="sr-amt"
+              name="amount"
+              inputmode="decimal"
+              required
+              autocomplete="off"
+              aria-describedby="sr-amt-hint"
+              [ngModel]="draft.amount"
+              (ngModelChange)="amountChanged($event)"
+            />
+          </div>
+          <p class="hint" id="sr-amt-hint">
+            Paid every month.{{ daily() ? ' Daily rate for partial months: ' + daily() + '.' : '' }}
+          </p>
+        </div>
+        @if (!adoption()) {
+          <div class="ds-field">
+            <label for="sr-neg">Negotiated date</label>
+            <input id="sr-neg" name="negotiatedOn" type="date" [(ngModel)]="draft.negotiatedOn" />
+          </div>
+        }
+        @if (v.agreement && v.agreement.providers.length > 1) {
+          <div class="ds-field">
+            <label for="sr-payee">Payee</label>
+            <select id="sr-payee" name="providerRefId" [(ngModel)]="draft.providerRefId">
+              @for (p of v.agreement.providers; track p.id) {
+                <option [value]="p.id">{{ p.name }} · {{ p.providerId }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+      @if (v.cap?.message && aboveCap()) {
+        <ds-alert [type]="v.cap?.aboveCap === 'refuse' ? 'error' : 'warning'">
+          <p>{{ v.cap?.message }}</p>
+        </ds-alert>
+      }
+      @if (adoption()) {
+        <div class="ds-field-grid">
+          <fieldset class="ds-field radios">
+            <legend>State office approval</legend>
+            <label
+              ><input type="radio" name="so" value="yes" [(ngModel)]="draft.stateOfficeApproved" /> Yes</label
+            >
+            <label
+              ><input type="radio" name="so" value="no" [(ngModel)]="draft.stateOfficeApproved" /> No</label
+            >
+          </fieldset>
+          @if (draft.stateOfficeApproved === 'yes') {
+            <div class="ds-field">
+              <label for="sr-so-on"
+                >State office approval date <span class="req" aria-hidden="true">*</span></label
+              >
+              <input
+                id="sr-so-on"
+                name="stateOfficeApprovedOn"
+                type="date"
+                required
+                [(ngModel)]="draft.stateOfficeApprovedOn"
+              />
+            </div>
+          }
+        </div>
+      }
+    </fieldset>
+
+    @if (adoption()) {
+      <fieldset class="ds-form-group" [disabled]="readOnly() || busy()">
+        <legend><ds-icon name="groups" [size]="20" />Child and adoptive family</legend>
+        <div class="ds-field-grid">
+          <fieldset class="ds-field radios">
+            <legend>Does the child have special needs?</legend>
+            <label><input type="radio" name="sn" value="yes" [(ngModel)]="draft.specialNeeds" /> Yes</label>
+            <label><input type="radio" name="sn" value="no" [(ngModel)]="draft.specialNeeds" /> No</label>
+          </fieldset>
+          @if (draft.specialNeeds === 'yes') {
+            <div class="ds-field">
+              <label for="sr-basis"
+                >Primary basis for special needs <span class="req" aria-hidden="true">*</span></label
+              >
+              <select id="sr-basis" name="specialNeedsBasis" required [(ngModel)]="draft.specialNeedsBasis">
+                <option value="">Choose</option>
+                @for (o of codes.options('subsidy-special-needs-basis'); track o.key) {
+                  <option [value]="o.key">{{ o.label }}</option>
+                }
+              </select>
+            </div>
+          }
+          @for (p of v.agreement?.providers ?? []; track p.id; let i = $index) {
+            <div class="ds-field">
+              <span class="label">{{ w.parent }} {{ i + 1 }}</span>
+              <p class="value">{{ p.name }} · Provider ID {{ p.providerId }}</p>
+            </div>
+          }
+          <div class="ds-field">
+            <label for="sr-rel">Adoptive family's relationship to the child</label>
+            <input id="sr-rel" name="relationship" maxlength="200" [(ngModel)]="draft.relationship" />
+          </div>
+        </div>
+      </fieldset>
+    }
+
+    <fieldset class="ds-form-group" [disabled]="readOnly() || busy()">
+      <legend><ds-icon name="comment" [size]="20" />{{ adoption() ? 'Note' : 'Notes' }}</legend>
+      <div class="ds-field">
+        <label for="sr-notes" class="sr-only">{{ adoption() ? 'Note' : 'Notes' }}</label>
+        <textarea id="sr-notes" name="comment" rows="3" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
+      </div>
+      @if (period()?.decisionNote; as note) {
+        <p class="ds-muted">Supervisor's comments: {{ note }}</p>
+      }
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" class="ds-btn" (click)="close()">{{ readOnly() ? 'Close' : 'Cancel' }}</button>
+      @if (!readOnly()) {
+        <button type="submit" class="ds-btn" [disabled]="busy()">Save</button>
+        <button type="button" class="ds-btn primary" [disabled]="busy()" (click)="save(true)">
+          Save and send for approval
+        </button>
+      }
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,1 @@
+ALTER TABLE "person"."person" ADD COLUMN "sen_substance_class" text;

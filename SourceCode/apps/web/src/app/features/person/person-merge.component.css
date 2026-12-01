@@ -1,0 +1,44 @@
+.section {
+  margin-top: 1rem;
+}
+.block {
+  display: block;
+}
+dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: 1.25rem;
+  width: min(34rem, calc(100vw - 2rem));
+}
+dialog::backdrop {
+  background: var(--backdrop, rgb(0 0 0 / 0.45));
+}
+dialog h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

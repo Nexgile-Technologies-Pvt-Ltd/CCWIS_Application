@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:acf="http://www.acf.hhs.gov" targetNamespace="http://www.acf.hhs.gov" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" vc:minVersion="1.1">
+  <xs:element name="data">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="E1_title_iv_agency" type="acf:twoOrThreeChars" />
+        <xs:element name="E2_report_date" type="acf:dateYM" />
+        <xs:element name="records">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="record" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="E4_child_record_number">
+                      <xs:complexType>
+                        <xs:simpleContent>
+                          <xs:extension base="xs:string">
+                            <xs:attribute name="previous_id" type="xs:string" use="optional"/>
+                          </xs:extension>
+                        </xs:simpleContent>
+                      </xs:complexType>
+					          </xs:element>
+                    <xs:element name="E5_date_of_birth" type="acf:dateYMD" />
+                    <xs:element name="E6_sex" type="acf:domainOneTwo" />
+                    <xs:element name="E7_E12_tribal_information" type="acf:tribal_information" />
+                    <xs:element name="E13_child_race_american_indian_alaska_native" type="acf:noYesNumeric" />
+                    <xs:element name="E14_child_race_asian" type="acf:noYesNumeric" />
+                    <xs:element name="E15_child_race_black" type="acf:noYesNumeric" />
+                    <xs:element name="E16_child_race_native_hawaiian_pacific_islander" type="acf:noYesNumeric" />
+                    <xs:element name="E17_child_race_white" type="acf:noYesNumeric" />
+                    <xs:element name="E18_child_race_unknown" type="acf:noYesNumeric" />
+                    <xs:element name="E19_child_race_abandoned" type="acf:noYesNumeric" />
+                    <xs:element name="E20_child_race_declined" type="acf:noYesNumeric" />
+                    <xs:element name="E21_child_hispanic_latino" type="acf:domainZeroOneSevenEightNine" />
+                    <xs:element name="E22_health_assessment" type="acf:noYesNumeric" />
+                    <xs:element name="E23_health_conditions" type="acf:domainZeroThruThree" />
+                    <xs:element name="E24_34_specific_health_conditions" type="acf:specific_health_conditions" />
+                    <xs:element name="E35_school_enrollment" type="acf:domainZeroThruFive" />
+                    <xs:element name="E36_school_highest_completed" type="acf:domainZeroThruSixteenOrNull" />
+                    <xs:element name="E37_school_special_education" type="acf:noYesNumeric" />
+                    <xs:element name="E38_pregnant" type="acf:noYesNumericOrNull" />
+                    <xs:element name="E39_fathered_or_bore_child" type="acf:noYesNumeric" />
+                    <xs:element name="E40_child_and_children_together" type="acf:domainZeroOneNine" />
+                    <xs:element name="E41_prior_adoption" type="acf:domainZeroOneSeven" />
+                    <xs:element name="E42_E43_prior_adoption_information" type="acf:prior_adoption_information" />
+                    <xs:element name="E44_prior_guardianship" type="acf:domainZeroOneSeven" />
+                    <xs:element name="E45_prior_guardianship_date" type="acf:dateYMOrNull" />
+                    <xs:element name="E46_support_assistance" type="acf:noYesNumeric" />
+                    <xs:element name="E47_E54_type_financial_assistance" type="acf:type_financial_assistance" />
+                    <xs:element name="E55_foster_care_payment" type="acf:noYesNumeric" />
+                    <xs:element name="E56_total_siblings" type="acf:oneOrTwoDigits" />
+                    <xs:element name="E57_E58_siblings_in_foster_care" type="acf:siblings_in_foster_care" />
+                    <xs:element name="E59_first_parent_birth_year" type="acf:dateY" />
+                    <xs:element name="E60_second_parent_birth_year" type="acf:dateY" />
+                    <xs:element name="E61_tribal_membership_mother" type="acf:domainZeroOneNineOrNull" />
+                    <xs:element name="E62_tribal_membership_father" type="acf:domainZeroOneNineOrNull" />
+                    <xs:element name="E63_E68_termination_of_parental_rights" type="acf:termination_of_parental_rights" />
+                    <xs:element name="E69_E186_removals" type="acf:removals" />
+                    <xs:element name="E106_prior_victim_sex_trafficking" type="acf:noYesNumeric" />
+                    <xs:element name="E107_E108_prior_victim_sex_trafficking_reporting" type="acf:prior_victim_sex_trafficking_reporting" />
+                    <xs:element name="E109_victim_sex_trafficking" type="acf:noYesNumeric" />
+                    <xs:element name="E110_E111_victim_sex_trafficking_reporting" type="acf:victim_sex_trafficking_reporting" />
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="removals">
+    <xs:sequence minOccurs="1" maxOccurs="7500">
+      <xs:choice>
+        <xs:element name="removal_1993" type="acf:removal_1993" minOccurs="0" maxOccurs="7500" />
+        <xs:element name="removal_2020" type="acf:removal_2020" minOccurs="1" maxOccurs="7500" />
+      </xs:choice>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="removal_1993">
+    <xs:sequence>
+      <xs:element name="E69_removal_date" type="acf:dateYMD" />
+      <xs:element name="E153_exit_date" type="acf:dateYMDOrNull" />
+      <xs:element name="E155_exit_reason" type="acf:domainOneThruNine" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="removal_2020">
+    <xs:sequence>
+      <xs:element name="E69_removal_date" type="acf:dateYMD" />
+      <xs:element name="E70_removal_transaction_date" type="acf:dateYMD" />
+      <xs:element name="E71_removal_environment" type="acf:domainOneThruSeven" />
+      <xs:element name="E3_local_agency" type="xs:string" />
+      <xs:element name="E72_runaway" type="acf:noYesNumeric" />
+      <xs:element name="E73_whereabouts_unknown" type="acf:noYesNumeric" />
+      <xs:element name="E74_physical_abuse" type="acf:noYesNumeric" />
+      <xs:element name="E75_sexual_abuse" type="acf:noYesNumeric" />
+      <xs:element name="E76_psychological_abuse" type="acf:noYesNumeric" />
+      <xs:element name="E77_neglect" type="acf:noYesNumeric" />
+      <xs:element name="E78_medical_neglect" type="acf:noYesNumeric" />
+      <xs:element name="E79_domestic_violence" type="acf:noYesNumeric" />
+      <xs:element name="E80_abandonment" type="acf:noYesNumeric" />
+      <xs:element name="E81_failure_to_return" type="acf:noYesNumeric" />
+      <xs:element name="E82_caretaker_alcohol_use" type="acf:noYesNumeric" />
+      <xs:element name="E83_caretaker_drug_use" type="acf:noYesNumeric" />
+      <xs:element name="E84_child_alcohol_use" type="acf:noYesNumeric" />
+      <xs:element name="E85_child_drug_use" type="acf:noYesNumeric" />
+      <xs:element name="E86_prenatal_alcohol_exposure" type="acf:noYesNumeric" />
+      <xs:element name="E87_prenatal_drug_exposure" type="acf:noYesNumeric" />
+      <xs:element name="E88_diagnosed_condition" type="acf:noYesNumeric" />
+      <xs:element name="E89_inadequate_access_to_mental_health" type="acf:noYesNumeric" />
+      <xs:element name="E90_inadequate_access_to_medical_service" type="acf:noYesNumeric" />
+      <xs:element name="E91_child_behavior_problem" type="acf:noYesNumeric" />
+      <xs:element name="E92_death_of_caretaker" type="acf:noYesNumeric" />
+      <xs:element name="E93_incarceration_of_caretaker" type="acf:noYesNumeric" />
+      <xs:element name="E94_caretaker_impairment_physical_emotional" type="acf:noYesNumeric" />
+      <xs:element name="E95_caretaker_impairment_cognitive" type="acf:noYesNumeric" />
+      <xs:element name="E96_inadequate_housing" type="acf:noYesNumeric" />
+      <xs:element name="E97_voluntary_adoption" type="acf:noYesNumeric" />
+      <xs:element name="E98_child_requested_placement" type="acf:noYesNumeric" />
+      <xs:element name="E99_sex_trafficking" type="acf:noYesNumeric" />
+      <xs:element name="E100_parental_immigration_detainment_deportation" type="acf:noYesNumeric" />
+      <xs:element name="E101_family_conflict_gender_orientation" type="acf:noYesNumeric" />
+      <xs:element name="E102_educational_neglect" type="acf:noYesNumeric" />
+      <xs:element name="E103_public_agency_title_iv_agreement" type="acf:noYesNumeric" />
+      <xs:element name="E104_tribal_agreement" type="acf:noYesNumeric" />
+      <xs:element name="E105_homelessness" type="acf:noYesNumeric" />
+      <xs:element name="E112_E146_living_arrangements" type="acf:living_arrangements" />
+      <xs:element name="E147_E148_permanency_plans" type="acf:permanency_plans" />
+      <xs:element name="E149_periodic_reviews" type="acf:periodic_reviews" />
+      <xs:element name="E150_permanency_hearings" type="acf:permanency_hearings" />
+      <xs:element name="E151_E152_case_worker_visits" type="acf:case_worker_visits" />
+      <xs:element name="E153_exit_date" type="acf:dateYMDOrNull" />
+      <xs:element name="E154_exit_transaction_date" type="acf:dateYMDOrNull" />
+      <xs:element name="E155_exit_reason" type="acf:domainOneThruNine" />
+      <xs:element name="E156_transfer_to_another_agency" type="acf:domainOneThruSevenOrNull" />
+      <xs:element name="E157_E186_adoptive_parents_information" type="acf:adoptive_parents_information" />
+    </xs:sequence>
+  </xs:complexType>
+
+
+  <xs:complexType name="living_arrangements">
+    <xs:sequence>
+      <xs:element name="living_arrangement" minOccurs="1" maxOccurs="7500">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="E112_date_living_arrangement" type="acf:dateYMD" />
+            <xs:element name="E113_foster_family_home" type="acf:noYesNumeric" />
+            <xs:element name="E114_E146_foster_family_home_type" type="acf:foster_family_home_type" />
+            <xs:element name="E120_other_living_arrangement_type" type="acf:domainOneThruFourteenOrNull" />
+            <xs:element name="E121_location_of_living_arrangement" type="acf:domainOneThruFour" />
+            <xs:element name="E122_jurisdiction_or_country" type="acf:twoOrThreeCharsOrNull" />
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="foster_family_home_type">
+    <xs:sequence>
+      <xs:element name="E114_licensed_home" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E115_therapeutic_home" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E116_shelter_care_home" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E117_relative_foster_family" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E118_pre_adopt_home" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E119_kin_foster_family" type="acf:noYesNumericOrNull" minOccurs="0" />
+      <xs:element name="E123_E146_foster_parent_information" type="acf:foster_parent_information" minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="permanency_plans">
+    <xs:sequence>
+      <xs:element name="permanency_plan" minOccurs="0" maxOccurs="7500">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="E147_permanency_plan_date" type="acf:dateYMD" />
+            <xs:element name="E148_permanency_plan_type" type="acf:domainOneThruFive" />
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="periodic_reviews">
+    <xs:sequence>
+      <xs:element name="E149_periodic_review_date" type="acf:dateYMD" minOccurs="0" maxOccurs="7500" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="permanency_hearings">
+    <xs:sequence>
+      <xs:element name="E150_permanency_hearing_date" type="acf:dateYMD" minOccurs="0" maxOccurs="7500" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="case_worker_visits">
+    <xs:sequence>
+      <xs:element name="case_worker_visit" minOccurs="0" maxOccurs="7500">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="E151_case_worker_visit_date" type="acf:dateYMD" />
+            <xs:element name="E152_case_worker_visit_location" type="acf:domainOneTwo" />
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="specific_health_conditions">
+    <xs:sequence>
+      <xs:element name="E24_health_intellectual_disability" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E25_health_autism_spectrum_disorder" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E26_health_visual_impairment" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E27_health_hearing_impairment" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E28_health_orthopedic_impairment" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E29_health_mental_disorder" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E30_health_adhd_add" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E31_health_serious_mental_disorder" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E32_health_developmental_delay" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E33_health_developmental_disability" type="acf:domainZeroOneTwoOrNull" />
+      <xs:element name="E34_health_other_condition" type="acf:domainZeroOneTwoOrNull" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="tribal_information">
+    <xs:sequence>
+      <xs:element name="E7_agency_made_inquiries" type="acf:noYesNumericOrNull" />
+      <xs:element name="E8_tribal_membership" type="acf:domainZeroOneNineOrNull" />
+      <xs:element name="E9_recognized_tribes" type="acf:tribal_codes" />
+      <xs:element name="E10_icwa" type="acf:domainZeroOneNineOrNull" />
+      <xs:element name="E11_icwa_date" type="acf:dateYMDOrNull" />
+      <xs:element name="E12_icwa_notification" type="acf:noYesNumericOrNull" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="tribal_codes">
+    <xs:sequence>
+      <xs:element name="E9_recognized_tribe" type="acf:threeCharsOrNull" minOccurs="0" maxOccurs="7500" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="prior_adoption_information">
+    <xs:sequence>
+      <xs:element name="E42_prior_adoption_date" type="acf:dateYMOrNull" />
+      <xs:element name="E43_prior_adoption_intercountry" type="acf:noYesNumericOrNull" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="type_financial_assistance">
+    <xs:sequence>
+      <xs:element name="E47_state_tribal_adoption_assistance" type="acf:noYesNumeric" />
+      <xs:element name="E48_state_tribal_foster_care" type="acf:noYesNumeric" />
+      <xs:element name="E49_adoption_subsidy" type="acf:noYesNumeric" />
+      <xs:element name="E50_guardianship_assistance" type="acf:noYesNumeric" />
+      <xs:element name="E51_tanf_assistance" type="acf:noYesNumeric" />
+      <xs:element name="E52_title_iv_b" type="acf:noYesNumeric" />
+      <xs:element name="E53_chafee_foster_program" type="acf:noYesNumeric" />
+      <xs:element name="E54_other_financial_support" type="acf:noYesNumeric" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="siblings_in_foster_care">
+    <xs:sequence>
+      <xs:element name="E57_siblings_in_foster_care" type="acf:oneOrTwoDigitsOrNull" />
+      <xs:element name="E58_siblings_in_living_arrangement" type="acf:oneOrTwoDigitsOrNull" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="termination_of_parental_rights">
+    <xs:sequence>
+      <xs:sequence>
+        <xs:element name="tpr_first_parent">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="E63_tpr_parent1" type="acf:domainZeroOneTwo" />
+              <xs:element name="E65_tpr_petition_date_parent1" type="acf:dateYMDOrNull" />
+              <xs:element name="E67_tpr_date_parent1" type="acf:dateYMDOrNull" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="tpr_second_parent" minOccurs="0" maxOccurs="7500">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="E64_tpr_parent2" type="acf:domainZeroOneTwo" />
+              <xs:element name="E66_tpr_petition_date_parent2" type="acf:dateYMDOrNull" />
+              <xs:element name="E68_tpr_date_parent2" type="acf:dateYMDOrNull" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="prior_victim_sex_trafficking_reporting">
+    <xs:sequence>
+      <xs:element name="E107_prior_victim_sex_trafficking_reported" type="acf:noYesNumericOrNull" />
+      <xs:element name="E108_prior_victim_sex_trafficking_reported_date" type="acf:dateYMDOrNull"  minOccurs="0" maxOccurs="7500"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="victim_sex_trafficking_reporting">
+    <xs:sequence>
+      <xs:element name="E110_victim_sex_trafficking_reported" type="acf:noYesNumericOrNull" />
+      <xs:element name="E111_victim_sex_trafficking_reported_date" type="acf:dateYMDOrNull"  minOccurs="0" maxOccurs="7500"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="foster_parent_information">
+    <xs:sequence>
+      <xs:element name="E123_marital_status_of_foster_parents" type="acf:domainOneThruFour" />
+      <xs:element name="E124_relationship_to_foster_parents" type="acf:domainOneThruThree" />
+      <xs:element name="E125_E135_first_foster_parent_information" type="acf:first_foster_parent" />
+      <xs:element name="E136_E146_second_foster_parent_information" type="acf:second_foster_parent" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="first_foster_parent">
+    <xs:sequence>
+      <xs:element name="E125_foster_parent1_birth_year" type="acf:dateY" />
+      <xs:element name="E126_foster_parent1_tribal_membership" type="acf:domainZeroOneNine" />
+      <xs:element name="E127_foster_parent1_race_american_indian_alaska_native" type="acf:noYesNumeric" />
+      <xs:element name="E128_foster_parent1_race_asian" type="acf:noYesNumeric" />
+      <xs:element name="E129_foster_parent1_race_black" type="acf:noYesNumeric" />
+      <xs:element name="E130_foster_parent1_race_native_hawaiian_pacific_islander" type="acf:noYesNumeric" />
+      <xs:element name="E131_foster_parent1_race_white" type="acf:noYesNumeric" />
+      <xs:element name="E132_foster_parent1_race_unknown" type="acf:noYesNumeric" />
+      <xs:element name="E133_foster_parent1_race_declined" type="acf:noYesNumeric" />
+      <xs:element name="E134_foster_parent1_hispanic_latino" type="acf:domainZeroOneEightNine" />
+      <xs:element name="E135_foster_parent1_sex" type="acf:domainOneTwo" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="second_foster_parent">
+    <xs:sequence minOccurs="0">
+      <xs:element name="E136_foster_parent2_birth_year" type="acf:dateY" />
+      <xs:element name="E137_foster_parent2_tribal_membership" type="acf:domainZeroOneNine" />
+      <xs:element name="E138_foster_parent2_race_american_indian_alaska_native" type="acf:noYesNumeric" />
+      <xs:element name="E139_foster_parent2_race_asian" type="acf:noYesNumeric" />
+      <xs:element name="E140_foster_parent2_race_black" type="acf:noYesNumeric" />
+      <xs:element name="E141_foster_parent2_race_native_hawaiian_pacific_islander" type="acf:noYesNumeric" />
+      <xs:element name="E142_foster_parent2_race_white" type="acf:noYesNumeric" />
+      <xs:element name="E143_foster_parent2_race_unknown" type="acf:noYesNumeric" />
+      <xs:element name="E144_foster_parent2_race_declined" type="acf:noYesNumeric" />
+      <xs:element name="E145_foster_parent2_hispanic_latino" type="acf:domainZeroOneEightNineOrNull" />
+      <xs:element name="E146_foster_parent2_sex" type="acf:domainOneTwo" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="adoptive_parents_information">
+    <xs:sequence minOccurs="0">
+      <xs:element name="E157_marital_status_of_adoptive_parents" type="acf:domainOneThruFiveOrNull" />
+      <xs:element name="E158_relationship_to_adoptive_parents_relative" type="acf:noYesNumericOrNull" />
+      <xs:element name="E159_relationship_to_adoptive_parents_kin" type="acf:noYesNumericOrNull" />
+      <xs:element name="E160_relationship_to_adoptive_parents_non_relative" type="acf:noYesNumericOrNull" />
+      <xs:element name="E161_relationship_to_adoptive_parents_foster_parent" type="acf:noYesNumericOrNull" />
+      <xs:element name="E162_E172_first_adoptive_parent_information" type="acf:first_adoptive_parent_information" />
+      <xs:element name="E173_E183_second_adoptive_parent_information" type="acf:second_adoptive_parent_information" />
+      <xs:element name="E184_inter_intrajurisdictional_adoption" type="acf:domainOneThruThreeOrNull" />
+      <xs:element name="E185_assistance_agreement_type" type="acf:domainZeroThruSixOrNull" />
+      <xs:element name="E186_siblings_in_adoptive_home" type="acf:oneOrTwoDigitsOrNull" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="first_adoptive_parent_information">
+    <xs:sequence>
+      <xs:element name="E162_adoptive_parent1_birth_date" type="acf:dateYMD" />
+      <xs:element name="E163_adoptive_parent1_tribal_membership" type="acf:domainZeroOneNine" />
+      <xs:element name="E164_adoptive_parent1_race_american_indian_alaska_native" type="acf:noYesNumeric" />
+      <xs:element name="E165_adoptive_parent1_race_asian" type="acf:noYesNumeric" />
+      <xs:element name="E166_adoptive_parent1_race_black" type="acf:noYesNumeric" />
+      <xs:element name="E167_adoptive_parent1_race_native_hawaiian_pacific_islander" type="acf:noYesNumeric" />
+      <xs:element name="E168_adoptive_parent1_race_white" type="acf:noYesNumeric" />
+      <xs:element name="E169_adoptive_parent1_race_unknown" type="acf:noYesNumeric" />
+      <xs:element name="E170_adoptive_parent1_race_declined" type="acf:noYesNumeric" />
+      <xs:element name="E171_adoptive_parent1_hispanic_latino" type="acf:domainZeroOneEightNine" />
+      <xs:element name="E172_adoptive_parent1_sex" type="acf:domainOneTwo" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="second_adoptive_parent_information">
+    <xs:sequence minOccurs="0">
+      <xs:element name="E173_adoptive_parent2_birth_date" type="acf:dateYMD" />
+      <xs:element name="E174_adoptive_parent2_tribal_membership" type="acf:domainZeroOneNine" />
+      <xs:element name="E175_adoptive_parent2_race_american_indian_alaska_native" type="acf:noYesNumeric" />
+      <xs:element name="E176_adoptive_parent2_race_asian" type="acf:noYesNumeric" />
+      <xs:element name="E177_adoptive_parent2_race_black" type="acf:noYesNumeric" />
+      <xs:element name="E178_adoptive_parent2_race_native_hawaiian_pacific_islander" type="acf:noYesNumeric" />
+      <xs:element name="E179_adoptive_parent2_race_white" type="acf:noYesNumeric" />
+      <xs:element name="E180_adoptive_parent2_race_unknown" type="acf:noYesNumeric" />
+      <xs:element name="E181_adoptive_parent2_race_declined" type="acf:noYesNumeric" />
+      <xs:element name="E182_adoptive_parent2_hispanic_latino" type="acf:domainZeroOneEightNine" />
+      <xs:element name="E183_adoptive_parent2_sex" type="acf:domainOneTwo" />
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="noYesNumeric">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[01]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="noYesNumericOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[01]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneTwo">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[012]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneTwoOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[012]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneSeven">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[017]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneNine">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[019]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneNineOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[019]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneEightNine">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0189]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneEightNineOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0189]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroOneSevenEightNine">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[01789]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroThruThree">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0123]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroThruFive">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[012345]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroThruSixOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0123456]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainZeroThruSixteenOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]|1[0-6]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneTwo">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[12]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneTwoOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[12]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruThree">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[123]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruThreeOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[123]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruFour">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[1234]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruFive">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[12345]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruFiveOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[12345]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruSix">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[123456]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruSeven">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[1234567]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruSevenOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[1234567]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruFourteenOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[1-9]|1[0-4]|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="domainOneThruNine">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[123456789]" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateYMD">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{8}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateYMDOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{8}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateYM">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{6}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateYMOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{6}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateY">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{4}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dateYOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{4}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="oneOrTwoDigits">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{1,2}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="oneOrTwoDigitsOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{1,2}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="threeCharsOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value=".{3}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="twoOrThreeChars">
+    <xs:restriction base="xs:string">
+      <xs:pattern value=".{2,3}" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="twoOrThreeCharsOrNull">
+    <xs:restriction base="xs:string">
+      <xs:pattern value=".{2,3}|\s{0}" />
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

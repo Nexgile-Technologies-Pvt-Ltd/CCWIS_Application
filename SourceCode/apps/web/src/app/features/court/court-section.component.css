@@ -1,0 +1,355 @@
+.court {
+  margin-top: 1rem;
+}
+/* Increment 189 (ADP-12): the child cards with the TPR status. */
+.tpr-cards {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.tpr-cards li {
+  padding: 0.5rem 0.75rem;
+  min-width: 14rem;
+}
+.petition {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+.h3 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--warning);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+.hearings {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+.hearings li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.hearings li.form-row {
+  display: block;
+}
+.what {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 12rem;
+}
+.sub {
+  margin-top: 0.75rem;
+}
+.sub fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.sub legend {
+  font-weight: 700;
+  padding: 0 0.3rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Increment 177: CJAMS checkbox groups and the YES/NO confirmation. */
+.sub fieldset.checks {
+  border: 0;
+  padding: 0;
+  width: 100%;
+}
+.confirm {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+}
+/* Increment 227 (OOH-D-12): the Legal Custody grid, its view and the form's actions. */
+.custody-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.table-wrap {
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+.facts dt {
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.facts .wide {
+  grid-column: 1 / -1;
+}
+.custody-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+/* Increment 241 (spec part B §B2): the Court sub-sections on one page, and the petition help text. */
+/* Increment 258 (look kit): each sub-section is a banded card. */
+.court-part {
+  margin-top: 1rem;
+  scroll-margin-top: 1rem;
+}
+.court-part > header h3:focus-visible {
+  outline: 2px solid var(--focus, currentColor);
+  outline-offset: 2px;
+}
+ds-priority-alerts {
+  margin-bottom: 0.75rem;
+}
+.court-help {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+}
+
+/* ---------- Phase 2 page modernization (appearance only; theme tokens only) ---------- */
+
+/* Form panels, field rows and action rows come from the shared .ds-form-panel, .ds-form-row and
+   .ds-form-actions (refresh.css). Choice groups inside a form keep no outer margin. */
+form.sub > fieldset > fieldset.checks {
+  margin: 0;
+}
+.confirm {
+  border-color: var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-alt);
+}
+
+/* Lists of hearings and rights: hairline rows; quieter fact labels. */
+.hearings li {
+  border-bottom-color: var(--line-soft);
+}
+.petition {
+  border-bottom-color: var(--line-soft);
+}
+.facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* ---------- UI refinement 2026-11-17: Court parts as tabs (existing theme colours) ---------- */
+/* Tabs: the shared flat tab standard (refresh.css section 39); the state marks are Court's own. */
+.court-tabs {
+  margin: 0 0 var(--space-3);
+}
+.court-tab ds-icon {
+  color: var(--muted);
+}
+.court-tab[aria-selected='true'] ds-icon {
+  color: var(--primary);
+}
+/* The state mark: a green tick when the part has records, an amber dot when it needs attention, a
+   hollow grey ring when nothing is recorded yet (its words are read with the tab). */
+.tab-state {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  flex: none;
+}
+.tab-state.none {
+  border: 2px solid var(--line, var(--border));
+}
+.tab-state.done {
+  background: var(--success);
+}
+.tab-state.done::after {
+  content: '' / '';
+  width: 0.28rem;
+  height: 0.5rem;
+  margin-top: -0.1rem;
+  border-right: 2px solid var(--surface);
+  border-bottom: 2px solid var(--surface);
+  transform: rotate(45deg);
+}
+.tab-state.attention {
+  background: var(--warning);
+}
+.tab-state.attention::after {
+  content: '!' / '';
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+/* The shown part sits right under the tabs. */
+.court-part:not([hidden]) {
+  margin-top: 0;
+}
+
+/* ---------- UI refinement 2026-11-17: TPR (Termination of parental rights), layout only ---------- */
+/* The child summary: name, then TPR status and the two parent dates as one compact row of facts. */
+:host(ccwis-court-rights) .tpr-cards > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5, 1.5rem);
+  padding: var(--space-3) var(--space-4);
+}
+:host(ccwis-court-rights) .tpr-cards > li > strong {
+  flex: 0 0 auto;
+  min-width: 10rem;
+  font-size: var(--text-md);
+}
+:host(ccwis-court-rights) .tpr-cards .ds-dl:not(#tp-x) {
+  flex: 1 1 24rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  columns: auto;
+  margin: 0;
+}
+:host(ccwis-court-rights) .tpr-cards .ds-dl:not(#tp-x) > :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+:host(ccwis-court-rights) .tpr-cards .ds-dl:not(#tp-x) > dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: 600;
+}
+:host(ccwis-court-rights) .tpr-cards .ds-dl:not(#tp-x) > dd {
+  font-weight: 700;
+}
+
+/* The form's sections: heading across the top, an even three-column field grid below it. */
+:host(ccwis-court-rights) form.sub fieldset.ds-form-group fieldset.ds-form-group:not(#tp-x):not(#tp-y) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  margin: 0 0 var(--space-3);
+}
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > legend {
+  grid-column: 1 / -1;
+}
+/* A row of two dates joins the grid on its own line (Date served and Method; petition and decision). */
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > .row {
+  display: contents;
+}
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  :is(> .ds-field, > .row > .ds-field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-row: auto;
+  align-self: start;
+  margin: 0;
+  min-width: 0;
+}
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  .ds-field
+  > :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: 100%;
+  max-width: none;
+}
+/* The row of dates starts a new line under the choices. */
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > .row
+  > .ds-field:first-child {
+  grid-column-start: 1;
+}
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > .ds-field:has(> textarea) {
+  grid-column: 1 / -1;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-soft, var(--border));
+}
+/* Decision: Granted / Denied and Contested / Uncontested as two separate framed choice groups. */
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > fieldset.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-soft, var(--border));
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+:host(ccwis-court-rights)
+  form.sub
+  fieldset.ds-form-group
+  fieldset.ds-form-group:not(#tp-x):not(#tp-y)
+  > fieldset.checks
+  > legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+/* Record parental rights: at the bottom right of the form. */
+:host(ccwis-court-rights) form.sub > fieldset.ds-form-panel > button[type='submit'] {
+  display: flex;
+  margin: var(--space-2) 0 0 auto;
+}

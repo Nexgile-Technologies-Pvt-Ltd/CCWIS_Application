@@ -1,0 +1,160 @@
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    } @empty {
+      <p>{{ p.message }}</p>
+    }
+  </ds-alert>
+}
+<form class="sub" (ngSubmit)="send(false)">
+  <fieldset class="ds-form-group">
+    <legend><ds-icon name="attach_money" [size]="20" />Add new purchase authorization</legend>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="store" [size]="20" />Purchase and vendor</legend>
+      <div class="ds-field">
+        <label for="pa-child">For</label>
+        <select id="pa-child" name="child" [(ngModel)]="draft.childPersonId">
+          <option value="">The family</option>
+          @for (m of children(); track m.personId) {
+            <option [value]="m.personId">{{ m.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pa-vendor">Vendor Name</label>
+        <select
+          id="pa-vendor"
+          name="vendor"
+          aria-describedby="pa-vendor-h"
+          [(ngModel)]="draft.vendorId"
+          (ngModelChange)="vendorChanged()"
+        >
+          <option value="">Choose…</option>
+          @for (v of choices().vendors; track v.id) {
+            <option [value]="v.id">{{ v.legalName }}</option>
+          }
+        </select>
+        <p class="ds-hint" id="pa-vendor-h">
+          @if (address(); as a) {
+            Payee address: {{ a }}
+          } @else {
+            Active vendors from the vendor register.
+          }
+        </p>
+      </div>
+      <dl class="ds-dl">
+        <dt>Vendor #</dt>
+        <dd>{{ vendorNumber() || 'Choose the vendor' }}</dd>
+        <dt>Authorization ID</dt>
+        <dd>Issued when the request is saved</dd>
+        <dt>Funding Approval Status</dt>
+        <dd>Not sent</dd>
+        <dt>Payment Approval Status</dt>
+        <dd>Not sent</dd>
+      </dl>
+      <div class="ds-field">
+        <label for="pa-fc"
+          >Fiscal Category Code
+          @if (choices().fiscalCategoryAtRequest) {
+            <span class="ds-req">(required)</span>
+          }
+        </label>
+        <select id="pa-fc" name="fiscalCategory" [(ngModel)]="draft.fiscalCategory">
+          <option value="">Choose…</option>
+          @for (o of codes.options('fiscal-category'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pa-service">Service type or item</label>
+        <input id="pa-service" name="service" [(ngModel)]="draft.service" maxlength="500" />
+      </div>
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="attach_money" [size]="20" />Service, dates and cost</legend>
+      <div class="ds-field">
+        <label for="pa-start">Start Date <span class="ds-req">(required)</span></label>
+        <input id="pa-start" name="start" type="date" [(ngModel)]="draft.startOn" />
+      </div>
+      <div class="ds-field">
+        <label for="pa-end">End Date <span class="ds-req">(required)</span></label>
+        <input id="pa-end" name="end" type="date" [(ngModel)]="draft.endOn" />
+      </div>
+      <div class="ds-field">
+        <label for="pa-amount">$ Cost not to exceed <span class="ds-req">(required)</span></label>
+        <input
+          id="pa-amount"
+          name="amount"
+          type="number"
+          min="0.01"
+          step="0.01"
+          aria-describedby="pa-amount-h"
+          [(ngModel)]="draft.amount"
+        />
+        <p class="ds-hint" id="pa-amount-h">
+          The amount decides who approves: larger purchases need more approvals.
+        </p>
+      </div>
+      <div class="ds-field">
+        <label for="pa-log">Service log entry (Service ID)</label>
+        <select id="pa-log" name="serviceLog" [(ngModel)]="draft.serviceLogId">
+          <option value="">Not linked</option>
+          @for (l of choices().serviceLogs; track l.id) {
+            <option [value]="l.id">{{ l.service }} ({{ date(l.plannedStart) }})</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pa-action">Service plan action</label>
+        <select id="pa-action" name="action" [(ngModel)]="draft.planItemId">
+          <option value="">Not linked</option>
+          @for (a of choices().planActions; track a.id) {
+            <option [value]="a.id">{{ a.text }}</option>
+          }
+        </select>
+      </div>
+      <div class="ds-field">
+        <label for="pa-needed">Needed by</label>
+        <input id="pa-needed" name="needed" type="date" [(ngModel)]="draft.neededOn" />
+      </div>
+    </fieldset>
+    <fieldset class="ds-form-group" data-fg="off">
+      <legend><ds-icon name="comment" [size]="20" />Justification</legend>
+      <div class="ds-field">
+        <label for="pa-justification">Justification</label>
+        <textarea
+          id="pa-justification"
+          name="justification"
+          rows="3"
+          maxlength="2000"
+          [(ngModel)]="draft.justification"
+        ></textarea>
+      </div>
+      <div class="ds-field">
+        <label for="pa-sup-note">Note to the case supervisor</label>
+        <textarea
+          id="pa-sup-note"
+          name="supervisorNote"
+          rows="2"
+          maxlength="2000"
+          [(ngModel)]="draft.supervisorNote"
+        ></textarea>
+      </div>
+    </fieldset>
+    <p class="ds-hint" id="pa-upload-note">
+      Please click 'SAVE' to save the purchase authorization before uploading a document
+    </p>
+    <button
+      type="button"
+      class="ds-btn"
+      aria-describedby="pa-upload-note"
+      [disabled]="busy() || !complete()"
+      (click)="send(true)"
+    >
+      Save
+    </button>
+    <button type="submit" class="ds-btn primary" [disabled]="busy() || !complete()">Send for approval</button>
+  </fieldset>
+</form>

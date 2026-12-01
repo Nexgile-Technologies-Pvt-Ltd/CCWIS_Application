@@ -1,0 +1,101 @@
+<form class="search" (ngSubmit)="search()" role="search" aria-label="Find a person">
+  <div class="ds-field">
+    <label for="pf-given">Given name</label>
+    <input id="pf-given" name="given" [(ngModel)]="q.givenName" autocomplete="off" />
+  </div>
+  <div class="ds-field">
+    <label for="pf-family">Family name <span class="ds-req">(required)</span></label>
+    <input id="pf-family" name="family" [(ngModel)]="q.familyName" required autocomplete="off" />
+  </div>
+  <div class="ds-field">
+    <label for="pf-dob">Date of birth</label>
+    <input id="pf-dob" name="dob" type="date" [(ngModel)]="q.birthDate" />
+  </div>
+  <!-- Increment 128: an identifier the agency treats as a definite match (person.match-identifiers). -->
+  <div class="ds-field">
+    <label for="pf-idtype">Identifier type</label>
+    <select id="pf-idtype" name="idtype" [(ngModel)]="q.identifierType">
+      <option value="">None</option>
+      @for (o of codes.options('identifier-type'); track o.key) {
+        <option [value]="o.key">{{ o.label }}</option>
+      }
+    </select>
+  </div>
+  @if (q.identifierType) {
+    <div class="ds-field">
+      <label for="pf-idvalue">Identifier number</label>
+      <input id="pf-idvalue" name="idvalue" [(ngModel)]="q.identifierValue" autocomplete="off" />
+    </div>
+  }
+  <div class="go">
+    <button type="submit" class="ds-btn primary" [disabled]="busy()">
+      <ds-icon name="search" [size]="18" /> Search
+    </button>
+  </div>
+</form>
+
+@if (problem(); as p) {
+  <ds-alert type="error" [reference]="p.reference">{{ p.message }}</ds-alert>
+}
+
+@if (matches(); as list) {
+  <div aria-live="polite">
+    <h3 class="h">Possible matches <span class="ds-muted">ranked by name and date of birth</span></h3>
+    <ul class="matches">
+      @for (m of list; track m.id) {
+        <li>
+          <ds-avatar [name]="m.givenName + ' ' + m.familyName" />
+          <span class="who">
+            <strong>{{ m.givenName }} {{ m.familyName }}</strong>
+            <span class="ds-muted"
+              >{{ age(m.birthDate) }} · born {{ m.birthDate ? date(m.birthDate) : 'unknown' }} · Person ID
+              {{ personId(m) }}</span
+            >
+          </span>
+          @if (m.matchedOn) {
+            <span class="fit high">Same {{ codes.label('identifier-type', m.matchedOn) }}</span>
+          } @else {
+            <span class="fit" [class.high]="m.score >= 90">fit {{ m.score }}</span>
+          }
+          <button type="button" class="ds-btn small" (click)="use(m)">
+            Use<span class="sr-only"> {{ m.givenName }} {{ m.familyName }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="ds-muted">No likely matches.</li>
+      }
+    </ul>
+    <div class="create">
+      <p><strong>None of these?</strong> Create a new person with the details above.</p>
+      <div class="ds-field sex">
+        <label for="pf-sex">Sex</label>
+        <select id="pf-sex" name="sex" [(ngModel)]="sex">
+          <option value="">Not recorded</option>
+          @for (o of codes.options('sex'); track o.key) {
+            <option [value]="o.key">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+      <div aria-live="polite">
+        @if (needReason()) {
+          <ds-alert type="warning" heading="This person may already exist"
+            >{{ needReason() }}. Use the existing record, or say why a new one is needed.</ds-alert
+          >
+          <div class="ds-field">
+            <label for="pf-reason">Reason for a new record <span class="ds-req">(required)</span></label>
+            <input id="pf-reason" name="reason" [(ngModel)]="duplicateReason" />
+          </div>
+        }
+      </div>
+      <button
+        type="button"
+        class="ds-btn"
+        (click)="create()"
+        [disabled]="busy() || !q.givenName.trim() || !q.familyName.trim()"
+      >
+        <ds-icon name="person" [size]="18" />
+        {{ needReason() ? 'Create new person anyway' : 'Create new person' }}
+      </button>
+    </div>
+  </div>
+}

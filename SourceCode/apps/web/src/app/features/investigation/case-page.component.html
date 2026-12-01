@@ -1,0 +1,771 @@
+@if (c(); as c) {
+  <!-- Increment 253 (look kit, "Record page"): the kit's breadcrumb, then the header card with the
+       orange accent, the fact strip, Print and the primary action, as on the intake record. -->
+  <ds-breadcrumb [crumbs]="[{ label: 'CPS cases', link: '/app/investigation' }, { label: c.caseNumber }]" />
+  <ds-record-header
+    accent="highlight"
+    icon="folder_open"
+    [title]="title()"
+    [subtitle]="'Case ' + c.caseNumber"
+    [meta]="[
+      { label: 'Worker', value: c.worker.name },
+      {
+        label: 'Responsibility',
+        value: codes.label('assignment-responsibility', banner.responsibility(c)) || '—',
+      },
+      { label: 'Supervisor', value: c.supervisor.name },
+      { label: 'Opened', value: date(c.startedAt) },
+      {
+        label: 'Report',
+        value: c.report.reportNumber,
+        link: session.can('intake.report.read', 'read') ? ['/app/intake/reports', c.report.id] : undefined,
+      },
+      { label: 'Head of household', value: hoh(c.intakeSummary?.headOfHouseholdPersonId, summaryPeople()) },
+      { label: 'Head of household Person ID', value: banner.headId(c) },
+      { label: 'Elapsed', value: elapsed(c.startedAt) },
+      { label: 'Response', value: response() },
+      { label: 'Status / Decision', value: statusDecision() },
+      { label: 'Due on', value: timerDue('case-closure', true) },
+      {
+        label: 'Disposition',
+        value: !c.sections.findings
+          ? 'No finding (family assessment)'
+          : c.disposition
+            ? codes.label('finding', c.disposition)
+            : 'Not yet',
+      },
+    ]"
+  >
+    <ng-container eyebrow>
+      <ds-badge [tone]="c.sections.findings ? 'warning' : 'info'">{{ c.caseLabel }}</ds-badge>
+      <ds-status-chip [label]="c.statusLabel" [tone]="statusOf(c.status).tone" />
+      @if (c.intakeSummary?.restricted) {
+        <ds-badge tone="warning">Restricted</ds-badge>
+      }
+      @if (c.expungementEligibleOn) {
+        <ds-badge tone="neutral">Record expungement eligible {{ date(c.expungementEligibleOn) }}</ds-badge>
+      }
+    </ng-container>
+    <ccwis-related-cases [related]="c.relatedCases ?? []" [connected]="c.connectedServiceCase" />
+    <!-- Increment 138: supervisors mark or lift Restricted (it lives on the intake report). -->
+    <ccwis-restricted-control
+      [reportId]="c.report.id"
+      [restricted]="!!c.intakeSummary?.restricted"
+      (changed)="changed($event)"
+    />
+    <button type="button" class="ds-btn accent no-print" (click)="printSummary()">
+      <ds-icon name="print" [size]="18" /> Print<span class="sr-only"> investigation summary</span>
+    </button>
+    @if (c.connectedServiceCase; as sc) {
+      <a class="ds-btn" [routerLink]="['/app/casework/cases', sc.id]"
+        ><ds-icon name="support" [size]="18" /> Service case {{ sc.caseNumber }}</a
+      >
+    } @else if (canDecideConnect()) {
+      <!-- Increment 225 (OOH-D-5): the supervisor decides the Case Connect request here. -->
+      <button type="button" class="ds-btn primary" (click)="openConnectDecision()">
+        <ds-icon name="link" [size]="18" /> Case Connect
+      </button>
+    } @else if (connectPending()) {
+      <ds-badge tone="info">Case Connect requested</ds-badge>
+    } @else if (canWork()) {
+      <!-- Increment 225 (OOH-D-1): the worker asks the supervisor for a service case. -->
+      <button type="button" class="ds-btn" (click)="askConnection()">
+        <ds-icon name="link" [size]="18" /> Case Connect
+      </button>
+    }
+    @if (c.availableActions.includes('accept')) {
+      <button type="button" class="ds-btn primary" (click)="accept()" [disabled]="busy()">
+        <ds-icon name="check" [size]="18" /> Accept the case
+      </button>
+    }
+    @if (canWork()) {
+      <!-- 2026-11-06 (supervisor view mockup): the less-used actions under More. -->
+      <ng-container more>
+        <button type="button" class="ds-btn" (click)="tab.set('contacts')">
+          <ds-icon name="connect_without_contact" [size]="18" /> Record contact
+        </button>
+        <button type="button" class="ds-btn" (click)="tab.set('assessments')">
+          <ds-icon name="assessment" [size]="18" /> New assessment
+        </button>
+      </ng-container>
+    }
+    @if (canWork()) {
+      <button type="button" class="ds-btn primary" (click)="tab.set('completion')">
+        <ds-icon name="send" [size]="18" /> Request completion
+      </button>
+    }
+  </ds-record-header>
+
+  @if (!['completed', 'expunged', 'cancelled', 'appeal-decided'].includes(c.status)) {
+    <ccwis-case-notifications
+      recordType="investigation.case"
+      [recordId]="c.id"
+      [people]="people()"
+      [activeIds]="activeIds()"
+      [dangerToWorker]="!!c.intakeSummary?.dangerToWorker"
+      personsWhere="the Household tab, under Program assignments"
+    />
+  }
+  <ds-stage-path [stages]="stages()" />
+
+  @if (assignees().length && !['completed', 'expunged', 'cancelled', 'appeal-decided'].includes(c.status)) {
+    <details class="ds-card reassign">
+      <summary>Reassign the case</summary>
+      <form class="ds-card-body" (ngSubmit)="reassign()">
+        <div class="ds-grid-2">
+          <div class="ds-field">
+            <label for="reassign-to">Assign to</label>
+            <select id="reassign-to" name="reassignTo" [(ngModel)]="reassignTo.workerId">
+              <option value="">Choose…</option>
+              @for (w of assignees(); track w.id) {
+                <option [value]="w.id" [disabled]="w.id === c.worker.id">
+                  {{ worker(w) }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="ds-field">
+            <label for="reassign-note">Why</label>
+            <input id="reassign-note" name="reassignNote" maxlength="2000" [(ngModel)]="reassignTo.note" />
+          </div>
+        </div>
+        <button
+          type="submit"
+          class="ds-btn"
+          [disabled]="busy() || !reassignTo.workerId || reassignTo.note.trim().length < 5"
+        >
+          Reassign
+        </button>
+      </form>
+    </details>
+  }
+
+  <div aria-live="polite">
+    @if (notice()) {
+      <ds-alert type="success">{{ notice() }}</ds-alert>
+    }
+  </div>
+  @if (problem(); as p) {
+    <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+      <p>{{ p.message }}</p>
+      @for (d of p.details; track $index) {
+        <p>{{ d.field ? d.field + ': ' : '' }}{{ d.message }}</p>
+      }
+    </ds-alert>
+  }
+  @if (c.status === 'assigned') {
+    <ds-alert type="warning" heading="Not accepted yet">{{
+      isWorker()
+        ? 'Accept the case to start working on it. Opening the case does not accept it.'
+        : 'Waiting for ' + c.worker.name + ' to accept the case.'
+    }}</ds-alert>
+  }
+
+  <ccwis-overdue-prompt [case]="c" (changed)="changed($event)" />
+  @if (c.status === 'completed' || c.notices?.length) {
+    <ccwis-finding-notices
+      [case]="c"
+      [editable]="c.status === 'completed' && session.can('investigation.case.use', 'use')"
+      (changed)="changed($event)"
+    />
+  }
+  @if (c.retention.state !== 'not-yet' && session.can('appeal.case.use', 'use')) {
+    <section class="ds-card retention" aria-labelledby="ret-h">
+      <header><h2 id="ret-h">Retention review</h2></header>
+      <div class="ds-card-body">
+        @if (c.retention.maltreators?.length) {
+          <!-- Increment 191 (APX-21): each alleged maltreator's own retention date. -->
+          <div class="table-wrap" role="region" tabindex="0" aria-labelledby="ret-m-h">
+            <table class="ds-table">
+              <caption id="ret-m-h">
+                Retention by alleged maltreator
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Alleged maltreator</th>
+                  <th scope="col">Allegations</th>
+                  <th scope="col">Retention ends</th>
+                  <th scope="col">Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of c.retention.maltreators; track m.personId) {
+                  <tr>
+                    <td>{{ m.personId ? relName(m.personId) : 'No maltreator named' }}</td>
+                    <td>{{ m.allegationIds.length }}</td>
+                    <td>{{ date(m.retentionOn) }}</td>
+                    <td>{{ m.due ? 'Due for expungement' : 'Kept' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (c.retention.legalHold) {
+          <ds-alert type="info" heading="Held by a legal hold">
+            The retention period ended on {{ date(c.retention.dueOn ?? c.retention.eligibleOn) }}, but a legal
+            hold is on this case's documents, so the record is kept until the hold is released.
+          </ds-alert>
+        } @else if (c.retention.state === 'held') {
+          <ds-alert type="info" heading="Held by a later report">
+            The retention period ended on {{ date(c.retention.dueOn ?? c.retention.eligibleOn) }}, but report
+            {{ c.retention.heldBy?.reportNumber }} names one of the same people, so the record is kept.
+          </ds-alert>
+        } @else {
+          <p>
+            The retention period ended on {{ date(c.retention.dueOn ?? c.retention.eligibleOn) }} and no later
+            report names the same people.
+            @if (c.retention.partial) {
+              Record the expungement: the {{ c.retention.dueAllegationIds?.length }} due allegation(s) are
+              flagged, not deleted; the rest of the record is kept until {{ date(c.retention.eligibleOn) }}.
+            } @else {
+              Record the expungement; the whole record is flagged, not deleted.
+            }
+          </p>
+          <form (ngSubmit)="expungeForRetention()">
+            <div class="ds-field">
+              <label for="ret-n">Review note <span class="ds-req">(required)</span></label>
+              <textarea id="ret-n" name="n" rows="2" [(ngModel)]="retentionNote" required></textarea>
+            </div>
+            <button
+              type="submit"
+              class="ds-btn primary"
+              [disabled]="busy() || retentionNote.trim().length < 5"
+            >
+              <ds-icon name="delete" [size]="18" /> Record expungement (retention period ended)
+            </button>
+          </form>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Increment 192: section menu left (page-menu setting), the section, the widget rail right. -->
+  <ds-record-layout stickyRail railLabel="Case at a glance" [menu]="ui.sectionMenu()">
+    <ds-section-menu
+      sectionMenu
+      label="Record sections"
+      heading="Case sections"
+      idPrefix="ctab-"
+      panel="case-panel"
+      [numbered]="true"
+      [keepGroups]="true"
+      [groups]="menu()"
+      [current]="tab()"
+      [orientation]="ui.sectionMenu()"
+      (selected)="tab.set($any($event))"
+    />
+    <!-- Increment 253 (look kit): the section in a banded card headed by its name, as on the intake record. -->
+    <section class="ds-card ds-banded sections" aria-labelledby="rec-h">
+      <header>
+        <h2 id="rec-h">{{ sectionName() }}</h2>
+      </header>
+      <div class="ds-card-body" id="case-panel" role="tabpanel" [attr.aria-labelledby]="'ctab-' + tab()">
+        @switch (tab()) {
+          @case ('contacts') {
+            <ccwis-case-contacts [case]="c" [canWork]="canWork()" (changed)="changed($event)" />
+            <ccwis-case-records
+              [basePath]="'investigation/cases/' + c.id"
+              [records]="c.records ?? []"
+              [people]="recordPeople()"
+              [editable]="canWork()"
+              (changed)="changed($event)"
+            />
+          }
+
+          @case ('allegations') {
+            <ccwis-case-allegations [case]="c" [canWork]="canWork()" (changed)="changed($event)" />
+          }
+
+          @case ('assessments') {
+            <ccwis-cps-assessments
+              [case]="c"
+              [canWork]="canWork()"
+              [openAssessment]="assessment() ?? null"
+              (changed)="changed($event)"
+            />
+          }
+
+          @case ('findings') {
+            <!-- Increment 153: the CJAMS findings panels, pop-up and audit grid. -->
+            <ccwis-case-findings [case]="c" [canWork]="canWork()" (changed)="changed($event)" />
+          }
+
+          @case ('summary') {
+            <p class="ds-muted">
+              A {{ c.caseLabel.toLowerCase() }} ends with this record instead of a finding.
+            </p>
+            @if (c.summary?.answers && !canWork()) {
+              <ds-badge tone="success">Recorded</ds-badge>
+            }
+            @if (summaryForm(); as f) {
+              <ds-form-renderer
+                [definition]="f"
+                [initial]="c.summary?.answers ?? null"
+                [readOnly]="!canWork()"
+                [submitLabel]="(c.summary?.answers ? 'Update the ' : 'Save the ') + (c.summary?.label ?? '')"
+                (submitted)="saveSummary($event)"
+              />
+            }
+          }
+
+          @case ('requests') {
+            <ul class="items">
+              @for (r of c.requests; track r.id) {
+                <li class="row">
+                  <ds-icon name="send" [size]="18" />
+                  <span class="who">
+                    <strong>{{
+                      r.kind === 'overdue-reason'
+                        ? 'Overdue reason'
+                        : r.kind === 'pathway-change'
+                          ? 'Pathway change'
+                          : 'Service case connection'
+                    }}</strong>
+                    <span class="ds-muted">{{ r.note }}</span>
+                  </span>
+                  <ds-status-chip [label]="statusOf(r.status).label" [tone]="statusOf(r.status).tone" />
+                </li>
+              } @empty {
+                <li class="ds-muted">No requests.</li>
+              }
+            </ul>
+            @if (canWork()) {
+              <form class="block" (ngSubmit)="submitRequest()">
+                <h3 class="h3">Send to your supervisor</h3>
+                <div class="ds-field">
+                  <label for="rq-kind">Request</label>
+                  <select
+                    id="rq-kind"
+                    name="kind"
+                    [(ngModel)]="request.kind"
+                    (ngModelChange)="loadFamilyCases()"
+                  >
+                    <option value="overdue-reason">
+                      Overdue reason (late or missed face-to-face contact)
+                    </option>
+                    <option value="pathway-change">Pathway change</option>
+                    <option value="service-connection">Connect a service case</option>
+                  </select>
+                </div>
+                @if (request.kind === 'service-connection' && familyCases().length) {
+                  <!-- Increment 178 (FD 16): a new service case, or an existing one of the family. -->
+                  <div class="ds-field">
+                    <label for="rq-case">Connect to</label>
+                    <select id="rq-case" name="existingCase" [(ngModel)]="request.existingCaseId">
+                      <option value="">A new service case</option>
+                      @for (f of familyCases(); track f.id) {
+                        <option [value]="f.id">Existing case {{ f.caseNumber }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+                @if (request.kind === 'pathway-change') {
+                  <!-- Increment 117 (CJAMS Change Pathway): either direction, e.g. AR to IR. -->
+                  <div class="ds-field">
+                    <label for="rq-to">Change to <span class="ds-req">(required)</span></label>
+                    <select id="rq-to" name="toValue" [(ngModel)]="request.toValue">
+                      <option value="">Choose…</option>
+                      @for (p of codes.options('case-pathway'); track p.key) {
+                        @if (p.key !== c.pathway) {
+                          <option [value]="p.key">{{ p.label }}</option>
+                        }
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label for="rq-reason">Reason</label>
+                    <select id="rq-reason" name="reason" [(ngModel)]="request.reasonCode">
+                      <option value="">Choose…</option>
+                      @for (r of codes.options('pathway-change-reason'); track r.key) {
+                        <option [value]="r.key">{{ r.label }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+                <div class="ds-field">
+                  <label for="rq-note">Note <span class="ds-req">(required)</span></label>
+                  <textarea id="rq-note" name="note" rows="3" [(ngModel)]="request.note"></textarea>
+                </div>
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">Send</button>
+              </form>
+            }
+          }
+
+          @case ('completion') {
+            @if (c.prerequisites.length) {
+              <ds-checklist [items]="c.prerequisites" (picked)="openPrerequisite($event)" />
+            }
+            @if (canWork() && c.availableActions.includes('request-completion')) {
+              <form class="block completion-form" (ngSubmit)="requestCompletion()">
+                <div class="ds-field">
+                  <label for="cp-delay">Reason for closing after the deadline (only if past 60 days)</label>
+                  <textarea
+                    id="cp-delay"
+                    name="delay"
+                    rows="2"
+                    [(ngModel)]="completion.delayedClosureReason"
+                  ></textarea>
+                </div>
+                <div class="ds-grid-2">
+                  <!-- Increment 153 (CJAMS Status/Disposition, v1 @68m32s): Status * defaults to Completed. -->
+                  <div class="ds-field">
+                    <label for="cp-status">Status <span class="ds-req">(required)</span></label>
+                    <select id="cp-status" name="status" required [(ngModel)]="completion.status">
+                      <option value="">- Select -</option>
+                      @for (o of codes.options('cps-completion-status'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label for="cp-rec">Disposition <span class="ds-req">(required)</span></label>
+                    <select id="cp-rec" name="rec" required [(ngModel)]="completion.recommendation">
+                      <option value="">- Select -</option>
+                      @for (o of codes.options('cps-recommendation'); track o.key) {
+                        <option [value]="o.key">{{ o.label }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label for="cp-sup">Goes to supervisor</label>
+                    <select id="cp-sup" name="sup" [(ngModel)]="completion.supervisorId">
+                      <option value="">The case supervisor</option>
+                      @for (s of approvers(); track s.id) {
+                        <option [value]="s.id">{{ s.displayName }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="ds-field">
+                  <label for="cp-note">Note to your supervisor</label>
+                  <textarea id="cp-note" name="note" rows="2" [(ngModel)]="completion.note"></textarea>
+                </div>
+                <button
+                  type="submit"
+                  class="ds-btn primary"
+                  [disabled]="busy() || !c.prerequisites.every((p) => p.met || p.optional)"
+                >
+                  <ds-icon name="send" [size]="18" /> Request completion
+                </button>
+              </form>
+            } @else if (c.status === 'completion-requested') {
+              <ds-alert type="info"
+                >Waiting for the supervisor to approve the completion (approval queue).</ds-alert
+              >
+            } @else if (c.completedAt) {
+              <div class="ds-detail-groups">
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="verified" [size]="20" />Finding</h4>
+                  <dl class="ds-dl">
+                    <dt>Completed</dt>
+                    <dd>{{ dateTime(c.completedAt) }}</dd>
+                    @if (c.completionStatus) {
+                      <dt>Status</dt>
+                      <dd>{{ codes.label('cps-completion-status', c.completionStatus) }}</dd>
+                    }
+                    <dt>Disposition</dt>
+                    <dd>{{ codes.label('finding', c.disposition) }}</dd>
+                    @if (c.recommendation) {
+                      <dt>Recommendation</dt>
+                      <dd>{{ codes.label('cps-recommendation', c.recommendation) }}</dd>
+                    }
+                  </dl>
+                </section>
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="lock" [size]="20" />Record retention</h4>
+                  <dl class="ds-dl">
+                    <dt>Expungement eligible (whole record)</dt>
+                    <dd>{{ c.expungementEligibleOn ? date(c.expungementEligibleOn) : '—' }}</dd>
+                    @for (m of c.retention.maltreators ?? []; track m.personId) {
+                      <dt>Retention ends: {{ m.personId ? relName(m.personId) : 'no maltreator named' }}</dt>
+                      <dd>{{ date(m.retentionOn) }}</dd>
+                    }
+                  </dl>
+                </section>
+              </div>
+            }
+          }
+
+          @case ('household') {
+            <div class="household">
+              <div>
+                <h3 class="h3">Persons</h3>
+                <!-- Increment 213 (C-1.1–C-1.3): the shared person card; removal and placement are pop-ups. -->
+                <ccwis-case-persons
+                  kind="investigation"
+                  [caseId]="c.id"
+                  [people]="people()"
+                  [activeIds]="activeIds()"
+                  label="Persons"
+                  idPrefix="case-persons"
+                  hint="Search and add new family members involved in this case."
+                >
+                  <ng-template let-gp>
+                    @for (p of c.participants; track p.personId) {
+                      @if (p.personId === gp.personId) {
+                        <!-- CW-ASMT-006 (client): each person is confirmed here, in Overview > Household
+                             (the Confirm action moved from the right rail, which now shows the status). -->
+                        @if (p.confirmedAt || !canWork()) {
+                          <span class="ds-muted small">{{
+                            p.confirmedAt ? 'Confirmed' : 'Not confirmed yet'
+                          }}</span>
+                        } @else {
+                          <button
+                            type="button"
+                            class="ds-btn small"
+                            [disabled]="busy()"
+                            (click)="confirmPerson(p.personId)"
+                          >
+                            Confirm<span class="sr-only"> {{ gp.name }}</span>
+                          </button>
+                        }
+                      }
+                    }
+                  </ng-template>
+                </ccwis-case-persons>
+                @if (canWork()) {
+                  <div class="ds-card-body">
+                    <ccwis-add-person
+                      roleTable="participant-role"
+                      [busy]="busy()"
+                      (added)="addPerson($event)"
+                    />
+                  </div>
+                }
+              </div>
+              <div>
+                <div class="ds-card-body">
+                  <h3 class="h3">Relationships</h3>
+                  <ul class="rels">
+                    @for (r of c.relationships; track r.id) {
+                      <li>
+                        {{ relName(r.personAId) }} is
+                        <strong>{{ codes.label('relationship-type', r.type).toLowerCase() }}</strong> of
+                        {{ relName(r.personBId) }}{{ r.isCaregiver ? ' (caregiver)' : '' }}
+                      </li>
+                    } @empty {
+                      <li class="ds-muted">
+                        None recorded. The victim–maltreator relationship is required before completion.
+                      </li>
+                    }
+                  </ul>
+                  @if (canWork()) {
+                    <form class="rel-form" aria-label="Record a relationship" (ngSubmit)="addRelationship()">
+                      <div class="ds-field">
+                        <label for="rel-a">Person</label>
+                        <select id="rel-a" name="a" [(ngModel)]="rel.personAId" required>
+                          <option value="">Choose…</option>
+                          @for (p of c.participants; track p.personId) {
+                            <option [value]="p.personId">{{ name(p.person) }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="ds-field">
+                        <label for="rel-t">is the</label>
+                        <select id="rel-t" name="t" [(ngModel)]="rel.type">
+                          @for (t of codes.options('relationship-type'); track t.key) {
+                            <option [value]="t.key">{{ t.label }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="ds-field">
+                        <label for="rel-b">of</label>
+                        <select id="rel-b" name="b" [(ngModel)]="rel.personBId" required>
+                          <option value="">Choose…</option>
+                          @for (p of c.participants; track p.personId) {
+                            <option [value]="p.personId">{{ name(p.person) }}</option>
+                          }
+                        </select>
+                      </div>
+                      <label class="ds-check"
+                        ><input type="checkbox" name="caregiver" [(ngModel)]="rel.isCaregiver" /> Is
+                        caregiver</label
+                      >
+                      <button type="submit" class="ds-btn small" [disabled]="busy()">
+                        Record relationship
+                      </button>
+                    </form>
+                  }
+                </div>
+              </div>
+            </div>
+            <ccwis-program-assignments
+              recordType="investigation.case"
+              [recordId]="c.id"
+              [caseNumber]="c.caseNumber"
+              [people]="people()"
+              [canWork]="canWork()"
+              (activeChanged)="activeIds.set($event)"
+            />
+          }
+          <!-- Increment 152: the CJAMS SDM, ASSIGNMENTS, CHILD REMOVAL, COURT and SERVICES tabs. -->
+          @case ('screening') {
+            <ccwis-cps-screening-tab [reportId]="c.report.id" />
+          }
+          @case ('assignments') {
+            <ccwis-assignment-history [assignments]="c.assignments ?? []" />
+          }
+          @case ('removal') {
+            <ccwis-cps-connected-tab
+              kind="removal"
+              [case]="c"
+              [canWork]="canWork()"
+              (requestConnection)="askConnection()"
+              (changed)="changed($event)"
+            />
+          }
+          @case ('court') {
+            <ccwis-cps-connected-tab
+              kind="court"
+              [case]="c"
+              [canWork]="canWork()"
+              (requestConnection)="askConnection()"
+              (changed)="changed($event)"
+            />
+          }
+          @case ('services') {
+            <ccwis-cps-connected-tab
+              kind="services"
+              [case]="c"
+              [canWork]="canWork()"
+              (requestConnection)="askConnection()"
+              (changed)="changed($event)"
+            />
+          }
+          @case ('history') {
+            <div class="history">
+              <!-- Increment 153 (CJAMS DECISION tab "CPS INTAKE REPORT", v1 @69m54s). -->
+              <div class="no-print">
+                <button type="button" class="ds-btn small" (click)="printIntake()">
+                  <ds-icon name="print" [size]="16" /> CPS intake report
+                </button>
+              </div>
+              <ccwis-decision-history [rows]="c.decisions ?? []" />
+              <section aria-labelledby="tl-h">
+                <h3 id="tl-h" class="h3">
+                  Timeline <span class="ds-muted">· {{ timeline().length }} events</span>
+                </h3>
+                <ds-timeline [entries]="timeline()" />
+              </section>
+            </div>
+          }
+          @case ('intake-summary') {
+            @if (c.intakeSummary; as s) {
+              <ccwis-case-summary
+                [summary]="s"
+                [people]="summaryPeople()"
+                serviceType="Child Protective Services"
+                [subType]="c.caseLabel"
+                [supervisor]="c.supervisor.name"
+              />
+            }
+          }
+          @case ('documents') {
+            <ccwis-documents-panel
+              subjectType="investigation.case"
+              [subjectId]="c.id"
+              [canUpload]="session.can('documents.document.upload', 'use')"
+              [people]="recordPeople()"
+            />
+          }
+          @case ('appeal') {
+            @if (c.appeal; as a) {
+              <div class="ds-detail-groups">
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="campaign" [size]="20" />Appeal</h4>
+                  <dl class="ds-dl">
+                    <dt>Appellant</dt>
+                    <dd>{{ a.appellant }}</dd>
+                    <dt>Received</dt>
+                    <dd>{{ date(a.receivedOn) }}</dd>
+                    <dt>Grounds</dt>
+                    <dd>{{ a.grounds }}</dd>
+                  </dl>
+                </section>
+                <section class="ds-detail-group">
+                  <h4><ds-icon name="verified" [size]="20" />Decision</h4>
+                  <dl class="ds-dl">
+                    <dt>Appeal worker</dt>
+                    <dd>{{ c.appealWorker?.name }}</dd>
+                    <dt>Decision</dt>
+                    <dd>
+                      {{ a.decision ? codes.label('appeal-decision', a.decision) : 'Pending'
+                      }}{{ a.decisionNote ? ' · ' + a.decisionNote : '' }}
+                    </dd>
+                  </dl>
+                </section>
+              </div>
+            }
+            @if (c.availableActions.includes('assign-appeal')) {
+              <form class="block" (ngSubmit)="assignAppeal()">
+                <h3 class="h3">Assign an appeal</h3>
+                <div class="ds-grid-2">
+                  <div class="ds-field">
+                    <label for="ap-w">Appeal worker</label>
+                    <select id="ap-w" name="w" [(ngModel)]="appealAssign.appealWorkerId" required>
+                      <option value="">Choose…</option>
+                      @for (w of appealWorkers(); track w.id) {
+                        <option [value]="w.id">{{ w.displayName }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="ds-field">
+                    <label for="ap-a">Appellant</label>
+                    <input id="ap-a" name="a" [(ngModel)]="appealAssign.appellant" required />
+                  </div>
+                  <div class="ds-field">
+                    <label for="ap-r">Appeal received</label>
+                    <input id="ap-r" name="r" type="date" [(ngModel)]="appealAssign.receivedOn" required />
+                  </div>
+                </div>
+                <div class="ds-field">
+                  <label for="ap-g">Grounds</label>
+                  <textarea
+                    id="ap-g"
+                    name="g"
+                    rows="2"
+                    [(ngModel)]="appealAssign.grounds"
+                    required
+                  ></textarea>
+                </div>
+                <button type="submit" class="ds-btn primary" [disabled]="busy()">Assign appeal</button>
+              </form>
+            }
+            @if (c.appeal) {
+              <!-- Increment 172: appeal, finalization and expungement per allegation. -->
+              <ccwis-case-appeals [caseView]="c" (changed)="changed($event)" />
+            }
+            @if (!c.appeal && !c.availableActions.includes('assign-appeal')) {
+              <p class="ds-muted">
+                No appeal. Appeals are available for completed investigative-response cases with an indicated
+                or unsubstantiated finding, within 120 days.
+              </p>
+            }
+          }
+        }
+      </div>
+    </section>
+
+    <!-- Increment 206: an open stepper assessment form shows its rail here. -->
+    <ccwis-assessment-form-rail rail />
+    <ccwis-case-rail
+      rail
+      [case]="c"
+      [timeline]="timeline()"
+      [canWork]="canWork()"
+      [busy]="busy()"
+      (open)="tab.set($event)"
+      (prerequisite)="openPrerequisite($event)"
+      (confirm)="confirmPerson($event)"
+    />
+  </ds-record-layout>
+} @else if (problem(); as p) {
+  <ds-alert type="error" heading="This case could not be opened" [reference]="p.reference">{{
+    p.message
+  }}</ds-alert>
+} @else {
+  <ds-loader label="Loading the case…" />
+}
+<!-- Increment 225 (OOH-D-1, 5): Case Connect, then Assign Service Case. -->
+<ccwis-case-connect-dialog (done)="connectDone($event)" (changed)="load()" />

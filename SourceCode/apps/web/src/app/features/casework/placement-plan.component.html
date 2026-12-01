@@ -1,0 +1,99 @@
+<h4 class="h4">Out-of-home placement plan</h4>
+@if (problem(); as p) {
+  <ds-alert type="error" heading="That did not work" [reference]="p.reference">
+    <p>{{ p.message }}</p>
+    @for (d of p.details; track $index) {
+      <p>{{ d.message }}</p>
+    }
+  </ds-alert>
+}
+@for (p of plans(); track p.id) {
+  <div class="plan-version">
+    <p>
+      Version {{ p.versionNo }}
+      <ds-status-chip [label]="label(p.status)" [tone]="p.status === 'completed' ? 'success' : 'info'" />
+      @if (p.completedOn) {
+        · completed {{ date(p.completedOn) }}
+      }
+      @if (p.courtApprovedOn) {
+        · approved by the court {{ date(p.courtApprovedOn) }}
+      }
+    </p>
+    @if (p.status === 'draft' && canWork()) {
+      @if (form(); as f) {
+        <ds-form-renderer
+          [definition]="f"
+          [options]="options(f)"
+          [initial]="p.answers"
+          submitLabel="Save the plan"
+          (submitted)="saveForm(p, $event)"
+        />
+      }
+      <form class="sub" (ngSubmit)="saveSignatures(p)">
+        <fieldset>
+          <legend>Signatures</legend>
+          @for (s of signaturesFor(p); track $index; let i = $index) {
+            <fieldset class="signature">
+              <legend>Signature {{ i + 1 }}</legend>
+              <div class="ds-field">
+                <label [for]="'sg-r-' + p.id + i">Signs as</label>
+                <select [id]="'sg-r-' + p.id + i" [name]="'r' + i" [(ngModel)]="s.role">
+                  <option value="">Choose…</option>
+                  @for (o of codes.options('plan-signatory'); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="ds-field">
+                <label [for]="'sg-n-' + p.id + i">Name</label>
+                <input [id]="'sg-n-' + p.id + i" [name]="'n' + i" [(ngModel)]="s.name" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'sg-d-' + p.id + i">Signed on</label>
+                <input [id]="'sg-d-' + p.id + i" type="date" [name]="'d' + i" [(ngModel)]="s.signedOn" />
+              </div>
+              <div class="ds-field">
+                <label [for]="'sg-x-' + p.id + i">Or why they did not sign</label>
+                <input [id]="'sg-x-' + p.id + i" [name]="'x' + i" [(ngModel)]="s.notSignedReason" />
+              </div>
+            </fieldset>
+          }
+          <div class="row">
+            <button type="button" class="ds-btn" (click)="addSignature(p)">
+              <ds-icon name="add" [size]="18" /> Add a signature
+            </button>
+            <button type="submit" class="ds-btn" [disabled]="busy()">Save the signatures</button>
+          </div>
+        </fieldset>
+      </form>
+      <ds-checklist [items]="p.checks" />
+      <button
+        type="button"
+        class="ds-btn primary"
+        (click)="complete(p)"
+        [disabled]="busy() || !p.checks.every((c) => c.met)"
+      >
+        Complete the plan
+      </button>
+    }
+    @if (p.status === 'completed' && !p.courtApprovedOn && canWork()) {
+      <form class="sub" (ngSubmit)="recordCourt(p)">
+        <fieldset>
+          <legend>Court approval</legend>
+          <div class="ds-field">
+            <label [for]="'ca-' + p.id">Approved by the court on</label>
+            <input [id]="'ca-' + p.id" type="date" name="on" [(ngModel)]="courtOn[p.id]" />
+          </div>
+          <button type="submit" class="ds-btn" [disabled]="busy()">Record the court approval</button>
+        </fieldset>
+      </form>
+    }
+  </div>
+} @empty {
+  <p class="ds-muted">No placement plan yet. It is due within 30 days of the placement.</p>
+}
+@if (canWork() && !hasDraft()) {
+  <button type="button" class="ds-btn" (click)="start()" [disabled]="busy()">
+    {{ plans().length ? 'Start a new plan version' : 'Start the placement plan' }}
+  </button>
+}

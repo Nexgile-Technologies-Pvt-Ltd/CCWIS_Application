@@ -1,0 +1,157 @@
+:host {
+  display: block;
+  height: 100%;
+}
+.person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+.photo img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.tag {
+  align-self: flex-start;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--primary-subtle);
+  color: var(--text);
+  border: 1px solid var(--primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.tipped {
+  position: relative;
+  display: inline-flex;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--link);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--bg-alt);
+}
+.tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 0.3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.tip.phones {
+  display: grid;
+  gap: 0.15rem;
+  top: calc(100% + 0.3rem);
+  bottom: auto;
+  left: auto;
+  right: 0;
+  transform: none;
+}
+/* After .tip.phones: a hidden tooltip is never shown, whatever its layout. */
+.tip[hidden] {
+  display: none;
+}
+.program {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  min-height: var(--target-min);
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-pill);
+  background: var(--primary-subtle);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.count {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: center;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+  gap: 0.35rem 0.75rem;
+  margin: 0;
+}
+.facts .wide {
+  grid-column: 1 / -1;
+}
+.facts dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.extra:empty {
+  display: none;
+}
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  align-items: center;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.icc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--text-sm);
+}
