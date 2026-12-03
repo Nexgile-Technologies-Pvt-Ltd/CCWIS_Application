@@ -1,0 +1,151 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import { formatDateTime } from '@/core/util/time';
+import { menuLinks } from '@/features/registry';
+import { biometricCapability, appVersion } from '@/platform/device';
+import { useAppSession, useLiveQuery, useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
+import { plural } from '@/screens/format';
+import { Badge, Banner, Button, Card, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
+
+/**
+ * More: the features' own screens (approvals, alerts, safety...), security settings, lock and
+ * sign-out (MOB-AUTH-02, -03, -05), and about this device.
+ */
+export default function MoreScreen() {
+  const s = useAppSession();
+  const session = useSessionController();
+  const state = useSessionState();
+  const status = useSyncStatus();
+  const router = useRouter();
+  const [bio, setBio] = useState<{ available: boolean; label: string } | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [signOutMessage, setSignOutMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const links = menuLinks();
+  const badges = useLiveQuery(
+    async ({ ctx }) => Promise.all(links.map((l) => (l.badge ? l.badge(ctx).catch(() => 0) : Promise.resolve(0)))),
+    ['approval_item', 'notification', 'safety_check', 'assessment', 'outbox'],
+    [],
+  );
+
+  useEffect(() => {
+    let live = true;
+    void biometricCapability().then((b) => live && setBio(b));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const startSignOut = async () => {
+    setSignOutMessage(null);
+    const unsent = await session.unsentCount();
+    if (unsent > 0) {
+      setSignOutMessage(
+        `You have ${plural(unsent, 'item')} not yet sent to CCWIS. Sign-out is possible once they are sent, so no work is lost. Connect and use Sync now.`,
+      );
+      return;
+    }
+    setConfirm(true);
+  };
+
+  const signOut = async () => {
+    setBusy(true);
+    const r = await session.signOut();
+    setBusy(false);
+    if (!r.ok) {
+      setConfirm(false);
+      setSignOutMessage(`You have ${plural(r.unsent, 'item')} not yet sent to CCWIS. Sign-out is possible once they are sent.`);
+    }
+  };
+
+  return (
+    <Screen>
+      <Card>
+        <Text variant="heading">{s.account.displayName}</Text>
+        <Text muted>{s.account.agencyName}</Text>
+        {state.offlineWindowEnd ? (
+          <KeyValue label="Offline until" value={formatDateTime(state.offlineWindowEnd, s.ctx.timeZone)} />
+        ) : null}
+        <Text variant="small" muted>
+          Each online sign-in or sync renews the time you can work offline.
+        </Text>
+        <Button kind="secondary" icon="lock-outline" label="Lock now" onPress={() => void session.lock()} />
+      </Card>
+
+      {links.length > 0 ? (
+        <Section>
+          <ListGroup>
+            {links.map((l, i) => (
+              <ListRow
+                key={l.key}
+                icon={l.icon as IconName}
+                title={l.label}
+                trailing={badges.data?.[i] ? <Badge label={String(badges.data[i])} tone="info" /> : null}
+                onPress={() => router.push(l.href as Href)}
+                last={i === links.length - 1}
+              />
+            ))}
+          </ListGroup>
+        </Section>
+      ) : null}
+
+      <Section title="Security">
+        <Card>
+          {bio?.available ? (
+            <Toggle
+              label={`Unlock with ${bio.label}`}
+              detail="Your app PIN always works too."
+              value={state.biometricEnabled}
+              onChange={(on) => void session.setBiometric(on)}
+            />
+          ) : (
+            <Text variant="small" muted>
+              Biometric unlock is not set up on this device. You unlock with your app PIN.
+            </Text>
+          )}
+          <Text variant="small" muted>
+            {`CCWIS Field locks after ${Math.round(s.settings.inactivityLockSeconds / 60)} minutes without use and after ${Math.round(
+              s.settings.backgroundLockSeconds / 60,
+            )} minutes in the background. Screenshots are blocked where the device allows.`}
+          </Text>
+        </Card>
+      </Section>
+
+      <Section title="Sign out">
+        <Card>
+          <Text variant="small" muted>
+            Signing out erases all CCWIS data from this device. It is only possible when all your work has been sent.
+          </Text>
+          {signOutMessage ? <Banner tone="warning">{signOutMessage}</Banner> : null}
+          {confirm ? (
+            <View style={styles.confirm}>
+              <Text variant="label">Sign out and erase CCWIS data from this device?</Text>
+              <View style={styles.row}>
+                <Button kind="danger" label="Sign out and erase" busy={busy} onPress={() => void signOut()} />
+                <Button kind="secondary" label="Cancel" onPress={() => setConfirm(false)} />
+              </View>
+            </View>
+          ) : (
+            <Button kind="secondary" icon="logout" label="Sign out" onPress={() => void startSignOut()} />
+          )}
+        </Card>
+      </Section>
+
+      <Section title="About">
+        <Card>
+          <KeyValue label="App version" value={appVersion()} />
+          <KeyValue label="Device ID" value={s.ctx.deviceId} />
+          <KeyValue label="Agency time zone" value={s.ctx.timeZone} />
+          {status?.blocked === 'update-required' ? <Banner tone="warning">Update the app to send your work.</Banner> : null}
+        </Card>
+      </Section>
+      <View style={{ height: space.xl }} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  confirm: { gap: space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+});

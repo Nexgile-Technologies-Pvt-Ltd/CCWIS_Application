@@ -68,6 +68,8 @@ export interface FeatureModule {
   onUnlocked?(s: UnlockedSession): void | Promise<void>;
   /** The app locked, or the store closed (sign-out, erase, offline window ended). */
   onLocked?(): void;
+  /** After each pull from CCWIS (drop this feature's data for cases that left the device, MOB-BRF-05). */
+  onPulled?(db: Database): Promise<void>;
   /** Unsent work this feature holds outside the outbox (an upload in progress); sign-out waits for it (MOB-AUTH-05). */
   unsentCount?(db: Database): Promise<number>;
   /** The push token CCWIS registers for this device (alerts feature, MOB-NOTE-02). */

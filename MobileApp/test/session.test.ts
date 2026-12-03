@@ -1,105 +1,10 @@
 import { FakeServer } from '../fake-server/src/server';
-import { createDatabase, type SqlDriver } from '../src/core/db/driver';
-import { migrate } from '../src/core/db/schema';
-import { createSqlJsDriver } from '../src/core/db/testing/sqljs-driver';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as outbox from '../src/core/db/repos/outbox';
-import { KEYS, type SecureKeyStore } from '../src/core/security/keys';
-import { nodeCrypto } from '../src/core/security/node-crypto';
-import type { FileStore } from '../src/core/security/vault';
-import { allHandlers, allMigrations, serviceHooks } from '../src/features/registry';
-import { SessionController, type OidcClient, type SessionDeps } from '../src/runtime/session';
-import { ORIGIN } from './device';
+import { KEYS } from '../src/core/security/keys';
+import { phone } from './phone';
 
 const HOUR = 3_600_000;
-
-function memoryKeyStore(): SecureKeyStore & { data: Map<string, string> } {
-  const data = new Map<string, string>();
-  return {
-    data,
-    get: async (k) => data.get(k) ?? null,
-    set: async (k, v) => void data.set(k, v),
-    delete: async (k) => void data.delete(k),
-  };
-}
-
-function memoryFiles(): FileStore {
-  const m = new Map<string, Uint8Array>();
-  return {
-    write: async (p, b) => void m.set(p, b),
-    read: async (p) => m.get(p)!,
-    remove: async (p) => void m.delete(p),
-    removeAll: async () => m.clear(),
-    exists: async (p) => m.has(p),
-  };
-}
-
-/** One "phone": a store that survives lock/unlock (like the SQLCipher file) and refuses a wrong key. */
-function phone(server: FakeServer, user: { name: string }) {
-  let stored: { key: string; driver: SqlDriver } | null = null;
-  let deviceTime = Date.now();
-  const oidc: OidcClient = {
-    async signIn() {
-      const t = server.signIn(user.name, ORIGIN);
-      return { ok: true, tokens: { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: null } };
-    },
-    async refresh(rt) {
-      const res = await server.fetch(`${ORIGIN}/realms/ccwis/protocol/openid-connect/token`, {
-        method: 'POST',
-        body: new URLSearchParams({ grant_type: 'refresh_token', client_id: 'ccwis-mobile', refresh_token: rt }).toString(),
-      });
-      if (!res.ok) return null;
-      const t = (await res.json()) as { access_token: string; refresh_token: string };
-      return { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: null };
-    },
-    async revoke() {},
-  };
-  const keyStore = memoryKeyStore();
-  const timers: (() => void)[] = [];
-  const deps: SessionDeps = {
-    keyStore,
-    crypto: nodeCrypto,
-    async openDatabase(dataKey) {
-      const key = Buffer.from(dataKey).toString('hex');
-      if (stored && stored.key !== key) throw new Error('file is not a database');
-      if (!stored) {
-        const d = await createSqlJsDriver();
-        stored = { key, driver: { ...d, close: async () => {} } };
-      }
-      const db = createDatabase(stored.driver);
-      await migrate(db, allMigrations());
-      return db;
-    },
-    async deleteDatabase() {
-      stored = null;
-    },
-    files: memoryFiles(),
-    oidc,
-    fetch: server.fetch as typeof fetch,
-    apiBaseUrl: `${ORIGIN}/api/v1`,
-    appVersion: '1.0.0',
-    handlers: allHandlers,
-    hooks: serviceHooks,
-    registration: async (deviceId) => ({ deviceId, platform: 'android', osVersion: '15', appVersion: '1.0.0', model: 'Test', mdmId: null, pushToken: null }),
-    deviceNow: () => deviceTime,
-    setTimer: (fn) => {
-      timers.push(fn);
-      return fn;
-    },
-    clearTimer: () => {},
-  };
-  const session = new SessionController(deps);
-  return {
-    session,
-    keyStore,
-    advance: (ms: number) => {
-      deviceTime += ms;
-    },
-    signInAs: (name: string) => {
-      user.name = name;
-    },
-  };
-}
 
 async function settle(p: ReturnType<typeof phone>) {
   await p.session.backgroundEngine()?.syncNow('manual');
@@ -187,6 +92,11 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
     });
     await p.session.lock();
     p.advance(73 * HOUR);
+    // Left on the lock screen past the window: the PIN no longer opens it.
+    await p.session.unlockWithPin('284913');
+    expect(p.session.getState().phase).toBe('expired');
+    // After a restart too.
+    p.restart();
     await p.session.start();
     expect(p.session.getState().phase).toBe('expired');
     await p.session.unlockWithPin('284913');

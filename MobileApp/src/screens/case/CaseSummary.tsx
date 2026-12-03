@@ -1,0 +1,312 @@
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
+import type { CaseKind } from '@/core/api/types';
+import type { ContactState } from '@/core/db/repos/contacts';
+import { caseActions } from '@/features/registry';
+import { routes } from '@/features/routes';
+import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
+import { recordViewed } from '@/services/audit';
+import { caseEntityType, refreshFromCcwis, removeCase } from '@/services/briefcase';
+import { caseSummary, roleLabel } from '@/services/summary';
+import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, type Tone } from '@/ui';
+import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
+import { DueLine } from '../shell/parts';
+
+/**
+ * Case summary, read-only offline (MOB-SUM-01..05): header, key dates, what is due, warnings and
+ * alerts, people, the intake summary, recent notes (pinned first) and prior reports. Opening it is
+ * audited (MOB-SUM-06). Online, it pulls the current CCWIS data first (MOB-CASE-02).
+ */
+const NOTE_STATE: Record<ContactState, { label: string; tone: Tone }> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  queued: { label: 'Waiting to send', tone: 'info' },
+  sending: { label: 'Sending', tone: 'info' },
+  synced: { label: 'In CCWIS', tone: 'success' },
+  attention: { label: 'Needs attention', tone: 'error' },
+};
+
+export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string; embedded?: boolean }) {
+  const s = useAppSession();
+  const router = useRouter();
+  const status = useSyncStatus();
+  const [refreshing, setRefreshing] = useState(false);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [message, setMessage] = useState<{ tone: Tone; text: string } | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const q = useLiveQuery(({ ctx }) => caseSummary(ctx, kind, id), ['case_record', 'contact', 'outbox'], [kind, id]);
+  const viewed = useRef<string | null>(null);
+  const online = status?.reachability === 'online';
+
+  // MOB-SUM-06: every opening is a record view in the CCWIS audit trail (sent at the next sync).
+  useEffect(() => {
+    const key = `${kind}:${id}`;
+    if (viewed.current === key) return;
+    viewed.current = key;
+    void recordViewed(s.ctx, caseEntityType(kind), id, { kind, id }).catch(() => undefined);
+  }, [s, kind, id]);
+
+  // MOB-CASE-02: online, show current CCWIS data; offline, the device copy and its age.
+  const refresh = async () => {
+    setRefreshing(true);
+    const r = await refreshFromCcwis(s.ctx, s.api);
+    setRefreshing(false);
+    if (r.ok) setCheckedAt(s.clock.now());
+    else setMessage({ tone: 'warning', text: r.message });
+  };
+  useEffect(() => {
+    // When the case opens, or CCWIS becomes reachable while it is open.
+    if (!online) return;
+    let live = true;
+    void refreshFromCcwis(s.ctx, s.api).then((r) => {
+      if (live && r.ok) setCheckedAt(s.clock.now());
+    });
+    return () => {
+      live = false;
+    };
+  }, [s, kind, id, online]);
+
+  const go = (href: string) => router.push(href as Href);
+  const data = q.data;
+  if (q.loading) return <Screen>{null}</Screen>;
+  if (!data) {
+    return (
+      <Screen>
+        <EmptyState icon="briefcase-remove-outline" title="This case is not on this device">
+          It may have been removed after CCWIS reassigned, closed, sealed or restricted it.
+        </EmptyState>
+      </Screen>
+    );
+  }
+
+  const { stored, labels, now } = data;
+  const c = stored.data;
+  const tz = s.ctx.timeZone;
+  const actions = caseActions(stored);
+  const personAlerts = c.people.flatMap((p) => (p.alerts ?? []).map((a) => ({ ...a, who: personName(p) })));
+  const removalText: Record<string, string> = {
+    reassigned: 'CCWIS reassigned this case.',
+    closed: 'CCWIS closed this case.',
+    sealed: 'This case was sealed.',
+    restricted: 'This case is now restricted.',
+    'no-longer-eligible': 'This case is no longer in your briefcase.',
+  };
+
+  const remove = async () => {
+    setRemoving(true);
+    const r = await removeCase(s.ctx, s.api, kind, id);
+    setRemoving(false);
+    if (!r.ok) setMessage({ tone: 'error', text: r.message });
+    else if (!embedded) router.back();
+  };
+
+  return (
+    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+      {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
+      {stored.removalPending ? (
+        <Banner tone="warning" title="Leaving this device">
+          {`${removalText[stored.removalPending] ?? 'This case is leaving your briefcase.'} It stays on this device until its unsent work reaches CCWIS.`}
+        </Banner>
+      ) : null}
+
+      <Card>
+        <Text variant="heading">{c.caseLabel}</Text>
+        <Text muted>{`${c.caseNumber} · ${caseTypeLabel(kind)}`}</Text>
+        <View style={styles.badges}>
+          <Badge label={c.statusLabel} tone="info" />
+          {c.pathway ? <Badge label={`Pathway: ${c.pathway}`} /> : null}
+          {data.unsent ? <Badge label={`${data.unsent} unsent`} tone="info" /> : null}
+        </View>
+        <KeyValue label="Worker" value={c.worker?.name ?? 'Unassigned'} />
+        <KeyValue
+          label="Supervisor"
+          value={c.supervisor ? `${c.supervisor.name}${c.supervisor.phone ? ` · ${c.supervisor.phone}${c.supervisor.phoneExtension ? ` ext. ${c.supervisor.phoneExtension}` : ''}` : ''}` : 'None'}
+        />
+        <KeyValue label={kind === 'cps' ? 'Opened' : 'Case start'} value={dateText(c.startedAt, tz)} />
+        {c.reportReceivedAt ? <KeyValue label="Report received" value={dateTimeText(c.reportReceivedAt, tz)} /> : null}
+        {c.nextDue ? <KeyValue label={c.nextDue.label} value={dateTimeText(c.nextDue.dueAt, tz)} /> : null}
+        <View style={styles.fresh} accessible accessibilityLiveRegion="polite">
+          <Icon name={checkedAt ? 'cloud-check-outline' : 'cellphone-check'} size={18} color={colors.textMuted} />
+          <Text variant="small" muted style={styles.flex}>
+            {checkedAt
+              ? `Current CCWIS data, checked ${dateTimeText(new Date(checkedAt).toISOString(), tz)}. Offline copy until ${dateText(stored.expiresAt, tz)}.`
+              : `Copy on this device from ${agoText(stored.refreshedAt, now)} (${dateTimeText(stored.refreshedAt, tz)}). Offline copy until ${dateText(stored.expiresAt, tz)}.`}
+          </Text>
+        </View>
+        <Button kind="quiet" icon="refresh" label={refreshing ? 'Refreshing…' : 'Refresh from CCWIS'} busy={refreshing} onPress={() => void refresh()} />
+      </Card>
+
+      {actions.length > 0 ? (
+        <View style={styles.actions}>
+          {actions.map((a) => (
+            <Button key={a.key} label={a.label} icon={a.icon as never} kind={a.order !== undefined && a.order < 10 ? 'primary' : 'secondary'} onPress={() => go(a.href)} />
+          ))}
+        </View>
+      ) : null}
+
+      <Section title="Due">
+        <Card>
+          {data.due.length === 0 ? <Text muted>Nothing is due on this case.</Text> : data.due.map((d) => <DueLine key={d.key} item={d} now={now} timeZone={tz} />)}
+          {(c.visits ?? []).filter((v) => v.visitedThisMonth).map((v) => {
+            const p = c.people.find((x) => x.personId === v.personId);
+            return (
+              <Text key={v.personId} variant="small" muted>
+                {`${p ? personName(p) : 'Child'}: visited this month${v.inResidenceThisMonth ? ' (in residence)' : ''}`}
+              </Text>
+            );
+          })}
+        </Card>
+      </Section>
+
+      {c.warnings.length + personAlerts.length > 0 ? (
+        <Section title="Warnings and alerts">
+          <Card accent={colors.warning}>
+            {c.warnings.map((w, i) => (
+              <View key={`w${i}`} style={styles.alert}>
+                <Icon name="alert-outline" color={colors.ink} />
+                <View style={styles.flex}>
+                  <Text variant="label">{w.label}</Text>
+                  {w.detail ? <Text variant="small">{w.detail}</Text> : null}
+                </View>
+              </View>
+            ))}
+            {personAlerts.map((a, i) => (
+              <View key={`p${i}`} style={styles.alert}>
+                <Icon name="medical-bag" color={colors.ink} />
+                <View style={styles.flex}>
+                  <Text variant="label">{`${a.who}: ${a.label}`}</Text>
+                  {a.detail ? <Text variant="small">{a.detail}</Text> : null}
+                </View>
+              </View>
+            ))}
+          </Card>
+        </Section>
+      ) : null}
+
+      <Section title={`People (${c.people.length})`}>
+        <ListGroup>
+          {c.people.map((p, i) => (
+            <ListRow
+              key={p.personId}
+              icon={p.photoDocumentId ? 'account-box' : 'account'}
+              title={personName(p)}
+              detail={[
+                p.roles.map((r) => roleLabel(labels, kind, r)).join(', '),
+                birthAndAge(p.person?.birthDate, now, tz),
+                p.addresses?.some((a) => a.confidential) ? 'Confidential address' : null,
+                p.alerts?.length ? plural(p.alerts.length, 'alert') : null,
+              ]}
+              onPress={() => go(routes.person(p.personId, { kind, caseId: id }))}
+              last={i === c.people.length - 1}
+            />
+          ))}
+        </ListGroup>
+      </Section>
+
+      {kind === 'cps' && c.intakeSummary ? (
+        <Section title="Intake summary">
+          <Card>
+            <KeyValue label="Report" value={c.intakeSummary.reportNumber} />
+            <KeyValue label="Received" value={dateTimeText(c.intakeSummary.receivedAt, tz)} />
+            {c.intakeSummary.responseLabel ? <KeyValue label="Response" value={c.intakeSummary.responseLabel} /> : null}
+            {c.intakeSummary.allegations.length ? (
+              <View style={styles.block}>
+                <Text variant="label">Allegations</Text>
+                {c.intakeSummary.allegations.map((a, i) => (
+                  <Text key={i} variant="small">
+                    {`${a.victimName}: ${labels('maltreatment-type', a.maltreatment)}${a.maltreatorName ? ` (alleged: ${a.maltreatorName})` : ''}`}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+            {c.intakeSummary.narrative ? (
+              <View style={styles.block}>
+                <Text variant="label">Narrative</Text>
+                <Text selectable={false}>{c.intakeSummary.narrative}</Text>
+              </View>
+            ) : null}
+          </Card>
+        </Section>
+      ) : null}
+
+      <Section title={`Contact notes (${data.notes.length})`}>
+        {data.notes.length === 0 ? (
+          <Card>
+            <Text muted>No contact notes on this device.</Text>
+          </Card>
+        ) : (
+          <ListGroup>
+            {data.notes.map((n, i) => {
+              const st = NOTE_STATE[n.state];
+              return (
+                <ListRow
+                  key={n.id}
+                  icon={n.pinned ? 'pin' : 'note-text-outline'}
+                  title={`${n.title}${n.completed === false ? ' (attempted)' : ''}`}
+                  detail={[
+                    `${n.occurredAt ? dateTimeText(n.occurredAt, tz) : 'No date yet'} · ${n.author}${n.contactNumber ? ` · ${n.contactNumber}` : ''}`,
+                    n.excerpt || null,
+                    n.addenda ? plural(n.addenda, 'addendum', 'addenda') : null,
+                  ]}
+                  trailing={<Badge label={n.pinned && n.state === 'synced' ? 'Pinned' : st.label} tone={n.pinned && n.state === 'synced' ? 'info' : st.tone} />}
+                  onPress={() => go(routes.visit(n.id))}
+                  last={i === data.notes.length - 1}
+                />
+              );
+            })}
+          </ListGroup>
+        )}
+      </Section>
+
+      {c.relatedReports.length > 0 ? (
+        <Section title="Prior reports on these people">
+          <ListGroup>
+            {c.relatedReports.map((r, i) => (
+              <ListRow
+                key={r.id}
+                icon="file-clock-outline"
+                title={r.reportNumber}
+                detail={[
+                  `Received ${dateText(r.receivedAt, tz)}${r.decision ? ` · ${r.decision}` : ''}${r.caseNumber ? ` · ${r.caseNumber}` : ''}`,
+                  r.people.join(', '),
+                ]}
+                last={i === c.relatedReports.length - 1}
+              />
+            ))}
+          </ListGroup>
+        </Section>
+      ) : null}
+
+      {c.assessments && c.assessments.length > 0 ? (
+        <Section title="Assessments in progress">
+          <ListGroup>
+            {c.assessments.map((a, i) => (
+              <ListRow key={a.id} icon="clipboard-text-outline" title={a.label} detail={`${a.status} · updated ${dateText(a.updatedAt, tz)}`} last={i === c.assessments!.length - 1} />
+            ))}
+          </ListGroup>
+        </Section>
+      ) : null}
+
+      {stored.addedByWorker ? (
+        <Section title="Briefcase">
+          <Card>
+            <Text variant="small" muted>
+              You added this case to your device. Removing it deletes the offline copy; CCWIS keeps everything.
+            </Text>
+            <Button kind="secondary" icon="briefcase-remove-outline" label="Remove from this device" busy={removing} onPress={() => void remove()} />
+          </Card>
+        </Section>
+      ) : null}
+      <View style={{ height: space.xl }} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.xs },
+  fresh: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },
+  flex: { flex: 1 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
+  block: { gap: space.xxs, marginTop: space.sm },
+});

@@ -307,6 +307,8 @@ export interface ChangesRequest {
     readonly cases: readonly { kind: CaseKind; id: string; version: number }[];
     readonly contacts: readonly { id: string; version: number }[];
     readonly referenceData: readonly { key: string; version: number }[];
+    /** Proposed (MOB-BRF-04): form definitions held, so new versions arrive without a full briefcase. */
+    readonly forms?: readonly { key: string; version: number }[];
   };
 }
 
@@ -316,6 +318,8 @@ export interface ChangesResponse {
   readonly contacts: readonly (ContactNote & { caseKind: CaseKind; caseId: string })[];
   readonly removedContacts: readonly string[];
   readonly referenceData: readonly ReferenceTable[];
+  /** Proposed (MOB-BRF-04): form definitions whose version changed. */
+  readonly forms?: readonly { key: string; version: number; definition: unknown }[];
   readonly approvals?: readonly ApprovalRow[];
   readonly notifications?: readonly NotificationRow[];
 }

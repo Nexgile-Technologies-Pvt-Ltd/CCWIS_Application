@@ -86,3 +86,8 @@ export async function featureUnsent(db: Database): Promise<number> {
   for (const f of FEATURES) if (f.unsentCount) n += await f.unsentCount(db).catch(() => 0);
   return n;
 }
+
+/** After each pull, in feature order (MOB-BRF-05). */
+export async function onFeaturesPulled(db: Database): Promise<void> {
+  for (const f of FEATURES) await f.onPulled?.(db).catch(() => undefined);
+}

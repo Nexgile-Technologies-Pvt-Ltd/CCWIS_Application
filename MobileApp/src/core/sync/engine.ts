@@ -7,7 +7,7 @@ import { measureOffset, type Clock } from '../util/time';
 import { fullJitterMs } from './backoff';
 import { selectBatch } from './batch';
 import type { HandlerRegistry } from './handlers';
-import { applyBootstrap, pullChanges } from './pull';
+import { applyBootstrap, pullChanges, refreshBriefcase } from './pull';
 
 /**
  * The sync engine (Spec, tech §3.2, §6.4–§6.7, §12.1; MOB-SYNC-01..08). One code path: every save
@@ -55,6 +55,8 @@ export interface SyncDeps {
   /** The worker must sign in online before the queue can send (401 after one refresh). */
   onAuthRequired?: () => void;
   onBootstrap?: (b: BootstrapResponse) => Promise<void> | void;
+  /** After each pull (features drop data for cases that left the device, MOB-BRF-05). */
+  onPulled?: (db: Database) => Promise<void>;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (h: unknown) => void;
 }
@@ -237,7 +239,10 @@ export class SyncEngine {
         const changed = await this.deps.files.run({ api: this.deps.api, lowBandwidth: await this.isLowBandwidth(), settings: s });
         if (changed && !(await this.push(s))) return;
       }
-      await pullChanges(this.deps.db, this.deps.api, nowIso());
+      // The full briefcase once (first sign-in offline, or after an erase), then changes only (Spec, tech §6.7).
+      if (!(await meta.getMeta(this.deps.db, 'last_briefcase_at'))) await refreshBriefcase(this.deps.db, this.deps.api, nowIso());
+      else await pullChanges(this.deps.db, this.deps.api, nowIso());
+      await this.deps.onPulled?.(this.deps.db).catch(() => undefined);
       this.deps.db.touch('case_record', 'contact', 'approval_item', 'notification', 'ref_data');
       await meta.setMeta(this.deps.db, 'last_sync_at', nowIso());
       this.failures = 0;
