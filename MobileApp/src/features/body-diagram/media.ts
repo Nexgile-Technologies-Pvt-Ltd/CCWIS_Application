@@ -1,5 +1,7 @@
 import type { Sql } from '@/core/db/driver';
 import type { CaseKind } from '@/core/api/types';
+import * as mediaApi from '@/features/media/api';
+import { boundMedia } from '@/features/media/context';
 import type { ServiceContext } from '@/services/context';
 
 /**
@@ -44,20 +46,24 @@ export interface BodyDiagramMedia {
   storeFile(ctx: ServiceContext, req: StoreFileRequest): Promise<{ attachmentId: string }>;
 }
 
-const unavailable: BodyDiagramMedia = {
-  queueAttach() {
-    throw new Error('MEDIA_NOT_AVAILABLE');
-  },
-  storeFile() {
-    throw new Error('MEDIA_NOT_AVAILABLE');
+/**
+ * The media feature's API (src/features/media/api.ts). Storing needs the encrypted vault, which the
+ * media feature binds after unlock (bindMedia); queueing runs in the caller's transaction.
+ */
+export const mediaFeatureApi: BodyDiagramMedia = {
+  queueAttach: (tx, ctx, req) => mediaApi.queueAttach(tx, ctx, req),
+  async storeFile(ctx, req) {
+    const bound = boundMedia();
+    if (!bound) throw new Error('MEDIA_NOT_AVAILABLE');
+    return mediaApi.storeFile({ ...ctx, vault: bound.vault }, req);
   },
 };
 
-let current: BodyDiagramMedia = unavailable;
+let current: BodyDiagramMedia = mediaFeatureApi;
 
-/** The shell (or a test) provides the media feature's implementation. */
+/** Tests replace the media feature with a stand-in; null restores it. */
 export function setBodyDiagramMedia(media: BodyDiagramMedia | null): void {
-  current = media ?? unavailable;
+  current = media ?? mediaFeatureApi;
 }
 
 export function bodyDiagramMedia(): BodyDiagramMedia {
