@@ -1,10 +1,8 @@
-# Types the worker's 6-digit app PIN on the PIN pad (src/ui/components/PinPad.tsx labels each key).
-# PIN comes from the caller's env, or the default synthetic PIN.
+# Types a 6-digit app PIN on the PIN pad (src/ui/components/PinPad.tsx labels each key with its
+# digit): PIN from the caller's env, or else the worker's synthetic PIN 284913.
 appId: org.example.ccwisfield
-env:
-  PIN: "284913"
 ---
-- evalScript: ${output.pinDigits = PIN.split('')}
+- evalScript: ${output.pinDigits = ((typeof PIN !== 'undefined' && PIN) ? String(PIN) : '284913').split('')}
 - tapOn: ${output.pinDigits[0]}
 - tapOn: ${output.pinDigits[1]}
 - tapOn: ${output.pinDigits[2]}

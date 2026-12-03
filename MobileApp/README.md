@@ -66,6 +66,11 @@ They do not cover what needs a real phone: the camera, microphone and dictation,
 GPS, push delivery through APNs and FCM, SQLCipher and the Keychain or Keystore, biometrics, and how
 the screens look on a device.
 
+The device tests in [`maestro/`](maestro/README.md) cover part of that on an Android emulator and an
+iPhone simulator in GitHub Actions: the release build, browser sign-in, the PIN pad, the encrypted
+store across restarts, the emulator camera, the iOS document picker, sync after reconnect, and revoked
+and wiped devices. They run on a push to `main` and on demand, and keep screenshots and a recording.
+
 The screen tests in `test/screens/` render the real routes. They run on a small phone (320 x 568),
 a phone in portrait (390 x 844) and landscape (844 x 390), and a tablet in portrait (820 x 1180) and
 landscape (1366 x 1024), against the fake server.
@@ -82,4 +87,5 @@ landscape (1366 x 1024), against the fake server.
 | `src/platform/` | Adapters for Expo modules (secure store, database, files, network, device, notifications) |
 | `src/ui/` | Design tokens and shared components |
 | `plugins/` | Config plugins (iOS backup exclusion) |
+| `maestro/` | Device tests (Maestro flows) and the CI scripts that build and run them |
 | `fake-server/` | The fake CCWIS server |
