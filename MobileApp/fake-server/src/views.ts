@@ -108,6 +108,12 @@ function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
   });
 }
 
+/** CCWIS increment 214: `documents.category-person-photo.access` at read or above. */
+export function mayViewPersonPhotos(s: FakeState, userId: string): boolean {
+  const level = userById(s, userId)?.permissions['documents.category-person-photo.access'];
+  return level === 'read' || level === 'use' || level === 'full';
+}
+
 export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: number): BriefcaseCase {
   const worker = c.workerId ? userById(s, c.workerId) : undefined;
   const supervisor = c.supervisorId ? userById(s, c.supervisorId) : undefined;
@@ -125,7 +131,8 @@ export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: numbe
     supervisor: supervisor ? { id: supervisor.id, name: supervisor.displayName, phone: supervisor.phone, phoneExtension: supervisor.phoneExtension } : null,
     startedAt: c.startedAt,
     nextDue: c.nextDue,
-    people: c.people,
+    // A person photo only for a viewer granted the person-photo category (person-photo.ts photoOf).
+    people: mayViewPersonPhotos(s, viewerId) ? c.people : c.people.map((p) => (p.photoDocumentId ? { ...p, photoDocumentId: null } : p)),
     contacts: caseContacts(s, c, now).map((x) => contactView(s, x, viewerId, now)),
     contactSettings: { required: requiredContactFields(), ...contactNoteSettings() },
     contactPurposes: contactPurposesFor(c.kind, purposes),

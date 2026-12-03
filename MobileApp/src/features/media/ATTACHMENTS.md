@@ -116,5 +116,18 @@ Other features open the media screens only through these links; the screens live
 | `routes.mediaAudio(target)` | Interview audio (MOB-VIS-08). Hidden behind `AUDIO_RECORDING_ENABLED` in `ui/flags.ts` until D23 and C7. |
 | `routes.attachment(id)` | One file: the photo with its marks, details, status; edit details, discard, try again, send now. |
 | `routes.annotate(id)` | Marks (line, arrow, circle in five colours and three widths), a label and a comment on a photo. |
+| `routes.caseDocuments(kind, caseId)` | The case's documents in CCWIS, each with "Keep on this device" (MOB-BRF-03). Offline, only kept documents. |
+| `routes.keptDocument(documentId)` | A kept document in the app's own viewer: PDF pages, a photo, or a Word file's details. "Remove from this device". |
 
-The case summary gets a "Photos and files" button from `mediaFeature.caseActions`. Photos and previews are decrypted into memory and shown as data URIs; no plain copy is written to the file system. Video and audio have no in-app player (no player module is installed); their details and status are shown.
+The case summary gets "Photos and files" and "Documents" buttons from `mediaFeature.caseActions`. Photos and previews are decrypted into memory and shown as data URIs; no plain copy is written to the file system. Video and audio have no in-app player (no player module is installed); their details and status are shown.
+
+## Kept documents and person photos (`documents.ts`; MOB-BRF-03, MOB-SUM-02)
+
+Documents already in CCWIS come from two existing endpoints, called online only (API contract §13): `GET /documents?subjectType=&subjectId=` and `GET /documents/:id/download`.
+
+- **Keep on this device.** The signed link is fetched once and the bytes go straight into the vault (`vault.put`), never to a cache file. The file must fit in `maxFilesBytes` less what the device already holds (captured files and kept documents); the size is checked from `content-length` and again on the bytes, because the CCWIS list has no size. The SHA-256 must match the list's, or the file is removed. Rows live in `kept_document` (migration `media-002`).
+- **Errors** (`DocumentError`): `OFFLINE`, `SCAN_PENDING` (CCWIS's 409 "still being checked for viruses"), `FORBIDDEN`, `NOT_FOUND`, `NO_ROOM`, `HASH_MISMATCH`, `DOWNLOAD_FAILED`.
+- **Viewer.** PDFs are drawn by pdf.js (Mozilla, Apache License 2.0; `pdfjs-dist`, inlined by `scripts/build-pdf-viewer.js` into `viewer/pdfjs.generated.ts`) in a `react-native-webview` that loads only the bundled page: every navigation is refused, the page's Content-Security-Policy blocks the network, there is no cache, cookie, storage or file access, and pages are canvases with selection, copy and the context menu turned off (MOB-SEC-06). The bytes are passed in a message, in memory. Photos show as data URIs. Word files show their details: they open in CCWIS on the web. Opening a kept document is logged as `record.viewed` on `documents.document`.
+- **Person photos.** After each pull (`onPulled`), up to 20 photos named by a person's `photoDocumentId` are fetched into the vault, unless low-bandwidth mode is on. CCWIS gives that id only to a worker with the person-photo category; a 403 or 404 is remembered and asked about again after a day. `PersonAvatar` shows the photo on the person screen and in the case's People rows; until it is on the device, "photo on file".
+- **Leaving the device (MOB-BRF-05).** After each pull, kept documents of cases no longer on the device, photos of people no longer on any case, and files already in CCWIS whose case has gone are deleted with their vault files. `mediaFeature.caseHasUnsent` keeps a case on the device while any of its files is still on its way (state other than `complete` and `captured`).
+- **Updating pdf.js.** Change the `pdfjs-dist` version, run `node scripts/build-pdf-viewer.js`, and run the viewer tests.

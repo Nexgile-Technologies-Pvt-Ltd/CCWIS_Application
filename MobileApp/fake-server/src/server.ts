@@ -13,7 +13,7 @@ export {
   type FakeResponse,
   type TickHandler,
 } from './hooks';
-import { adminHandlers, approvalKinds, ticks, type FakeResponse } from './hooks';
+import { adminHandlers, approvalKinds, rawHandlers, routeHandlers, ticks, uploadedBytes, type FakeResponse } from './hooks';
 import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
@@ -143,6 +143,7 @@ export class FakeServer {
       if (sw.latencyMs > 0) await new Promise((r) => setTimeout(r, sw.latencyMs));
       if (path.startsWith(oidc.REALM_PATH)) return this.withChange(this.oidc(req, path.slice(oidc.REALM_PATH.length)));
       if (path.startsWith('/__upload/')) return this.withChange(this.upload(req, path.slice('/__upload/'.length)));
+      for (const [prefix, raw] of rawHandlers) if (path.startsWith(prefix)) return raw(this.state, req, this.now());
       if (path.startsWith(API + '/')) {
         const res = this.api(req, path.slice(API.length), correlationId);
         const out = this.withChange(res);
@@ -209,6 +210,7 @@ export class FakeServer {
     const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim();
     if (type !== doc.contentType) return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Content type differs from the one declared.' };
     if (req.body.length !== doc.sizeBytes) return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Size differs from the one declared.' };
+    uploadedBytes.set(documentId, req.body);
     doc.uploaded = {
       sha256: createHash('sha256').update(req.body).digest('hex'),
       sizeBytes: req.body.length,
@@ -371,6 +373,11 @@ export class FakeServer {
       if (!d) return errorResponse(404, 'NOT_FOUND', 'Device not found.', correlationId);
       d.status = hit[2] === 'wipe' ? 'wipe' : 'revoked';
       return json(200, { deviceId: d.deviceId, status: d.status });
+    }
+
+    for (const route of routeHandlers) {
+      const out = route(this.state, { method: req.method, path, query: req.url.searchParams, user, origin: this.origin(req), correlationId }, now);
+      if (out) return out;
     }
 
     return errorResponse(404, 'NOT_FOUND', `No route ${req.method} ${API}${path}.`, correlationId);

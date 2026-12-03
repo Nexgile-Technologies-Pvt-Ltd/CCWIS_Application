@@ -345,3 +345,15 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 - A small OIDC provider (discovery, authorize and token endpoints with PKCE), so the app's sign-in code is the same as against Keycloak.
 - Data is saved to a JSON file and survives restarts. `npm run fake-server:reset` starts it fresh.
 - Test switches simulate no network, a lost response, a version conflict, a refused note and loss of access.
+
+## 13. Existing CCWIS endpoints used online
+
+Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The fake server implements both with synthetic files (`fake-server/src/features/media-documents.ts`).
+
+| Endpoint | Used for | Behaviour the app relies on |
+| --- | --- | --- |
+| `GET /documents?subjectType=&subjectId=` | The case's Documents screen (MOB-BRF-03) | Needs `documents.document.read` and read access to the record; lists the newest 200 documents, only in the categories the worker may read, leaving out uploads that never arrived (Code: `documents.controller.ts:100–135`). The case is `investigation.case` (CPS) or `casework.service-case` (service). The list carries no file size, so the app checks the size as the file downloads. |
+| `GET /documents/:id/download` | Keeping a document on the device; person photos (MOB-SUM-02) | Returns `{ url, expiresInSeconds: 300 }`, a signed link the app fetches once, straight into the vault. 409 while the virus scan is not clean ("This document is still being checked for viruses. Try again shortly."), 403 without the category permission, 404 when the document is gone. CCWIS audits each download as `document.downloaded` (Code: `documents.controller.ts:212–230`). |
+
+- A kept document is checked against the SHA-256 in the list, counts against `maxFilesBytes` (§5), and is deleted when its case leaves the device (MOB-BRF-05). Opening it offline is logged as `record.viewed` with entity type `documents.document` (§8).
+- A person's `photoDocumentId` comes in the briefcase only for a worker with `documents.category-person-photo.access`, so the app asks for the photo only where the category is permitted; a 403 or 404 shows "photo on file" and is asked about again after a day.

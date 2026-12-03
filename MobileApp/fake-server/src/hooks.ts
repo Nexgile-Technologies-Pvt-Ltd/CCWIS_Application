@@ -39,3 +39,32 @@ export function registerAdmin(handler: AdminHandler): void {
 export function registerApprovalKind(kind: string, handler: ApprovalKindHandler): void {
   approvalKinds.set(kind, handler);
 }
+
+/**
+ * An existing CCWIS route the app calls online, outside the mobile module (for example the documents
+ * list and download, API contract §13). Runs after the user is authenticated; return undefined to pass.
+ */
+export interface RouteRequest {
+  method: string;
+  /** The path under /api/v1, for example "/documents". */
+  path: string;
+  query: URLSearchParams;
+  user: FakeUser;
+  origin: string;
+  correlationId: string;
+}
+export type RouteHandler = (state: FakeState, req: RouteRequest, now: number) => FakeResponse | undefined;
+export const routeHandlers: RouteHandler[] = [];
+export function registerRoute(handler: RouteHandler): void {
+  routeHandlers.push(handler);
+}
+
+/** A path outside the API with no bearer token, such as a presigned download URL ("/__download/"). */
+export type RawHandler = (state: FakeState, req: { method: string; url: URL; headers: Record<string, string> }, now: number) => FakeResponse;
+export const rawHandlers = new Map<string, RawHandler>();
+export function registerRaw(prefix: string, handler: RawHandler): void {
+  rawHandlers.set(prefix, handler);
+}
+
+/** Bytes PUT to presigned upload URLs, by document id. Memory only: not saved with the state. */
+export const uploadedBytes = new Map<string, Uint8Array>();
