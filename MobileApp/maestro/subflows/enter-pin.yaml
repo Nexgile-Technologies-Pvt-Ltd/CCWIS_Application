@@ -2,7 +2,7 @@
 # digit): PIN from the caller's env, or else the worker's synthetic PIN 284913.
 appId: org.example.ccwisfield
 ---
-- evalScript: ${output.pinDigits = ((typeof PIN !== 'undefined' && PIN) ? String(PIN) : '284913').split('')}
+- evalScript: "${output.pinDigits = ((typeof PIN !== 'undefined' && PIN) ? String(PIN) : '284913').split('')}"
 - tapOn: ${output.pinDigits[0]}
 - tapOn: ${output.pinDigits[1]}
 - tapOn: ${output.pinDigits[2]}
