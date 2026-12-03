@@ -2,6 +2,7 @@ import { FakeServer } from '../fake-server/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as outbox from '../src/core/db/repos/outbox';
 import { KEYS } from '../src/core/security/keys';
+import { SECURE_STORAGE_UNAVAILABLE } from '../src/runtime/session';
 import { phone } from './phone';
 
 const HOUR = 3_600_000;
@@ -192,5 +193,30 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(p.session.getState().phase).toBe('expired');
     expect(p.session.backgroundEngine()).toBeNull();
+  });
+
+  it('tries again when the Keychain or Keystore does not answer at start, instead of hanging', async () => {
+    const server = new FakeServer();
+    const p = phone(server, { name: 'worker1' });
+    await p.session.start();
+    await p.session.signIn();
+    await p.session.setPin('284913', false);
+
+    // The OS starts a new process while the secure store is closed (iOS, phone locked).
+    const s = p.restart();
+    const get = p.keyStore.get;
+    p.keyStore.get = async () => {
+      throw new Error('errSecInteractionNotAllowed');
+    };
+    await s.start();
+    expect(s.getState()).toMatchObject({ phase: 'starting', message: SECURE_STORAGE_UNAVAILABLE });
+
+    // The worker opens the app once the store answers again.
+    p.keyStore.get = get;
+    s.appStateChanged('active');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.getState()).toMatchObject({ phase: 'locked', message: null });
+    await s.unlockWithPin('284913');
+    expect(s.getState().phase).toBe('unlocked');
   });
 });

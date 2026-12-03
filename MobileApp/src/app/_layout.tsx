@@ -10,9 +10,9 @@ import { appSession } from '@/runtime/app-session';
 import { registerBackgroundSync } from '@/runtime/background-sync';
 // Safety and alerts device wiring; also defines the location task at module scope (MOB-SAFE-03).
 import '@/runtime/field-device';
-import { SessionProvider, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
+import { SessionProvider, useOptionalAppSession, useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import { UnlockScreen } from '@/screens/auth/AuthScreens';
-import { colors } from '@/ui';
+import { Button, colors, EmptyState, space } from '@/ui';
 
 // Completes the sign-in redirect when the browser hands back to the app (MOB-AUTH-01).
 WebBrowser.maybeCompleteAuthSession();
@@ -40,11 +40,14 @@ function RootStack() {
   const appMounted = open !== null && (state.phase === 'unlocked' || state.phase === 'locked');
   const locked = appMounted && state.phase !== 'unlocked';
 
-  useEffect(() => {
-    if (state.phase !== 'starting') void SplashScreen.hideAsync().catch(() => undefined);
-    if (state.phase === 'unlocked') void registerBackgroundSync();
-  }, [state.phase]);
+  const startFailed = state.phase === 'starting' && state.message !== null;
 
+  useEffect(() => {
+    if (state.phase !== 'starting' || startFailed) void SplashScreen.hideAsync().catch(() => undefined);
+    if (state.phase === 'unlocked') void registerBackgroundSync();
+  }, [state.phase, startFailed]);
+
+  if (startFailed) return <StartProblem message={state.message ?? ''} />;
   if (state.phase === 'starting') return null;
   return (
     <View style={styles.fill}>
@@ -71,4 +74,20 @@ function RootStack() {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+/** The Keychain or Keystore did not answer at start: say so instead of keeping the splash screen. */
+function StartProblem({ message }: { message: string }) {
+  const controller = useSessionController();
+  return (
+    <View style={styles.problem}>
+      <EmptyState icon="shield-alert-outline" title="The app could not start">
+        {message}
+      </EmptyState>
+      <Button label="Try again" onPress={() => void controller.start()} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  problem: { flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: colors.background },
+});

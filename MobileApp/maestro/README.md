@@ -32,9 +32,9 @@ are the scripts in `ci/`:
 - Android (`ubuntu-24.04`): `ci/android-build.sh` builds the release APK with Gradle; the emulator
   (`ci/android-emulator.sh`) boots with KVM; `ci/android.sh` installs the APK, records the screen and
   runs the flows.
-- iOS (`macos-26`): `ci/ios-build.sh` builds an unsigned Release app for the simulator with
-  xcodebuild; `ci/ios.sh` boots an iPhone simulator, installs the app, puts the test photo in Files,
-  records the screen and runs the flows.
+- iOS (`macos-26`): `ci/ios-build.sh` builds a Release app for the simulator with xcodebuild, signed
+  to run locally (no Apple account) so the Keychain works; `ci/ios.sh` boots an iPhone simulator,
+  installs the app, puts the test photo in Files, records the screen and runs the flows.
 
 Each run's summary lists the flows and their results. The artifact (`android-device-tests` or
 `ios-device-tests`) holds the screenshots (`maestro/`), the screen recording, the JUnit report,

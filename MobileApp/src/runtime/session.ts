@@ -135,6 +135,10 @@ const initial: SessionState = {
 /** Sign-in refused because CCWIS does not let this device in (revoked, or still flagged for wipe). */
 export const DEVICE_NOT_ALLOWED = 'This device is not allowed to use CCWIS. Contact the service desk.';
 
+/** The Keychain or Keystore did not answer when the app started. */
+export const SECURE_STORAGE_UNAVAILABLE =
+  "CCWIS Field could not open this device's secure storage. Try again. If it keeps happening, restart the device or contact the service desk.";
+
 export class SessionController {
   private state: SessionState = initial;
   private readonly listeners = new Set<(s: SessionState) => void>();
@@ -148,6 +152,7 @@ export class SessionController {
   private pendingBootstrap: BootstrapResponse | null = null;
   private lastActivity = 0;
   private backgroundedAt: number | null = null;
+  private starting = false;
   private inactivityTimer: unknown = null;
   private refreshing: Promise<boolean> | null = null;
 
@@ -205,13 +210,23 @@ export class SessionController {
 
   async start(): Promise<void> {
     // Once per process: a remount of the UI (or a second provider) must not lock an open session.
-    if (this.state.phase !== 'starting') return;
-    const account = await this.readAccount();
-    if (!account || !(await this.keys.hasKey())) {
-      this.set({ phase: 'signed-out', account: null });
-      return;
+    if (this.state.phase !== 'starting' || this.starting) return;
+    this.starting = true;
+    try {
+      const account = await this.readAccount();
+      if (!account || !(await this.keys.hasKey())) {
+        this.set({ phase: 'signed-out', account: null, message: null });
+        return;
+      }
+      await this.toLocked(account);
+    } catch {
+      // The Keychain or Keystore did not answer. iOS keeps it closed while the phone is locked, and the
+      // OS can start the app then for background sync. Stay in 'starting' and try again when the app
+      // comes to the foreground or the worker taps Try again; the message replaces the splash screen.
+      this.set({ message: SECURE_STORAGE_UNAVAILABLE });
+    } finally {
+      this.starting = false;
     }
-    await this.toLocked(account);
   }
 
   private async toLocked(account: Account, message: string | null = null): Promise<void> {
@@ -578,6 +593,10 @@ export class SessionController {
       return;
     }
     if (state !== 'active') return;
+    if (this.state.phase === 'starting') {
+      void this.start();
+      return;
+    }
     const away = this.backgroundedAt === null ? 0 : this.now() - this.backgroundedAt;
     this.backgroundedAt = null;
     if (this.state.phase !== 'unlocked' || !this.open) {
