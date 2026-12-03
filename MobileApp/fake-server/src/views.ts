@@ -1,7 +1,8 @@
 import type { BriefcaseCase, CaseKind, ContactNote, MonthlyVisit, NotificationRow, ApprovalRow } from '../../src/core/api/types';
 import { evaluate } from '../../src/core/shared';
-import { monthKey, toZonedIso } from '../../src/core/util/time';
+import { dayOfMonth, monthKey, toZonedIso } from '../../src/core/util/time';
 import { CONTACT_VISIT_RULES } from '../../../SourceCode/packages/model/src/defaults/contacts';
+import { VISIT_ALERT } from '../../../SourceCode/packages/model/src/defaults/switches';
 import { contactNoteSettings, contactPurposesFor, requiredContactFields } from './codes';
 import type { FakeCase, FakeContact, FakeState, FakeUser } from './state';
 
@@ -76,8 +77,11 @@ function countsAsVisit(type: string): boolean {
   return evaluate(CONTACT_VISIT_RULES, { type }).outputs[0]?.['countsAsVisit'] === true;
 }
 
+/** CCWIS monthlyVisits (apps/api/src/modules/casework/internal/contact.service.ts): participants only; alert from the alert day. */
 function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
   const month = monthKey(now, s.timeZone);
+  const alertDay = Number(evaluate(VISIT_ALERT, { setting: 'alert-day' }).outputs[0]?.['value'] ?? 0);
+  const day = dayOfMonth(now, s.timeZone);
   return c.inCarePersonIds.map((personId) => {
     const seen = s.contacts.filter(
       (x) =>
@@ -87,7 +91,7 @@ function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
         !x.deleted &&
         x.completed &&
         countsAsVisit(x.type) &&
-        (x.participantPersonIds.includes(personId) || x.subjectPersonIds.includes(personId)),
+        x.participantPersonIds.includes(personId),
     );
     const thisMonth = seen.filter((x) => monthKey(Date.parse(x.occurredAt), s.timeZone) === month);
     const last = seen.map((x) => x.occurredAt).sort().pop() ?? null;
@@ -97,7 +101,7 @@ function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
       visitedThisMonth: thisMonth.length > 0,
       inResidenceThisMonth: thisMonth.some((x) => x.inResidence === true),
       lastVisitAt: last,
-      alert: thisMonth.length === 0,
+      alert: thisMonth.length === 0 && alertDay > 0 && day >= alertDay,
     };
   });
 }

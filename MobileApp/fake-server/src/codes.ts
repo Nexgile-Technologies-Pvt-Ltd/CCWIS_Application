@@ -9,6 +9,8 @@ import {
 } from '../../../SourceCode/packages/model/src/defaults/contacts';
 import { CPS_IR_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/cps-ir.code-tables';
 import { CPS_FINDINGS_CJAMS_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/cps-findings-cjams';
+import { RFS_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/rfs.code-tables';
+import { ESIGN_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/esign';
 import { CONTACT_NOTE_FIELDS } from '../../src/core/domain/contact-note-rules';
 
 /** Code tables the app uses, with the values CCWIS ships. */
@@ -19,6 +21,8 @@ export const REFERENCE_KEYS = [
   'contact-direction',
   'contact-source',
   'person-role',
+  'case-member-role',
+  'document-category',
   'participant-role',
   'relationship-type',
   'maltreatment-type',
@@ -27,7 +31,7 @@ export const REFERENCE_KEYS = [
 ] as const;
 
 export function defaultReferenceData(): ReferenceTable[] {
-  const all = [...CONTACT_CODE_TABLES, ...CPS_IR_CODE_TABLES, ...CPS_FINDINGS_CJAMS_CODE_TABLES];
+  const all = [...CONTACT_CODE_TABLES, ...CPS_IR_CODE_TABLES, ...CPS_FINDINGS_CJAMS_CODE_TABLES, ...RFS_CODE_TABLES, ...ESIGN_CODE_TABLES];
   const out: ReferenceTable[] = [];
   for (const key of REFERENCE_KEYS) {
     const t = all.find((x) => x.key === key);
