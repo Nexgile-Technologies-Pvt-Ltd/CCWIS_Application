@@ -1,0 +1,21 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "types": ["jest", "node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"],
+      "@ccwis/contracts": ["../SourceCode/packages/contracts/src/index.ts"],
+      "@ccwis/engine-rules": ["../SourceCode/packages/engine-rules/src/index.ts"],
+      "@ccwis/engine-forms": ["../SourceCode/packages/engine-forms/src/index.ts"],
+      "@ccwis/engine-workflow": ["../SourceCode/packages/engine-workflow/src/index.ts"],
+      "zod": ["./node_modules/zod"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
+  "exclude": ["node_modules", "dist", "fake-server/data"]
+}

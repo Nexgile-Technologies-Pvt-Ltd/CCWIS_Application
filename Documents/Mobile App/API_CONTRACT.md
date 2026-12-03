@@ -247,6 +247,29 @@ At most 25 commands or 1 MB per request (Spec, tech §6.5).
 | `safety.check-in`, `safety.check-out`, `location.track` | Check-in with expected end; check-out; points `{ "time", "latitude", "longitude", "accuracy" }` | Safety service (C14) |
 | `inspection.save` | To be designed | Licensing (C18) |
 
+#### Safety payloads (Proposed; MOB-SAFE-01..03, server change C14)
+
+Safety commands carry `caseRef: null` in the envelope, so a paused or busy case queue never holds them back (tech §6.5 sends safety events first); the case is named in the payload. `recordId` is the visit's check-in id (a UUIDv7 made on the device), or the emergency's id.
+
+```json
+{ "type": "safety.check-in", "recordId": "<check id>", "caseRef": null,
+  "payload": { "caseKind": "cps", "caseId": "<case uuid>", "checkedInAt": "2026-12-03T09:00:00-06:00", "expectedEndAt": "2026-12-03T10:00:00-06:00", "locationConsent": true } }
+
+{ "type": "safety.check-out", "recordId": "<check id>", "caseRef": null, "dependsOn": ["<check-in command id>"],
+  "payload": { "checkedOutAt": "2026-12-03T09:52:00-06:00" } }
+
+{ "type": "location.track", "recordId": "<check id>", "caseRef": null, "dependsOn": ["<check-in command id>"],
+  "payload": { "reason": "tracking", "activityId": "<check id>", "points": [{ "time": "2026-12-03T09:05:00-06:00", "latitude": 39.7817, "longitude": -89.6501, "accuracy": 12.3 }] } }
+
+{ "type": "location.track", "recordId": "<emergency id>", "caseRef": null, "dependsOn": [],
+  "payload": { "reason": "emergency", "emergencyId": "<emergency id>", "activityId": "<check id or null>", "called": "911", "points": [] } }
+```
+
+- CCWIS alerts the case's supervisor when `expectedEndAt` passes with no check-out, including at once when a check-in arrives already overdue (the device's first connection).
+- `reason: "emergency"` alerts the supervisor once per `emergencyId`; later commands for the same emergency add positions. `called` is `"911"`, `"supervisor"` or null. `points` may be empty when the device has no position.
+- `reason: "tracking"` is accepted only for a check-in with `locationConsent: true`, and only for points between check-in and check-out (MOB-SEC-11). Otherwise 422 with detail code `NO_CONSENT`.
+- The alerts are in-app notifications with types `safety-overdue` and `safety-emergency` (new keys for CCWIS's `notification-type` table), pushed as in §10.
+
 Approval decisions are not commands. Approve or return is an online call to the existing `POST /api/v1/work/approvals/:id/decide` with `If-Match` and body `{ "decision": "approve" | "return", "note"?: "…" }` (Code: `apps/api/src/modules/workflow/internal/work.controller.ts:14–15, 141`).
 
 ### 8.3 Results (Spec, tech §6.4 and §12.1)
@@ -283,6 +306,9 @@ Approval decisions are not commands. Approve or return is an online call to the 
 - The device sends `PUT <uploadUrl>` with the declared content type and exact size.
 - `POST /mobile/files/:documentId/upload-url` → `{ "uploadUrl": "…", "expiresInSeconds": 300 }`, for an upload that has not completed (Spec, tech §6.1).
 - Accepted types: PDF, JPEG, PNG and DOCX, up to 25 MB (Code: `documents.api.ts:94–101`). Video and audio wait for C7.
+- The device uses its attachment id as the `file.attach` `recordId`, and CCWIS uses it as the document id (C7, idempotent uploads). `file.complete` and `file.annotate` name that id as `documentId` (Proposed).
+- `file.attach` may carry `indexFields`, the category's index field values that CCWIS's upload request already accepts (Code: `documents.controller.ts:33`; checked by `index-fields.ts`, which refuses unknown fields).
+- `file.annotate` `shapes` (Proposed, C20): marks in fractions of the photo's width and height (`x` and `rx` of its width, `y` and `ry` of its height), each `{ "kind": "path", "points": [[x, y], …] }`, `{ "kind": "arrow", "from": [x, y], "to": [x, y] }` or `{ "kind": "ellipse", "center": [x, y], "rx", "ry" }`, with `colour` and `width` (the line width, a fraction of the photo's width). `label` up to 200 characters and `comment` up to 2,000, or null. The device's schema is `MobileApp/src/features/media/annotations.ts`.
 
 ## 10. Devices
 
@@ -295,6 +321,12 @@ Approval decisions are not commands. Approve or return is an online call to the 
 → `200` `{ "deviceId": "…", "status": "active" }`
 
 The push token is the native APNs or FCM token (Docs: `expo-notifications` `getDevicePushTokenAsync`). No case data is ever sent in a push (MOB-SEC-05).
+
+### Push (Proposed; server change C10)
+
+- CCWIS sends pushes to the native token through APNs and FCM. The text is only "New item" (decision D15 as the specification recommends) and the data is empty, so a push only wakes the app; opening it syncs and the item shows after unlock (MOB-NOTE-02, -03).
+- Android channel id `ccwis-alerts` (high importance, content hidden on a locked screen). Emergency reports use high priority (BA1072).
+- A device whose status is not `active` gets no push.
 
 ## 11. Sign-in (Spec, tech §8.1)
 
@@ -313,3 +345,15 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 - A small OIDC provider (discovery, authorize and token endpoints with PKCE), so the app's sign-in code is the same as against Keycloak.
 - Data is saved to a JSON file and survives restarts. `npm run fake-server:reset` starts it fresh.
 - Test switches simulate no network, a lost response, a version conflict, a refused note and loss of access.
+
+## 13. Existing CCWIS endpoints used online
+
+Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The fake server implements both with synthetic files (`fake-server/src/features/media-documents.ts`).
+
+| Endpoint | Used for | Behaviour the app relies on |
+| --- | --- | --- |
+| `GET /documents?subjectType=&subjectId=` | The case's Documents screen (MOB-BRF-03) | Needs `documents.document.read` and read access to the record; lists the newest 200 documents, only in the categories the worker may read, leaving out uploads that never arrived (Code: `documents.controller.ts:100–135`). The case is `investigation.case` (CPS) or `casework.service-case` (service). The list carries no file size, so the app checks the size as the file downloads. |
+| `GET /documents/:id/download` | Keeping a document on the device; person photos (MOB-SUM-02) | Returns `{ url, expiresInSeconds: 300 }`, a signed link the app fetches once, straight into the vault. 409 while the virus scan is not clean ("This document is still being checked for viruses. Try again shortly."), 403 without the category permission, 404 when the document is gone. CCWIS audits each download as `document.downloaded` (Code: `documents.controller.ts:212–230`). |
+
+- A kept document is checked against the SHA-256 in the list, counts against `maxFilesBytes` (§5), and is deleted when its case leaves the device (MOB-BRF-05). Opening it offline is logged as `record.viewed` with entity type `documents.document` (§8).
+- A person's `photoDocumentId` comes in the briefcase only for a worker with `documents.category-person-photo.access`, so the app asks for the photo only where the category is permitted; a 403 or 404 shows "photo on file" and is asked about again after a day.
