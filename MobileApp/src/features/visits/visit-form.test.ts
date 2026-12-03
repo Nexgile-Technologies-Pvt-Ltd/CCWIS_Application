@@ -213,6 +213,17 @@ describe('visit note form (MOB-VIS-01..07)', () => {
     expect(f.getState().draft!.subjectPersonIds).toEqual([]);
   });
 
+  it('MOB-VIS-05 still saves words dictated as the screen closes', async () => {
+    const { f, id } = await newForm('Calder family');
+    f.setNotesText('Visit ended.');
+    f.dispose();
+    f.appendToNotes('Family will call back');
+    await f.flushed();
+    expect((await contacts.getContact(dev.db, id))!.draft!.notes).toEqual({
+      blocks: [{ type: 'p', lines: [[{ text: 'Visit ended. Family will call back' }]] }],
+    });
+  });
+
   it('MOB-VIS-05 adds dictated phrases to the notes with a space', async () => {
     const { f } = await newForm('Calder family');
     f.setNotesText('Arrived at the home.');

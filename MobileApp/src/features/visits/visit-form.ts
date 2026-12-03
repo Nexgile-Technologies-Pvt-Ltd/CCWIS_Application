@@ -531,8 +531,9 @@ export class VisitForm {
   }
 
   private patch(p: Partial<VisitFormState>): void {
-    if (this.disposed) return;
     this.state = { ...this.state, ...p };
+    // After the screen closed, changes still reach the store (words dictated as it closed), unseen.
+    if (this.disposed) return;
     for (const l of this.listeners) l();
   }
 }
