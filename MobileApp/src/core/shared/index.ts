@@ -23,6 +23,9 @@ export {
   missingRequired,
   summarise,
   scoreForm,
+  normaliseResponse,
+  codeTables,
+  subjectIds,
 } from '@ccwis/engine-forms';
 export type {
   FormDefinition,

@@ -15,7 +15,11 @@
         "usesNonExemptEncryption": true
       },
       "infoPlist": {
-        "UIBackgroundModes": ["fetch", "processing", "location"]
+        "UIBackgroundModes": [
+          "fetch",
+          "processing",
+          "location"
+        ]
       }
     },
     "android": {
@@ -40,7 +44,12 @@
         }
       ],
       "expo-status-bar",
-      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       [
         "expo-secure-store",
         {
@@ -50,7 +59,9 @@
       ],
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Use Face ID to unlock your case work on this device." }
+        {
+          "faceIDPermission": "Use Face ID to unlock your case work on this device."
+        }
       ],
       "expo-web-browser",
       [
@@ -62,7 +73,12 @@
           "barcodeScannerEnabled": false
         }
       ],
-      ["expo-audio", { "microphonePermission": "Record interview audio for a case, with consent." }],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record interview audio for a case, with consent."
+        }
+      ],
       [
         "expo-location",
         {
@@ -82,7 +98,8 @@
           "microphonePermission": "Dictate notes with talk-to-text.",
           "speechRecognitionPermission": "Turn your speech into note text."
         }
-      ]
+      ],
+      "expo-build-properties"
     ],
     "extra": {
       "ccwis": {

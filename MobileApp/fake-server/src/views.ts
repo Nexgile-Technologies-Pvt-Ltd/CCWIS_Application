@@ -135,7 +135,9 @@ export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: numbe
 }
 
 export function approvalsFor(s: FakeState, userId: string): ApprovalRow[] {
-  return s.approvals.filter((a) => a.assigneeId === userId).map(({ assigneeId: _a, ...row }) => row);
+  return s.approvals
+    .filter((a) => a.assigneeId === userId && a.status === 'pending')
+    .map(({ assigneeId: _a, submittedById, status: _s, decidedAt: _d, decisionNote: _n, ...row }) => ({ ...row, ownSubmission: submittedById === userId }));
 }
 
 export function notificationsFor(s: FakeState, userId: string): NotificationRow[] {

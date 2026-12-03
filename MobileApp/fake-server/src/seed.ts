@@ -36,6 +36,15 @@ const PERMS_WORKER = {
   'documents.document.use': 'use',
 };
 
+/** A feature's seed step: adds its own synthetic records, code tables, forms or case fields. */
+export type SeedStep = (state: FakeState, now: number, ids: { id: () => string; iso: (ms: number) => string }) => void;
+const seedSteps: SeedStep[] = [];
+
+/** Features register seed steps from fake-server/src/features/<feature>.ts; they run after the core seed. */
+export function registerSeed(step: SeedStep): void {
+  seedSteps.push(step);
+}
+
 export function seedState(now: number = Date.now(), seed = 42): FakeState {
   const rand = prng(seed);
   const bytes = (n: number) => Uint8Array.from({ length: n }, () => Math.floor(rand() * 256));
@@ -347,6 +356,8 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
       subjectType: 'investigation',
       subjectId: cps1.id,
       assigneeId: supervisor.id,
+      submittedById: worker.id,
+      status: 'pending',
     },
     {
       id: id(),
@@ -363,6 +374,8 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
       subjectType: 'service-case',
       subjectId: svc1.id,
       assigneeId: supervisor.id,
+      submittedById: worker.id,
+      status: 'pending',
     },
   );
 
@@ -375,5 +388,6 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
 
   s.referenceData = defaultReferenceData();
   void svc2;
+  for (const step of seedSteps) step(s, now, { id, iso });
   return s;
 }
