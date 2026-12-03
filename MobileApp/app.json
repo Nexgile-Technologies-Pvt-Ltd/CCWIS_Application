@@ -1,0 +1,100 @@
+{
+  "expo": {
+    "name": "CCWIS Field",
+    "slug": "ccwis-field",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "ccwisfield",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "supportsTablet": true,
+      "bundleIdentifier": "org.example.ccwisfield",
+      "config": {
+        "usesNonExemptEncryption": true
+      },
+      "infoPlist": {
+        "UIBackgroundModes": ["fetch", "processing", "location"]
+      }
+    },
+    "android": {
+      "package": "org.example.ccwisfield",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1a4480",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      "expo-status-bar",
+      ["expo-sqlite", { "useSQLCipher": true }],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Use Face ID to unlock your case work on this device."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        { "faceIDPermission": "Use Face ID to unlock your case work on this device." }
+      ],
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take photos, videos and scans for a case. They stay inside this app.",
+          "microphonePermission": "Record sound with a video for a case.",
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      ["expo-audio", { "microphonePermission": "Record interview audio for a case, with consent." }],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Share your location with your supervisor only during a field visit you start.",
+          "locationAlwaysAndWhenInUsePermission": "Keep sharing your location with your supervisor while a field visit you started is in progress.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-background-task",
+      "expo-notifications",
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Dictate notes with talk-to-text.",
+          "speechRecognitionPermission": "Turn your speech into note text."
+        }
+      ]
+    ],
+    "extra": {
+      "ccwis": {
+        "apiBaseUrl": "http://10.0.2.2:4400/api/v1",
+        "issuer": "http://10.0.2.2:4400/realms/ccwis",
+        "clientId": "ccwis-mobile",
+        "redirectPath": "auth/callback"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

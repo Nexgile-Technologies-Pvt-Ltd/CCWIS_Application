@@ -1,0 +1,220 @@
+import type {
+  ApprovalRow,
+  CaseKind,
+  CasePerson,
+  ConflictRule,
+  ContactNote,
+  IntakeSummary,
+  MobileSettings,
+  NotificationRow,
+  ReferenceTable,
+  RelatedReport,
+  TimerView,
+  WarningView,
+} from '../../src/core/api/types';
+import { DEFAULT_SETTINGS } from '../../src/core/api/types';
+
+/**
+ * Everything the fake CCWIS server knows (API contract §12). Synthetic users, cases and people only
+ * (MOB-SEC-12). Saved as one JSON file so it survives restarts.
+ */
+export interface FakeUser {
+  id: string;
+  username: string;
+  displayName: string;
+  unit: string | null;
+  roles: string[];
+  permissions: Record<string, string>;
+}
+
+export interface FakeCase {
+  kind: CaseKind;
+  id: string;
+  version: number;
+  caseNumber: string;
+  caseLabel: string;
+  status: 'open' | 'closed';
+  statusLabel: string;
+  pathway: string | null;
+  workerId: string | null;
+  supervisorId: string | null;
+  startedAt: string;
+  /** CPS: restricted cases never go to a device. Service: sealed cases never go to a device. */
+  restricted: boolean;
+  sealed: boolean;
+  people: CasePerson[];
+  /** Service cases: children in care, whose monthly visit is tracked. */
+  inCarePersonIds: string[];
+  /** CPS only. */
+  reportReceivedAt: string | null;
+  intakeSummary: IntakeSummary | null;
+  relatedReports: RelatedReport[];
+  warnings: WarningView[];
+  timers: Omit<TimerView, 'overdue'>[];
+  nextDue: { label: string; dueAt: string } | null;
+  visitAddress: string | null;
+  /** Users who added this case to their briefcase by hand (proposed endpoint, MOB-BRF-02). */
+  addedBy: string[];
+  /** Users who removed it by hand. */
+  removedBy: string[];
+  /** Extra fields other features add (assessments, envelopes). */
+  extra: Record<string, unknown>;
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+export interface FakeContact extends Mutable<Omit<ContactNote, 'editable' | 'addenda' | 'author' | 'contactId'>> {
+  caseKind: CaseKind;
+  caseId: string;
+  contactNumber: string | null;
+  editableUntil: string;
+  addendumOf: string | null;
+  deleted: boolean;
+}
+
+export interface FakeDevice {
+  deviceId: string;
+  userId: string | null;
+  platform: string;
+  osVersion: string;
+  appVersion: string;
+  model: string | null;
+  mdmId: string | null;
+  pushToken: string | null;
+  posture: unknown;
+  status: 'active' | 'revoked' | 'wipe';
+  registeredAt: string;
+  lastSeenAt: string;
+}
+
+export interface FakeDocument {
+  id: string;
+  userId: string;
+  subjectType: string;
+  subjectId: string;
+  category: string;
+  title: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  sha256: string;
+  uploaded: { sha256: string; sizeBytes: number; at: string } | null;
+  complete: boolean;
+  uploadToken: string;
+  uploadExpiresAt: string;
+  createdAt: string;
+}
+
+export interface FakeCommandRecord {
+  commandId: string;
+  userId: string;
+  payloadHash: string;
+  result: unknown;
+  at: string;
+}
+
+export interface FakeAudit {
+  at: string;
+  userId: string | null;
+  deviceId: string | null;
+  correlationId: string | null;
+  action: string;
+  entityType: string;
+  entityId: string;
+  detail?: unknown;
+}
+
+export interface FakeSwitches {
+  /** Every API call fails as if there were no network. */
+  offline: boolean;
+  /** The next N command batches are processed, then their responses are lost. */
+  loseResponses: number;
+  /** The next contact.record or contact.update is refused (422). */
+  refuseNextNote: boolean;
+  /** Commands answer `retry` (server error) while this is on. */
+  serverErrors: boolean;
+  /** Extra delay on every API call, ms (slow networks; low-bandwidth tests). */
+  latencyMs: number;
+  /** Server clock offset from the host clock, ms (device clock skew tests). */
+  clockOffsetMs: number;
+}
+
+export const DEFAULT_SWITCHES: FakeSwitches = {
+  offline: false,
+  loseResponses: 0,
+  refuseNextNote: false,
+  serverErrors: false,
+  latencyMs: 0,
+  clockOffsetMs: 0,
+};
+
+export interface OAuthCode {
+  userId: string;
+  clientId: string;
+  redirectUri: string;
+  challenge: string;
+  method: string;
+  nonce: string | null;
+  expiresAt: number;
+}
+
+export interface FakeState {
+  schema: 1;
+  agencyName: string;
+  timeZone: string;
+  minimumAppVersion: string;
+  settings: MobileSettings;
+  conflictRules: ConflictRule[];
+  users: FakeUser[];
+  cases: FakeCase[];
+  contacts: FakeContact[];
+  approvals: (ApprovalRow & { assigneeId: string })[];
+  notifications: (NotificationRow & { userId: string })[];
+  referenceData: ReferenceTable[];
+  forms: { key: string; version: number; definition: unknown }[];
+  devices: Record<string, FakeDevice>;
+  documents: Record<string, FakeDocument>;
+  commands: Record<string, FakeCommandRecord>;
+  audit: FakeAudit[];
+  /** Records other features keep (assessments, body diagrams, safety checks), by collection. */
+  records: Record<string, Record<string, unknown>>;
+  tokens: {
+    access: Record<string, { userId: string; expiresAt: number }>;
+    refresh: Record<string, { userId: string; expiresAt: number }>;
+    codes: Record<string, OAuthCode>;
+  };
+  counters: Record<string, number>;
+  switches: FakeSwitches;
+}
+
+export function emptyState(): FakeState {
+  return {
+    schema: 1,
+    agencyName: 'Example County Children and Family Services (synthetic)',
+    timeZone: 'America/Chicago',
+    minimumAppVersion: '1.0.0',
+    settings: { ...DEFAULT_SETTINGS },
+    conflictRules: [],
+    users: [],
+    cases: [],
+    contacts: [],
+    approvals: [],
+    notifications: [],
+    referenceData: [],
+    forms: [],
+    devices: {},
+    documents: {},
+    commands: {},
+    audit: [],
+    records: {},
+    tokens: { access: {}, refresh: {}, codes: {} },
+    counters: {},
+    switches: { ...DEFAULT_SWITCHES },
+  };
+}
+
+export function nextNumber(state: FakeState, key: string): number {
+  const n = (state.counters[key] ?? 0) + 1;
+  state.counters[key] = n;
+  return n;
+}
