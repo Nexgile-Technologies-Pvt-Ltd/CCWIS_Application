@@ -8,6 +8,7 @@ import { applyChanges } from '@/core/sync/pull';
 import { dayOfMonth } from '@/core/util/time';
 import { nowIso, type ServiceContext } from './context';
 import { uiEvent } from './audit';
+import { onFeaturesPulled } from '@/features/registry';
 import { routes } from '@/features/routes';
 
 /**
@@ -98,7 +99,9 @@ export function dueItems(c: brief.StoredCase, now: number, timeZone: string): Du
   const items: DueItem[] = [];
   for (const t of d.timers) {
     const overdue = t.overdue || Date.parse(t.dueAt) < now;
-    items.push({ ...base, key: `${c.kind}:${c.id}:timer:${t.key}`, kind: 'response', label: t.label, dueAt: t.dueAt, overdue, alert: overdue });
+    // The CPS response timer is the face-to-face timer (investigation.face-to-face-types); others are due items.
+    const kind: DueKind = c.kind === 'cps' && t.key.startsWith('face-to-face') ? 'response' : 'next';
+    items.push({ ...base, key: `${c.kind}:${c.id}:timer:${t.key}`, kind, label: t.label, dueAt: t.dueAt, overdue, alert: overdue });
   }
   const names = new Map(d.people.map((p) => [p.personId, p.person ? `${p.person.givenName} ${p.person.familyName}` : 'Person']));
   const alertDay = dayOfMonth(now, timeZone) >= VISIT_ALERT_DAY;
@@ -230,7 +233,7 @@ export async function searchCcwis(ctx: ServiceContext, api: MobileApi, query: st
   if (q.length < 2) return { ok: true, hits: [] };
   try {
     const r = await api.search(q);
-    if (!r.available) return { ok: false, message: 'Search in CCWIS is not available right now.' };
+    if (r.available === false) return { ok: false, message: 'Search in CCWIS is not available right now.' };
     const held = new Set((await brief.listCases(ctx.db)).map((c) => c.id));
     await uiEvent(ctx, 'search', 'search', null);
     return { ok: true, hits: r.hits.map((h) => ({ ...h, onDevice: h.onDevice ?? held.has(h.id) })) };
@@ -289,9 +292,11 @@ export async function refreshFromCcwis(ctx: ServiceContext, api: MobileApi): Pro
       cases: await brief.heldCaseVersions(ctx.db),
       contacts: await contacts.heldContactVersions(ctx.db),
       referenceData: await brief.heldRefVersions(ctx.db),
+      forms: await brief.listForms(ctx.db),
     };
     const ch = await api.changes({ held });
     await applyChanges(ctx.db, ch, nowIso(ctx));
+    await onFeaturesPulled(ctx.db);
     await meta.setMeta(ctx.db, 'last_sync_at', nowIso(ctx));
     return { ok: true };
   } catch (e) {

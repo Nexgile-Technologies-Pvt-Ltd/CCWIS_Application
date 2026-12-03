@@ -1,0 +1,323 @@
+import { useEffect, useRef, useState } from 'react';
+import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { CameraView, useCameraPermissions, useMicrophonePermissions, type CameraCapturedPicture } from 'expo-camera';
+import { useLiveQuery } from '@/runtime/SessionProvider';
+import { documentCategories, MediaInputError } from '@/features/media/api';
+import { pickFile, savePhoto, saveVideo, type CaptureResult } from '@/features/media/device/capture';
+import { discardFile } from '@/features/media/device/files';
+import { DEFAULT_CATEGORY, MAX_UPLOAD_BYTES, type FieldProblem } from '@/features/media/rules';
+import { captureTarget, detailsProblems, formatDuration, parseCapture } from '@/features/media/ui/format';
+import { useMediaContext } from '@/features/media/ui/hooks';
+import { DetailsForm } from '@/features/media/ui/parts';
+import { Banner, Button, EmptyState, Icon, Screen, Text, colors, space, useLayout } from '@/ui';
+
+type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number };
+
+/**
+ * Takes a photo or video inside the app (MOB-ATT-01). The camera writes to the app's cache only;
+ * once the worker saves, the file is converted if needed (MOB-ATT-03), sealed in the encrypted vault
+ * with its SHA-256 (MOB-ATT-04) and the cache copy is deleted. Retake and leaving delete it too.
+ * When the camera is refused, the worker can attach a file instead (MA11 b).
+ */
+export default function CameraScreen() {
+  const params = useLocalSearchParams();
+  const p = parseCapture(params);
+  const router = useRouter();
+  const ctx = useMediaContext();
+  const layout = useLayout();
+  const [camPerm, askCam] = useCameraPermissions();
+  const [micPerm, askMic] = useMicrophonePermissions();
+
+  const cam = useRef<CameraView>(null);
+  const pending = useRef<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [facing, setFacing] = useState<'back' | 'front'>('back');
+  const [recording, setRecording] = useState<{ startedAt: number } | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [taken, setTaken] = useState<Taken | null>(null);
+  const [title, setTitle] = useState(p?.title ?? '');
+  const [category, setCategory] = useState<string | null>(p?.category ?? null);
+  const [problems, setProblems] = useState<readonly FieldProblem[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cats = useLiveQuery((s) => documentCategories(s.db), ['ref_data'], []);
+  const categories = cats.data ?? [];
+  const chosen = category ?? (categories.some((c) => c.key === DEFAULT_CATEGORY) ? DEFAULT_CATEGORY : (categories[0]?.key ?? null));
+  const video = p?.mode === 'video';
+
+  // A photo or video not saved is deleted from the cache when the screen closes.
+  useEffect(() => {
+    const ref = pending;
+    return () => discardFile(ref.current);
+  }, []);
+
+  useEffect(() => {
+    if (!recording) return;
+    const t = setInterval(() => setElapsed(Date.now() - recording.startedAt), 500);
+    return () => clearInterval(t);
+  }, [recording]);
+
+  if (!p) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Camera' }} />
+        <EmptyState icon="link-variant-off" title="This link is incomplete">
+          Go back and open the record again.
+        </EmptyState>
+      </Screen>
+    );
+  }
+  const screenTitle = video ? 'Record a video' : 'Take a photo';
+  const target = (t: string) => captureTarget(p.target, { category: chosen ?? '', title: t });
+
+  const keep = (t: Taken | null) => {
+    pending.current = t ? (t.kind === 'photo' ? t.picture.uri : t.uri) : null;
+    setTaken(t);
+  };
+
+  const shoot = async () => {
+    if (!cam.current || !ready || busy) return;
+    setError(null);
+    try {
+      const picture = await cam.current.takePictureAsync({ quality: 0.9, exif: false });
+      keep({ kind: 'photo', picture });
+    } catch {
+      setError('The camera could not take the photo. Try again.');
+    }
+  };
+
+  const record = async () => {
+    if (!cam.current || !ready) return;
+    if (recording) {
+      cam.current.stopRecording();
+      return;
+    }
+    setError(null);
+    const startedAt = Date.now();
+    setElapsed(0);
+    setRecording({ startedAt });
+    try {
+      // Stops by itself at the upload limit (MOB-ATT-03).
+      const r = await cam.current.recordAsync({ maxFileSize: MAX_UPLOAD_BYTES });
+      if (r?.uri) keep({ kind: 'video', uri: r.uri, durationMs: Date.now() - startedAt });
+    } catch {
+      setError('The camera could not record. Try again.');
+    } finally {
+      setRecording(null);
+    }
+  };
+
+  const retake = () => {
+    if (taken) discardFile(taken.kind === 'photo' ? taken.picture.uri : taken.uri);
+    keep(null);
+    setProblems([]);
+    setError(null);
+  };
+
+  const finish = (r: CaptureResult) => {
+    if (r.ok) {
+      pending.current = null;
+      router.back();
+    } else if (r.reason !== 'cancelled') {
+      pending.current = null;
+      setTaken(null);
+      setError(r.message);
+    }
+  };
+
+  const save = async () => {
+    if (!taken) return;
+    const pre = detailsProblems(title, chosen);
+    setProblems(pre);
+    if (pre.length || !chosen) return;
+    setBusy(true);
+    try {
+      const t = target(title.trim());
+      // The adapters delete the cache file whatever happens.
+      const r = taken.kind === 'photo' ? await savePhoto(ctx, taken.picture, t) : await saveVideo(ctx, { uri: taken.uri }, t, taken.durationMs);
+      finish(r);
+    } catch (e) {
+      if (e instanceof MediaInputError) setProblems(e.problems);
+      else {
+        pending.current = null;
+        setTaken(null);
+        setError('The file could not be saved. Take it again.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const attachInstead = async () => {
+    setBusy(true);
+    try {
+      finish(await pickFile(ctx, { ...target(title.trim()), title: title.trim() || undefined }));
+    } catch {
+      setError('The file could not be saved. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // ----- permission (camera; microphone for video sound) ----------------------------------------------
+  if (!camPerm) return <Screen><Stack.Screen options={{ title: screenTitle }} /></Screen>;
+  if (!camPerm.granted) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: screenTitle }} />
+        <EmptyState icon="camera-off-outline" title="The camera is not allowed">
+          {camPerm.canAskAgain
+            ? 'Allow the camera to take photos and videos for this record. They stay inside this app.'
+            : 'Turn on the camera for CCWIS Field in Settings, or attach a file instead.'}
+        </EmptyState>
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <View style={styles.stack}>
+          {camPerm.canAskAgain ? (
+            <Button label="Allow the camera" icon="camera-outline" onPress={() => void askCam()} block />
+          ) : (
+            <Button label="Open Settings" icon="cog-outline" onPress={() => void Linking.openSettings()} block />
+          )}
+          <Button kind="secondary" label="Attach a file instead" icon="paperclip" busy={busy} onPress={() => void attachInstead()} block />
+        </View>
+      </Screen>
+    );
+  }
+
+  // ----- review: title and category, then save or retake ----------------------------------------------
+  if (taken) {
+    const maxW = Math.min(layout.width - 2 * layout.gutter, 720);
+    const pic = taken.kind === 'photo' ? taken.picture : null;
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: taken.kind === 'photo' ? 'Check the photo' : 'Check the video' }} />
+        {pic ? (
+          <Image
+            source={{ uri: pic.uri }}
+            style={{ width: maxW, height: Math.min(maxW * (pic.height / Math.max(1, pic.width)), layout.height * 0.5), alignSelf: 'center' }}
+            resizeMode="contain"
+            accessibilityLabel="The photo you took"
+          />
+        ) : (
+          <View style={styles.videoCard}>
+            <Icon name="video-outline" size={40} color={colors.primary} />
+            <Text>{`Video, ${taken.kind === 'video' ? formatDuration(taken.durationMs) : ''}`}</Text>
+          </View>
+        )}
+        {error ? <Banner tone="error">{error}</Banner> : null}
+        <DetailsForm
+          title={title}
+          onTitle={setTitle}
+          category={chosen}
+          onCategory={setCategory}
+          categories={categories}
+          fixedCategory={p.category}
+          problems={problems}
+        />
+        <View style={styles.stack}>
+          <Button label="Save" icon="content-save-outline" busy={busy} onPress={() => void save()} block />
+          <Button kind="secondary" label={taken.kind === 'photo' ? 'Retake' : 'Record again'} icon="camera-retake-outline" onPress={retake} disabled={busy} block />
+        </View>
+      </Screen>
+    );
+  }
+
+  // ----- viewfinder -----------------------------------------------------------------------------------
+  const micOff = video && micPerm && !micPerm.granted;
+  return (
+    <View style={styles.fill}>
+      <Stack.Screen options={{ title: screenTitle }} />
+      {p.prompt ? (
+        <View style={styles.prompt}>
+          <Icon name="ruler" color={colors.white} />
+          <Text color={colors.white} style={styles.flex}>
+            {p.prompt}
+          </Text>
+        </View>
+      ) : null}
+      {video && micPerm && !micPerm.granted && micPerm.canAskAgain ? (
+        <View style={styles.prompt}>
+          <Text color={colors.white} style={styles.flex}>
+            Allow the microphone to record sound with the video.
+          </Text>
+          <Button kind="secondary" label="Allow" onPress={() => void askMic()} />
+        </View>
+      ) : null}
+      {error ? (
+        <View style={styles.errorBar}>
+          <Banner tone="error">{error}</Banner>
+        </View>
+      ) : null}
+      <CameraView
+        ref={cam}
+        style={styles.fill}
+        facing={facing}
+        mode={video ? 'video' : 'picture'}
+        mute={!!micOff}
+        videoQuality="720p"
+        onCameraReady={() => setReady(true)}
+        onMountError={() => setError('The camera could not start. Close this screen and try again.')}
+        accessibilityLabel="Camera viewfinder"
+      />
+      <View style={styles.controls}>
+        <Pressable
+          onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
+          disabled={!!recording}
+          accessibilityRole="button"
+          accessibilityLabel={facing === 'back' ? 'Use the front camera' : 'Use the back camera'}
+          style={styles.side}
+        >
+          <Icon name="camera-flip-outline" size={28} color={colors.white} />
+        </Pressable>
+        <Pressable
+          onPress={() => void (video ? record() : shoot())}
+          disabled={!ready}
+          accessibilityRole="button"
+          accessibilityLabel={video ? (recording ? 'Stop recording' : 'Start recording') : 'Take photo'}
+          accessibilityState={{ disabled: !ready }}
+          style={({ pressed }) => [styles.shutter, pressed ? styles.shutterPressed : null, !ready ? styles.dim : null]}
+        >
+          <View style={[styles.shutterInner, video ? styles.recordInner : null, recording ? styles.stopInner : null]} />
+        </Pressable>
+        <View style={styles.side} accessibilityLiveRegion="polite">
+          {recording ? (
+            <Text color={colors.white} weight="700">
+              {formatDuration(elapsed)}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {video && !recording ? (
+        <Text color={colors.white} center style={styles.hint}>
+          {micOff ? 'Recording without sound. Recording stops at 25 MB.' : 'Recording stops at 25 MB.'}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: '#000' },
+  flex: { flex: 1 },
+  stack: { gap: space.sm },
+  prompt: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, backgroundColor: colors.primaryDark },
+  errorBar: { padding: space.sm, backgroundColor: '#000' },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: space.xl,
+    paddingVertical: space.lg,
+    backgroundColor: '#000',
+  },
+  side: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  shutterPressed: { opacity: 0.7 },
+  dim: { opacity: 0.4 },
+  shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.white },
+  recordInner: { backgroundColor: '#d83933' },
+  stopInner: { width: 30, height: 30, borderRadius: 4 },
+  hint: { paddingBottom: space.lg, backgroundColor: '#000' },
+  videoCard: { alignItems: 'center', gap: space.sm, padding: space.xl, backgroundColor: colors.surface, borderRadius: 8 },
+});

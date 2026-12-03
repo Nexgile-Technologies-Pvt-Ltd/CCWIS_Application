@@ -36,10 +36,7 @@ setAlertsDevice({
   onOpened: onNotificationOpened,
   onTokenChanged: (listener) => onPushTokenChanged(() => listener()),
   // SessionController.reRegisterDevice() re-sends POST /mobile/devices with the new token.
-  reRegister: async () => {
-    const controller = appSession() as unknown as { reRegisterDevice?: () => Promise<boolean> };
-    return controller.reRegisterDevice ? controller.reRegisterDevice() : false;
-  },
+  reRegister: () => appSession().reRegisterDevice(),
   session: () => appSession().backgroundSession(),
   navigate: (href) => router.push(href as Href),
 });

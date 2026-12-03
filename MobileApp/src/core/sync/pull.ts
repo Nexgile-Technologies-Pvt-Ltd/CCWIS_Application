@@ -65,6 +65,7 @@ export async function pullChanges(db: Database, api: MobileApi, now: string): Pr
     cases: await brief.heldCaseVersions(db),
     contacts: await contacts.heldContactVersions(db),
     referenceData: await brief.heldRefVersions(db),
+    forms: await brief.listForms(db),
   };
   const ch = await api.changes({ held });
   await applyChanges(db, ch, now);
@@ -81,6 +82,7 @@ export async function applyChanges(db: Database, ch: ChangesResponse, now: strin
       if (c && c.state === 'synced') await contacts.deleteContact(tx, id);
     }
     for (const t of ch.referenceData) await brief.upsertRefData(tx, t, now);
+    for (const f of ch.forms ?? []) await brief.upsertForm(tx, f, now);
     if (ch.approvals) await brief.replaceApprovals(tx, ch.approvals);
     if (ch.notifications) await brief.replaceNotifications(tx, ch.notifications);
     // Cases waiting for removal go once their unsynced work has gone (MOB-BRF-05).
@@ -92,5 +94,5 @@ export async function applyChanges(db: Database, ch: ChangesResponse, now: strin
     const days = settings?.historyDays ?? 90;
     await contacts.pruneHistory(tx, new Date(Date.parse(now) - days * 86400000).toISOString());
   });
-  db.touch('case_record', 'contact', 'approval_item', 'notification', 'ref_data');
+  db.touch('case_record', 'contact', 'approval_item', 'notification', 'ref_data', 'form_definition');
 }

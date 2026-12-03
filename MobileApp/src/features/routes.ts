@@ -24,6 +24,30 @@ export const routes = {
   // Visits (MOB-VIS)
   newVisit: (kind: CaseKind, caseId: string) => `/visits/new?${q({ kind, caseId })}`,
   visit: (contactId: string) => `/visits/${encodeURIComponent(contactId)}`,
+  // Body diagram (MOB-BODY): the note's diagrams and the child picker, one diagram, one mark.
+  bodyDiagram: (contactId: string) => `/body-diagram/note/${encodeURIComponent(contactId)}`,
+  bodyDiagramEdit: (diagramId: string) => `/body-diagram/${encodeURIComponent(diagramId)}`,
+  bodyDiagramMark: (diagramId: string, markerId: string) =>
+    `/body-diagram/${encodeURIComponent(diagramId)}/mark/${encodeURIComponent(markerId)}`,
+  // Media (MOB-ATT). `owner` is what the files belong to: 'contact' (a note), 'case', 'person', or a
+  // feature's own type such as 'body-marker'. Capture screens go back when the file is saved.
+  media: (t: MediaTarget) => `/media?${q(targetParams(t))}`,
+  // `category` and `title` preset the form (the worker can still edit the title); `prompt` is shown
+  // above the viewfinder, for example the body diagram's scale-reference reminder.
+  mediaCamera: (t: MediaTarget & { mode?: 'photo' | 'video'; category?: string; title?: string; prompt?: string }) =>
+    `/media/camera?${q({ ...targetParams(t), mode: t.mode, category: t.category, title: t.title, prompt: t.prompt })}`,
+  mediaAudio: (t: MediaTarget) => `/media/audio?${q(targetParams(t))}`,
+  attachment: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}`,
+  annotate: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}/annotate`,
+  // Forms (MOB-FORM, MOB-APPR, MOB-SIG)
+  assessments: (kind: CaseKind, caseId: string) => `/forms/assessments?${q({ kind, caseId })}`,
+  startAssessment: (kind: CaseKind, caseId: string) => `/forms/assessments/start?${q({ kind, caseId })}`,
+  assessment: (kind: CaseKind, caseId: string, id: string) => `/forms/assessments/${encodeURIComponent(id)}?${q({ kind, caseId })}`,
+  approvals: () => '/forms/approvals',
+  approval: (id: string) => `/forms/approvals/${encodeURIComponent(id)}`,
+  signatures: (caseId: string) => `/forms/signatures?${q({ caseId })}`,
+  signature: (caseId: string, envelopeId: string, signerId: string) =>
+    `/forms/signatures/${encodeURIComponent(signerId)}?${q({ caseId, envelopeId })}`,
   // Visit safety and directions (MOB-SAFE-01..03, MOB-GEO-01)
   safety: () => '/safety',
   checkIn: (kind?: CaseKind, caseId?: string) => (kind && caseId ? `/safety/check-in?${q({ kind, caseId })}` : '/safety/check-in'),
@@ -32,3 +56,16 @@ export const routes = {
   alerts: () => '/alerts',
   alert: (id: string) => `/alerts/${encodeURIComponent(id)}`,
 } as const;
+
+export interface MediaTarget {
+  kind: CaseKind;
+  caseId: string;
+  ownerType: string;
+  ownerId: string;
+  /** A heading for the list, for example "Home visit, 3 Dec" (no case data in logs; screens only). */
+  label?: string;
+}
+
+function targetParams(t: MediaTarget): Record<string, string | undefined> {
+  return { kind: t.kind, caseId: t.caseId, ownerType: t.ownerType, ownerId: t.ownerId, label: t.label };
+}

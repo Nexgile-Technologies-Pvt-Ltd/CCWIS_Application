@@ -327,6 +327,9 @@ export class FakeServer {
       if (!c || !mayRead(c, user.id)) return errorResponse(404, 'NOT_FOUND', 'Case not found.', correlationId);
       if (req.method === 'POST') {
         if (c.status !== 'open') return errorResponse(422, 'VALIDATION_FAILED', 'Only open cases can be taken offline.', correlationId);
+        // MOB-BRF-02: restricted and sealed cases never go offline.
+        if ((c.kind === 'cps' && c.restricted) || (c.kind === 'service' && c.sealed))
+          return errorResponse(403, 'FORBIDDEN', 'Restricted and sealed cases cannot be taken offline.', correlationId);
         c.removedBy = c.removedBy.filter((u) => u !== user.id);
         if (!c.addedBy.includes(user.id)) c.addedBy.push(user.id);
         return json(200, caseView(this.state, c, user.id, now));
@@ -341,7 +344,8 @@ export class FakeServer {
 
     if (req.method === 'GET' && path === '/search') {
       const q = (req.url.searchParams.get('q') ?? '').trim().toLowerCase();
-      if (q.length < 2) return json(200, { hits: [] });
+      // CCWIS's search answer (apps/api/src/modules/search/internal/search.controller.ts).
+      if (q.length < 2) return json(200, { hits: [], available: true });
       const hits: object[] = [];
       for (const c of this.state.cases) {
         if (!mayRead(c, user.id)) continue;
@@ -353,7 +357,7 @@ export class FakeServer {
             hits.push({ type: 'person', id: p.personId, caseKind: c.kind, title: name, summary: `${c.caseNumber} · ${p.roles.join(', ')}`, onDevice: inBriefcase(c, user.id) });
         }
       }
-      return json(200, { hits: hits.slice(0, 50) });
+      return json(200, { hits: hits.slice(0, 50), available: true });
     }
 
     if (req.method === 'GET' && path === '/mobile/admin/devices') {
@@ -464,12 +468,15 @@ export class FakeServer {
       }
     const removedContacts = held.contacts.filter((c) => !live.has(c.id)).map((c) => c.id);
     const referenceData: ReferenceTable[] = this.state.referenceData.filter((t) => heldRef.get(t.key) !== t.version);
+    const heldForms = new Map((held.forms ?? []).map((f) => [f.key, f.version]));
+    const forms = this.state.forms.filter((f) => heldForms.get(f.key) !== f.version);
     return {
       cases,
       removedCases,
       contacts,
       removedContacts,
       referenceData,
+      forms,
       approvals: approvalsFor(this.state, user.id),
       notifications: notificationsFor(this.state, user.id),
     };

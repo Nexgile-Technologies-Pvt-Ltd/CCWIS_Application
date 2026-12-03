@@ -55,6 +55,8 @@ export interface SyncItemView {
   /** Media held by low-bandwidth mode; "Send now" releases it (MOB-ATT-08). */
   held: boolean;
   audit: boolean;
+  /** A 409: the worker chooses between versions (MOB-SYNC-05). */
+  conflict: boolean;
 }
 
 const STATE_LABELS: Record<ItemState, string> = {
@@ -126,6 +128,7 @@ export async function listItems(ctx: ServiceContext, opts: { lowBandwidth: boole
       updatedAt: i.updatedAt,
       held: opts.lowBandwidth && i.state === 'queued' && i.media && !i.sendNow,
       audit: i.type === 'record.viewed' || i.type === 'ui.event',
+      conflict: i.state === 'attention' && i.reason === 'conflict',
     }));
 }
 

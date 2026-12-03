@@ -1,6 +1,6 @@
 import { SessionController } from './session';
 import { appConfig } from './config';
-import { allHandlers, featureUnsent, fileStep, onFeaturesLocked, onFeaturesUnlocked, pushToken, serviceHooks } from '@/features/registry';
+import { allHandlers, featureUnsent, fileStep, onFeaturesLocked, onFeaturesPulled, onFeaturesUnlocked, pushToken, serviceHooks } from '@/features/registry';
 import { deviceCrypto } from '@/platform/crypto';
 import { deleteDatabaseFile, openEncryptedDatabase } from '@/platform/database';
 import { appVersion, registrationInfo } from '@/platform/device';
@@ -32,6 +32,7 @@ export function appSession(): SessionController {
     fileStep,
     registration: async (deviceId) => registrationInfo(deviceId, await pushToken()),
     extraUnsent: featureUnsent,
+    onPulled: onFeaturesPulled,
     onUnlocked: (s) => onFeaturesUnlocked(s),
     onLocked: () => onFeaturesLocked(),
   });

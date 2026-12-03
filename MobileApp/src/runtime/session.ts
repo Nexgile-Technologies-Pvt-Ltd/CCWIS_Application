@@ -93,6 +93,8 @@ export interface SessionDeps {
   registration(deviceId: string): Promise<DeviceRegistration>;
   /** Unsent work outside the outbox (for example a file upload in progress), counted for sign-out (MOB-AUTH-05, -06). */
   extraUnsent?: (db: Database) => Promise<number>;
+  /** After each pull from CCWIS (feature clean-up, MOB-BRF-05). */
+  onPulled?: (db: Database) => Promise<void>;
   deviceNow?: () => number;
   /** Timers for the engine and the inactivity check (tests pass manual timers). */
   setTimer?: (fn: () => void, ms: number) => unknown;
@@ -196,6 +198,8 @@ export class SessionController {
   // ----- start ----------------------------------------------------------------------------------------
 
   async start(): Promise<void> {
+    // Once per process: a remount of the UI (or a second provider) must not lock an open session.
+    if (this.state.phase !== 'starting') return;
     const account = await this.readAccount();
     if (!account || !(await this.keys.hasKey())) {
       this.set({ phase: 'signed-out', account: null });
@@ -312,6 +316,21 @@ export class SessionController {
     return true;
   }
 
+  /**
+   * Registers this device with CCWIS again (API contract §10), for example after the OS rotates the
+   * push token. Needs the store open (it may run behind the lock screen). Returns false when offline.
+   */
+  async reRegisterDevice(): Promise<boolean> {
+    const open = this.open;
+    if (!open) return false;
+    try {
+      await open.api.registerDevice(await this.deps.registration(open.ctx.deviceId));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** Settings: allow or stop biometric unlock (MOB-AUTH-02). The PIN always works. */
   async setBiometric(on: boolean): Promise<void> {
     if (this.state.phase !== 'unlocked' || !this.dataKey) return;
@@ -324,14 +343,24 @@ export class SessionController {
 
   async unlockWithPin(pin: string): Promise<void> {
     if (this.state.phase !== 'locked' || this.state.busy) return;
+    if (await this.expiredWhileLocked()) return;
     this.set({ busy: true, message: null });
     await this.afterUnlock(await this.keys.unlockWithPin(pin));
   }
 
   async unlockWithBiometric(prompt: string): Promise<void> {
     if (this.state.phase !== 'locked' || this.state.busy || !this.state.biometricEnabled) return;
+    if (await this.expiredWhileLocked()) return;
     this.set({ busy: true, message: null });
     await this.afterUnlock(await this.keys.unlockWithBiometric(prompt));
+  }
+
+  /** The offline window can end while the lock screen is up: then only an online sign-in opens the app (MOB-AUTH-04). */
+  private async expiredWhileLocked(): Promise<boolean> {
+    const account = this.state.account;
+    if (!account || !this.windowEnded()) return false;
+    await this.toLocked(account);
+    return true;
   }
 
   private async afterUnlock(r: UnlockResult): Promise<void> {
@@ -398,6 +427,7 @@ export class SessionController {
         await this.eraseAll('wipe');
       },
       onAuthRequired: () => this.set({ needsSignIn: true }),
+      ...(this.deps.onPulled ? { onPulled: this.deps.onPulled } : {}),
       onBootstrap: async (b) => {
         if (this.open) this.open.settings = b.settings;
       },
@@ -444,6 +474,7 @@ export class SessionController {
       try {
         await api.registerDevice(await this.deps.registration(deviceId));
         await refreshBriefcase(db, api, new Date(this.clock.now()).toISOString());
+        await this.deps.onPulled?.(db).catch(() => undefined);
       } catch {
         // Offline right after sign-in: the next sync loads it.
       }

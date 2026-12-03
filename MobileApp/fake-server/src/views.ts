@@ -28,6 +28,8 @@ export function mayRead(c: FakeCase, userId: string): boolean {
 export function inBriefcase(c: FakeCase, userId: string): boolean {
   if (c.removedBy.includes(userId)) return false;
   if (isAssigned(c, userId)) return true;
+  // Restricted and sealed cases never go offline (MOB-BRF-02).
+  if ((c.kind === 'cps' && c.restricted) || (c.kind === 'service' && c.sealed)) return false;
   return c.addedBy.includes(userId) && c.status === 'open' && mayRead(c, userId);
 }
 
