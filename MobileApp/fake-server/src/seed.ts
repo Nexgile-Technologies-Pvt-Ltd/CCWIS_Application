@@ -54,17 +54,19 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
   const tz = s.timeZone;
   const iso = (ms: number) => toZonedIso(ms, tz);
 
-  const user = (username: string, displayName: string, roles: string[], extra: Record<string, string> = {}): FakeUser => ({
+  const user = (username: string, displayName: string, roles: string[], phone: string, extra: Record<string, string> = {}): FakeUser => ({
     id: id(),
     username,
     displayName,
     unit: 'North Region Unit 2',
     roles,
     permissions: { ...PERMS_WORKER, ...extra },
+    phone,
+    phoneExtension: null,
   });
-  const worker = user(SEED_USERS.worker, 'Jordan Ellis', ['caseworker']);
-  const worker2 = user(SEED_USERS.worker2, 'Riley Moreno', ['caseworker']);
-  const supervisor = user(SEED_USERS.supervisor, 'Casey Whitfield', ['supervisor', 'caseworker'], {
+  const worker = user(SEED_USERS.worker, 'Jordan Ellis', ['caseworker'], '(555) 010-0101');
+  const worker2 = user(SEED_USERS.worker2, 'Riley Moreno', ['caseworker'], '(555) 010-0102');
+  const supervisor = user(SEED_USERS.supervisor, 'Casey Whitfield', ['supervisor', 'caseworker'], '(555) 010-0150', {
     'workflow.approval.decide': 'use',
   });
   s.users.push(worker, worker2, supervisor);
@@ -380,10 +382,28 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
   );
 
   // Notifications carry no case details beyond what the worker's own app shows (MOB-SEC-05 for pushes).
+  const note = (userId: string, type: string, typeLabel: string, priority: string, subject: string, body: string, recordType: string | null, recordId: string | null, recordLabel: string | null, link: string, receivedAt: number) => ({
+    id: id(),
+    type,
+    typeLabel,
+    source: 'system',
+    priority,
+    subject,
+    body,
+    recordType,
+    recordId,
+    recordLabel,
+    link,
+    dueAt: null,
+    receivedAt: iso(receivedAt),
+    read: false,
+    readAt: null,
+    userId,
+  });
   s.notifications.push(
-    { id: id(), title: 'Face-to-face due tomorrow', body: 'A response timer is due within 24 hours.', createdAt: iso(now - 2 * HOUR), read: false, link: `/case/cps/${cps1.id}`, userId: worker.id },
-    { id: id(), title: 'Face-to-face overdue', body: 'A response timer is overdue.', createdAt: iso(now - 20 * HOUR), read: false, link: `/case/cps/${cps2.id}`, userId: worker.id },
-    { id: id(), title: 'Approvals waiting', body: 'Two items are waiting for your decision.', createdAt: iso(now - HOUR), read: false, link: '/approvals', userId: supervisor.id },
+    note(worker.id, 'timer.due', 'Timer due', 'high', 'Face-to-face due tomorrow', 'A response timer is due within 24 hours.', 'investigation', cps1.id, cps1.caseNumber, `/investigations/${cps1.id}`, now - 2 * HOUR),
+    note(worker.id, 'timer.overdue', 'Timer overdue', 'urgent', 'Face-to-face overdue', 'A response timer is overdue.', 'investigation', cps2.id, cps2.caseNumber, `/investigations/${cps2.id}`, now - 20 * HOUR),
+    note(supervisor.id, 'approval.waiting', 'Approval waiting', 'normal', 'Approvals waiting', 'Two items are waiting for your decision.', null, null, null, '/work/approvals', now - HOUR),
   );
 
   s.referenceData = defaultReferenceData();

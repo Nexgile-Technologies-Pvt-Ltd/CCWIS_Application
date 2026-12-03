@@ -25,6 +25,9 @@ export interface FakeUser {
   unit: string | null;
   roles: string[];
   permissions: Record<string, string>;
+  /** CCWIS's optional work phone and extension (db/src/schema/authz.ts). Synthetic 555 numbers. */
+  phone: string | null;
+  phoneExtension: string | null;
 }
 
 export interface FakeCase {
@@ -178,7 +181,7 @@ export interface FakeState {
   cases: FakeCase[];
   contacts: FakeContact[];
   approvals: FakeApproval[];
-  notifications: (NotificationRow & { userId: string })[];
+  notifications: (Mutable<NotificationRow> & { userId: string })[];
   referenceData: ReferenceTable[];
   forms: { key: string; version: number; definition: unknown }[];
   devices: Record<string, FakeDevice>;
