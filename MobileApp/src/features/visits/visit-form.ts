@@ -10,7 +10,7 @@ import {
   type ContactDraft,
 } from '@/core/domain/contact-note-rules';
 import type { ErrorDetail } from '@/core/shared';
-import { formatDateTime } from '@/core/util/time';
+import { formatDateTime, toZonedIso } from '@/core/util/time';
 import * as visits from '@/services/contacts';
 import type { ServiceContext } from '@/services/context';
 import {
@@ -85,8 +85,12 @@ export interface VisitFormState {
   readonly errors: FieldErrors;
   /** Shown at the top after a submit attempt. */
   readonly problems: readonly string[];
+  /** Another feature's work tied to the note stopped the submit (body diagram unfinished, MOB-BODY-08). */
+  readonly blockedBy: { readonly kind: 'body-diagram'; readonly ids: readonly string[] } | null;
   readonly tried: boolean;
   readonly attention: AttentionKind;
+  /** Addenda submitted on the device and not in CCWIS yet (MOB-VIS-07), with their send state. */
+  readonly pendingAddenda: readonly { readonly commandId: string; readonly narrative: string; readonly state: 'queued' | 'sending' | 'attention'; readonly error: string | null }[];
   /** MOB-SYNC-05: the fields changed both on the device and in CCWIS, once compared. */
   readonly conflict: conflictRepo.ConflictRecord | null;
   readonly correction: 'correction' | 'addendum' | 'none';
@@ -159,8 +163,10 @@ export class VisitForm {
       inputErrors: {},
       errors: {},
       problems: [],
+      blockedBy: null,
       tried: false,
       attention: null,
+      pendingAddenda: [],
       conflict: null,
       correction: 'none',
       editableUntil: null,
@@ -258,6 +264,20 @@ export class VisitForm {
     this.setDraft({ ...this.state.draft, endedAt: at }, { end: timeText(at, this.tz) }, ['end-time']);
   }
 
+  /** The worker picks the start (date and time) in the agency's zone, in whole minutes. */
+  setStart(ms: number | null): void {
+    if (!this.state.editable || !this.state.draft) return;
+    const at = ms === null ? null : toZonedIso(Math.floor(ms / 60_000) * 60_000, this.tz);
+    this.setDraft({ ...this.state.draft, occurredAt: at }, { date: dateText(at, this.tz), start: timeText(at, this.tz) }, ['date', 'start']);
+  }
+
+  /** The worker picks the end; clearing it removes the end time. */
+  setEnd(ms: number | null): void {
+    if (!this.state.editable || !this.state.draft) return;
+    const at = ms === null ? null : toZonedIso(Math.floor(ms / 60_000) * 60_000, this.tz);
+    this.setDraft({ ...this.state.draft, endedAt: at }, { end: timeText(at, this.tz) }, ['end-time']);
+  }
+
   /** The worker corrects the contact date; the start and end keep their times of day. */
   setDate(text: string): void {
     this.setTimes({ date: text });
@@ -311,7 +331,19 @@ export class VisitForm {
       const cleaned = forSubmit(s.draft);
       if (JSON.stringify(cleaned) !== JSON.stringify(s.draft)) this.setDraft(cleaned);
       await this.flushed();
-      const r = await visits.submitVisit(this.ctx, s.id);
+      let r: visits.SubmitResult;
+      try {
+        r = await visits.submitVisit(this.ctx, s.id);
+      } catch (e) {
+        // A feature hook refused the submit inside its transaction: nothing was queued.
+        const err = e as { name?: string; message?: string; diagrams?: readonly string[] };
+        this.patch({
+          problems: [err.message ?? String(e)],
+          blockedBy: err.name === 'BodyDiagramIncompleteError' ? { kind: 'body-diagram', ids: [...(err.diagrams ?? [])] } : null,
+        });
+        return { ok: false, errors: [] };
+      }
+      this.patch({ blockedBy: null });
       if (!r.ok) {
         const missing = missingFields(cleaned, this.state.required);
         const others = r.errors.filter((e) => e.code !== 'REQUIRED').map((e) => e.message);
@@ -342,6 +374,8 @@ export class VisitForm {
     try {
       const r = await visits.addAddendum(this.ctx, this.state.id, text);
       if (!r.ok) this.patch({ problems: r.errors.map((e) => e.message) });
+      else this.patch({ problems: [] });
+      await this.reload(false);
       return r;
     } finally {
       this.patch({ busy: false });
@@ -467,6 +501,14 @@ export class VisitForm {
     }
     const now = ctx.clock.now();
     const attention = await this.attentionOf(record);
+    const pendingAddenda = (await outbox.listForRecord(ctx.db, record.id))
+      .filter((i) => i.type === 'contact.revise' && (i.state === 'queued' || i.state === 'sending' || i.state === 'attention'))
+      .map((i) => ({
+        commandId: i.commandId,
+        narrative: (i.payload as { narrative?: string }).narrative ?? '',
+        state: i.state as 'queued' | 'sending' | 'attention',
+        error: i.state === 'attention' ? (i.lastError?.message ?? null) : null,
+      }));
     const conflict =
       attention === 'conflict'
         ? ((await conflictRepo.listOpenConflicts(ctx.db)).find((k) => k.recordId === record.id) ?? null)
@@ -507,6 +549,7 @@ export class VisitForm {
       inputErrors: keepLocal ? this.state.inputErrors : {},
       ...errorPatch,
       attention,
+      pendingAddenda,
       conflict,
       correction,
       editableUntil: correction === 'correction' && savedAt ? formatDateTime(Date.parse(savedAt) + visits.EDIT_WINDOW_HOURS * 3_600_000, this.tz) : null,

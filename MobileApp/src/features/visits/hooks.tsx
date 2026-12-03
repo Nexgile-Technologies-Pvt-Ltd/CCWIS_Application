@@ -6,10 +6,13 @@ import type { SpeechToTextEngine } from './speech/types';
 import { ReadAloud, type ReadAloudState } from './read-aloud/read-aloud';
 import type { TextToSpeechEngine } from './read-aloud/types';
 import { VisitForm, type VisitFormState } from './visit-form';
+import { createExpoSpeechToText } from './speech/expo-engine';
+import { createExpoTextToSpeech } from './read-aloud/expo-engine';
+import { currentNetwork } from '@/platform/network';
 
 /**
  * React bindings for the visit feature. The speech engines come from a provider, so screen tests
- * pass fakes and the app uses the Expo modules (created on first use, never in Node tests).
+ * pass fakes; the app uses the Expo modules, created on first use.
  */
 
 export interface VisitsPlatform {
@@ -22,18 +25,15 @@ export interface VisitsPlatform {
 
 let expoPlatform: VisitsPlatform | null = null;
 
-/** The device's own engines, loaded only when a screen first needs them. */
+/** The device's own engines. */
 function defaultPlatform(): VisitsPlatform {
   if (expoPlatform) return expoPlatform;
   let stt: SpeechToTextEngine | null = null;
   let tts: TextToSpeechEngine | null = null;
   expoPlatform = {
-    speechToText: () => (stt ??= (require('./speech/expo-engine') as typeof import('./speech/expo-engine')).createExpoSpeechToText()),
-    textToSpeech: () => (tts ??= (require('./read-aloud/expo-engine') as typeof import('./read-aloud/expo-engine')).createExpoTextToSpeech()),
-    isConnected: async () => {
-      const { currentNetwork } = require('@/platform/network') as typeof import('@/platform/network');
-      return (await currentNetwork()).connected;
-    },
+    speechToText: () => (stt ??= createExpoSpeechToText()),
+    textToSpeech: () => (tts ??= createExpoTextToSpeech()),
+    isConnected: async () => (await currentNetwork()).connected,
     language: deviceLanguage,
   };
   return expoPlatform;

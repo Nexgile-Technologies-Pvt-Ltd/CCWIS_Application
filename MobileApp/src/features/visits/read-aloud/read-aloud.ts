@@ -20,6 +20,8 @@ export const READ_ALOUD_MESSAGES = {
 export interface ReadAloudState {
   /** What is being read (its key), or null. */
   readonly speaking: string | null;
+  /** What was read last, so its button shows the message. */
+  readonly last: string | null;
   readonly message: string;
 }
 
@@ -45,7 +47,7 @@ export function splitForSpeech(text: string, max: number): string[] {
 }
 
 export class ReadAloud {
-  private state: ReadAloudState = { speaking: null, message: '' };
+  private state: ReadAloudState = { speaking: null, last: null, message: '' };
   private readonly listeners = new Set<() => void>();
   private run = 0;
 
@@ -81,10 +83,10 @@ export class ReadAloud {
     if (run !== this.run) return;
     const parts = splitForSpeech(text, Math.min(this.engine.maxInputLength(), 4000));
     if (parts.length === 0) {
-      this.patch({ speaking: null, message: '' });
+      this.patch({ speaking: null, last: key, message: '' });
       return;
     }
-    this.patch({ speaking: key, message: READ_ALOUD_MESSAGES.reading });
+    this.patch({ speaking: key, last: key, message: READ_ALOUD_MESSAGES.reading });
     this.next(run, parts, 0);
   }
 

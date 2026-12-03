@@ -40,12 +40,12 @@ describe('read aloud (MOB-VIS-09)', () => {
     const tts = new FakeTts();
     const r = new ReadAloud(tts, () => 'en-US');
     await r.toggle('note-1', 'One sentence that is fairly long. Another sentence that is also long.');
-    expect(r.getState()).toEqual({ speaking: 'note-1', message: READ_ALOUD_MESSAGES.reading });
+    expect(r.getState()).toEqual({ speaking: 'note-1', last: 'note-1', message: READ_ALOUD_MESSAGES.reading });
     expect(tts.spoken).toEqual(['One sentence that is fairly long.']);
     tts.done();
     expect(tts.spoken).toEqual(['One sentence that is fairly long.', 'Another sentence that is also long.']);
     tts.done();
-    expect(r.getState()).toEqual({ speaking: null, message: READ_ALOUD_MESSAGES.done });
+    expect(r.getState()).toEqual({ speaking: null, last: 'note-1', message: READ_ALOUD_MESSAGES.done });
   });
 
   it('MOB-VIS-09 stops when the same button is pressed again, and one reading replaces another', async () => {
@@ -54,7 +54,7 @@ describe('read aloud (MOB-VIS-09)', () => {
     await r.toggle('note-1', 'Short note.');
     await r.toggle('note-1', 'Short note.');
     expect(tts.stops).toBe(1);
-    expect(r.getState()).toEqual({ speaking: null, message: READ_ALOUD_MESSAGES.stopped });
+    expect(r.getState()).toEqual({ speaking: null, last: 'note-1', message: READ_ALOUD_MESSAGES.stopped });
     await r.toggle('note-1', 'Short note.');
     const old = tts.current!;
     await r.toggle('report-1', 'Report text.');
