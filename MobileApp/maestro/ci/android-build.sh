@@ -14,3 +14,8 @@ set -o pipefail
   -PreactNativeArchitectures=x86_64 \
   "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" 2>&1 | tee "$OUT/gradle.log"
 ls -la app/build/outputs/apk/release/
+# The emulator, Chrome and Maestro need the runner's memory next: stop the Gradle and Kotlin daemons
+# (run 2's runner lost contact with GitHub after 46 minutes of flows, most likely out of memory).
+./gradlew --stop || true
+pkill -f KotlinCompileDaemon || true
+free -m

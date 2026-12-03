@@ -7,6 +7,11 @@ APK="${1:?apk}"
 OUT="${2:?output folder}"
 mkdir -p "$OUT"
 
+echo "Runner: $(nproc) CPUs"; free -m
+# Memory and the busiest processes every minute, kept with the artifact.
+( while true; do { date -u +%T; free -m | sed -n 2,3p; ps -eo rss,pcpu,comm --sort=-rss | head -6; } >> "$OUT/resources.txt"; sleep 60; done ) >/dev/null 2>&1 &
+MONITOR=$!
+
 adb wait-for-device
 adb shell getprop ro.build.version.release
 # Chrome opens the sign-in page in a Custom Tab; skip its first-run screens on a fresh emulator.
@@ -19,10 +24,12 @@ adb install -r -g "$APK" || exit 1
 adb logcat -c || true
 adb logcat -v time > "$OUT/logcat.txt" 2>&1 &
 LOGCAT=$!
-# The emulator records on the host, without screenrecord's 3-minute limit.
-adb emu screenrecord start --time-limit 3600 "$OUT/android-run.webm" || true
+# The emulator records on the host, without screenrecord's 3-minute limit. Half size and a low frame
+# rate keep the encoder from taking CPU from the emulator.
+adb emu screenrecord start --time-limit 3600 --size 540x1200 --fps 8 "$OUT/android-run.webm" || true
 
-maestro test maestro/ \
+# Ends the flows in time for the summary and the artifact if something hangs (job limit 120 minutes).
+timeout --signal=INT --kill-after=2m 85m maestro test maestro/ \
   --format junit --output "$OUT/report.xml" \
   --test-output-dir "$OUT/maestro" \
   --debug-output "$OUT/maestro-debug" \
@@ -31,5 +38,6 @@ STATUS=$?
 
 adb emu screenrecord stop || true
 sleep 3
-kill "$LOGCAT" 2>/dev/null || true
+kill "$LOGCAT" "$MONITOR" 2>/dev/null || true
+[ "$STATUS" = 124 ] && echo "::error title=Android::The flows did not finish in 85 minutes"
 exit $STATUS
