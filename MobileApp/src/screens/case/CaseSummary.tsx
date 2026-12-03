@@ -12,6 +12,9 @@ import { caseSummary, roleLabel } from '@/services/summary';
 import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, type Tone } from '@/ui';
 import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
 import { DueLine } from '../shell/parts';
+import { useReadAloud } from '@/features/visits/hooks';
+import { intakeSummarySpeechText } from '@/features/visits/read-aloud/speech-text';
+import { ReadAloudButton } from '@/features/visits/ui/ReadAloudButton';
 
 /**
  * Case summary, read-only offline (MOB-SUM-01..05): header, key dates, what is due, warnings and
@@ -204,7 +207,23 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
       </Section>
 
       {kind === 'cps' && c.intakeSummary ? (
-        <Section title="Intake summary">
+        <Section
+          title="Intake summary"
+          action={
+            <IntakeReadAloud
+              readKey={`intake:${id}`}
+              text={() =>
+                intakeSummarySpeechText(
+                  {
+                    ...c.intakeSummary!,
+                    allegations: c.intakeSummary!.allegations.map((a) => ({ ...a, maltreatment: labels('maltreatment-type', a.maltreatment) })),
+                  },
+                  tz,
+                )
+              }
+            />
+          }
+        >
           <Card>
             <KeyValue label="Report" value={c.intakeSummary.reportNumber} />
             <KeyValue label="Received" value={dateTimeText(c.intakeSummary.receivedAt, tz)} />
@@ -310,3 +329,9 @@ const styles = StyleSheet.create({
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
 });
+
+/** MOB-VIS-09: the report's intake summary read aloud with the device's text-to-speech. */
+function IntakeReadAloud({ readKey, text }: { readKey: string; text: () => string }) {
+  const { reader, state } = useReadAloud();
+  return <ReadAloudButton reader={reader} state={state} readKey={readKey} text={text} what="the intake summary" />;
+}

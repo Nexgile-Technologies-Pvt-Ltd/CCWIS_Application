@@ -13,6 +13,9 @@ jest.mock('@/platform/device', () => ({
   biometricCapability: async () => ({ available: false, label: 'fingerprint' }),
   registrationInfo: async (deviceId: string) => ({ deviceId, platform: 'android', osVersion: '15', appVersion: '1.0.0', model: 'Test', mdmId: null, pushToken: null }),
 }));
+// Device speech engines (the visits feature's talk-to-text and read-aloud) are native modules.
+jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: {} }));
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined), isSpeakingAsync: jest.fn(async () => false), maxSpeechInputLength: 4000 }));
 
 afterEach(() => {
   jest.restoreAllMocks();
