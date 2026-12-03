@@ -115,8 +115,8 @@ export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: numbe
     status: c.status,
     statusLabel: c.statusLabel,
     pathway: c.pathway,
-    worker: worker ? { id: worker.id, name: worker.displayName } : null,
-    supervisor: supervisor ? { id: supervisor.id, name: supervisor.displayName } : null,
+    worker: worker ? { id: worker.id, name: worker.displayName, phone: worker.phone, phoneExtension: worker.phoneExtension } : null,
+    supervisor: supervisor ? { id: supervisor.id, name: supervisor.displayName, phone: supervisor.phone, phoneExtension: supervisor.phoneExtension } : null,
     startedAt: c.startedAt,
     nextDue: c.nextDue,
     people: c.people,
@@ -135,7 +135,9 @@ export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: numbe
 }
 
 export function approvalsFor(s: FakeState, userId: string): ApprovalRow[] {
-  return s.approvals.filter((a) => a.assigneeId === userId).map(({ assigneeId: _a, ...row }) => row);
+  return s.approvals
+    .filter((a) => a.assigneeId === userId && a.status === 'pending')
+    .map(({ assigneeId: _a, submittedById, status: _s, decidedAt: _d, decisionNote: _n, ...row }) => ({ ...row, ownSubmission: submittedById === userId }));
 }
 
 export function notificationsFor(s: FakeState, userId: string): NotificationRow[] {

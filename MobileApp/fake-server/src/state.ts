@@ -25,6 +25,9 @@ export interface FakeUser {
   unit: string | null;
   roles: string[];
   permissions: Record<string, string>;
+  /** CCWIS's optional work phone and extension (db/src/schema/authz.ts). Synthetic 555 numbers. */
+  phone: string | null;
+  phoneExtension: string | null;
 }
 
 export interface FakeCase {
@@ -71,6 +74,15 @@ export interface FakeContact extends Mutable<Omit<ContactNote, 'editable' | 'add
   addendumOf: string | null;
   deleted: boolean;
 }
+
+/** An approval item: CCWIS's ApprovalRow plus what the server keeps about it (approval.service.ts). */
+export type FakeApproval = Mutable<ApprovalRow> & {
+  assigneeId: string;
+  submittedById: string;
+  status: 'pending' | 'approved' | 'returned';
+  decidedAt?: string;
+  decisionNote?: string | null;
+};
 
 export interface FakeDevice {
   deviceId: string;
@@ -168,8 +180,8 @@ export interface FakeState {
   users: FakeUser[];
   cases: FakeCase[];
   contacts: FakeContact[];
-  approvals: (ApprovalRow & { assigneeId: string })[];
-  notifications: (NotificationRow & { userId: string })[];
+  approvals: FakeApproval[];
+  notifications: (Mutable<NotificationRow> & { userId: string })[];
   referenceData: ReferenceTable[];
   forms: { key: string; version: number; definition: unknown }[];
   devices: Record<string, FakeDevice>;

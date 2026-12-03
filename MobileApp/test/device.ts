@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { MobileApi } from '../src/core/api/client';
 import { createDatabase, type Database } from '../src/core/db/driver';
 import { migrate } from '../src/core/db/schema';
-import { allHandlers, allMigrations } from '../src/features/registry';
+import { allHandlers, allMigrations, serviceHooks } from '../src/features/registry';
 import { createSqlJsDriver } from '../src/core/db/testing/sqljs-driver';
 import { SyncEngine, type SyncDeps } from '../src/core/sync/engine';
 import type { HandlerRegistry } from '../src/core/sync/handlers';
@@ -104,6 +104,7 @@ export async function createDevice(
     userId: user.id,
     userName: user.displayName,
     timeZone: server.state.timeZone,
+    hooks: serviceHooks(),
   };
   return { db, api, engine, clock, ctx, deviceId, handlers, tokens, events, timers };
 }

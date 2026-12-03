@@ -2,6 +2,7 @@ import { MIGRATIONS, type Migration } from '@/core/db/schema';
 import type { FileStep } from '@/core/sync/engine';
 import { createRegistry, type HandlerRegistry } from '@/core/sync/handlers';
 import { registerContactHandlers } from '@/core/sync/contact-handlers';
+import type { ServiceHooks } from '@/services/context';
 import type { FeatureModule } from './types';
 import { visitsFeature } from './visits';
 import { mediaFeature } from './media';
@@ -25,4 +26,9 @@ export function allHandlers(): HandlerRegistry {
 
 export function fileStep(): FileStep | undefined {
   return FEATURES.find((f) => f.fileStep)?.fileStep;
+}
+
+/** Hooks the services call, from every feature that provides them. */
+export function serviceHooks(): ServiceHooks {
+  return { onNoteSubmitted: FEATURES.flatMap((f) => (f.onNoteSubmitted ? [f.onNoteSubmitted] : [])) };
 }

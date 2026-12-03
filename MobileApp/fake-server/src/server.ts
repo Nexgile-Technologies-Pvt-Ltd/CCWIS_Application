@@ -6,7 +6,7 @@ import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
 import { seedState } from './seed';
-import { DEFAULT_SWITCHES, type FakeState, type FakeUser } from './state';
+import { DEFAULT_SWITCHES, type FakeApproval, type FakeState, type FakeUser } from './state';
 import {
   approvalsFor,
   caseContacts,
@@ -45,6 +45,34 @@ export interface FakeServerOptions {
 }
 
 const API = '/api/v1';
+
+/** What a decision does to the item itself (an assessment approved or returned...). Features register their kinds. */
+export type ApprovalKindHandler = (
+  state: FakeState,
+  row: FakeApproval,
+  decision: 'approve' | 'return',
+  note: string | null,
+  user: FakeUser,
+  now: number,
+) => unknown;
+const approvalKinds = new Map<string, ApprovalKindHandler>();
+
+/** Runs before every API request: time-based server behaviour (overdue check-outs, timers...). */
+export type TickHandler = (state: FakeState, now: number) => void;
+const ticks: TickHandler[] = [];
+export function registerTick(handler: TickHandler): void {
+  ticks.push(handler);
+}
+
+/** A feature's own test switches under /__fake/<prefix>/...; return undefined to pass. */
+export type AdminHandler = (state: FakeState, req: { method: string; sub: string; body: Record<string, unknown> }, now: number) => FakeResponse | undefined;
+const adminHandlers: AdminHandler[] = [];
+export function registerAdmin(handler: AdminHandler): void {
+  adminHandlers.push(handler);
+}
+export function registerApprovalKind(kind: string, handler: ApprovalKindHandler): void {
+  approvalKinds.set(kind, handler);
+}
 const MAX_COMMANDS = 25;
 const MAX_BATCH_BYTES = 1024 * 1024;
 
@@ -222,6 +250,7 @@ export class FakeServer {
       return errorResponse(403, 'FORBIDDEN', 'You do not have permission to use the mobile app.', correlationId);
     const deviceId = req.headers['x-device-id'] ?? null;
     if (deviceId && this.state.devices[deviceId]) this.state.devices[deviceId]!.lastSeenAt = new Date(this.now()).toISOString();
+    for (const tick of ticks) tick(this.state, this.now());
     let body: unknown = undefined;
     if (req.body.length) {
       try {
@@ -331,44 +360,7 @@ export class FakeServer {
     }
 
     hit = m(/^\/work\/approvals\/([0-9a-f-]{36})\/decide$/);
-    if (req.method === 'POST' && hit) {
-      if (user.permissions['workflow.approval.decide'] !== 'use')
-        return errorResponse(403, 'FORBIDDEN', 'You cannot decide approvals.', correlationId);
-      const a = this.state.approvals.find((x) => x.id === hit![1] && x.assigneeId === user.id);
-      if (!a) return errorResponse(404, 'NOT_FOUND', 'Approval not found.', correlationId);
-      // CCWIS's parseIfMatch: the header is required and holds the version (zod-body.ts).
-      const header = req.headers['if-match'];
-      const expected = Number((header ?? '').replace(/^W\//, '').replace(/"/g, ''));
-      if (!header || !Number.isInteger(expected) || expected < 0)
-        return errorResponse(422, 'VALIDATION_FAILED', 'If-Match with the record version is required for this command.', correlationId, [
-          { field: 'If-Match', code: 'REQUIRED', message: 'Send the version you last read' },
-        ]);
-      if (expected !== a.version)
-        return errorResponse(409, 'VERSION_CONFLICT', 'Someone else changed this approval since you opened it. Reload and try again.', correlationId, [
-          { field: 'If-Match', code: 'STALE_VERSION', message: `You sent version ${expected}; it is now ${a.version}` },
-        ]);
-      const b = body as { decision?: string; note?: string } | undefined;
-      if (!b || (b.decision !== 'approve' && b.decision !== 'return'))
-        return errorResponse(422, 'VALIDATION_FAILED', 'Choose approve or return.', correlationId, [
-          { field: 'decision', code: 'INVALID', message: 'Choose approve or return.' },
-        ]);
-      if (b.note !== undefined && (typeof b.note !== 'string' || b.note.trim().length > 2000))
-        return errorResponse(422, 'VALIDATION_FAILED', 'The note is too long.', correlationId, [
-          { field: 'note', code: 'TOO_LONG', message: 'At most 2,000 characters.' },
-        ]);
-      this.state.approvals = this.state.approvals.filter((x) => x !== a);
-      this.state.audit.push({
-        at: new Date(now).toISOString(),
-        userId: user.id,
-        deviceId,
-        correlationId,
-        action: `workflow.approval-${b.decision}`,
-        entityType: a.subjectType ?? 'approval',
-        entityId: a.subjectId ?? a.id,
-        detail: { approvalId: a.id, note: b.note ?? null },
-      });
-      return json(200, { id: a.id, decision: b.decision, version: a.version + 1 });
-    }
+    if (req.method === 'POST' && hit) return this.decide(req, hit[1]!, user, body, correlationId, deviceId, now);
 
     if (req.method === 'GET' && path === '/search') {
       const q = (req.url.searchParams.get('q') ?? '').trim().toLowerCase();
@@ -401,6 +393,58 @@ export class FakeServer {
     }
 
     return errorResponse(404, 'NOT_FOUND', `No route ${req.method} ${API}${path}.`, correlationId);
+  }
+
+  /**
+   * POST /work/approvals/:id/decide, with CCWIS's checks in its order (approval.service.ts decide,
+   * approval-rules.ts assertMayDecide; work.controller.ts DecideBody and parseIfMatch).
+   */
+  private decide(req: FakeRequest, id: string, user: FakeUser, body: unknown, correlationId: string, deviceId: string | null, now: number): FakeResponse {
+    if (user.permissions['workflow.approval.decide'] !== 'use')
+      return errorResponse(403, 'FORBIDDEN', 'You do not have permission for this.', correlationId);
+    const b = body as { decision?: unknown; note?: unknown } | undefined;
+    if (!b || (b.decision !== 'approve' && b.decision !== 'return') || (b.note !== undefined && (typeof b.note !== 'string' || b.note.trim().length > 2000)))
+      return errorResponse(422, 'VALIDATION_FAILED', 'The request is not valid.', correlationId, [
+        ...(b?.decision !== 'approve' && b?.decision !== 'return' ? [{ field: 'decision', code: 'INVALID', message: 'Choose approve or return.' }] : []),
+        ...(b?.note !== undefined && (typeof b?.note !== 'string' || b.note.trim().length > 2000) ? [{ field: 'note', code: 'TOO_LONG', message: 'At most 2,000 characters.' }] : []),
+      ]);
+    const decision = b.decision as 'approve' | 'return';
+    const note = typeof b.note === 'string' ? b.note.trim() : undefined;
+    const header = req.headers['if-match'];
+    const expected = Number((header ?? '').replace(/^W\//, '').replace(/"/g, ''));
+    if (!header || !Number.isInteger(expected) || expected < 0)
+      return errorResponse(422, 'VALIDATION_FAILED', 'If-Match with the record version is required for this command.', correlationId, [
+        { field: 'If-Match', code: 'REQUIRED', message: 'Send the version you last read' },
+      ]);
+    const a = this.state.approvals.find((x) => x.id === id);
+    if (!a) return errorResponse(404, 'NOT_FOUND', 'Approval not found', correlationId);
+    if (a.status !== 'pending') return errorResponse(422, 'INVALID_TRANSITION', 'This item has already been decided', correlationId);
+    if (a.version !== expected) return errorResponse(409, 'VERSION_CONFLICT', 'Someone else changed this item. Reload it.', correlationId);
+    if (a.assigneeId !== user.id && user.permissions['workflow.approval.reassign'] !== 'use')
+      return errorResponse(403, 'FORBIDDEN', 'This was sent to another supervisor. They, or a manager, decide it.', correlationId);
+    if (decision === 'return' && !note)
+      return errorResponse(422, 'VALIDATION_FAILED', 'Say what needs to change before returning it.', correlationId, [
+        { field: 'note', code: 'REQUIRED', message: 'Say what needs to change before returning it.' },
+      ]);
+    if (decision === 'approve' && a.submittedById === user.id)
+      return errorResponse(403, 'FORBIDDEN', 'You cannot approve something you submitted.', correlationId);
+    const at = new Date(now).toISOString();
+    const outcome = approvalKinds.get(a.kind)?.(this.state, a, decision, note ?? null, user, now);
+    a.status = decision === 'approve' ? 'approved' : 'returned';
+    a.version += 1;
+    a.decidedAt = at;
+    a.decisionNote = note ?? null;
+    this.state.audit.push({
+      at,
+      userId: user.id,
+      deviceId,
+      correlationId,
+      action: `workflow.approval-${decision}`,
+      entityType: a.subjectType ?? 'approval',
+      entityId: a.subjectId ?? a.id,
+      detail: { approvalId: a.id, note: note ?? null },
+    });
+    return json(200, { id: a.id, decision, version: a.version, ...(outcome && typeof outcome === 'object' ? { outcome } : {}) });
   }
 
   /** POST /mobile/changes (API contract §7): newer records, removals and changed code tables. */
@@ -522,6 +566,10 @@ export class FakeServer {
     if (sub === '/settings' && req.method === 'POST') {
       s.settings = { ...s.settings, ...(body as object) };
       return json(200, s.settings);
+    }
+    for (const h of adminHandlers) {
+      const out = h(s, { method: req.method, sub, body }, this.now());
+      if (out) return out;
     }
     return json(404, { error: 'unknown switch', handlers: [...handlers.keys()] });
   }
