@@ -115,6 +115,8 @@ export interface FakeDocument {
   uploadToken: string;
   uploadExpiresAt: string;
   createdAt: string;
+  /** CCWIS's virus scan (documents/internal/scanner.ts); a completed file is 'clean' unless set. */
+  scanStatus?: 'pending' | 'clean' | 'infected';
 }
 
 export interface FakeCommandRecord {
