@@ -1,4 +1,5 @@
-import type { Database } from '@/core/db/driver';
+import type { CaseKind } from '@/core/api/types';
+import type { Database, Sql } from '@/core/db/driver';
 import type { Migration } from '@/core/db/schema';
 import type { StoredCase } from '@/core/db/repos/briefcase';
 import type { FileStep } from '@/core/sync/engine';
@@ -72,6 +73,12 @@ export interface FeatureModule {
   onPulled?(db: Database): Promise<void>;
   /** Unsent work this feature holds outside the outbox (an upload in progress); sign-out waits for it (MOB-AUTH-05). */
   unsentCount?(db: Database): Promise<number>;
+  /**
+   * Whether this feature holds unsent work of one case outside the outbox (a file still uploading).
+   * A case leaving the device waits for it (MOB-BRF-05). Runs inside the pull's transaction: use
+   * only the `db` given.
+   */
+  caseHasUnsent?(db: Sql, kind: CaseKind, id: string): Promise<boolean>;
   /** The push token CCWIS registers for this device (alerts feature, MOB-NOTE-02). */
   pushToken?(): Promise<string | null>;
 }

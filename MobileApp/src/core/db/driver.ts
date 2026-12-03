@@ -84,7 +84,9 @@ export function createDatabase(driver: SqlDriver): Database {
       for (const t of tables) pending.add(t);
       if (!scheduled) {
         scheduled = true;
-        setTimeout(flush, 0);
+        // One notice for the touches of this turn. A microtask, not a timer: a timer can be lost
+        // with a replaced clock (fake timers in tests), which would leave `scheduled` stuck.
+        void Promise.resolve().then(flush);
       }
     },
     close: () => serial(() => driver.close()),
