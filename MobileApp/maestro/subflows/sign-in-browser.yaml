@@ -30,14 +30,22 @@ appId: org.example.ccwisfield
 - tapOn: "Password"
 - inputText: "field-demo"
 - pressKey: Enter
+# iOS may offer to save the password (ci/ios.sh turns that off on the CI simulator). The sheet holds
+# the redirect back to the app, and Maestro does not see it because another process draws it, so if
+# the app has not moved on, tap where its "Not Now" button is. Without the sheet that point is the
+# page's "Sign in" button, which sends the form again.
 - runFlow:
     when:
       platform: iOS
     commands:
       - extendedWaitUntil:
-          visible: "Not Now"
-          timeout: 20000
+          visible: "Choose an app PIN|Locked|My Day"
+          timeout: 10000
           optional: true
-      - tapOn:
-          text: "Not Now"
-          optional: true
+      - runFlow:
+          when:
+            notVisible: "Choose an app PIN|Locked|My Day"
+          commands:
+            - takeScreenshot: ios-save-password
+            - tapOn:
+                point: "31%,52%"

@@ -26,6 +26,37 @@ echo "$UDID" > "$OUT/simulator-udid.txt"
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b || exit 1
 
+# Password AutoFill off (Settings > General > AutoFill & Passwords), so iOS does not offer to save the
+# password after the sign-in page: that "Save Password?" sheet holds the redirect back to the app, and
+# Maestro cannot see it because another process draws it. The setting lives in the simulator's
+# configuration profile files, which exist after the first boot, so they are changed with the
+# simulator shut down and read again at the next boot.
+DATA="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
+xcrun simctl shutdown "$UDID" || true
+python3 - "$DATA" <<'PY'
+import os, plistlib, sys
+data = sys.argv[1]
+for rel in (
+    "Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist",
+    "Library/UserConfigurationProfiles/EffectiveUserSettings.plist",
+    "Library/UserConfigurationProfiles/PublicInfo/PublicEffectiveUserSettings.plist",
+):
+    path = os.path.join(data, rel)
+    if not os.path.exists(path):
+        print("Password AutoFill: not found", rel)
+        continue
+    with open(path, "rb") as f:
+        raw = f.read()
+    settings = plistlib.loads(raw)
+    settings.setdefault("restrictedBool", {})["allowPasswordAutoFill"] = {"value": False}
+    fmt = plistlib.FMT_BINARY if raw.startswith(b"bplist") else plistlib.FMT_XML
+    with open(path, "wb") as f:
+        plistlib.dump(settings, f, fmt=fmt)
+    print("Password AutoFill off in", rel)
+PY
+xcrun simctl boot "$UDID" || true
+xcrun simctl bootstatus "$UDID" -b || exit 1
+
 xcrun simctl install "$UDID" "$APP" || exit 1
 
 # The photo the iOS flow attaches: the simulator has no camera, so it goes in Files > On My iPhone.
