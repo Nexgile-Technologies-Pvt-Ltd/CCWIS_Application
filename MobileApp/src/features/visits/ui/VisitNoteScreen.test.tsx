@@ -3,6 +3,13 @@ import { FakeServer } from '../../../../fake-server/src/server';
 import { defaultReferenceData } from '../../../../fake-server/src/codes';
 import { createDevice, type TestDevice } from '../../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
+import { setMetaJson } from '@/core/db/repos/meta';
+import { textToRichNote } from '@/core/domain/contact-note-rules';
+import { toZonedIso } from '@/core/util/time';
+import { INJURY_CATEGORY_PERMISSION } from '@/features/body-diagram';
+import * as body from '@/features/body-diagram/service';
+import { routes } from '@/features/routes';
+import * as visits from '@/services/contacts';
 import { VisitsPlatformProvider, type VisitsPlatform } from '../hooks';
 import type { SpeakCallbacks, TextToSpeechEngine } from '../read-aloud/types';
 import type { SpeechCapabilities, SpeechEvents, SpeechStartOptions, SpeechToTextEngine } from '../speech/types';
@@ -182,6 +189,54 @@ describe('visit note screens (MOB-VIS-01..07, 09)', () => {
     await waitFor(() => expect(tts.spoken.join(' ')).toContain('The family asked for a second visit.'));
     await fireEvent.press(await screen.findByLabelText('Stop reading this note'));
     expect(await screen.findByLabelText('Read this note aloud')).toBeTruthy();
+  });
+
+  it('MOB-VIS-01 links the note to its photos and files, and to its body diagram for workers with injury access', async () => {
+    await setMetaJson(dev.db, 'permissions', {});
+    const id = await startNote();
+    const c = calder();
+    const onOpen = jest.fn();
+    await showNote(id, { onOpen });
+    await fireEvent.press(await screen.findByLabelText('Photos and files'));
+    expect(onOpen).toHaveBeenCalledWith(routes.media({ kind: c.kind, caseId: c.id, ownerType: 'contact', ownerId: id, label: 'Visit note' }));
+    // MOB-BODY-10: no injury category, no body diagram.
+    expect(screen.queryByLabelText('Body diagram')).toBeNull();
+
+    await act(async () => {
+      await setMetaJson(dev.db, 'permissions', { [INJURY_CATEGORY_PERMISSION]: 'read' });
+      dev.db.touch('case_record');
+    });
+    await fireEvent.press(await screen.findByLabelText('Body diagram'));
+    expect(onOpen).toHaveBeenLastCalledWith(routes.bodyDiagram(id));
+  });
+
+  it('MOB-BODY-08 an unfinished body diagram stops the submit, and the message links to it', async () => {
+    await setMetaJson(dev.db, 'permissions', { [INJURY_CATEGORY_PERMISSION]: 'use' });
+    const id = await startNote();
+    const c = calder();
+    const child = c.people[0]!.personId;
+    const row = (await contacts.getContact(dev.db, id))!;
+    const start = Math.floor((Date.now() - 60 * 60_000) / 60_000) * 60_000;
+    await visits.saveDraft(dev.ctx, id, {
+      ...row.draft!,
+      occurredAt: toZonedIso(start, dev.ctx.timeZone),
+      endedAt: toZonedIso(start + 30 * 60_000, dev.ctx.timeZone),
+      type: 'home-visit',
+      locationCode: 'family-home',
+      participantPersonIds: [child],
+      subjectPersonIds: [child],
+      completed: true,
+      notes: textToRichNote('Saw the child at home.'),
+    });
+    const diagramId = await body.startDiagram(dev.ctx, id, child);
+    await body.addMarker(dev.ctx, diagramId, { view: 'front', x: 0.73, y: 0.35 });
+
+    const onOpen = jest.fn();
+    await showNote(id, { onOpen });
+    await fireEvent.press(await screen.findByLabelText('Submit'));
+    await fireEvent.press(await screen.findByLabelText('Open the body diagram'));
+    expect(onOpen).toHaveBeenCalledWith(routes.bodyDiagram(id));
+    expect((await contacts.getContact(dev.db, id))!.state).toBe('draft');
   });
 
   it('MOB-VIS-03 does not keep a new note the worker left without entering anything', async () => {
