@@ -283,6 +283,9 @@ Approval decisions are not commands. Approve or return is an online call to the 
 - The device sends `PUT <uploadUrl>` with the declared content type and exact size.
 - `POST /mobile/files/:documentId/upload-url` → `{ "uploadUrl": "…", "expiresInSeconds": 300 }`, for an upload that has not completed (Spec, tech §6.1).
 - Accepted types: PDF, JPEG, PNG and DOCX, up to 25 MB (Code: `documents.api.ts:94–101`). Video and audio wait for C7.
+- The device uses its attachment id as the `file.attach` `recordId`, and CCWIS uses it as the document id (C7, idempotent uploads). `file.complete` and `file.annotate` name that id as `documentId` (Proposed).
+- `file.attach` may carry `indexFields`, the category's index field values that CCWIS's upload request already accepts (Code: `documents.controller.ts:33`; checked by `index-fields.ts`, which refuses unknown fields).
+- `file.annotate` `shapes` (Proposed, C20): marks in fractions of the photo's width and height, each `{ "kind": "path", "points": [[x, y], …] }`, `{ "kind": "arrow", "from": [x, y], "to": [x, y] }` or `{ "kind": "ellipse", "center": [x, y], "rx", "ry" }`, with `colour` and `width`. `label` up to 200 characters and `comment` up to 2,000, or null. The device's schema is `MobileApp/src/features/media/annotations.ts`.
 
 ## 10. Devices
 
