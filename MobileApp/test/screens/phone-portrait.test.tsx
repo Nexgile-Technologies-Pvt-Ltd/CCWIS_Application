@@ -25,6 +25,7 @@ it('opens a case from the briefcase with people and the intake summary', async (
   await fireEvent.press(rows[0]!);
   await settle();
   expect(await screen.findByText('Intake summary')).toBeTruthy();
+  expect(screen.getByLabelText('Read the intake summary aloud')).toBeTruthy(); // MOB-VIS-09
   expect(screen.getByText(/People \(/)).toBeTruthy();
   expect(r.getPathname()).toMatch(/^\/case\/cps\//);
 });

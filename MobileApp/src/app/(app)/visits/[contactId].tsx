@@ -20,6 +20,7 @@ export default function VisitNoteRoute() {
         onTitle={setTitle}
         onOpenConflict={(id) => router.push(routes.conflict(id) as Href)}
         onDiscarded={() => (router.canGoBack() ? router.back() : router.replace(routes.myDay() as Href))}
+        onOpen={(href) => router.push(href as Href)}
       />
     </>
   );
