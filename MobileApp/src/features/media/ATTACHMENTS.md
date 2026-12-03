@@ -68,8 +68,12 @@ file.
 ## Session binding
 
 `FeatureModule.fileStep` and the sync handlers get no session, so the media module binds the unlocked
-session itself (`bindMedia({ ...ctx, vault })`). Unbound, the file step does nothing and the note
-handler skips queuing; the file step's sweep queues the files on the next sync after binding.
+session itself in `onUnlocked` (`bindMedia({ ...s.ctx, vault: s.vault })`). The binding is kept while
+the app is locked, because the store stays open behind the lock screen and uploads continue in the
+background; when the store closes the engine stops, and the next unlock rebinds. Unbound, the file
+step does nothing and the note handler skips queuing; the file step's sweep queues the files on the
+next sync after binding. `mediaFeature.unsentCount` adds files not yet complete in CCWIS to the
+session's unsent total (sign-out and user change wait for them, MOB-AUTH-05, -06).
 
 ## Low-bandwidth mode (MOB-ATT-08)
 
@@ -89,7 +93,7 @@ upload whose document already exists is held by the file step too. Scans and doc
 
 ## Proposed `shapes` for `file.annotate`
 
-Coordinates are fractions of the photo's width and height (0 to 1). Colours are a fixed USWDS set.
+Coordinates are fractions of the photo's width and height (0 to 1): `x` and `rx` of its width, `y` and `ry` of its height. `width` is the line width as a fraction of the photo's width. Colours are a fixed USWDS set.
 
 ```json
 [
@@ -100,3 +104,17 @@ Coordinates are fractions of the photo's width and height (0 to 1). Colours are 
 ```
 
 At most 100 marks, 2,000 points per path, a label of 200 characters and a comment of 2,000.
+
+## Screens and links (`src/features/routes.ts`)
+
+Other features open the media screens only through these links; the screens live in `src/app/(app)/media/`.
+
+| Link | Screen |
+| --- | --- |
+| `routes.media({ kind, caseId, ownerType, ownerId, label? })` | Files of one owner: take a photo or video, scan paper, attach a file, send held files now. On the case it also lists the files on its notes, people and marks. |
+| `routes.mediaCamera({ ...target, mode?: 'photo' \| 'video', category?, title?, prompt? })` | The in-app camera. A preset `category` is fixed on the review form; `title` is prefilled and editable; `prompt` shows above the viewfinder (the body diagram passes "Include a scale reference, such as a ruler, in the frame."). Saves through `storeFile` and goes back, so the caller picks the file up with `listOwnerAttachments`. When the camera is refused, the worker can attach a file instead (MA11 b). |
+| `routes.mediaAudio(target)` | Interview audio (MOB-VIS-08). Hidden behind `AUDIO_RECORDING_ENABLED` in `ui/flags.ts` until D23 and C7. |
+| `routes.attachment(id)` | One file: the photo with its marks, details, status; edit details, discard, try again, send now. |
+| `routes.annotate(id)` | Marks (line, arrow, circle in five colours and three widths), a label and a comment on a photo. |
+
+The case summary gets a "Photos and files" button from `mediaFeature.caseActions`. Photos and previews are decrypted into memory and shown as data URIs; no plain copy is written to the file system. Video and audio have no in-app player (no player module is installed); their details and status are shown.

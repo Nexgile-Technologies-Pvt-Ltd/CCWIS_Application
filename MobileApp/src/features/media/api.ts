@@ -13,7 +13,6 @@ import {
   queueAnnotation,
   queueAttach,
   type AttachPayload,
-  type QueueAttachInput,
 } from './commands';
 import type { MediaContext } from './context';
 import {

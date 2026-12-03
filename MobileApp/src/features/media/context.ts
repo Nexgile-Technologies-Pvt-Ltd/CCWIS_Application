@@ -13,10 +13,12 @@ export interface MediaContext extends ServiceContext {
 /**
  * The session media works in while the store is unlocked. The sync engine's file step and the sync
  * handlers have no service context of their own (FeatureModule.fileStep and registerHandlers take no
- * session), so the shell binds the session after unlock and unbinds it on lock, sign-out or wipe:
+ * session), so mediaFeature.onUnlocked binds the unlocked session (index.ts):
  *
- *   const unbind = bindMedia({ ...serviceContext, vault });
+ *   bindMedia({ ...s.ctx, vault: s.vault });
  *
+ * The binding stays while the app is locked (uploads continue behind the lock screen) and is replaced
+ * on the next unlock.
  * Unbound, the file step does nothing and the handlers skip the follow-up commands; the file step's
  * sweep queues them on the next sync after binding. No unsynced work is lost either way.
  */
