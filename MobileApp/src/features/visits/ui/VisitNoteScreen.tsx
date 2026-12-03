@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { CaseKind } from '@/core/api/types';
-import { formatDateTime, formatTime } from '@/core/util/time';
+import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
+import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
 import { Badge, Banner, Button, Card, colors, DateTimeField, Field, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
@@ -26,6 +27,7 @@ import type { Dictation, DictationState } from '../speech/dictation';
 import { ATTENTION_MESSAGES, type VisitForm, type VisitFormState } from '../visit-form';
 import { CheckRow, FieldGroup, RadioRow } from './Choice';
 import { DictationButton } from './DictationButton';
+import { NoteLinks } from './NoteLinks';
 import { OptionPicker } from './OptionPicker';
 import { ReadAloudButton } from './ReadAloudButton';
 
@@ -38,8 +40,8 @@ export interface VisitNoteScreenProps {
   onOpenConflict?(conflictId: string): void;
   /** The draft was deleted; leave the screen. */
   onDiscarded?(): void;
-  /** Extra buttons other features add to the note (for example the body diagram). */
-  noteActions?: React.ReactNode;
+  /** Opens another feature's screen for this note (photos and files, body diagram). */
+  onOpen?(href: string): void;
 }
 
 /**
@@ -47,7 +49,7 @@ export interface VisitNoteScreenProps {
  * note for review, correction inside the edit window, or an addendum after it. Phone: one column.
  * Tablet: the case on the left and the form on the right (functional spec §2).
  */
-export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded, noteActions }: VisitNoteScreenProps) {
+export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded, onOpen }: VisitNoteScreenProps) {
   const { form, state } = useVisitForm(ctx, id);
   const { dictation, state: dictationState } = useDictation();
   const { reader, state: readState } = useReadAloud();
@@ -120,10 +122,19 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
             )
           }
         />
-        {noteActions}
+        {onOpen && state.caseId ? (
+          <NoteLinks
+            ctx={ctx}
+            contactId={id}
+            kind={state.kind}
+            caseId={state.caseId}
+            label={state.draft.occurredAt ? `Visit note, ${formatDate(Date.parse(state.draft.occurredAt), ctx.timeZone)}` : 'Visit note'}
+            onOpen={onOpen}
+          />
+        ) : null}
       </Section>
       {state.editable ? (
-        <SubmitBar form={form} state={state} onDiscarded={onDiscarded} />
+        <SubmitBar form={form} state={state} onDiscarded={onDiscarded} onOpen={onOpen} />
       ) : (
         <AfterSubmit form={form} state={state} dictation={dictation} dictationState={dictationState} />
       )}
@@ -408,13 +419,31 @@ function EditForm({
   );
 }
 
-function SubmitBar({ form, state, onDiscarded }: { form: VisitForm; state: VisitFormState; onDiscarded?: () => void }) {
+function SubmitBar({
+  form,
+  state,
+  onDiscarded,
+  onOpen,
+}: {
+  form: VisitForm;
+  state: VisitFormState;
+  onDiscarded?: () => void;
+  onOpen?: (href: string) => void;
+}) {
   const [confirm, setConfirm] = useState(false);
   const isNew = state.heading === 'new';
   return (
     <Section>
       {state.problems.length ? (
-        <Banner tone="error" title={TEXT.submitProblem}>
+        <Banner
+          tone="error"
+          title={TEXT.submitProblem}
+          action={
+            state.blockedBy?.kind === 'body-diagram' && onOpen ? (
+              <Button kind="secondary" icon="human-handsup" label="Open the body diagram" onPress={() => onOpen(routes.bodyDiagram(state.id))} />
+            ) : undefined
+          }
+        >
           {state.problems.join('\n')}
         </Banner>
       ) : null}

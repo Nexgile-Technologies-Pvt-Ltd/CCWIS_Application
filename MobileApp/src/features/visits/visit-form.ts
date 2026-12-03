@@ -336,10 +336,10 @@ export class VisitForm {
         r = await visits.submitVisit(this.ctx, s.id);
       } catch (e) {
         // A feature hook refused the submit inside its transaction: nothing was queued.
-        const err = e as { name?: string; message?: string; diagrams?: readonly string[] };
+        const err = e as { name?: string; message?: string; diagrams?: readonly { diagramId: string }[] };
         this.patch({
           problems: [err.message ?? String(e)],
-          blockedBy: err.name === 'BodyDiagramIncompleteError' ? { kind: 'body-diagram', ids: [...(err.diagrams ?? [])] } : null,
+          blockedBy: err.name === 'BodyDiagramIncompleteError' ? { kind: 'body-diagram', ids: (err.diagrams ?? []).map((d) => d.diagramId) } : null,
         });
         return { ok: false, errors: [] };
       }
