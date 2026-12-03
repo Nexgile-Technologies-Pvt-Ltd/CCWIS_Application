@@ -4,6 +4,8 @@
 //
 // ACTION (passed with `env:` in the flow):
 //   offline | online          CCWIS stops or starts answering the app (the network is "down").
+//   reset                     Online, and CCWIS_USER's devices active again: what a flow may have
+//                             changed, so a failed flow does not fail the ones after it.
 //   device-status             Sets CCWIS_USER's devices to DEVICE_STATUS (active, revoked or wipe).
 //   mark                      Remembers "now", so expect-audit only counts what the app sends after it.
 //   expect-audit              Fails unless CCWIS recorded COMMAND (for example contact.record) after mark.
@@ -48,6 +50,15 @@ var action = arg('ACTION');
 if (action === 'offline' || action === 'online') {
   call('POST', '/switches', { offline: action === 'offline' });
   console.log('Fake CCWIS is ' + action);
+} else if (action === 'reset') {
+  call('POST', '/switches', { offline: false });
+  var mine = devicesOf(arg('CCWIS_USER', 'worker1')).filter(function (d) {
+    return d.status !== 'active';
+  });
+  mine.forEach(function (d) {
+    call('POST', '/devices/' + encodeURIComponent(d.deviceId) + '/status', { status: 'active' });
+  });
+  console.log('Fake CCWIS is online; ' + mine.length + ' device(s) set back to active');
 } else if (action === 'device-status') {
   var user = arg('CCWIS_USER', 'worker1');
   var status = arg('DEVICE_STATUS');

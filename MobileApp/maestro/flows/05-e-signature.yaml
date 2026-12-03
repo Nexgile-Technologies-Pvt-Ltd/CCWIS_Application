@@ -6,7 +6,7 @@ name: 05-e-signature
 tags:
   - forms
 ---
-- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/start.yaml
 - runScript:
     file: ../scripts/fake.js
     env:

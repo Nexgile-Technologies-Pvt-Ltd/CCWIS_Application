@@ -6,7 +6,7 @@ name: 04-photo-upload
 tags:
   - media
 ---
-- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/start.yaml
 - runScript:
     file: ../scripts/fake.js
     env:
@@ -31,14 +31,22 @@ tags:
       platform: Android
     commands:
       - tapOn: "Take a photo"
+      # The shutter is enabled once the camera has started (a few seconds on the emulator).
       - extendedWaitUntil:
-          visible: "Take photo"
+          visible:
+            text: "Take photo"
+            enabled: true
           timeout: 30000
       - takeScreenshot: 04-camera
-      - tapOn: "Take photo"
-      - extendedWaitUntil:
-          visible: "The photo you took"
-          timeout: 30000
+      - retry:
+          maxRetries: 2
+          commands:
+            - tapOn:
+                text: "Take photo"
+                enabled: true
+            - extendedWaitUntil:
+                visible: "The photo you took"
+                timeout: 20000
       - tapOn:
           id: "field-Title"
       - inputText: "Bedroom"

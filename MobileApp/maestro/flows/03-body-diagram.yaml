@@ -6,7 +6,7 @@ name: 03-body-diagram
 tags:
   - body-diagram
 ---
-- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/start.yaml
 - runScript:
     file: ../scripts/fake.js
     env:

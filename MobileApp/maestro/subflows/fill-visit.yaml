@@ -4,8 +4,15 @@
 appId: org.example.ccwisfield
 ---
 - extendedWaitUntil:
-    visible: "Start visit"
+    visible: "Contact purpose.*"
     timeout: 30000
+# The purposes list is long: scroll to each field before using it.
+- scrollUntilVisible:
+    element:
+      text: "Choose contact type"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
 - tapOn: "Choose contact type"
 - scrollUntilVisible:
     element:
