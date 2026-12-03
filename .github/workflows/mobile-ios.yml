@@ -1,0 +1,65 @@
+# CCWIS Field (MobileApp/) on iOS: an unsigned Release build for the simulator made on the runner
+# (Xcode, no Apple signing or paid build service), an iPhone simulator, and the same Maestro flows in
+# MobileApp/maestro against the fake CCWIS server. The steps live in MobileApp/maestro/ci. Screenshots,
+# the screen recording, the JUnit report and logs are kept as an artifact.
+name: Mobile app on iOS
+
+on:
+  push:
+    branches:
+      - main
+      - claude/project-thread-05elea # TEMPORARY while the device tests are set up; delete this line before merging
+    paths:
+      - 'MobileApp/**'
+      - '.github/workflows/mobile-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.10.0
+
+jobs:
+  ios:
+    name: iPhone simulator (release build)
+    # macOS 26 on Apple silicon, Xcode 26.6 (Expo SDK 58 needs Xcode 26.4 or later).
+    runs-on: macos-26
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: MobileApp
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MobileApp/package-lock.json
+
+      - name: Build the Release app for the simulator (unsigned)
+        run: maestro/ci/ios-build.sh "$RUNNER_TEMP/e2e"
+
+      - name: Start the fake CCWIS server and install Maestro
+        run: maestro/ci/prepare-device-tests.sh "$RUNNER_TEMP/e2e"
+
+      - name: Run the Maestro flows on the simulator
+        run: maestro/ci/ios.sh "$APP_PATH" "$RUNNER_TEMP/e2e"
+
+      - name: Test summary
+        if: always()
+        run: maestro/ci/after.sh iOS "$RUNNER_TEMP/e2e"
+
+      - name: Keep the screenshots, recording and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ios-device-tests
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: warn
+          retention-days: 30
