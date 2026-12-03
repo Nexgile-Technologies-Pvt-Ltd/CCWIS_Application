@@ -39,6 +39,15 @@ export const routes = {
   mediaAudio: (t: MediaTarget) => `/media/audio?${q(targetParams(t))}`,
   attachment: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}`,
   annotate: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}/annotate`,
+  // Forms (MOB-FORM, MOB-APPR, MOB-SIG)
+  assessments: (kind: CaseKind, caseId: string) => `/forms/assessments?${q({ kind, caseId })}`,
+  startAssessment: (kind: CaseKind, caseId: string) => `/forms/assessments/start?${q({ kind, caseId })}`,
+  assessment: (kind: CaseKind, caseId: string, id: string) => `/forms/assessments/${encodeURIComponent(id)}?${q({ kind, caseId })}`,
+  approvals: () => '/forms/approvals',
+  approval: (id: string) => `/forms/approvals/${encodeURIComponent(id)}`,
+  signatures: (caseId: string) => `/forms/signatures?${q({ caseId })}`,
+  signature: (caseId: string, envelopeId: string, signerId: string) =>
+    `/forms/signatures/${encodeURIComponent(signerId)}?${q({ caseId, envelopeId })}`,
 } as const;
 
 export interface MediaTarget {

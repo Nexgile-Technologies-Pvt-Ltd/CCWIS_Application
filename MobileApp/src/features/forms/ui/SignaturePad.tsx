@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { reportActivity } from '@/runtime/activity';
+import { Button, colors, radius, space, Text } from '@/ui';
+import { signaturePng, type Point, type Stroke } from './png';
+
+const pathOf = (s: Stroke) => s.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+/**
+ * A pad the signer draws on with a finger or stylus (MOB-SIG-01; engine-forms `signature` fields).
+ * "Use this signature" gives a PNG data URL. Drawing cannot be done with a screen reader: a typed
+ * signature is the accessible method where the agency accepts it.
+ */
+export function SignaturePad({
+  label,
+  onDone,
+  onCancel,
+}: {
+  label: string;
+  onDone: (dataUrl: string) => void;
+  onCancel?: () => void;
+}) {
+  // The last stroke grows while the finger is down.
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  const [responder] = useState(() => {
+    const at = (e: GestureResponderEvent): Point => ({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY });
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        reportActivity();
+        const p = at(e);
+        setStrokes((all) => [...all, [p]]);
+      },
+      onPanResponderMove: (e) => {
+        const p = at(e);
+        setStrokes((all) => (all.length ? [...all.slice(0, -1), [...all[all.length - 1]!, p]] : [[p]]));
+      },
+    });
+  });
+
+  const onLayout = (e: LayoutChangeEvent) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height });
+  const empty = strokes.length === 0;
+
+  return (
+    <View style={styles.wrap}>
+      <Text variant="label">{label}</Text>
+      <View
+        style={styles.pad}
+        onLayout={onLayout}
+        accessible
+        accessibilityLabel={`${label}. Signature pad. Draw the signature with a finger.`}
+        accessibilityHint={empty ? 'Nothing drawn yet' : 'A signature is drawn'}
+        {...responder.panHandlers}
+      >
+        <Svg width="100%" height="100%">
+          {strokes.map((s, i) => (
+            <Path key={i} d={pathOf(s)} stroke={colors.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+        </Svg>
+        <View style={styles.line} pointerEvents="none" />
+      </View>
+      <View style={styles.actions}>
+        <Button kind="secondary" icon="eraser" label="Clear" disabled={empty} onPress={() => setStrokes([])} />
+        {onCancel ? <Button kind="quiet" label="Cancel" onPress={onCancel} /> : null}
+        <Button
+          icon="check"
+          label="Use this signature"
+          disabled={empty}
+          onPress={() => {
+            const url = signaturePng(strokes, size);
+            if (url) onDone(url);
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** A captured drawn signature, shown read-only. */
+export function SignatureImage({ uri, label }: { uri: string; label: string }) {
+  return <Image source={{ uri }} style={styles.image} resizeMode="contain" accessibilityLabel={`${label}: drawn signature`} />;
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: space.sm },
+  pad: {
+    height: 200,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  line: { position: 'absolute', left: space.lg, right: space.lg, bottom: 40, borderBottomWidth: 1, borderBottomColor: colors.border },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'flex-end' },
+  image: { height: 100, width: '100%', backgroundColor: colors.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderLight },
+});

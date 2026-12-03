@@ -1,0 +1,73 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { FormResponse } from '@/core/shared';
+import { SAFETY_ASSESSMENT } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
+import { placeholderForm } from '../../../../../SourceCode/packages/model/src/defaults/assessments-templates';
+import { FormRenderer, type RendererProps } from './FormRenderer';
+
+const OPTIONS = {
+  'safety-decision': [
+    { key: 'safe', label: 'Safe' },
+    { key: 'safe-with-plan', label: 'Safe with a safety plan' },
+    { key: 'unsafe', label: 'Unsafe' },
+  ],
+};
+
+async function setup(over: Partial<RendererProps> = {}) {
+  const changes: FormResponse[] = [];
+  const props: RendererProps = {
+    definition: SAFETY_ASSESSMENT,
+    answers: {},
+    onChange: (a) => changes.push(a),
+    readOnly: false,
+    errors: [],
+    options: OPTIONS,
+    attributes: {},
+    timeZone: 'America/Chicago',
+    ...over,
+  };
+  await render(<FormRenderer {...props} />);
+  return changes;
+}
+
+describe('the form renderer (MOB-FORM-01)', () => {
+  it('shows the CCWIS form’s sections, questions and code-table options', async () => {
+    await setup();
+    expect(screen.getByText('Safety threats observed')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Child lacks adequate supervision' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Safe with a safety plan' })).toBeTruthy();
+  });
+
+  it('answers into the response shape CCWIS checks', async () => {
+    const changes = await setup();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'No safety threats observed' }));
+    expect(changes.at(-1)).toEqual({ threatNone: true });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Unsafe' }));
+    expect(changes.at(-1)).toEqual({ decision: 'unsafe' });
+  });
+
+  it('shows a question only when its condition holds (visibleWhen)', async () => {
+    await setup({ answers: { decision: 'safe' } });
+    expect(screen.queryByText('Safety plan summary')).toBeNull();
+    await screen.unmount();
+    await setup({ answers: { decision: 'safe-with-plan' } });
+    expect(screen.getByText('Safety plan summary')).toBeTruthy();
+  });
+
+  it('shows CCWIS’s message beside the question it names', async () => {
+    await setup({ errors: [{ field: 'decision', code: 'REQUIRED', message: 'Safety decision is required' }] });
+    expect(screen.getByText('Safety decision is required')).toBeTruthy();
+  });
+
+  it('read-only shows the answers without inputs', async () => {
+    await setup({ readOnly: true, answers: { decision: 'unsafe' } });
+    expect(screen.getByText('Unsafe')).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Safe' })).toBeNull();
+  });
+
+  it('pre-filled read-only fields and a signature field on the placeholder form', async () => {
+    const def = placeholderForm({ key: 'shelter-care-authorization', title: 'Shelter Care', group: 'placement-education', cps: true, inHome: true });
+    await setup({ definition: def, answers: { workerName: 'Jordan Ellis' } });
+    expect(screen.getByLabelText('Case Worker Name: Jordan Ellis')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign' })).toBeTruthy();
+  });
+});
