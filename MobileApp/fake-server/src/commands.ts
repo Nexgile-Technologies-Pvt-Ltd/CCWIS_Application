@@ -317,45 +317,7 @@ registerCommand('contact.update', (ctx, env, c) => {
   return { id: row.id, version: row.version, contactNumber: row.contactNumber ?? undefined };
 });
 
-registerCommand('contact.revise', (ctx, env, c) => {
-  if (!c) throw new ValidationError('A contact needs a case.');
-  const parsed = ContactReviseBody.safeParse(env.payload);
-  if (!parsed.success)
-    throw new ValidationError(
-      'The addendum is not valid.',
-      parsed.error.issues.map((i) => ({ field: String(i.path[0] ?? 'narrative'), code: 'INVALID', message: i.message })),
-    );
-  const s = ctx.state;
-  const row = s.contacts.find((x) => x.id === env.recordId && x.caseId === c.id && !x.deleted);
-  if (!row) throw new ValidationError('Contact not found on this case.', [{ field: 'contactId', code: 'NOT_FOUND', message: 'Contact not found on this case.' }]);
-  if (row.addendumOf)
-    throw new ValidationError('Add to the original contact instead.', [{ field: 'contactId', code: 'ADDENDUM', message: 'Add to the original contact instead.' }]);
-  const at = toZonedIso(ctx.now, s.timeZone);
-  if (Date.parse(row.editableUntil) > ctx.now && row.createdBy === ctx.user.id) {
-    Object.assign(row, { narrative: parsed.data.narrative, notes: null, updatedAt: at, version: row.version + 1 });
-    bumpCase(c);
-    return { id: row.id, version: row.version, mode: 'edited' };
-  }
-  const addendum: FakeContact = {
-    ...row,
-    id: randomUuid(),
-    contactNumber: null,
-    notes: null,
-    pinned: false,
-    narrative: parsed.data.narrative,
-    editableUntil: at,
-    addendumOf: row.id,
-    createdBy: ctx.user.id,
-    createdAt: at,
-    updatedAt: at,
-    version: 0,
-  };
-  s.contacts.push(addendum);
-  // The parent note's view changes (it lists its addenda), so its version moves for the changes feed.
-  row.version += 1;
-  bumpCase(c);
-  return { id: row.id, version: row.version, mode: 'addendum', addendumId: addendum.id };
-});
+// contact.revise is registered by fake-server/src/features/visits.ts (each case type follows its own CCWIS service).
 
 // ----- audit (record.viewed, ui.event) -------------------------------------------------------------
 
