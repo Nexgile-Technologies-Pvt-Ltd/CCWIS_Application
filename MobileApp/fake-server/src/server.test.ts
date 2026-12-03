@@ -105,6 +105,29 @@ describe('fake CCWIS server', () => {
       });
     expect((await call('"1"')).status).toBe(409);
     expect((await call(`"${a.version}"`)).status).toBe(200);
-    expect(s.state.approvals.find((x) => x.id === a.id)).toBeUndefined();
+    expect(s.state.approvals.find((x) => x.id === a.id)?.status).toBe('approved');
+    // Decided items leave the inbox; deciding again is refused as CCWIS does.
+    expect((await call(`"${a.version}"`)).status).toBe(422);
+  });
+
+  it('applies the CCWIS approval rules: note to return, not own submission', async () => {
+    const s = new FakeServer();
+    const sup = s.user('supervisor1');
+    const { access_token } = s.signIn('supervisor1', O);
+    const a = s.state.approvals[1]!;
+    const decide = (body: object) =>
+      s.fetch(`${O}/api/v1/work/approvals/${a.id}/decide`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${access_token}`, 'if-match': String(a.version), 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const r = await decide({ decision: 'return' });
+    expect(r.status).toBe(422);
+    expect((await r.json()).details).toEqual([{ field: 'note', code: 'REQUIRED', message: 'Say what needs to change before returning it.' }]);
+    a.submittedById = sup.id;
+    const own = await decide({ decision: 'approve' });
+    expect(own.status).toBe(403);
+    expect((await own.json()).message).toBe('You cannot approve something you submitted.');
+    expect((await decide({ decision: 'return', note: 'Add the school contact.' })).status).toBe(200);
   });
 });

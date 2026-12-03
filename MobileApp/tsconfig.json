@@ -12,6 +12,7 @@
       "@ccwis/contracts": ["../SourceCode/packages/contracts/src/index.ts"],
       "@ccwis/engine-rules": ["../SourceCode/packages/engine-rules/src/index.ts"],
       "@ccwis/engine-forms": ["../SourceCode/packages/engine-forms/src/index.ts"],
+      "@ccwis/engine-workflow": ["../SourceCode/packages/engine-workflow/src/index.ts"],
       "zod": ["./node_modules/zod"]
     }
   },

@@ -308,6 +308,12 @@ export async function hasUnsent(db: Sql): Promise<boolean> {
   return (r?.n ?? 0) > 0;
 }
 
+/** Every unsent command, audit events included: sign-out and a user change wait for all of them (MOB-AUTH-05, -06). */
+export async function allUnsentCount(db: Sql): Promise<number> {
+  const r = await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM outbox WHERE state IN ('queued', 'sending', 'attention')`);
+  return r?.n ?? 0;
+}
+
 export async function caseHasUnsent(db: Sql, kind: CaseKind, id: string): Promise<boolean> {
   const r = await db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM outbox WHERE case_kind = ? AND case_id = ? AND state IN ('queued', 'sending', 'attention')`,

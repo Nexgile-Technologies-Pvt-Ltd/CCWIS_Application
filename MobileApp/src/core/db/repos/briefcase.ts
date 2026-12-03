@@ -208,7 +208,7 @@ export async function replaceNotifications(db: Sql, rows: readonly NotificationR
   for (const n of rows) {
     await db.run('INSERT INTO notification (id, created_at, read, payload) VALUES (?, ?, ?, ?)', [
       n.id,
-      n.createdAt,
+      n.receivedAt,
       n.read || read.has(n.id) ? 1 : 0,
       JSON.stringify(n),
     ]);

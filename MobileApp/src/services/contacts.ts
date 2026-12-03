@@ -141,6 +141,8 @@ export async function submitVisit(ctx: ServiceContext, id: string): Promise<Subm
       now,
     });
     await contacts.setContactState(tx, id, 'queued', now, { submittedAt: now, errors: null });
+    for (const hook of ctx.hooks?.onNoteSubmitted ?? [])
+      await hook(tx, ctx, { contactId: id, caseKind: c.caseKind, caseId: c.caseId, commandId, type: isCorrection ? 'contact.update' : 'contact.record', now });
   });
   ctx.db.touch('contact', 'outbox');
   ctx.requestSync?.('submit');
@@ -242,10 +244,11 @@ export async function resolveConflict(ctx: ServiceContext, conflictId: string, c
   delete merged.__version;
   merged.narrative = merged.notes ? richNoteText(merged.notes as RichNote) : '';
   const now = nowIso(ctx);
+  const mergedCommandId = newId(ctx);
   await ctx.db.transaction(async (tx) => {
     await outbox.markSuperseded(tx, k.commandId, now);
     await outbox.enqueue(tx, {
-      commandId: newId(ctx),
+      commandId: mergedCommandId,
       type: 'contact.update',
       caseRef: { kind: c.caseKind, id: c.caseId },
       recordId: c.id,
@@ -258,6 +261,8 @@ export async function resolveConflict(ctx: ServiceContext, conflictId: string, c
     // The worker's choice is audited (Spec, tech §7).
     await conflictRepo.resolveConflict(tx, conflictId, Object.fromEntries(k.fields.map((f) => [f.field, f.action === 'server-wins' ? 'server' : (choices[f.field] ?? 'device')])), now);
     await tx.run(`UPDATE contact SET base = server, version = ?, state = 'queued', updated_at = ? WHERE id = ?`, [c.server!.version, now, c.id]);
+    for (const hook of ctx.hooks?.onNoteSubmitted ?? [])
+      await hook(tx, ctx, { contactId: c.id, caseKind: c.caseKind, caseId: c.caseId, commandId: mergedCommandId, type: 'contact.update', now });
   });
   ctx.db.touch('conflict', 'outbox', 'contact');
   ctx.requestSync?.('submit');

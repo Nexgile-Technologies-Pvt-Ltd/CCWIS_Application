@@ -25,6 +25,10 @@ export const KEYS = {
   refreshToken: 'ccwis.refresh-token',
   account: 'ccwis.account',
   deviceId: 'ccwis.device-id',
+  /** When offline use stops without an online sign-in (MOB-AUTH-04). Not secret; read while locked. */
+  offlineWindowEnd: 'ccwis.offline-window-end',
+  /** Unsent item count at the last lock, so a shared device knows before unlock (MOB-AUTH-06). */
+  unsentCount: 'ccwis.unsent-count',
 } as const;
 
 /** Placeholder until State security sets D7; shown to the worker with the unsent count. */
@@ -74,15 +78,17 @@ export class KeyManager {
     await this.store.set(KEYS.pinRecord, JSON.stringify(record));
     await this.store.set(KEYS.failedUnlocks, '0');
     if (biometric) await this.enableBiometric(dataKey);
-    else {
-      await this.store.delete(KEYS.biometricKey, { requireAuthentication: true }).catch(() => undefined);
-      await this.setBiometricFlag(false);
-    }
+    else await this.disableBiometric();
   }
 
   async enableBiometric(dataKey: Uint8Array): Promise<void> {
     await this.store.set(KEYS.biometricKey, toHex(dataKey), { requireAuthentication: true });
     await this.setBiometricFlag(true);
+  }
+
+  async disableBiometric(): Promise<void> {
+    await this.store.delete(KEYS.biometricKey, { requireAuthentication: true }).catch(() => undefined);
+    await this.setBiometricFlag(false);
   }
 
   async biometricEnabled(): Promise<boolean> {
@@ -160,6 +166,8 @@ export class KeyManager {
     await this.store.delete(`${KEYS.biometricKey}.on`);
     await this.store.delete(KEYS.refreshToken);
     await this.store.delete(KEYS.account);
+    await this.store.delete(KEYS.offlineWindowEnd);
+    await this.store.delete(KEYS.unsentCount);
     await this.store.set(KEYS.failedUnlocks, '0');
   }
 }
