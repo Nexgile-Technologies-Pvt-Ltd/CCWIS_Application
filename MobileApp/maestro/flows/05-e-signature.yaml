@@ -1,0 +1,89 @@
+# MOB-SIG-01, -02: the family service agreement on the Okafor case is signed in person. The worker
+# records how the parent was identified, the parent types their name and draws a signature, confirms,
+# and the signature goes to CCWIS with the next sync.
+appId: org.example.ccwisfield
+name: 05-e-signature
+tags:
+  - forms
+---
+- runFlow: ../subflows/open-app.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: mark
+- runFlow:
+    file: ../subflows/open-case.yaml
+    env:
+      CASE: SVC-2026-7303
+- scrollUntilVisible:
+    element:
+      text: "Signatures"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Signatures"
+- extendedWaitUntil:
+    visible: "Family service agreement"
+    timeout: 20000
+- takeScreenshot: 05-signatures
+- tapOn: "Grace Okafor.*"
+- extendedWaitUntil:
+    visible: "How the signer was identified.*"
+    timeout: 20000
+- tapOn: "Photo identification"
+- tapOn:
+    id: "field-Signer types their name"
+- inputText: "Grace Okafor"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Drawn signature"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "Drawn signature"
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Signature drawing area for Grace Okafor.*"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+# Draw the signature with a finger (two strokes).
+- swipe:
+    from:
+      text: "Signature drawing area for Grace Okafor.*"
+    direction: RIGHT
+    duration: 600
+- swipe:
+    from:
+      text: "Signature drawing area for Grace Okafor.*"
+    direction: UP
+    duration: 400
+- takeScreenshot: 05-signature-drawn
+- tapOn: "Use this signature"
+- scrollUntilVisible:
+    element:
+      text: "Grace Okafor confirms they have read the document.*"
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn: "Grace Okafor confirms they have read the document.*"
+- scrollUntilVisible:
+    element:
+      text: "Record the signature"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Record the signature"
+- extendedWaitUntil:
+    visible: "Grace Okafor has signed"
+    timeout: 20000
+- takeScreenshot: 05-signed
+- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/sync-until-sent.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: expect-audit
+      COMMAND: esign.sign

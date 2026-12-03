@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
+import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
@@ -30,7 +30,7 @@ import { errorText } from './messages';
  * Screenshots are blocked while it is open (MOB-BODY-10).
  */
 export function DiagramScreen({ diagramId }: { diagramId: string }) {
-  usePreventScreenCapture('body-diagram');
+  useScreenProtection('body-diagram');
   const s = useAppSession();
   const router = useRouter();
   const layout = useLayout();

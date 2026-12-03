@@ -10,6 +10,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const plugins = (config.plugins ?? []).filter((p) => (Array.isArray(p) ? p[0] : p) !== 'expo-build-properties');
   plugins.push(['expo-build-properties', { android: { usesCleartextTraffic: !production } }]);
   const extra = { ...(config.extra ?? {}) };
+  // End-to-end test builds (CCWIS_E2E=1, the Maestro jobs in CI) keep screenshots on so the test run
+  // can record each screen. Never in a production build: screen protection stays on there (MOB-SEC-06).
+  if (process.env.CCWIS_E2E === '1') {
+    if (production) throw new Error('CCWIS_E2E=1 is for test builds only and cannot be combined with APP_VARIANT=production.');
+    extra['e2e'] = true;
+  }
   if (production) {
     extra['ccwis'] = {
       ...(extra['ccwis'] as object),

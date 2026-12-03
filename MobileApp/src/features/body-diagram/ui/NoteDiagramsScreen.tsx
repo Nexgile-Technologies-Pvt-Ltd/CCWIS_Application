@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
+import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { Badge, Banner, EmptyState, ListGroup, ListRow, Screen, Section, Text } from '@/ui';
@@ -13,7 +13,7 @@ import { errorText } from './messages';
  * spec §5.1). One diagram per child per note; the note's diagrams are listed with their state.
  */
 export function NoteDiagramsScreen({ contactId }: { contactId: string }) {
-  usePreventScreenCapture('body-diagram');
+  useScreenProtection('body-diagram');
   const s = useAppSession();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);

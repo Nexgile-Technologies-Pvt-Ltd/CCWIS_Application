@@ -1,0 +1,58 @@
+# MOB-CASE-01, MOB-VIS-01..04, MOB-SYNC-01..03: a visit note recorded while CCWIS cannot be reached
+# is kept on the device, survives an app restart, and is sent once CCWIS is back.
+appId: org.example.ccwisfield
+name: 02-visit-offline-then-sync
+tags:
+  - visits
+  - sync
+---
+- runFlow: ../subflows/open-app.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: mark
+# The network goes down: CCWIS stops answering.
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: offline
+- runFlow:
+    file: ../subflows/open-case.yaml
+    env:
+      CASE: CPS-2026-4101
+- takeScreenshot: 02-case-summary
+- tapOn: "Record a visit"
+- runFlow:
+    file: ../subflows/fill-visit.yaml
+    env:
+      NOTES: "Saw Mia at home with her mother. Recorded offline by the device test."
+- scrollUntilVisible:
+    element:
+      text: "Submit"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Submit"
+- extendedWaitUntil:
+    visible: "Submitted. It will send when CCWIS is reachable."
+    timeout: 20000
+- takeScreenshot: 02-submitted-offline
+# The app restarts while offline; the note is still waiting on the device.
+- runFlow: ../subflows/open-app.yaml
+- tapOn: "Sync"
+- tapOn: "Sync now"
+- extendedWaitUntil:
+    visible: "Waiting to send \\(1\\)"
+    timeout: 60000
+- takeScreenshot: 02-waiting-to-send
+# CCWIS is back: Sync now sends the note.
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: online
+- runFlow: ../subflows/sync-until-sent.yaml
+- takeScreenshot: 02-sent
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: expect-audit
+      COMMAND: contact.record

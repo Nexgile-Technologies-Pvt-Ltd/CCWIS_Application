@@ -1,0 +1,81 @@
+// The fake CCWIS server's test switches (fake-server/src/server.ts, /__fake; API contract §12).
+// Maestro runs this script on the computer that drives the emulator or simulator, so it reaches the
+// server at SERVER_URL (http://localhost:4400 in CI), not at the address the app uses.
+//
+// ACTION (passed with `env:` in the flow):
+//   offline | online          CCWIS stops or starts answering the app (the network is "down").
+//   device-status             Sets CCWIS_USER's devices to DEVICE_STATUS (active, revoked or wipe).
+//   mark                      Remembers "now", so expect-audit only counts what the app sends after it.
+//   expect-audit              Fails unless CCWIS recorded COMMAND (for example contact.record) after mark.
+//   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS.
+
+var base = (typeof SERVER_URL !== 'undefined' && SERVER_URL ? SERVER_URL : 'http://localhost:4400') + '/__fake';
+
+function call(method, path, body) {
+  var res =
+    method === 'GET'
+      ? http.get(base + path)
+      : http.post(base + path, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  if (res.status !== 200) throw new Error('Fake CCWIS ' + method + ' ' + path + ' answered ' + res.status + ': ' + res.body);
+  return json(res.body);
+}
+
+// Values the flow passes with `env:`. Maestro defines them as globals, so read each one by name.
+var ENV = {
+  ACTION: typeof ACTION !== 'undefined' ? ACTION : '',
+  CCWIS_USER: typeof CCWIS_USER !== 'undefined' ? CCWIS_USER : '',
+  DEVICE_STATUS: typeof DEVICE_STATUS !== 'undefined' ? DEVICE_STATUS : '',
+  COMMAND: typeof COMMAND !== 'undefined' ? COMMAND : '',
+};
+
+function arg(name, fallback) {
+  var v = ENV[name];
+  if (v === undefined || v === null || v === '') {
+    if (fallback === undefined) throw new Error('fake.js needs ' + name);
+    return fallback;
+  }
+  return String(v);
+}
+
+function devicesOf(user) {
+  return call('GET', '/summary').devices.filter(function (d) {
+    return d.user === user;
+  });
+}
+
+var action = arg('ACTION');
+
+if (action === 'offline' || action === 'online') {
+  call('POST', '/switches', { offline: action === 'offline' });
+  console.log('Fake CCWIS is ' + action);
+} else if (action === 'device-status') {
+  var user = arg('CCWIS_USER', 'worker1');
+  var status = arg('DEVICE_STATUS');
+  var devices = devicesOf(user);
+  if (!devices.length) throw new Error('No device registered for ' + user);
+  devices.forEach(function (d) {
+    call('POST', '/devices/' + encodeURIComponent(d.deviceId) + '/status', { status: status });
+  });
+  console.log('Set ' + devices.length + ' device(s) of ' + user + ' to ' + status);
+} else if (action === 'mark') {
+  output.mark = new Date(Date.now() - 1000).toISOString();
+  console.log('Mark ' + output.mark);
+} else if (action === 'expect-audit') {
+  var command = 'mobile.' + arg('COMMAND');
+  var since = output.mark || '1970-01-01T00:00:00.000Z';
+  var hits = call('GET', '/audit').audit.filter(function (a) {
+    return a.action === command && a.at >= since;
+  });
+  if (!hits.length) throw new Error('CCWIS has no ' + command + ' from this device since ' + since);
+  console.log('CCWIS recorded ' + hits.length + ' x ' + command);
+} else if (action === 'expect-device') {
+  var who = arg('CCWIS_USER', 'worker1');
+  var want = arg('DEVICE_STATUS', 'active');
+  var found = devicesOf(who).filter(function (d) {
+    return d.status === want;
+  });
+  if (!found.length) throw new Error('No ' + want + ' device registered for ' + who);
+  console.log(who + ' has ' + found.length + ' ' + want + ' device(s): ' + found[0].platform);
+} else {
+  throw new Error('Unknown ACTION ' + action);
+}

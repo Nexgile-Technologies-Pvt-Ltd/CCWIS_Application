@@ -1,0 +1,21 @@
+# The iOS document picker: the CI job copies maestro/assets/bedroom-photo.jpg to the simulator's
+# "On My iPhone" folder (maestro/ci/ios.sh) before the flows run.
+appId: org.example.ccwisfield
+---
+- extendedWaitUntil:
+    visible: "Browse|Recents|On My iPhone"
+    timeout: 30000
+- tapOn:
+    text: "Browse"
+    optional: true
+- tapOn:
+    text: "On My iPhone"
+    optional: true
+- extendedWaitUntil:
+    visible: "bedroom-photo.*"
+    timeout: 30000
+- takeScreenshot: 04-ios-file-picker
+- tapOn: "bedroom-photo.*"
+- tapOn:
+    text: "Open|Done"
+    optional: true

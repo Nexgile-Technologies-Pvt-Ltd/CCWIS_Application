@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
+import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { Badge, Banner, Button, Card, colors, EmptyState, Field, Icon, KeyValue, MIN_TOUCH, Screen, Section, space, Text } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
@@ -21,7 +21,7 @@ import { errorText } from './messages';
  * change is saved on the device at once.
  */
 export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerId: string }) {
-  usePreventScreenCapture('body-diagram');
+  useScreenProtection('body-diagram');
   const s = useAppSession();
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
