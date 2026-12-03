@@ -24,4 +24,9 @@ export const routes = {
   // Visits (MOB-VIS)
   newVisit: (kind: CaseKind, caseId: string) => `/visits/new?${q({ kind, caseId })}`,
   visit: (contactId: string) => `/visits/${encodeURIComponent(contactId)}`,
+  // Body diagram (MOB-BODY): the note's diagrams and the child picker, one diagram, one mark.
+  bodyDiagram: (contactId: string) => `/body-diagram/note/${encodeURIComponent(contactId)}`,
+  bodyDiagramEdit: (diagramId: string) => `/body-diagram/${encodeURIComponent(diagramId)}`,
+  bodyDiagramMark: (diagramId: string, markerId: string) =>
+    `/body-diagram/${encodeURIComponent(diagramId)}/mark/${encodeURIComponent(markerId)}`,
 } as const;
