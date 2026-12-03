@@ -1,4 +1,4 @@
-import type { Sql } from '@/core/db/driver';
+import type { Database, Sql } from '@/core/db/driver';
 import * as brief from '@/core/db/repos/briefcase';
 import * as outbox from '@/core/db/repos/outbox';
 import type { BriefcaseCase, CaseKind } from '@/core/api/types';
@@ -289,4 +289,26 @@ async function enqueueSign(
     now,
   });
   return commandId;
+}
+
+/**
+ * After each pull (MOB-BRF-05): a signature CCWIS holds leaves the device with its case, and its drawn
+ * image leaves once the briefcase shows the signer signed or the envelope is no longer on the case.
+ * Captures still queued or in Needs attention keep everything, so they can be sent again.
+ */
+export async function settleAfterPull(db: Database, now: string): Promise<{ pruned: number; images: number }> {
+  const pruned = await repo.pruneSyncedWithoutCase(db);
+  let images = 0;
+  const cases = new Map<string, BriefcaseCase | null>();
+  for (const cap of await repo.listSyncedWithImage(db)) {
+    const key = `${cap.caseKind}:${cap.caseId}`;
+    if (!cases.has(key)) cases.set(key, (await brief.getCase(db, cap.caseKind, cap.caseId))?.data ?? null);
+    const c = cases.get(key);
+    const row = c ? envelopeRows(c).find((r) => r.id === cap.envelopeId && r.signerId === cap.signerId) : undefined;
+    if (row && row.status !== 'signed') continue;
+    await repo.forgetSyncedImage(db, cap.signerId, now);
+    images += 1;
+  }
+  if (pruned || images) db.touch('signature_capture');
+  return { pruned, images };
 }

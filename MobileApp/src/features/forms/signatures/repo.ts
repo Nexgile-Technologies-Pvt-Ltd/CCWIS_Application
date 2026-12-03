@@ -124,3 +124,20 @@ export async function markAttention(db: Sql, signerId: string, commandId: string
 export async function forgetSyncedImage(db: Sql, signerId: string, now: string): Promise<void> {
   await db.run(`UPDATE signature_capture SET drawn_image = NULL, updated_at = ? WHERE signer_id = ? AND state = 'synced'`, [now, signerId]);
 }
+
+/** Signatures CCWIS holds whose case is no longer on the device (MOB-BRF-05). Unsent or refused captures stay. */
+export async function pruneSyncedWithoutCase(db: Sql): Promise<number> {
+  const r = await db.run(
+    `DELETE FROM signature_capture WHERE state = 'synced'
+       AND NOT EXISTS (SELECT 1 FROM case_record c WHERE c.kind = signature_capture.case_kind AND c.id = signature_capture.case_id)`,
+  );
+  return r.changes;
+}
+
+/** Synced captures that still hold a drawn image, to check against the briefcase after a pull. */
+export async function listSyncedWithImage(db: Sql): Promise<Pick<SignatureCapture, 'signerId' | 'envelopeId' | 'caseKind' | 'caseId'>[]> {
+  const rows = await db.all<Pick<Row, 'signer_id' | 'envelope_id' | 'case_kind' | 'case_id'>>(
+    `SELECT signer_id, envelope_id, case_kind, case_id FROM signature_capture WHERE state = 'synced' AND drawn_image IS NOT NULL`,
+  );
+  return rows.map((r) => ({ signerId: r.signer_id, envelopeId: r.envelope_id, caseKind: r.case_kind, caseId: r.case_id }));
+}
