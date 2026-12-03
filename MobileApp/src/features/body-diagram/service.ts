@@ -42,6 +42,7 @@ export class BodyDiagramError extends Error {
       | 'HAS_MARKERS'
       | 'HAS_PHOTOS'
       | 'PHOTO_NOT_AVAILABLE'
+      | 'PHOTO_OWNED'
       | 'SUBMIT_WITH_NOTE'
       | 'NOT_SUBMITTED'
       | 'ALREADY_CORRECTED'
@@ -331,16 +332,40 @@ export async function linkPhoto(ctx: ServiceContext, markerId: string, attachmen
 }
 
 /**
- * Unlinks a photo from a marker. A photo taken on the note goes back to the note; one taken for the
- * marker stays the marker's until the worker deletes it in the photo screen.
+ * Unlinks a photo from a marker: a photo the correction copied from the earlier version (that version
+ * keeps it). A photo taken for this mark stays with it until the worker deletes it in the photo
+ * screen, so no injury photo is left on the device without a mark.
  */
 export async function unlinkPhoto(ctx: ServiceContext, markerId: string, attachmentId: string): Promise<void> {
   const { d, m } = await editableMarker(ctx.db, markerId);
   if (!m.photoIds.includes(attachmentId)) return;
   const a = await attachments.getAttachment(ctx.db, attachmentId);
-  if (a && a.state !== 'captured') throw new BodyDiagramError('READ_ONLY');
+  if (a && a.ownerType === OWNER_MARKER && a.ownerId === markerId) throw new BodyDiagramError('PHOTO_OWNED');
   await repo.saveMarker(ctx.db, d.id, { ...m, photoIds: m.photoIds.filter((p) => p !== attachmentId) }, nowIso(ctx));
   ctx.db.touch('body_diagram');
+}
+
+/**
+ * Keeps a mark's photo list in step with the photo screen (MOB-BODY-06): a photo taken for the mark
+ * (owner body-marker) joins it, and one the worker deleted before it was sent leaves it. Photos of
+ * the earlier version stay linked even when their files are no longer on the device.
+ */
+export async function syncMarkerPhotos(ctx: ServiceContext, markerId: string): Promise<boolean> {
+  const found = await repo.getMarker(ctx.db, markerId);
+  if (!found) return false;
+  const d = await repo.getDiagram(ctx.db, found.diagramId);
+  if (!d || !isEditable(d) || !(await bodyDiagramAccess(ctx.db)).record) return false;
+  const { diagramId: _d, ...m } = found;
+  const owned = (await attachments.listAttachments(ctx.db, OWNER_MARKER, markerId)).filter((a) => a.kind === 'photo').map((a) => a.id);
+  const previous = d.previousId ? await repo.getDiagram(ctx.db, d.previousId) : null;
+  const earlier = new Set(previous?.markers.flatMap((x) => x.photoIds) ?? []);
+  const kept: string[] = [];
+  for (const id of m.photoIds) if (earlier.has(id) || (await attachments.getAttachment(ctx.db, id))) kept.push(id);
+  for (const id of owned) if (!kept.includes(id)) kept.push(id);
+  if (kept.length === m.photoIds.length && kept.every((id, i) => id === m.photoIds[i])) return false;
+  await repo.saveMarker(ctx.db, d.id, { ...m, photoIds: kept }, nowIso(ctx));
+  ctx.db.touch('body_diagram');
+  return true;
 }
 
 /** Deletes a diagram never sent. One with photos keeps them until the photos are removed. */

@@ -14,10 +14,13 @@ import { accessFrom, BodyDiagramAccessError } from './access';
 import { codeLabels, describeDiagram, markerTitle } from './describe';
 import { setBodyDiagramMedia, type AttachRequest, type BodyDiagramMedia } from './media';
 import { INJURY_CATEGORY_PERMISSION, INJURY_DOCUMENT_CATEGORY, OWNER_MARKER } from './model';
-import { regionAt, currentOutline } from './outlines';
+import { regionAt, regionsOf, currentOutline } from './outlines';
+import { MAX_ATTEMPTS, startPdfWorker } from './pdf-worker';
 import * as repo from './repo';
 import * as body from './service';
 import { BODY_MESSAGES } from './schema';
+import { bodyDiagramTasks } from './tasks';
+import { diagramView, markView, noteDiagramsView } from './view-model';
 
 const MIN = 60_000;
 
@@ -459,5 +462,136 @@ describe('child body diagram against the fake CCWIS server', () => {
     expect(await repo.listMarkers(dev.db, diagramId)).toEqual([]);
     await visits.submitVisit(dev.ctx, noteId);
     await expect(body.startDiagram(dev.ctx, noteId, k.mia)).rejects.toThrow('NOTE_READ_ONLY');
+  });
+  it('screens: the note lists its diagrams and the people to start one for; the diagram says what is still needed', async () => {
+    const now = dev.clock.now();
+    let note = await noteDiagramsView(dev.db, noteId, now);
+    expect(note.access).toEqual({ read: true, record: true });
+    expect(note.note).toMatchObject({ id: noteId, open: true, caseNumber: k.c.caseNumber });
+    expect(note.diagrams).toEqual([]);
+    const ages = note.children.map((c) => c.name);
+    expect(ages.indexOf('Noah Calder')).toBeLessThan(ages.indexOf('Mia Calder'));
+    expect(ages.indexOf('Mia Calder')).toBeLessThan(ages.indexOf('Dana Calder'));
+
+    const diagramId = await body.startDiagram(dev.ctx, noteId, k.mia);
+    note = await noteDiagramsView(dev.db, noteId, now);
+    expect(note.diagrams.map((r) => [r.childName, r.status.label, r.summary])).toEqual([['Mia Calder', 'Draft', 'No marks yet']]);
+    expect(note.children.find((c) => c.personId === k.mia)!.diagramId).toBe(diagramId);
+
+    let v = (await diagramView(dev.db, diagramId, now))!;
+    expect(v).toMatchObject({ childName: 'Mia Calder', editable: true, canSend: false, canCorrect: false, canDiscard: true, bandLabel: 'Child' });
+    expect(v.views).toEqual(['front', 'back', 'left', 'right', 'head']);
+    expect(v.errors.map((e) => e.message)).toEqual([BODY_MESSAGES.empty]);
+
+    const markerId = await body.addMarker(dev.ctx, diagramId, { view: 'front', x: 0.73, y: 0.35 });
+    const mark = (await markView(dev.db, diagramId, markerId, now))!;
+    expect(mark.index).toBe(0);
+    expect(mark.errors.get('types')).toBe(BODY_MESSAGES.types);
+    const front = regionsOf(currentOutline('all', 'front'));
+    expect(new Set(mark.areaChoices.slice(0, front.length).map((a) => a.key))).toEqual(new Set(front));
+    expect(mark.areaChoices[0]!.key).toBe('head');
+    expect(mark.areaChoices.findIndex((a) => a.key === 'chest')).toBeLessThan(mark.areaChoices.findIndex((a) => a.key === 'legs'));
+    expect(mark.typeChoices.some((t) => t.key === 'bruise')).toBe(true);
+
+    await body.updateMarker(dev.ctx, markerId, { types: ['bruise'] });
+    v = (await diagramView(dev.db, diagramId, now))!;
+    expect(v.errors).toEqual([]);
+    await visits.submitVisit(dev.ctx, noteId);
+    v = (await diagramView(dev.db, diagramId, now))!;
+    expect(v).toMatchObject({ editable: false, canCorrect: true, canDiscard: false, status: { label: 'Waiting to send' } });
+    await dev.engine.syncNow('submit');
+    const v2 = await body.startCorrection(dev.ctx, diagramId);
+    const correction = (await diagramView(dev.db, v2, now))!;
+    expect(correction).toMatchObject({ editable: true, canSend: true, status: { label: 'Correction' } });
+    expect(correction.versions.map((x) => [x.revision, x.state])).toEqual([
+      [1, 'synced'],
+      [2, 'draft'],
+    ]);
+    const first = (await diagramView(dev.db, diagramId, now))!;
+    expect(first).toMatchObject({ laterVersionId: v2, canCorrect: false });
+
+    await setMetaJson(dev.db, 'permissions', {});
+    expect(await diagramView(dev.db, diagramId, now)).toBeNull();
+    expect((await noteDiagramsView(dev.db, noteId, now)).note).toBeNull();
+  });
+
+  it('MOB-BODY-06 a photo taken for the mark joins it, one deleted before sending leaves it, and photos of the earlier version stay', async () => {
+    const diagramId = await body.startDiagram(dev.ctx, noteId, k.mia);
+    const markerId = await bruise(diagramId);
+    const caseRef = { kind: 'cps' as const, id: k.c.id };
+    const a = newId(dev.ctx);
+    const b = newId(dev.ctx);
+    await insertFile(dev.db, a, caseRef, { type: OWNER_MARKER, id: markerId }, 'photo', INJURY_DOCUMENT_CATEGORY, 'image/jpeg', new Uint8Array([1]), dev.clock.now());
+    await insertFile(dev.db, b, caseRef, { type: OWNER_MARKER, id: markerId }, 'photo', INJURY_DOCUMENT_CATEGORY, 'image/jpeg', new Uint8Array([2]), dev.clock.now());
+    expect((await markView(dev.db, diagramId, markerId, dev.clock.now()))!.unlinked).toEqual([a, b]);
+    expect(await body.syncMarkerPhotos(dev.ctx, markerId)).toBe(true);
+    expect((await repo.getMarker(dev.db, markerId))!.photoIds).toEqual([a, b]);
+    expect(await body.syncMarkerPhotos(dev.ctx, markerId)).toBe(false);
+    await expect(body.unlinkPhoto(dev.ctx, markerId, a)).rejects.toThrow('PHOTO_OWNED');
+
+    // The worker deleted photo b in the photo screen before it was sent.
+    await dev.db.run('DELETE FROM attachment WHERE id = ?', [b]);
+    expect(await body.syncMarkerPhotos(dev.ctx, markerId)).toBe(true);
+    expect((await repo.getMarker(dev.db, markerId))!.photoIds).toEqual([a]);
+
+    await visits.submitVisit(dev.ctx, noteId);
+    await dev.engine.syncNow('submit');
+    const v2 = await body.startCorrection(dev.ctx, diagramId);
+    const copied = (await repo.getDiagram(dev.db, v2))!.markers[0]!;
+    expect(copied.photoIds).toEqual([a]);
+    // A photo of the earlier version stays linked even when its file is no longer on the device.
+    await dev.db.run('DELETE FROM attachment WHERE id = ?', [a]);
+    expect(await body.syncMarkerPhotos(dev.ctx, copied.id)).toBe(false);
+    await body.unlinkPhoto(dev.ctx, copied.id, a);
+    expect((await repo.getMarker(dev.db, copied.id))!.photoIds).toEqual([]);
+  });
+
+  it('MOB-BODY-07 the device makes the PDF of each sent version once, and gives up on a failing render after a few tries', async () => {
+    const diagramId = await body.startDiagram(dev.ctx, noteId, k.mia);
+    await bruise(diagramId);
+    const rendered: string[] = [];
+    let fail = true;
+    const worker = startPdfWorker(dev.ctx, async (html) => {
+      rendered.push(html);
+      if (fail) throw new Error('print failed');
+      return new TextEncoder().encode('%PDF-1.7');
+    });
+    await worker.run();
+    expect(rendered).toHaveLength(0);
+    await visits.submitVisit(dev.ctx, noteId);
+    for (let i = 0; i < MAX_ATTEMPTS + 2; i += 1) {
+      dev.db.touch('body_diagram');
+      await new Promise((r) => setTimeout(r, 0));
+      await worker.run();
+    }
+    expect(rendered).toHaveLength(MAX_ATTEMPTS);
+    expect((await repo.getDiagram(dev.db, diagramId))!.renderedAttachmentId).toBeNull();
+    worker.stop();
+
+    fail = false;
+    const again = startPdfWorker(dev.ctx, async () => new TextEncoder().encode('%PDF-1.7'));
+    await again.run();
+    const pdf = (await repo.getDiagram(dev.db, diagramId))!.renderedAttachmentId;
+    expect(pdf).not.toBeNull();
+    expect(media.stored).toHaveLength(1);
+    await again.run();
+    expect(media.stored).toHaveLength(1);
+    again.stop();
+  });
+
+  it('My Day lists a refused diagram and an unsent correction, naming only the case', async () => {
+    const diagramId = await body.startDiagram(dev.ctx, noteId, k.mia);
+    await bruise(diagramId);
+    expect(await bodyDiagramTasks(dev.ctx)).toEqual([]);
+    server.user('worker1').permissions[INJURY_CATEGORY_PERMISSION] = 'read';
+    await visits.submitVisit(dev.ctx, noteId);
+    await dev.engine.syncNow('submit');
+    const tasks = await bodyDiagramTasks(dev.ctx);
+    expect(tasks).toEqual([
+      { key: `body-diagram:${diagramId}`, label: 'Body diagram needs attention', detail: `Case ${k.c.caseNumber}`, href: `/body-diagram/${diagramId}`, urgent: true },
+    ]);
+    expect(JSON.stringify(tasks)).not.toMatch(/Mia|Bruise|bruise/);
+    await setMetaJson(dev.db, 'permissions', {});
+    expect(await bodyDiagramTasks(dev.ctx)).toEqual([]);
   });
 });
