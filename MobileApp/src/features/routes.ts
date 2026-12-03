@@ -24,4 +24,11 @@ export const routes = {
   // Visits (MOB-VIS)
   newVisit: (kind: CaseKind, caseId: string) => `/visits/new?${q({ kind, caseId })}`,
   visit: (contactId: string) => `/visits/${encodeURIComponent(contactId)}`,
+  // Visit safety and directions (MOB-SAFE-01..03, MOB-GEO-01)
+  safety: () => '/safety',
+  checkIn: (kind?: CaseKind, caseId?: string) => (kind && caseId ? `/safety/check-in?${q({ kind, caseId })}` : '/safety/check-in'),
+  directions: (kind: CaseKind, caseId: string) => `/safety/directions?${q({ kind, caseId })}`,
+  // Alerts (MOB-NOTE-01..03)
+  alerts: () => '/alerts',
+  alert: (id: string) => `/alerts/${encodeURIComponent(id)}`,
 } as const;

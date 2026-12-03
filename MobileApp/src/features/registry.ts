@@ -12,8 +12,9 @@ import { mediaFeature } from './media';
 import { bodyDiagramFeature } from './body-diagram';
 import { formsFeature } from './forms';
 import { safetyFeature } from './safety';
+import { notificationsFeature } from './notifications';
 
-export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature];
+export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature, notificationsFeature];
 
 /** Core migrations first, then each feature's, in this order. */
 export function allMigrations(): Migration[] {

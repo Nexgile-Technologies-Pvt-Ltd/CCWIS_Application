@@ -4,6 +4,12 @@ import * as brief from '@/core/db/repos/briefcase';
 import { createDevice, ORIGIN, sw, type TestDevice } from '../../../test/device';
 import { alertTarget, assignmentDetails, listAlerts, markAlertRead, markAllAlertsRead, unreadCount } from './alerts';
 import { CHANNELS, LOCKED_SCREEN_TEXT, needsSync, pushTarget, reminderData } from './push';
+import { openedNotificationHref } from './opened';
+import { setAlertsDevice, type AlertsDevice } from './device';
+import { notificationsFeature } from './index';
+import { menuLinks } from '../registry';
+import { routes } from '../routes';
+import type { UnlockedSession } from '@/runtime/session';
 
 async function pushesOf(server: FakeServer): Promise<FakePush[]> {
   const res = await server.fetch(`${ORIGIN}/__fake/alerts/pushes`);
@@ -127,5 +133,102 @@ describe('alerts against the fake CCWIS server', () => {
     server.state.devices[dev.deviceId]!.status = 'revoked';
     await sw(server, '/alerts/assign', { caseKind: 'cps', caseId: other.id, to: 'worker1' });
     expect(await pushesOf(server)).toEqual([]);
+  });
+});
+
+describe('opening alerts and pushes (MOB-NOTE-01..03)', () => {
+  let server: FakeServer;
+  let dev: TestDevice;
+  const session = () => ({ db: dev.db, engine: dev.engine, ctx: dev.ctx }) as unknown as UnlockedSession;
+
+  beforeEach(async () => {
+    server = new FakeServer();
+    dev = await createDevice(server);
+    await dev.engine.syncNow('sign-in');
+  });
+
+  afterEach(() => {
+    setAlertsDevice(null);
+    dev.engine.stop();
+  });
+
+  it('MOB-NOTE-02 opening an assignment push syncs, then opens that alert with the case details', async () => {
+    await registerWithToken(dev, 'fcm-token-worker1');
+    await markAllAlertsRead(dev.ctx);
+    const other = server.state.cases.find((x) => x.kind === 'cps' && x.workerId === server.user('worker2').id && x.status === 'open' && !x.restricted)!;
+    await sw(server, '/alerts/assign', { caseKind: 'cps', caseId: other.id, to: 'worker1' });
+    const [push] = await pushesOf(server);
+
+    const href = await openedNotificationHref(session(), push!.data);
+    const alert = (await listAlerts(dev.db)).find((a) => a.type === 'assignment' && a.recordId === other.id)!;
+    expect(href).toBe(routes.alert(alert.id));
+    expect(href).toBe(`/alerts/${encodeURIComponent(alert.id)}`);
+    expect(await brief.getCase(dev.db, 'cps', other.id)).not.toBeNull();
+  });
+
+  it('MOB-NOTE-01 with nothing new a push opens the alert list; a visit reminder opens visit safety; no store opens nothing', async () => {
+    await markAllAlertsRead(dev.ctx);
+    expect(await openedNotificationHref(session(), {})).toBe('/alerts');
+    expect(await openedNotificationHref(session(), reminderData('c1'))).toBe('/safety');
+    expect(await openedNotificationHref(null, {})).toBeNull();
+  });
+
+  it('MOB-NOTE-01 puts Alerts on the More tab with the unread count as its badge', async () => {
+    const link = menuLinks().find((l) => l.key === 'alerts')!;
+    expect(link).toMatchObject({ label: 'Alerts', href: '/alerts' });
+    expect(await link.badge!(dev.ctx)).toBe(await unreadCount(dev.db));
+    await markAllAlertsRead(dev.ctx);
+    expect(await link.badge!(dev.ctx)).toBe(0);
+  });
+
+  it('MOB-NOTE-02 gives CCWIS the device push token, routes opened notifications, and re-registers a new token', async () => {
+    expect(await notificationsFeature.pushToken!()).toBeNull();
+
+    const navigated: string[] = [];
+    let opened: ((data: Record<string, unknown>) => void) | null = null;
+    let tokenChanged: (() => void) | null = null;
+    const results = [false, true];
+    let reRegisters = 0;
+    let configured = 0;
+    const device: AlertsDevice = {
+      configure: async () => {
+        configured += 1;
+      },
+      pushToken: async () => 'apns-token-1',
+      onOpened: (l) => {
+        opened = l;
+        return () => undefined;
+      },
+      onTokenChanged: (l) => {
+        tokenChanged = l;
+        return () => undefined;
+      },
+      reRegister: async () => {
+        reRegisters += 1;
+        return results.shift() ?? true;
+      },
+      session,
+      navigate: (href) => navigated.push(href),
+    };
+    setAlertsDevice(device);
+    expect(await notificationsFeature.pushToken!()).toBe('apns-token-1');
+
+    await notificationsFeature.onUnlocked!(session());
+    await notificationsFeature.onUnlocked!(session());
+    expect(configured).toBe(1);
+
+    opened!(reminderData('c1'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(navigated).toEqual(['/safety']);
+
+    // A new token while offline is sent again after the next unlock.
+    tokenChanged!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reRegisters).toBe(1);
+    await notificationsFeature.onUnlocked!(session());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reRegisters).toBe(2);
+    await notificationsFeature.onUnlocked!(session());
+    expect(reRegisters).toBe(2);
   });
 });

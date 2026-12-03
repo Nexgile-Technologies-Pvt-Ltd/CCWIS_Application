@@ -92,4 +92,8 @@ export const visitReminders: VisitReminders = {
   async cancel(reminderId) {
     await Notifications.cancelScheduledNotificationAsync(reminderId);
   },
+  async cancelAll() {
+    // Visit reminders are the only notifications the app schedules on the device.
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  },
 };

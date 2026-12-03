@@ -178,6 +178,11 @@ export class LocationSink {
     return n;
   }
 
+  /** Drops buffered points (sign-out or erase: they belong to no visit on this device any more). */
+  clear(): void {
+    this.buffer = [];
+  }
+
   buffered(): number {
     return this.buffer.reduce((n, b) => n + b.positions.length, 0);
   }
