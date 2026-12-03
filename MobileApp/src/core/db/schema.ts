@@ -6,14 +6,15 @@ import type { Database } from './driver';
  * order, each in one transaction, and never drop unsynced rows (MA4 e "Upgrade safety").
  */
 export interface Migration {
-  readonly version: number;
+  /** Unique and never reused: `core-001`, `media-001`, ... Each feature owns its prefix. */
+  readonly id: string;
   readonly name: string;
   readonly sql: string;
 }
 
 export const MIGRATIONS: readonly Migration[] = [
   {
-    version: 1,
+    id: 'core-001',
     name: 'initial local data model',
     sql: `
 CREATE TABLE meta (
@@ -261,19 +262,24 @@ CREATE TABLE local_audit (
   },
 ];
 
-export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;
-
-/** Brings the database up to SCHEMA_VERSION; each migration commits with its version number. */
-export async function migrate(db: Database, migrations: readonly Migration[] = MIGRATIONS): Promise<number> {
-  const row = await db.get<{ user_version: number }>('PRAGMA user_version');
-  let current = Number(row?.user_version ?? 0);
+/**
+ * Applies every migration not yet recorded, in list order, each in one transaction. Migrations are
+ * named, not numbered, so features built in parallel never collide (core first, then features).
+ */
+export async function migrate(db: Database, migrations: readonly Migration[] = MIGRATIONS): Promise<string[]> {
+  await db.exec('CREATE TABLE IF NOT EXISTS schema_migration (id TEXT PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)');
+  const done = new Set((await db.all<{ id: string }>('SELECT id FROM schema_migration')).map((r) => r.id));
+  const applied: string[] = [];
+  const seen = new Set<string>();
   for (const m of migrations) {
-    if (m.version <= current) continue;
+    if (seen.has(m.id)) throw new Error(`Duplicate migration id ${m.id}`);
+    seen.add(m.id);
+    if (done.has(m.id)) continue;
     await db.transaction(async (tx) => {
       await tx.exec(m.sql);
-      await tx.exec(`PRAGMA user_version = ${m.version}`);
+      await tx.run('INSERT INTO schema_migration (id, name, applied_at) VALUES (?, ?, ?)', [m.id, m.name, new Date().toISOString()]);
     });
-    current = m.version;
+    applied.push(m.id);
   }
-  return current;
+  return applied;
 }

@@ -2,10 +2,10 @@ import { randomBytes } from 'node:crypto';
 import { MobileApi } from '../src/core/api/client';
 import { createDatabase, type Database } from '../src/core/db/driver';
 import { migrate } from '../src/core/db/schema';
+import { allHandlers, allMigrations } from '../src/features/registry';
 import { createSqlJsDriver } from '../src/core/db/testing/sqljs-driver';
 import { SyncEngine, type SyncDeps } from '../src/core/sync/engine';
-import { createRegistry, type HandlerRegistry } from '../src/core/sync/handlers';
-import { registerContactHandlers } from '../src/core/sync/contact-handlers';
+import type { HandlerRegistry } from '../src/core/sync/handlers';
 import { createClock, type Clock } from '../src/core/util/time';
 import { uuidv7 } from '../src/core/util/ids';
 import type { ServiceContext } from '../src/services/context';
@@ -38,7 +38,7 @@ export async function createDevice(
 ): Promise<TestDevice> {
   const username = opts.username ?? 'worker1';
   const db = createDatabase(await createSqlJsDriver());
-  await migrate(db);
+  await migrate(db, allMigrations());
   const clock = createClock(() => Date.now() + (opts.deviceSkewMs ?? 0));
   const signed = server.signIn(username, ORIGIN);
   const tokens = { access: signed.access_token as string | null, refresh: signed.refresh_token as string | null };
@@ -70,8 +70,7 @@ export async function createDevice(
     newCorrelationId: () => uuidv7(random),
     timeoutMs: () => 30_000,
   });
-  const handlers = createRegistry();
-  registerContactHandlers(handlers);
+  const handlers = allHandlers();
   const engine = new SyncEngine({
     db,
     api,

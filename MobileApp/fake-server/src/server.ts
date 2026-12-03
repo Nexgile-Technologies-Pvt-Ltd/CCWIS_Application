@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { CaseKind, ChangesRequest, CommandEnvelope, CommandResult, ReferenceTable } from '../../src/core/api/types';
 import { CORRELATION_RE } from '../../src/core/util/ids';
 import { toZonedIso } from '../../src/core/util/time';
+import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
 import { seedState } from './seed';
