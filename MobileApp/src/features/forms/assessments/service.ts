@@ -2,7 +2,7 @@ import type { Sql } from '@/core/db/driver';
 import * as brief from '@/core/db/repos/briefcase';
 import * as outbox from '@/core/db/repos/outbox';
 import { getMeta } from '@/core/db/repos/meta';
-import type { BriefcaseCase, CaseKind, ReferenceTable } from '@/core/api/types';
+import type { BriefcaseCase, CaseKind, CasePerson, ReferenceTable } from '@/core/api/types';
 import { codeTables, normaliseResponse, type ErrorDetail, type FormDefinition, type FormResponse } from '@/core/shared';
 import { toZonedIso } from '@/core/util/time';
 import { newId, nowIso, type ServiceContext } from '@/services/context';
@@ -206,6 +206,22 @@ export interface OpenAssessment {
   status: DisplayStatus;
   /** The last refused command's reason (conflict, rejected, access-lost...), when it needs the worker. */
   attentionReason: string | null;
+  /** Each option list with its labels: code tables on the device and the case's people by name. */
+  options: Readonly<Record<string, readonly { key: string; label: string }[]>>;
+  /** The catalogue row: a template that needs no approval is completed on submit. */
+  noApproval: boolean;
+}
+
+const personLabel = (p: CasePerson) => (p.person ? `${p.person.givenName} ${p.person.familyName}` : 'Unknown person');
+
+/** Option lists with labels for the screen (codes from the device's code tables, people by name). */
+function labelledOptions(c: BriefcaseCase, tablesOnDevice: readonly ReferenceTable[], lists: OptionLists): Record<string, { key: string; label: string }[]> {
+  const out: Record<string, { key: string; label: string }[]> = {};
+  for (const t of tablesOnDevice) out[t.key] = t.values.map((v) => ({ key: v.key, label: v.label }));
+  const names = new Map(c.people.map((p) => [p.personId, personLabel(p)]));
+  for (const key of ['case.persons', 'case.children'])
+    out[key] = (lists.get(key) ?? []).map((id) => ({ key: id, label: names.get(id) ?? 'Unknown person' }));
+  return out;
 }
 
 async function catalogueEntry(c: BriefcaseCase, template: string | null): Promise<CatalogueFields | null> {
@@ -292,7 +308,8 @@ export async function openAssessment(ctx: ServiceContext, kind: CaseKind, caseId
   const c = await caseOf(ctx.db, kind, caseId);
   const definition = await definitionOf(ctx.db, record.formKey);
   const today = agencyNow(ctx.clock.now(), ctx.timeZone).slice(0, 10);
-  const lists = optionLists(kind, c, await tables(ctx.db, codeTables(definition)), today);
+  const onDevice = await tables(ctx.db, codeTables(definition));
+  const lists = optionLists(kind, c, onDevice, today);
   const open = await openCommands(ctx.db, id);
   const entry = await catalogueEntry(c, record.template);
   const attention = [...open].reverse().find((i) => i.state === 'attention');
@@ -306,6 +323,8 @@ export async function openAssessment(ctx: ServiceContext, kind: CaseKind, caseId
     editable: editableNow(record, open),
     status: display(record, open),
     attentionReason: attention?.reason ?? null,
+    options: labelledOptions(c, onDevice, lists),
+    noApproval: entry?.noApproval ?? false,
   };
 }
 
