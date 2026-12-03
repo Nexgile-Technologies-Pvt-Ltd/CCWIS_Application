@@ -144,6 +144,13 @@ export interface EnvelopeSummary {
   readonly status: string;
 }
 
+export interface CaseUser {
+  readonly id: string;
+  readonly name: string;
+  readonly phone?: string | null;
+  readonly phoneExtension?: string | null;
+}
+
 /** One case in the briefcase (API contract §6). */
 export interface BriefcaseCase {
   readonly kind: CaseKind;
@@ -154,8 +161,9 @@ export interface BriefcaseCase {
   readonly status: string;
   readonly statusLabel: string;
   readonly pathway: string | null;
-  readonly worker: { id: string; name: string } | null;
-  readonly supervisor: { id: string; name: string } | null;
+  /** Phone and extension are CCWIS's optional work phone (db/src/schema/authz.ts `phone`, `phone_extension`). */
+  readonly worker: CaseUser | null;
+  readonly supervisor: CaseUser | null;
   readonly startedAt: string;
   readonly nextDue: { label: string; dueAt: string } | null;
   readonly people: readonly CasePerson[];
@@ -195,13 +203,23 @@ export interface ApprovalRow {
   readonly subjectId?: string;
 }
 
+/** CCWIS's NotificationView (apps/api/src/modules/notify/internal/inbox.service.ts). */
 export interface NotificationRow {
   readonly id: string;
-  readonly title: string;
+  readonly type: string;
+  readonly typeLabel: string;
+  readonly source: string;
+  readonly priority: string;
+  readonly subject: string;
   readonly body: string;
-  readonly createdAt: string;
+  readonly recordType: string | null;
+  readonly recordId: string | null;
+  readonly recordLabel: string | null;
+  readonly link: string;
+  readonly dueAt: string | null;
+  readonly receivedAt: string;
   readonly read: boolean;
-  readonly link: string | null;
+  readonly readAt: string | null;
 }
 
 export interface MobileSettings {

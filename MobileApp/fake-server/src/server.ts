@@ -56,6 +56,20 @@ export type ApprovalKindHandler = (
   now: number,
 ) => unknown;
 const approvalKinds = new Map<string, ApprovalKindHandler>();
+
+/** Runs before every API request: time-based server behaviour (overdue check-outs, timers...). */
+export type TickHandler = (state: FakeState, now: number) => void;
+const ticks: TickHandler[] = [];
+export function registerTick(handler: TickHandler): void {
+  ticks.push(handler);
+}
+
+/** A feature's own test switches under /__fake/<prefix>/...; return undefined to pass. */
+export type AdminHandler = (state: FakeState, req: { method: string; sub: string; body: Record<string, unknown> }, now: number) => FakeResponse | undefined;
+const adminHandlers: AdminHandler[] = [];
+export function registerAdmin(handler: AdminHandler): void {
+  adminHandlers.push(handler);
+}
 export function registerApprovalKind(kind: string, handler: ApprovalKindHandler): void {
   approvalKinds.set(kind, handler);
 }
@@ -236,6 +250,7 @@ export class FakeServer {
       return errorResponse(403, 'FORBIDDEN', 'You do not have permission to use the mobile app.', correlationId);
     const deviceId = req.headers['x-device-id'] ?? null;
     if (deviceId && this.state.devices[deviceId]) this.state.devices[deviceId]!.lastSeenAt = new Date(this.now()).toISOString();
+    for (const tick of ticks) tick(this.state, this.now());
     let body: unknown = undefined;
     if (req.body.length) {
       try {
@@ -551,6 +566,10 @@ export class FakeServer {
     if (sub === '/settings' && req.method === 'POST') {
       s.settings = { ...s.settings, ...(body as object) };
       return json(200, s.settings);
+    }
+    for (const h of adminHandlers) {
+      const out = h(s, { method: req.method, sub, body }, this.now());
+      if (out) return out;
     }
     return json(404, { error: 'unknown switch', handlers: [...handlers.keys()] });
   }

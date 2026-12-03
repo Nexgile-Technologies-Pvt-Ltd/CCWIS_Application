@@ -173,6 +173,15 @@ export class SessionController {
     return this.open?.engine ?? null;
   }
 
+  /**
+   * The open store for background work only (sync, location points during a field activity), also
+   * behind the lock screen. Null once the store is closed: offline window ended, sign-out, erase, or
+   * the OS ended the app (then background work waits for the next unlock). Never use it for screens.
+   */
+  backgroundSession(): UnlockedSession | null {
+    return this.open;
+  }
+
   private maxFailed(): number {
     // Placeholder until State security sets D7.
     return 10;
