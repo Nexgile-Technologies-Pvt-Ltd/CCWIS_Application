@@ -35,6 +35,9 @@ export function Field({ label, hint, error, required, style, ref, onChangeText, 
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
         placeholderTextColor={colors.textMuted}
+        // MOB-SEC-06: no copy-out of case content. React Native has no copy-only switch, so the
+        // edit menu (copy, cut, paste, share) is hidden; dictation and typing still work.
+        contextMenuHidden
         style={[styles.input, error ? styles.inputError : null, style]}
         onChangeText={(t) => {
           reportActivity();
