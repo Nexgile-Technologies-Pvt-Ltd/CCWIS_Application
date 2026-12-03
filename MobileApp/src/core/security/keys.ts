@@ -78,15 +78,17 @@ export class KeyManager {
     await this.store.set(KEYS.pinRecord, JSON.stringify(record));
     await this.store.set(KEYS.failedUnlocks, '0');
     if (biometric) await this.enableBiometric(dataKey);
-    else {
-      await this.store.delete(KEYS.biometricKey, { requireAuthentication: true }).catch(() => undefined);
-      await this.setBiometricFlag(false);
-    }
+    else await this.disableBiometric();
   }
 
   async enableBiometric(dataKey: Uint8Array): Promise<void> {
     await this.store.set(KEYS.biometricKey, toHex(dataKey), { requireAuthentication: true });
     await this.setBiometricFlag(true);
+  }
+
+  async disableBiometric(): Promise<void> {
+    await this.store.delete(KEYS.biometricKey, { requireAuthentication: true }).catch(() => undefined);
+    await this.setBiometricFlag(false);
   }
 
   async biometricEnabled(): Promise<boolean> {

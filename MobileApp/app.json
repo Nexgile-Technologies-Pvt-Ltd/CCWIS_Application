@@ -99,7 +99,8 @@
           "speechRecognitionPermission": "Turn your speech into note text."
         }
       ],
-      "expo-build-properties"
+      "expo-build-properties",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "ccwis": {
