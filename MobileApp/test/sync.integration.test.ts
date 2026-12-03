@@ -261,3 +261,25 @@ describe('sync against the fake CCWIS server', () => {
     expect(note.server!.addenda.map((a) => a.narrative)).toEqual(['Addendum: the placement address changed.']);
   });
 });
+
+describe('feature hooks', () => {
+  it('calls onNoteSubmitted inside the submit transaction with the carrying command', async () => {
+    const server = new FakeServer();
+    const dev = await createDevice(server);
+    await dev.engine.syncNow('sign-in');
+    const seen: { commandId: string; type: string; inTx: boolean }[] = [];
+    dev.ctx.hooks = {
+      onNoteSubmitted: [
+        async (tx, _ctx, e) => {
+          const row = await tx.get<{ n: number }>('SELECT COUNT(*) AS n FROM outbox WHERE command_id = ?', [e.commandId]);
+          seen.push({ commandId: e.commandId, type: e.type, inTx: (row?.n ?? 0) === 1 });
+        },
+      ],
+    };
+    const c = cpsCase(server, 'Calder');
+    const id = await capture(dev, 'cps', c.id, homeVisit(dev, c.people.map((p) => p.personId)));
+    const r = await visits.submitVisit(dev.ctx, id);
+    expect(r.ok && seen).toEqual([{ commandId: r.ok ? r.commandId : '', type: 'contact.record', inTx: true }]);
+    dev.engine.stop();
+  });
+});

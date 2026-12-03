@@ -11,7 +11,7 @@ import type { HandlerRegistry } from '@/core/sync/handlers';
 import { applyBootstrap, refreshBriefcase } from '@/core/sync/pull';
 import { uuidv7 } from '@/core/util/ids';
 import { createClock, type Clock } from '@/core/util/time';
-import type { ServiceContext } from '@/services/context';
+import type { ServiceContext, ServiceHooks } from '@/services/context';
 
 /**
  * The worker's session (MOB-AUTH-01..06, MOB-SEC-01..03; Project Documentation §8.1 and §10.2).
@@ -88,6 +88,7 @@ export interface SessionDeps {
   apiBaseUrl: string;
   appVersion: string;
   handlers(): HandlerRegistry;
+  hooks?: () => ServiceHooks;
   fileStep?: () => FileStep | undefined;
   registration(deviceId: string): Promise<DeviceRegistration>;
   deviceNow?: () => number;
@@ -398,6 +399,7 @@ export class SessionController {
       userName: account.displayName,
       timeZone,
       requestSync: () => engine.trigger('submit'),
+      ...(this.deps.hooks ? { hooks: this.deps.hooks() } : {}),
     };
     this.open = { db, api, engine, clock: this.clock, vault, ctx, settings, account };
 

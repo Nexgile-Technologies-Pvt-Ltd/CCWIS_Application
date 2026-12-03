@@ -7,7 +7,7 @@ import * as outbox from '../src/core/db/repos/outbox';
 import { KEYS, type SecureKeyStore } from '../src/core/security/keys';
 import { nodeCrypto } from '../src/core/security/node-crypto';
 import type { FileStore } from '../src/core/security/vault';
-import { allHandlers, allMigrations } from '../src/features/registry';
+import { allHandlers, allMigrations, serviceHooks } from '../src/features/registry';
 import { SessionController, type OidcClient, type SessionDeps } from '../src/runtime/session';
 import { ORIGIN } from './device';
 
@@ -79,6 +79,7 @@ function phone(server: FakeServer, user: { name: string }) {
     apiBaseUrl: `${ORIGIN}/api/v1`,
     appVersion: '1.0.0',
     handlers: allHandlers,
+    hooks: serviceHooks,
     registration: async (deviceId) => ({ deviceId, platform: 'android', osVersion: '15', appVersion: '1.0.0', model: 'Test', mdmId: null, pushToken: null }),
     deviceNow: () => deviceTime,
     setTimer: (fn) => {
