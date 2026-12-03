@@ -25,6 +25,16 @@ export const launcher: Launcher = {
   },
 };
 
+/** Opens this app's page in the system Settings (to allow location or notifications). */
+export async function openAppSettings(): Promise<boolean> {
+  try {
+    await Linking.openSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function devicePlatform(): DevicePlatform {
   return Platform.OS === 'ios' ? 'ios' : 'android';
 }

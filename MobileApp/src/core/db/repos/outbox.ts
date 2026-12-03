@@ -314,10 +314,21 @@ export async function allUnsentCount(db: Sql): Promise<number> {
   return r?.n ?? 0;
 }
 
+export type CaseUnsentCheck = (db: Sql, kind: CaseKind, id: string) => Promise<boolean>;
+const caseUnsentChecks: CaseUnsentCheck[] = [];
+
+/** Features with unsent work outside the outbox (files still uploading) add a check (features/registry.ts). */
+export function registerCaseUnsentCheck(check: CaseUnsentCheck): void {
+  if (!caseUnsentChecks.includes(check)) caseUnsentChecks.push(check);
+}
+
+/** Whether a case still has work to send; a case leaving the device waits for it (MOB-BRF-05). */
 export async function caseHasUnsent(db: Sql, kind: CaseKind, id: string): Promise<boolean> {
   const r = await db.get<{ n: number }>(
     `SELECT COUNT(*) AS n FROM outbox WHERE case_kind = ? AND case_id = ? AND state IN ('queued', 'sending', 'attention')`,
     [kind, id],
   );
-  return (r?.n ?? 0) > 0;
+  if ((r?.n ?? 0) > 0) return true;
+  for (const check of caseUnsentChecks) if (await check(db, kind, id)) return true;
+  return false;
 }

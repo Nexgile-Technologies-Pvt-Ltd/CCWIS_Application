@@ -8,6 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { appSession } from '@/runtime/app-session';
 // Importing it also defines the OS background task at module scope (MOB-SYNC-07).
 import { registerBackgroundSync } from '@/runtime/background-sync';
+// Safety and alerts device wiring; also defines the location task at module scope (MOB-SAFE-03).
+import '@/runtime/field-device';
 import { SessionProvider, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
 import { UnlockScreen } from '@/screens/auth/AuthScreens';
 import { colors } from '@/ui';

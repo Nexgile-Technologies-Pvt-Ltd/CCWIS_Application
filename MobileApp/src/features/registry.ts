@@ -1,6 +1,7 @@
 import { MIGRATIONS, type Migration } from '@/core/db/schema';
 import type { FileStep } from '@/core/sync/engine';
 import { createRegistry, type HandlerRegistry } from '@/core/sync/handlers';
+import { registerCaseUnsentCheck } from '@/core/db/repos/outbox';
 import { registerContactHandlers } from '@/core/sync/contact-handlers';
 import type { Database } from '@/core/db/driver';
 import type { StoredCase } from '@/core/db/repos/briefcase';
@@ -12,8 +13,12 @@ import { mediaFeature } from './media';
 import { bodyDiagramFeature } from './body-diagram';
 import { formsFeature } from './forms';
 import { safetyFeature } from './safety';
+import { notificationsFeature } from './notifications';
 
-export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature];
+export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature, notificationsFeature];
+
+// A case leaves the device only after the files a feature is still sending for it (MOB-BRF-05).
+for (const f of FEATURES) if (f.caseHasUnsent) registerCaseUnsentCheck(f.caseHasUnsent.bind(f));
 
 /** Core migrations first, then each feature's, in this order. */
 export function allMigrations(): Migration[] {

@@ -9,6 +9,7 @@ import * as forms from '../src/features/forms/assessments/service';
 import { MESSAGES } from '../src/features/forms/assessments/rules';
 import * as sigRepo from '../src/features/forms/signatures/repo';
 import * as signatures from '../src/features/forms/signatures/service';
+import { onFeaturesPulled } from '../src/features/registry';
 import { createDevice, sw, type TestDevice } from './device';
 
 /** A tiny valid PNG data URL, as the signature pad produces (synthetic). */
@@ -367,5 +368,83 @@ describe('in-person e-signatures against the fake CCWIS server (MOB-SIG-01, MOB-
     expect(signersOf(server.state)[parent.id]!.status).toBe('signed');
     expect(signersOf(server.state)[youth.id]!.status).toBe('signed');
     expect((await outbox.listForRecord(worker.db, parent.id)).map((i) => i.state).sort()).toEqual(['applied', 'superseded']);
+  });
+});
+
+describe('forms on each sync and when a case leaves the device (MOB-BRF-04, MOB-BRF-05)', () => {
+  let server: FakeServer;
+  let worker: TestDevice;
+
+  beforeEach(() => {
+    server = new FakeServer();
+  });
+
+  afterEach(() => worker.engine.stop());
+
+  it('the forms reach the device with an ordinary sync, without a full briefcase refresh', async () => {
+    worker = await createDevice(server);
+    await worker.engine.syncNow('manual');
+    const calder = caseOf(server, 'cps', 'Calder');
+    const startable = await forms.startableOn(worker.ctx, 'cps', calder.id);
+    expect(startable.filter((t) => !t.formOnDevice)).toEqual([]);
+    expect(startable.map((t) => t.template)).toEqual(expect.arrayContaining(['safety', 'risk']));
+  });
+
+  async function signInWithPullHook(): Promise<TestDevice> {
+    const dev = await createDevice(server, { engine: { onPulled: onFeaturesPulled } });
+    await refreshBriefcase(dev.db, dev.api, new Date().toISOString());
+    await dev.engine.syncNow('sign-in');
+    return dev;
+  }
+
+  it('a drawn image leaves once CCWIS shows the signer signed; settled forms work leaves with its case', async () => {
+    worker = await signInWithPullHook();
+    const okafor = caseOf(server, 'service', 'Okafor');
+    const e = Object.values(envelopesOf(server.state)).find((x) => x.caseId === okafor.id)!;
+    const parent = Object.values(signersOf(server.state)).find((x) => x.envelopeId === e.id && x.position === 1)!;
+
+    // Opening the returned assessment keeps a copy on the device.
+    const returned = (await forms.listCaseAssessments(worker.ctx, 'service', okafor.id))[0]!;
+    await forms.openAssessment(worker.ctx, 'service', okafor.id, returned.id);
+    expect(await repo.listAssessments(worker.db, 'service', okafor.id)).toHaveLength(1);
+
+    const signed = await signatures.captureSignature(worker.ctx, {
+      caseKind: 'service', caseId: okafor.id, envelopeId: e.id, signerId: parent.id,
+      identityCheck: 'photo-id', attested: true, method: 'drawn', drawnImage: PNG, typedName: parent.name,
+    });
+    expect(signed.ok).toBe(true);
+    await worker.engine.syncNow('manual');
+    expect(signersOf(server.state)[parent.id]).toMatchObject({ status: 'signed', drawnImage: PNG });
+    expect(await sigRepo.getCapture(worker.db, parent.id)).toMatchObject({ state: 'synced', drawnImage: null });
+
+    // CCWIS closes the case: nothing is left to send, so the case and its forms work leave the device.
+    okafor.status = 'closed';
+    await worker.engine.syncNow('manual');
+    expect(await brief.getCase(worker.db, 'service', okafor.id)).toBeNull();
+    expect(await repo.listAssessments(worker.db, 'service', okafor.id)).toEqual([]);
+    expect(await sigRepo.listForCase(worker.db, 'service', okafor.id)).toEqual([]);
+  });
+
+  it('unsent forms work keeps its case, and the drawn image, on the device', async () => {
+    worker = await signInWithPullHook();
+    const okafor = caseOf(server, 'service', 'Okafor');
+    const e = Object.values(envelopesOf(server.state)).find((x) => x.caseId === okafor.id)!;
+    const parent = Object.values(signersOf(server.state)).find((x) => x.envelopeId === e.id && x.position === 1)!;
+
+    await sw(server, '/switches', { offline: true });
+    const signed = await signatures.captureSignature(worker.ctx, {
+      caseKind: 'service', caseId: okafor.id, envelopeId: e.id, signerId: parent.id,
+      identityCheck: 'photo-id', attested: true, method: 'drawn', drawnImage: PNG, typedName: parent.name,
+    });
+    expect(signed.ok).toBe(true);
+    okafor.status = 'closed';
+    await sw(server, '/switches', { offline: false });
+    await worker.engine.syncNow('network');
+
+    // CCWIS refuses the signature for a closed case; the worker still holds it, so the case waits.
+    const capture = (await sigRepo.getCapture(worker.db, parent.id))!;
+    expect(capture.state).toBe('attention');
+    expect(capture.drawnImage).toBe(PNG);
+    expect((await brief.getCase(worker.db, 'service', okafor.id))?.removalPending).toBe('closed');
   });
 });
