@@ -1,6 +1,7 @@
 # From the app's sign-in screen: opens the identity provider's page (the fake CCWIS OIDC provider,
 # fake-server/src/oidc.ts) in the system browser and signs in as worker1 with the synthetic password.
-# Android shows it in a Chrome Custom Tab; iOS in ASWebAuthenticationSession, which first asks to continue.
+# Android shows it in a Chrome Custom Tab; iOS in ASWebAuthenticationSession, which first asks to continue
+# and, after the password is sent, offers to save it: the page waits until that is answered.
 appId: org.example.ccwisfield
 ---
 - tapOn:
@@ -21,10 +22,22 @@ appId: org.example.ccwisfield
     when:
       platform: Android
     file: chrome-first-run.yaml
+# The iPhone simulator on the CI runner can take more than a minute to show the page.
 - extendedWaitUntil:
     visible: "Fake CCWIS sign-in"
-    timeout: 60000
+    timeout: 120000
 - takeScreenshot: identity-provider-page
 - tapOn: "Password"
 - inputText: "field-demo"
 - pressKey: Enter
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: "Not Now"
+          timeout: 20000
+          optional: true
+      - tapOn:
+          text: "Not Now"
+          optional: true
