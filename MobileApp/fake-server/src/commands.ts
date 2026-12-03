@@ -8,7 +8,7 @@ import {
   ValidationError,
 } from '../../src/core/shared';
 import { MESSAGES, draftFromNote, parseBody, validateDraft } from '../../src/core/domain/contact-note-rules';
-import { ContactReviseBody, richNoteText, type ContactBody } from '../../src/core/domain/contact-note-schema';
+import { richNoteText, type ContactBody } from '../../src/core/domain/contact-note-schema';
 import { toZonedIso } from '../../src/core/util/time';
 import { UUID_RE } from '../../src/core/util/ids';
 import { requiredContactFields } from './codes';
