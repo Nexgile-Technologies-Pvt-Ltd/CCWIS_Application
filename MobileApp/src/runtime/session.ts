@@ -546,7 +546,12 @@ export class SessionController {
     if (this.dataKey) await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, t.refreshToken);
   }
 
-  /** One refresh at a time; a success also renews the offline window (MOB-AUTH-04). */
+  /**
+   * One refresh at a time; a success also renews the offline window (MOB-AUTH-04). False when the
+   * worker must sign in again. When the identity provider does not answer (no network, timeout) it
+   * throws an unreachable TransportError instead: the request fails as offline and the engine tries
+   * again later, so a dropped connection never asks the worker to sign in.
+   */
   private refreshAccess(): Promise<boolean> {
     if (this.refreshing) return this.refreshing;
     this.refreshing = (async () => {
@@ -554,7 +559,12 @@ export class SessionController {
         if (!this.dataKey) return false;
         const rt = await this.keys.openSecret(this.dataKey, KEYS.refreshToken);
         if (!rt) return false;
-        const t = await this.deps.oidc.refresh(rt);
+        let t: OidcTokens | null;
+        try {
+          t = await this.deps.oidc.refresh(rt);
+        } catch {
+          throw new TransportError('network', null, null, '', 'Token refresh: no answer from the identity provider');
+        }
         if (!t) {
           await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, null);
           this.accessToken = null;
@@ -563,7 +573,8 @@ export class SessionController {
         await this.adoptTokens({ ...t, refreshToken: t.refreshToken ?? rt });
         await this.renewWindow(this.open?.settings ?? DEFAULT_SETTINGS);
         return true;
-      } catch {
+      } catch (e) {
+        if (e instanceof TransportError) throw e;
         return false;
       } finally {
         this.refreshing = null;

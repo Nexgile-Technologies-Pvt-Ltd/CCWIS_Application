@@ -219,4 +219,33 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
     await s.unlockWithPin('284913');
     expect(s.getState().phase).toBe('unlocked');
   });
+
+  it('asks for a sign-in only when the token is refused, not when the refresh gets no answer', async () => {
+    const server = new FakeServer();
+    const p = phone(server, { name: 'worker1' });
+    await p.session.start();
+    await p.session.signIn();
+    await p.session.setPin('284913', false);
+    // A new process: the access token was in memory only, so the first request refreshes it.
+    const s = p.restart();
+    await s.start();
+    await s.unlockWithPin('284913');
+    const fetch = server.fetch;
+    const swap = (f: typeof fetch) => Object.assign(server, { fetch: f });
+    // CCWIS answers, but the connection drops on the way to the identity provider.
+    swap(async (input, init) => {
+      if (String(input).includes('/openid-connect/token')) throw new TypeError('Network request failed');
+      return fetch(input, init);
+    });
+    const engine = s.backgroundEngine()!;
+    await engine.syncNow('manual');
+    expect(s.getState().needsSignIn).toBe(false);
+    expect(engine.getStatus()).toMatchObject({ reachability: 'offline', blocked: null });
+
+    swap(fetch);
+    await engine.syncNow('manual');
+    expect(engine.getStatus()).toMatchObject({ reachability: 'online', blocked: null });
+    expect(s.getState().needsSignIn).toBe(false);
+    engine.stop();
+  });
 });
