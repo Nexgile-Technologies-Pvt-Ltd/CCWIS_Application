@@ -43,30 +43,24 @@ appId: org.example.ccwisfield
     centerElement: true
 - tapOn: "Start visit"
 - tapOn: "End visit"
+# Involved persons: each row reads "name, Role: ..." (CheckRow with a detail).
 - scrollUntilVisible:
     element:
-      text: "Mia Calder.*"
-      childOf:
-        id: "visit-participants"
+      text: "Mia Calder, Role.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Mia Calder, Role.*"
+# Who the note is about: the rows under that question read the name alone.
+- scrollUntilVisible:
+    element:
+      text: "Who is the subject of the contact.*"
     direction: DOWN
     timeout: 20000
     centerElement: true
 - tapOn:
-    text: "Mia Calder.*"
-    childOf:
-      id: "visit-participants"
-- scrollUntilVisible:
-    element:
-      text: "Mia Calder.*"
-      childOf:
-        id: "visit-subjects"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
-- tapOn:
-    text: "Mia Calder.*"
-    childOf:
-      id: "visit-subjects"
+    text: "Mia Calder"
+    below: "Who is the subject of the contact.*"
 - scrollUntilVisible:
     element:
       text: "Completed"

@@ -44,21 +44,23 @@ tags:
 - tapOn:
     text: "Drawn signature"
     optional: true
+# The pad itself (its label ends "Signature pad. Draw the signature with a finger."), not the
+# heading above it that starts with the same words.
 - scrollUntilVisible:
     element:
-      text: "Signature drawing area for Grace Okafor.*"
+      text: ".*Signature pad.*"
     direction: DOWN
     timeout: 15000
     centerElement: true
 # Draw the signature with a finger (two strokes).
 - swipe:
     from:
-      text: "Signature drawing area for Grace Okafor.*"
+      text: ".*Signature pad.*"
     direction: RIGHT
     duration: 600
 - swipe:
     from:
-      text: "Signature drawing area for Grace Okafor.*"
+      text: ".*Signature pad.*"
     direction: UP
     duration: 400
 - takeScreenshot: 05-signature-drawn
