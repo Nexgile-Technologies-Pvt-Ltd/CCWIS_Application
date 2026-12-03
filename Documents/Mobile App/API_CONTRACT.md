@@ -247,6 +247,29 @@ At most 25 commands or 1 MB per request (Spec, tech §6.5).
 | `safety.check-in`, `safety.check-out`, `location.track` | Check-in with expected end; check-out; points `{ "time", "latitude", "longitude", "accuracy" }` | Safety service (C14) |
 | `inspection.save` | To be designed | Licensing (C18) |
 
+#### Safety payloads (Proposed; MOB-SAFE-01..03, server change C14)
+
+Safety commands carry `caseRef: null` in the envelope, so a paused or busy case queue never holds them back (tech §6.5 sends safety events first); the case is named in the payload. `recordId` is the visit's check-in id (a UUIDv7 made on the device), or the emergency's id.
+
+```json
+{ "type": "safety.check-in", "recordId": "<check id>", "caseRef": null,
+  "payload": { "caseKind": "cps", "caseId": "<case uuid>", "checkedInAt": "2026-12-03T09:00:00-06:00", "expectedEndAt": "2026-12-03T10:00:00-06:00", "locationConsent": true } }
+
+{ "type": "safety.check-out", "recordId": "<check id>", "caseRef": null, "dependsOn": ["<check-in command id>"],
+  "payload": { "checkedOutAt": "2026-12-03T09:52:00-06:00" } }
+
+{ "type": "location.track", "recordId": "<check id>", "caseRef": null, "dependsOn": ["<check-in command id>"],
+  "payload": { "reason": "tracking", "activityId": "<check id>", "points": [{ "time": "2026-12-03T09:05:00-06:00", "latitude": 39.7817, "longitude": -89.6501, "accuracy": 12.3 }] } }
+
+{ "type": "location.track", "recordId": "<emergency id>", "caseRef": null, "dependsOn": [],
+  "payload": { "reason": "emergency", "emergencyId": "<emergency id>", "activityId": "<check id or null>", "called": "911", "points": [] } }
+```
+
+- CCWIS alerts the case's supervisor when `expectedEndAt` passes with no check-out, including at once when a check-in arrives already overdue (the device's first connection).
+- `reason: "emergency"` alerts the supervisor once per `emergencyId`; later commands for the same emergency add positions. `called` is `"911"`, `"supervisor"` or null. `points` may be empty when the device has no position.
+- `reason: "tracking"` is accepted only for a check-in with `locationConsent: true`, and only for points between check-in and check-out (MOB-SEC-11). Otherwise 422 with detail code `NO_CONSENT`.
+- The alerts are in-app notifications with types `safety-overdue` and `safety-emergency` (new keys for CCWIS's `notification-type` table), pushed as in §10.
+
 Approval decisions are not commands. Approve or return is an online call to the existing `POST /api/v1/work/approvals/:id/decide` with `If-Match` and body `{ "decision": "approve" | "return", "note"?: "…" }` (Code: `apps/api/src/modules/workflow/internal/work.controller.ts:14–15, 141`).
 
 ### 8.3 Results (Spec, tech §6.4 and §12.1)
@@ -295,6 +318,12 @@ Approval decisions are not commands. Approve or return is an online call to the 
 → `200` `{ "deviceId": "…", "status": "active" }`
 
 The push token is the native APNs or FCM token (Docs: `expo-notifications` `getDevicePushTokenAsync`). No case data is ever sent in a push (MOB-SEC-05).
+
+### Push (Proposed; server change C10)
+
+- CCWIS sends pushes to the native token through APNs and FCM. The text is only "New item" (decision D15 as the specification recommends) and the data is empty, so a push only wakes the app; opening it syncs and the item shows after unlock (MOB-NOTE-02, -03).
+- Android channel id `ccwis-alerts` (high importance, content hidden on a locked screen). Emergency reports use high priority (BA1072).
+- A device whose status is not `active` gets no push.
 
 ## 11. Sign-in (Spec, tech §8.1)
 
