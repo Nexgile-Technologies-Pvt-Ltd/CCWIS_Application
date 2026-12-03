@@ -39,6 +39,9 @@ export const routes = {
   mediaAudio: (t: MediaTarget) => `/media/audio?${q(targetParams(t))}`,
   attachment: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}`,
   annotate: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}/annotate`,
+  // Case documents kept on the device (MOB-BRF-03) and the in-app viewer for a kept document.
+  caseDocuments: (kind: CaseKind, caseId: string) => `/media/documents?${q({ kind, caseId })}`,
+  keptDocument: (documentId: string) => `/media/documents/${encodeURIComponent(documentId)}`,
   // Forms (MOB-FORM, MOB-APPR, MOB-SIG)
   assessments: (kind: CaseKind, caseId: string) => `/forms/assessments?${q({ kind, caseId })}`,
   startAssessment: (kind: CaseKind, caseId: string) => `/forms/assessments/start?${q({ kind, caseId })}`,

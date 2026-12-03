@@ -15,6 +15,7 @@ import { DueLine } from '../shell/parts';
 import { useReadAloud } from '@/features/visits/hooks';
 import { intakeSummarySpeechText } from '@/features/visits/read-aloud/speech-text';
 import { ReadAloudButton } from '@/features/visits/ui/ReadAloudButton';
+import { PersonAvatar } from '@/features/media/ui/person';
 
 /**
  * Case summary, read-only offline (MOB-SUM-01..05): header, key dates, what is due, warnings and
@@ -199,6 +200,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
                 p.addresses?.some((a) => a.confidential) ? 'Confidential address' : null,
                 p.alerts?.length ? plural(p.alerts.length, 'alert') : null,
               ]}
+              trailing={p.photoDocumentId ? <PersonAvatar personId={p.personId} photoDocumentId={p.photoDocumentId} name={personName(p)} size={40} /> : null}
               onPress={() => go(routes.person(p.personId, { kind, caseId: id }))}
               last={i === c.people.length - 1}
             />

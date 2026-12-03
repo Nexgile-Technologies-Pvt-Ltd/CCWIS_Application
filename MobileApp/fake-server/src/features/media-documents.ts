@@ -126,7 +126,7 @@ registerRoute((s, req, now) => {
 });
 
 /** The object store's presigned GET: no bearer token; the signature and expiry are checked. */
-registerRaw('/__download/', (s, req, now) => {
+registerRaw('/__download/', (s, req, now): FakeResponse => {
   if (req.method !== 'GET') return { status: 405 };
   const id = req.url.pathname.slice('/__download/'.length);
   const expires = Number(req.url.searchParams.get('expires'));

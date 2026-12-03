@@ -35,4 +35,34 @@ CREATE INDEX media_attachment_state ON attachment (state);
 CREATE INDEX media_annotation_attachment ON annotation (attachment_id);
 `,
   },
+  {
+    id: 'media-002',
+    name: 'case documents and person photos kept on the device',
+    // MOB-BRF-03 (documents the worker selects) and MOB-SUM-02 (permitted person photos). The file is
+    // sealed in the vault; a 'refused' row remembers a photo the worker may not see (no file).
+    sql: `
+CREATE TABLE kept_document (
+  document_id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('document', 'person-photo')),
+  case_kind TEXT,
+  case_id TEXT,
+  person_id TEXT,
+  subject_type TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  category_key TEXT NOT NULL,
+  content_type TEXT NOT NULL,
+  size_bytes INTEGER,
+  sha256 TEXT,
+  vault_path TEXT,
+  wrapped_key TEXT,
+  state TEXT NOT NULL CHECK (state IN ('kept', 'refused')),
+  created_at TEXT,
+  kept_at TEXT NOT NULL,
+  checked_at TEXT NOT NULL
+);
+CREATE INDEX kept_document_case ON kept_document (case_kind, case_id);
+CREATE INDEX kept_document_person ON kept_document (person_id);
+`,
+  },
 ];

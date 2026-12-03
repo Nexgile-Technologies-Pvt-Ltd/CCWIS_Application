@@ -40,11 +40,11 @@ export function useVaultImage(attachmentId: string | null | undefined, which: 'p
 }
 
 export function toDataUri(bytes: Uint8Array, contentType: string): string {
-  return `data:${contentType};base64,${base64(bytes)}`;
+  return `data:${contentType};base64,${bytesToBase64(bytes)}`;
 }
 
-/** Hermes has btoa; build its binary string in chunks so large photos stay fast. */
-function base64(bytes: Uint8Array): string {
+/** Hermes has btoa; build its binary string in chunks so large files stay fast. */
+export function bytesToBase64(bytes: Uint8Array): string {
   const btoa = (globalThis as { btoa?: (s: string) => string }).btoa;
   if (typeof btoa !== 'function') return toBase64(bytes);
   const parts: string[] = [];

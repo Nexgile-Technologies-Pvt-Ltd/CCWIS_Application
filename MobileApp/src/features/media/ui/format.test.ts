@@ -1,5 +1,18 @@
 import { routes } from '@/features/routes';
-import { actionError, annotationStatus, captureTarget, detailsProblems, formatDuration, formatSize, parseCapture, parseTarget, statusShort, statusTone } from './format';
+import {
+  actionError,
+  annotationStatus,
+  captureTarget,
+  detailsProblems,
+  documentTypeLabel,
+  documentViewer,
+  formatDuration,
+  formatSize,
+  parseCapture,
+  parseTarget,
+  statusShort,
+  statusTone,
+} from './format';
 
 /** Parses a route string the way Expo Router hands the screen its search params. */
 function paramsOf(href: string): Record<string, string> {
@@ -54,5 +67,17 @@ describe('media screen helpers', () => {
     expect(actionError(new Error('anything'))).toBe('That did not work. Try again.');
     expect(detailsProblems('  ', null).map((p) => p.message)).toEqual(['Enter a title.', 'Choose a category.']);
     expect(detailsProblems('Bruise', 'injury-media')).toEqual([]);
+  });
+
+  it('names CCWIS document types and picks their viewer', () => {
+    const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    expect(documentTypeLabel('application/pdf')).toBe('PDF');
+    expect(documentTypeLabel('image/png')).toBe('Photo');
+    expect(documentTypeLabel(docx)).toBe('Word document');
+    expect(documentTypeLabel('text/plain')).toBe('File');
+    expect(documentViewer('application/pdf; charset=binary')).toBe('pdf');
+    expect(documentViewer('image/jpeg')).toBe('image');
+    expect(documentViewer(docx)).toBe('none');
+    expect(documentViewer('image/svg+xml')).toBe('none');
   });
 });

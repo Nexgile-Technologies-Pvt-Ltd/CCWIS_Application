@@ -175,3 +175,22 @@ export function detailsProblems(title: string, category: string | null): FieldPr
     (p) => p.field === 'title' || p.field === 'category',
   );
 }
+
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** The kind of a CCWIS document, from its content type, for the Documents list. */
+export function documentTypeLabel(contentType: string): string {
+  const t = contentType.split(';')[0]!.trim().toLowerCase();
+  if (t === 'application/pdf') return 'PDF';
+  if (t.startsWith('image/')) return 'Photo';
+  if (t === DOCX || t === 'application/msword') return 'Word document';
+  return 'File';
+}
+
+/** How the app's own viewer shows a kept document: PDF pages, an image, or details only (Word). */
+export function documentViewer(contentType: string): 'pdf' | 'image' | 'none' {
+  const t = contentType.split(';')[0]!.trim().toLowerCase();
+  if (t === 'application/pdf') return 'pdf';
+  if (t === 'image/jpeg' || t === 'image/png' || t === 'image/heic' || t === 'image/heif' || t === 'image/webp') return 'image';
+  return 'none';
+}

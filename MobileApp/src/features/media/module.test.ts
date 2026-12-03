@@ -13,10 +13,11 @@ describe('media feature module', () => {
     expect(mediaFeature.onLocked).toBeUndefined();
   });
 
-  it('puts a "Photos and files" button on the case summary', () => {
+  it('puts "Photos and files" and "Documents" buttons on the case summary', () => {
     const actions = mediaFeature.caseActions!({ kind: 'service', id: 'case 7' } as StoredCase);
     expect(actions).toEqual([
       expect.objectContaining({ label: 'Photos and files', href: '/media?kind=service&caseId=case%207&ownerType=case&ownerId=case%207' }),
+      expect.objectContaining({ label: 'Documents', href: '/media/documents?kind=service&caseId=case%207' }),
     ]);
   });
 

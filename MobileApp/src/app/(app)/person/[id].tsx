@@ -6,6 +6,7 @@ import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { recordViewed } from '@/services/audit';
 import { PERSON_ENTITY_TYPE } from '@/services/briefcase';
 import { personSummary, roleLabel } from '@/services/summary';
+import { PersonAvatar, PersonPhotoNote } from '@/features/media/ui/person';
 import { birthAndAge, personName } from '@/screens/format';
 import { Badge, Banner, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
 
@@ -44,9 +45,7 @@ export default function PersonRoute() {
       <Stack.Screen options={{ title: name }} />
       <Card>
         <View style={styles.head}>
-          <View style={styles.avatar} accessible={false}>
-            <Icon name="account" size={36} color={colors.primary} />
-          </View>
+          <PersonAvatar personId={p.personId} photoDocumentId={p.photoDocumentId} name={name} size={72} />
           <View style={styles.flex}>
             <Text variant="heading">{name}</Text>
             {p.person?.personNumber ? <Text muted>{`Person ${p.person.personNumber}`}</Text> : null}
@@ -55,11 +54,7 @@ export default function PersonRoute() {
         <KeyValue label="Date of birth" value={birthAndAge(p.person?.birthDate, data.now, tz) ?? 'Not recorded'} />
         {p.person?.sex ? <KeyValue label="Sex" value={p.person.sex} /> : null}
         {p.person?.county ? <KeyValue label="County" value={p.person.county} /> : null}
-        {p.photoDocumentId ? (
-          <Text variant="small" muted>
-            A photo is on file in CCWIS (person-photo category permitted).
-          </Text>
-        ) : null}
+        <PersonPhotoNote personId={p.personId} photoDocumentId={p.photoDocumentId} />
       </Card>
 
       {p.alerts && p.alerts.length > 0 ? (
@@ -133,7 +128,6 @@ export default function PersonRoute() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
 });
