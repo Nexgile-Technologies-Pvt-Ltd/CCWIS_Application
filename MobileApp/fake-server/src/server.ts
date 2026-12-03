@@ -2,11 +2,23 @@ import { createHash } from 'node:crypto';
 import type { CaseKind, ChangesRequest, CommandEnvelope, CommandResult, ReferenceTable } from '../../src/core/api/types';
 import { CORRELATION_RE } from '../../src/core/util/ids';
 import { toZonedIso } from '../../src/core/util/time';
+// Hooks first, so a feature can register while it loads (features may import them from here or ./hooks).
+/* eslint-disable import/first */
+export {
+  registerAdmin,
+  registerApprovalKind,
+  registerTick,
+  type AdminHandler,
+  type ApprovalKindHandler,
+  type FakeResponse,
+  type TickHandler,
+} from './hooks';
+import { adminHandlers, approvalKinds, ticks, type FakeResponse } from './hooks';
 import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
 import { seedState } from './seed';
-import { DEFAULT_SWITCHES, type FakeApproval, type FakeState, type FakeUser } from './state';
+import { DEFAULT_SWITCHES, type FakeState, type FakeUser } from './state';
 import {
   approvalsFor,
   caseContacts,
@@ -29,14 +41,6 @@ export interface FakeRequest {
   body: Uint8Array;
 }
 
-export interface FakeResponse {
-  status: number;
-  headers?: Record<string, string>;
-  body?: string | Uint8Array | object;
-  /** Simulate a lost response or no network: the connection is dropped. */
-  drop?: boolean;
-}
-
 export interface FakeServerOptions {
   state?: FakeState;
   now?: () => number;
@@ -46,33 +50,6 @@ export interface FakeServerOptions {
 
 const API = '/api/v1';
 
-/** What a decision does to the item itself (an assessment approved or returned...). Features register their kinds. */
-export type ApprovalKindHandler = (
-  state: FakeState,
-  row: FakeApproval,
-  decision: 'approve' | 'return',
-  note: string | null,
-  user: FakeUser,
-  now: number,
-) => unknown;
-const approvalKinds = new Map<string, ApprovalKindHandler>();
-
-/** Runs before every API request: time-based server behaviour (overdue check-outs, timers...). */
-export type TickHandler = (state: FakeState, now: number) => void;
-const ticks: TickHandler[] = [];
-export function registerTick(handler: TickHandler): void {
-  ticks.push(handler);
-}
-
-/** A feature's own test switches under /__fake/<prefix>/...; return undefined to pass. */
-export type AdminHandler = (state: FakeState, req: { method: string; sub: string; body: Record<string, unknown> }, now: number) => FakeResponse | undefined;
-const adminHandlers: AdminHandler[] = [];
-export function registerAdmin(handler: AdminHandler): void {
-  adminHandlers.push(handler);
-}
-export function registerApprovalKind(kind: string, handler: ApprovalKindHandler): void {
-  approvalKinds.set(kind, handler);
-}
 const MAX_COMMANDS = 25;
 const MAX_BATCH_BYTES = 1024 * 1024;
 

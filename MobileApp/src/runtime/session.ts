@@ -91,6 +91,8 @@ export interface SessionDeps {
   hooks?: () => ServiceHooks;
   fileStep?: () => FileStep | undefined;
   registration(deviceId: string): Promise<DeviceRegistration>;
+  /** Unsent work outside the outbox (for example a file upload in progress), counted for sign-out (MOB-AUTH-05, -06). */
+  extraUnsent?: (db: Database) => Promise<number>;
   deviceNow?: () => number;
   /** Timers for the engine and the inactivity check (tests pass manual timers). */
   setTimer?: (fn: () => void, ms: number) => unknown;
@@ -250,7 +252,7 @@ export class SessionController {
 
     if (existing && hasKey && existing.userId !== account.userId) {
       // A shared device changes user only after the previous user's work is sent (MOB-AUTH-06).
-      const unsent = this.open ? await outbox.allUnsentCount(this.open.db) : Number((await this.deps.keyStore.get(KEYS.unsentCount)) ?? '0');
+      const unsent = this.open ? await this.countUnsent(this.open.db) : Number((await this.deps.keyStore.get(KEYS.unsentCount)) ?? '0');
       if (unsent > 0) {
         await this.deps.oidc.revoke(r.tokens.refreshToken ?? r.tokens.accessToken).catch(() => undefined);
         this.set({
@@ -302,11 +304,20 @@ export class SessionController {
     await this.deps.deleteDatabase();
     await this.deps.files.removeAll();
     await this.keys.protect(dataKey, pin, biometric);
+    this.set({ biometricEnabled: biometric });
     await this.deps.keyStore.set(KEYS.account, JSON.stringify(account));
     await this.deps.keyStore.set(KEYS.unsentCount, '0');
     await this.renewWindow(boot.settings);
     await this.openStore(dataKey, account, { firstSync: true });
     return true;
+  }
+
+  /** Settings: allow or stop biometric unlock (MOB-AUTH-02). The PIN always works. */
+  async setBiometric(on: boolean): Promise<void> {
+    if (this.state.phase !== 'unlocked' || !this.dataKey) return;
+    if (on) await this.keys.enableBiometric(this.dataKey);
+    else await this.keys.disableBiometric();
+    this.set({ biometricEnabled: await this.keys.biometricEnabled() });
   }
 
   // ----- unlock (MOB-AUTH-02) --------------------------------------------------------------------------
@@ -560,7 +571,7 @@ export class SessionController {
   async lock(): Promise<void> {
     const open = this.open;
     if (!open || this.state.phase !== 'unlocked') return;
-    const unsent = await outbox.allUnsentCount(open.db).catch(() => null);
+    const unsent = await this.countUnsent(open.db).catch(() => null);
     if (unsent !== null) await this.deps.keyStore.set(KEYS.unsentCount, String(unsent));
     const clearT = this.deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
     if (this.inactivityTimer) clearT(this.inactivityTimer);
@@ -574,7 +585,7 @@ export class SessionController {
   async closeStore(): Promise<void> {
     const open = this.open;
     if (!open) return;
-    const unsent = await outbox.allUnsentCount(open.db).catch(() => null);
+    const unsent = await this.countUnsent(open.db).catch(() => null);
     if (unsent !== null) await this.deps.keyStore.set(KEYS.unsentCount, String(unsent));
     open.engine.stop();
     this.open = null;
@@ -585,10 +596,15 @@ export class SessionController {
 
   // ----- sign-out and erase (MOB-AUTH-05, MOB-SEC-03) --------------------------------------------------
 
+  private async countUnsent(db: Database): Promise<number> {
+    const extra = this.deps.extraUnsent ? await this.deps.extraUnsent(db).catch(() => 0) : 0;
+    return (await outbox.allUnsentCount(db)) + extra;
+  }
+
   /** Number of unsent items; sign-out is refused while it is above zero. */
   async unsentCount(): Promise<number> {
     if (!this.open) return Number((await this.deps.keyStore.get(KEYS.unsentCount)) ?? '0');
-    return outbox.allUnsentCount(this.open.db);
+    return this.countUnsent(this.open.db);
   }
 
   async signOut(): Promise<{ ok: true } | { ok: false; unsent: number }> {
