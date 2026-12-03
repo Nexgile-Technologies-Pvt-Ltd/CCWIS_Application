@@ -1,0 +1,55 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { colors, radius, space } from '../theme';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+/**
+ * A 6-digit PIN pad with large keys (at least 64 dp), dots for entered digits and a delete key.
+ * Each key has a spoken label; the dots announce how many digits are entered, never which.
+ */
+export function PinPad({ value, onChange, length = 6, disabled }: { value: string; onChange: (v: string) => void; length?: number; disabled?: boolean }) {
+  const press = (d: string) => {
+    if (disabled) return;
+    if (d === 'del') onChange(value.slice(0, -1));
+    else if (value.length < length) onChange(value + d);
+  };
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.dots} accessible accessibilityLabel={`${value.length} of ${length} digits entered`}>
+        {Array.from({ length }, (_, i) => (
+          <View key={i} style={[styles.dot, i < value.length ? styles.dotOn : null]} />
+        ))}
+      </View>
+      <View style={styles.grid}>
+        {keys.map((k, i) =>
+          k === '' ? (
+            <View key={i} style={styles.key} />
+          ) : (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={k === 'del' ? 'Delete last digit' : k}
+              disabled={disabled}
+              onPress={() => press(k)}
+              style={({ pressed }) => [styles.key, styles.keyFace, pressed ? styles.keyPressed : null]}
+            >
+              {k === 'del' ? <Icon name="backspace-outline" size={26} /> : <Text variant="title">{k}</Text>}
+            </Pressable>
+          ),
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { alignItems: 'center', gap: space.xl },
+  dots: { flexDirection: 'row', gap: space.md },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.primary },
+  dotOn: { backgroundColor: colors.primary },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', width: 3 * 76 + 2 * space.md, gap: space.md },
+  key: { width: 76, height: 64, alignItems: 'center', justifyContent: 'center' },
+  keyFace: { borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  keyPressed: { backgroundColor: colors.primaryLight },
+});

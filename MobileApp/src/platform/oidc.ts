@@ -59,7 +59,7 @@ export function createOidcClient(cfg: AppConfig): OidcClient {
     },
     async revoke(token) {
       const d = await disc();
-      await AuthSession.revokeAsync({ clientId: cfg.clientId, token, tokenTypeHint: AuthSession.TokenTypeHint.RefreshToken }, d);
+      await AuthSession.revokeAsync({ clientId: cfg.clientId, token, tokenTypeHint: 'refresh_token' as AuthSession.TokenTypeHint }, d);
     },
   };
 }
