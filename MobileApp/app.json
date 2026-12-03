@@ -31,7 +31,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -68,7 +73,7 @@
         "expo-camera",
         {
           "cameraPermission": "Take photos, videos and scans for a case. They stay inside this app.",
-          "microphonePermission": "Record sound with a video for a case.",
+          "microphonePermission": "Record sound with a video, or dictate a note with talk-to-text. Recordings stay inside this app.",
           "recordAudioAndroid": true,
           "barcodeScannerEnabled": false
         }
@@ -76,7 +81,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Record interview audio for a case, with consent."
+          "microphonePermission": "Record sound with a video, or dictate a note with talk-to-text. Recordings stay inside this app.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [
@@ -86,7 +93,10 @@
           "locationAlwaysAndWhenInUsePermission": "Keep sharing your location with your supervisor while a field visit you started is in progress.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true
+          "isAndroidForegroundServiceEnabled": true,
+          "locationAlwaysPermission": "Keep sharing your location with your supervisor while a field visit you started is in progress.",
+          "locationFullAccuracyPermission": "Share your precise location with your supervisor during a field visit you start.",
+          "motionUsagePermission": false
         }
       ],
       "expo-background-task",
@@ -95,7 +105,7 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Dictate notes with talk-to-text.",
+          "microphonePermission": "Record sound with a video, or dictate a note with talk-to-text. Recordings stay inside this app.",
           "speechRecognitionPermission": "Turn your speech into note text."
         }
       ],
