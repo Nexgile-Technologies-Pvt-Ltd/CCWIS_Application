@@ -151,6 +151,8 @@ export interface FakeSwitches {
   latencyMs: number;
   /** Server clock offset from the host clock, ms (device clock skew tests). */
   clockOffsetMs: number;
+  /** Commands taken per request before answering 413, at most the contract's 25 (batch-size tests). */
+  maxCommandsPerRequest: number;
 }
 
 export const DEFAULT_SWITCHES: FakeSwitches = {
@@ -160,6 +162,7 @@ export const DEFAULT_SWITCHES: FakeSwitches = {
   serverErrors: false,
   latencyMs: 0,
   clockOffsetMs: 0,
+  maxCommandsPerRequest: 25,
 };
 
 export interface OAuthCode {

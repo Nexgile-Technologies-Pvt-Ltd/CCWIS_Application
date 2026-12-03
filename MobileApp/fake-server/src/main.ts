@@ -11,7 +11,8 @@ import type { FakeState } from './state';
  * restarts; `npm run fake-server:reset` starts fresh.
  */
 const PORT = Number(process.env['FAKE_CCWIS_PORT'] ?? 4400);
-const DATA = join(__dirname, '..', 'data', 'state.json');
+// FAKE_CCWIS_DATA lets the end-to-end tests run their own server without touching the developer's data.
+const DATA = process.env['FAKE_CCWIS_DATA'] ?? join(__dirname, '..', 'data', 'state.json');
 
 if (process.argv.includes('--reset') && existsSync(DATA)) rmSync(DATA);
 

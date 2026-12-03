@@ -29,6 +29,8 @@ export const KEYS = {
   offlineWindowEnd: 'ccwis.offline-window-end',
   /** Unsent item count at the last lock, so a shared device knows before unlock (MOB-AUTH-06). */
   unsentCount: 'ccwis.unsent-count',
+  /** CCWIS revoked this device: the store stays closed until an online sign-in CCWIS accepts. Not secret. */
+  deviceRevoked: 'ccwis.device-revoked',
 } as const;
 
 /** Placeholder until State security sets D7; shown to the worker with the unsent count. */
@@ -168,6 +170,7 @@ export class KeyManager {
     await this.store.delete(KEYS.account);
     await this.store.delete(KEYS.offlineWindowEnd);
     await this.store.delete(KEYS.unsentCount);
+    await this.store.delete(KEYS.deviceRevoked);
     await this.store.set(KEYS.failedUnlocks, '0');
   }
 }

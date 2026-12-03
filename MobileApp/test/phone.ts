@@ -35,7 +35,8 @@ export function memoryFiles(): FileStore {
   };
 }
 
-export function phone(server: FakeServer, user: { name: string }) {
+/** `extra` adds or replaces session dependencies, e.g. the feature hooks the app wires in src/runtime/app-session.ts. */
+export function phone(server: FakeServer, user: { name: string }, extra: Partial<SessionDeps> = {}) {
   let stored: { key: string; driver: SqlDriver } | null = null;
   let deviceTime = Date.now();
   const oidc: OidcClient = {
@@ -87,6 +88,7 @@ export function phone(server: FakeServer, user: { name: string }) {
       return fn;
     },
     clearTimer: () => {},
+    ...extra,
   };
   const ph = {
     session: new SessionController(deps),

@@ -22,7 +22,7 @@ export async function uiEvent(
   ctx: ServiceContext,
   event: string,
   entityType: string,
-  entityId: string | null,
+  entityId: string,
   caseRef: { kind: CaseKind; id: string } | null = null,
 ): Promise<void> {
   await logEvent(ctx, 'ui.event', { entityType, entityId, event }, caseRef);
@@ -31,7 +31,8 @@ export async function uiEvent(
 async function logEvent(
   ctx: ServiceContext,
   type: 'record.viewed' | 'ui.event',
-  e: { entityType: string; entityId: string | null; event: string },
+  // CCWIS needs all three (API contract §8: record.viewed, ui.event); an event without an entity is refused.
+  e: { entityType: string; entityId: string; event: string },
   caseRef: { kind: CaseKind; id: string } | null,
 ): Promise<void> {
   const at = toZonedIso(ctx.clock.now(), ctx.timeZone);

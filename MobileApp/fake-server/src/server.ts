@@ -281,7 +281,7 @@ export class FakeServer {
     if (req.method === 'POST' && path === '/mobile/commands') {
       const commands = (body as { commands?: CommandEnvelope[] } | undefined)?.commands;
       if (!Array.isArray(commands)) return errorResponse(422, 'VALIDATION_FAILED', 'Send { commands: [...] }.', correlationId);
-      if (commands.length > MAX_COMMANDS || req.body.length > MAX_BATCH_BYTES)
+      if (commands.length > Math.min(MAX_COMMANDS, this.state.switches.maxCommandsPerRequest) || req.body.length > MAX_BATCH_BYTES)
         return errorResponse(413, 'PAYLOAD_TOO_LARGE', 'Send at most 25 commands or 1 MB per request.', correlationId);
       const results: CommandResult[] = commands.map((env) => runCommand(ctx, env));
       if (this.state.switches.loseResponses > 0) {
