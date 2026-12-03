@@ -29,4 +29,27 @@ export const routes = {
   bodyDiagramEdit: (diagramId: string) => `/body-diagram/${encodeURIComponent(diagramId)}`,
   bodyDiagramMark: (diagramId: string, markerId: string) =>
     `/body-diagram/${encodeURIComponent(diagramId)}/mark/${encodeURIComponent(markerId)}`,
+  // Media (MOB-ATT). `owner` is what the files belong to: 'contact' (a note), 'case', 'person', or a
+  // feature's own type such as 'body-marker'. Capture screens go back when the file is saved.
+  media: (t: MediaTarget) => `/media?${q(targetParams(t))}`,
+  // `category` and `title` preset the form (the worker can still edit the title); `prompt` is shown
+  // above the viewfinder, for example the body diagram's scale-reference reminder.
+  mediaCamera: (t: MediaTarget & { mode?: 'photo' | 'video'; category?: string; title?: string; prompt?: string }) =>
+    `/media/camera?${q({ ...targetParams(t), mode: t.mode, category: t.category, title: t.title, prompt: t.prompt })}`,
+  mediaAudio: (t: MediaTarget) => `/media/audio?${q(targetParams(t))}`,
+  attachment: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}`,
+  annotate: (attachmentId: string) => `/media/${encodeURIComponent(attachmentId)}/annotate`,
 } as const;
+
+export interface MediaTarget {
+  kind: CaseKind;
+  caseId: string;
+  ownerType: string;
+  ownerId: string;
+  /** A heading for the list, for example "Home visit, 3 Dec" (no case data in logs; screens only). */
+  label?: string;
+}
+
+function targetParams(t: MediaTarget): Record<string, string | undefined> {
+  return { kind: t.kind, caseId: t.caseId, ownerType: t.ownerType, ownerId: t.ownerId, label: t.label };
+}

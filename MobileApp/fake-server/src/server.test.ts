@@ -68,7 +68,7 @@ describe('fake CCWIS server', () => {
       baseVersion: null,
       capturedAt: new Date().toISOString(),
       deviceClockOffsetMs: 0,
-      payload: { subjectType: 'investigation', subjectId: c.id, category: 'visit', title: 'Signed plan', fileName: 'plan.pdf', contentType: 'application/pdf', sizeBytes: bytes.length, sha256: sha },
+      payload: { subjectType: c.kind === 'cps' ? 'investigation.case' : 'casework.service-case', subjectId: c.id, category: 'case-records', title: 'Signed plan', fileName: 'plan.pdf', contentType: 'application/pdf', sizeBytes: bytes.length, sha256: sha },
     };
     const r = await (await s.fetch(`${O}/api/v1/mobile/commands`, { method: 'POST', headers: h, body: JSON.stringify({ commands: [attach] }) })).json();
     expect(r.results[0].result).toBe('applied');
