@@ -235,7 +235,10 @@ export async function searchCcwis(ctx: ServiceContext, api: MobileApi, query: st
     const r = await api.search(q);
     if (r.available === false) return { ok: false, message: 'Search in CCWIS is not available right now.' };
     const held = new Set((await brief.listCases(ctx.db)).map((c) => c.id));
-    await uiEvent(ctx, 'search', 'search', null);
+    // Not logged as a ui.event: a search names no record, and CCWIS refuses an audit event without an
+    // entity id (API contract §8; audit.entity_id is not null), which left the event stuck in Needs
+    // attention and blocked sign-out. CCWIS does not log searches either: "Lists and searches are not
+    // logged" (SourceCode apps/api/src/modules/audit/audit.api.ts). The query reached CCWIS online.
     return { ok: true, hits: r.hits.map((h) => ({ ...h, onDevice: h.onDevice ?? held.has(h.id) })) };
   } catch (e) {
     return { ok: false, message: onlineMessage(e) };

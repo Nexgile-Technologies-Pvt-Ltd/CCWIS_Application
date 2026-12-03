@@ -9,6 +9,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:e2e": "jest test/e2e",
     "lint": "expo lint",
     "fake-server": "tsx fake-server/src/main.ts",
     "fake-server:reset": "tsx fake-server/src/main.ts --reset"

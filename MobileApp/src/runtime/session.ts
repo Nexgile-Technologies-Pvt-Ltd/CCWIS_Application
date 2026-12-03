@@ -61,6 +61,8 @@ export interface SessionState {
   offlineWindowEnd: number | null;
   /** Set once after a crypto-erase, so the sign-in screen can say why. */
   erasedReason: 'wipe' | 'failed-unlocks' | 'sign-out' | 'user-change' | null;
+  /** CCWIS revoked this device: the sign-in screen says so; the encrypted work stays on the device. */
+  deviceRevoked: boolean;
 }
 
 export interface OidcTokens {
@@ -127,7 +129,11 @@ const initial: SessionState = {
   needsSignIn: false,
   offlineWindowEnd: null,
   erasedReason: null,
+  deviceRevoked: false,
 };
+
+/** Sign-in refused because CCWIS does not let this device in (revoked, or still flagged for wipe). */
+export const DEVICE_NOT_ALLOWED = 'This device is not allowed to use CCWIS. Contact the service desk.';
 
 export class SessionController {
   private state: SessionState = initial;
@@ -210,10 +216,13 @@ export class SessionController {
 
   private async toLocked(account: Account, message: string | null = null): Promise<void> {
     const end = Number((await this.deps.keyStore.get(KEYS.offlineWindowEnd)) ?? '0');
-    const expired = !end || this.now() > end;
+    const revoked = (await this.deps.keyStore.get(KEYS.deviceRevoked)) === '1';
+    // A revoked device needs an online sign-in that CCWIS accepts, like the end of the offline window.
+    const expired = revoked || !end || this.now() > end;
     if (expired) await this.closeStore();
     this.set({
       phase: expired ? 'expired' : 'locked',
+      deviceRevoked: revoked,
       account,
       biometricEnabled: await this.keys.biometricEnabled(),
       attemptsLeft: await this.keys.attemptsLeft(),
@@ -241,7 +250,7 @@ export class SessionController {
     }
     let boot: BootstrapResponse;
     try {
-      boot = await this.tempApi(r.tokens.accessToken).bootstrap();
+      boot = await (await this.tempApi(r.tokens.accessToken)).bootstrap();
     } catch (e) {
       const forbidden = e instanceof TransportError && e.status === 403;
       this.set({
@@ -253,6 +262,20 @@ export class SessionController {
     const account: Account = { userId: boot.session.userId, displayName: boot.session.displayName, agencyName: boot.session.agencyName };
     const existing = await this.readAccount();
     const hasKey = await this.keys.hasKey();
+
+    // CCWIS's flag for this device (API contract §5; Project Documentation §8.7): on wipe, crypto-erase
+    // at once; revoked (or still flagged), no sign-in. A revoked device keeps its encrypted work.
+    if (boot.device.status !== 'active') {
+      await this.deps.oidc.revoke(r.tokens.refreshToken ?? r.tokens.accessToken).catch(() => undefined);
+      if (boot.device.status === 'wipe' && (hasKey || existing)) await this.eraseAll('wipe');
+      this.set({ busy: false, message: DEVICE_NOT_ALLOWED });
+      return;
+    }
+    if (this.state.deviceRevoked || (await this.deps.keyStore.get(KEYS.deviceRevoked))) {
+      // The agency let this device in again.
+      await this.deps.keyStore.delete(KEYS.deviceRevoked);
+      this.set({ deviceRevoked: false });
+    }
 
     if (existing && hasKey && existing.userId !== account.userId) {
       // A shared device changes user only after the previous user's work is sent (MOB-AUTH-06).
@@ -285,10 +308,6 @@ export class SessionController {
       return;
     }
 
-    if (boot.device.status !== 'active') {
-      this.set({ busy: false, message: 'This device is not allowed to use CCWIS. Contact the service desk.' });
-      return;
-    }
     this.pendingTokens = r.tokens;
     this.pendingBootstrap = boot;
     this.set({ phase: 'set-pin', account, busy: false, message: null, erasedReason: null });
@@ -426,6 +445,7 @@ export class SessionController {
       onWipe: async () => {
         await this.eraseAll('wipe');
       },
+      onRevoked: () => void this.deviceRevoked(),
       onAuthRequired: () => this.set({ needsSignIn: true }),
       ...(this.deps.onPulled ? { onPulled: this.deps.onPulled } : {}),
       onBootstrap: async (b) => {
@@ -482,13 +502,15 @@ export class SessionController {
     engine.trigger('sign-in');
   }
 
-  private tempApi(accessToken: string): MobileApi {
+  /** Before the store opens (sign-in). It sends this device's id so CCWIS answers with its wipe or revoke flag. */
+  private async tempApi(accessToken: string): Promise<MobileApi> {
+    const deviceId = await this.deviceId();
     return new MobileApi({
       baseUrl: this.deps.apiBaseUrl,
       fetch: this.deps.fetch,
       accessToken: () => accessToken,
       refresh: async () => false,
-      deviceId: () => 'unregistered',
+      deviceId: () => deviceId,
       newCorrelationId: () => uuidv7(this.deps.crypto.randomBytes),
       timeoutMs: () => DEFAULT_SETTINGS.requestTimeoutSeconds * 1000,
     });
@@ -608,6 +630,26 @@ export class SessionController {
     if (this.inactivityTimer) clearT(this.inactivityTimer);
     this.inactivityTimer = null;
     open.engine.setForeground(false);
+    this.deps.onLocked?.();
+    await this.toLocked(open.account);
+  }
+
+  /**
+   * CCWIS revoked this device (API contract §5; Spec, tech §12.1): lock and stop syncing, and show the
+   * sign-in screen (Project Documentation §8.7). The store closes with the queued work kept, encrypted;
+   * it opens again only after an online sign-in that CCWIS accepts.
+   */
+  private async deviceRevoked(): Promise<void> {
+    const open = this.open;
+    if (!open) return;
+    await this.deps.keyStore.set(KEYS.deviceRevoked, '1');
+    open.engine.stop();
+    // The sync cycle that saw the flag finishes first; then the store can close.
+    await open.engine.settled();
+    if (this.open !== open) return;
+    const clearT = this.deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
+    if (this.inactivityTimer) clearT(this.inactivityTimer);
+    this.inactivityTimer = null;
     this.deps.onLocked?.();
     await this.toLocked(open.account);
   }

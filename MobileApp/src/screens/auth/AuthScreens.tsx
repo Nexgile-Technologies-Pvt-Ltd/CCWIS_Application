@@ -60,7 +60,11 @@ export function SignInScreen({ expired }: { expired?: boolean }) {
   const session = useSessionController();
   return (
     <AuthFrame>
-      {expired ? (
+      {expired && state.deviceRevoked ? (
+        <Banner tone="error" title="This device can no longer use CCWIS">
+          Your agency stopped this device. Your work is kept on this device, encrypted, and sends once the service desk lets the device in again and you sign in.
+        </Banner>
+      ) : expired ? (
         <Banner tone="warning" title="Connect and sign in">
           {`Your offline time ended${state.offlineWindowEnd ? ` on ${formatDateTime(state.offlineWindowEnd, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : ''}. Your work is kept on this device, encrypted, and sends after you sign in.`}
         </Banner>

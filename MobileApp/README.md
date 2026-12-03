@@ -46,8 +46,25 @@ runs the sign-in page, so sign-in works as it will against the agency identity p
 npm run typecheck   # tsc --noEmit
 npm run lint        # expo lint
 npm test            # Jest: core logic in Node, screens with jest-expo
+npm run test:e2e    # Only the end-to-end tests (also part of npm test)
 npx expo-doctor     # SDK versions and config
 ```
+
+The end-to-end tests in `test/e2e/` run the app against the fake server the way a phone would:
+
+- `session`, `sync` and `features.e2e.test.ts` start the fake server as its own process on a free port
+  with its own data file, and talk to it over HTTP: sign-in through the OIDC pages with PKCE, the
+  session wired as in `src/runtime/app-session.ts`, uploads and downloads through the signed URLs, and
+  server restarts. The test switches (`/__fake`) simulate no network, lost responses, server errors,
+  clock skew, a smaller batch limit, revoked and wiped devices.
+- `journeys.e2e.test.tsx` presses through the real screens (sign-in and PIN, a visit from the Cases tab
+  to CCWIS, Needs attention, choosing a version, low-bandwidth mode, search, a person, lock and
+  sign-out, a revoked device, approvals). The router test harness runs fake timers, so the server runs
+  in-process there.
+
+They do not cover what needs a real phone: the camera, microphone and dictation, the document scanner,
+GPS, push delivery through APNs and FCM, SQLCipher and the Keychain or Keystore, biometrics, and how
+the screens look on a device.
 
 The screen tests in `test/screens/` render the real routes. They run on a small phone (320 x 568),
 a phone in portrait (390 x 844) and landscape (844 x 390), and a tablet in portrait (820 x 1180) and

@@ -52,6 +52,8 @@ export interface SyncDeps {
   files?: FileStep;
   /** CCWIS set this device's wipe flag: crypto-erase at once (Spec, tech §12.1). */
   onWipe?: () => Promise<void>;
+  /** CCWIS revoked this device (API contract §5): the session locks it and stops syncing (Spec, tech §12.1). */
+  onRevoked?: () => void;
   /** The worker must sign in online before the queue can send (401 after one refresh). */
   onAuthRequired?: () => void;
   onBootstrap?: (b: BootstrapResponse) => Promise<void> | void;
@@ -64,6 +66,8 @@ export interface SyncDeps {
 export type Trigger = 'network' | 'foreground' | 'submit' | 'interval' | 'background' | 'manual' | 'sign-in' | 'retry';
 
 const BOOTSTRAP_EVERY_MS = 10 * 60_000;
+/** "At most 25 commands or 1 MB per request" (API contract §8; Spec, tech §6.5). */
+const MAX_COMMANDS_PER_REQUEST = 25;
 const ATTENTION_REFERENCE_AFTER = 5;
 
 export function compareVersions(a: string, b: string): number {
@@ -102,6 +106,8 @@ export class SyncEngine {
   private foreground = true;
   private stopped = false;
   private settingsCache: MobileSettings = DEFAULT_SETTINGS;
+  /** The batch size CCWIS took after answering 413 (Request too large), kept for later cycles. */
+  private batchCap: number | null = null;
 
   constructor(private readonly deps: SyncDeps) {}
 
@@ -201,6 +207,8 @@ export class SyncEngine {
 
   /** Runs one sync cycle; a call while one runs asks for another pass after it. */
   syncNow(reason: Trigger = 'manual'): Promise<void> {
+    // Stopped: the store is closed or erased (lock past the window, sign-out, wipe). Nothing to do.
+    if (this.stopped) return Promise.resolve();
     if (this.running) {
       this.again = true;
       return this.running;
@@ -254,9 +262,15 @@ export class SyncEngine {
       this.failures += 1;
       this.schedule(fullJitterMs(this.failures, s.backoffMinSeconds, s.backoffMaxSeconds, this.deps.random));
     } finally {
-      await this.refreshCounts();
+      // A wipe, a revoke or a sign-out can stop the engine and close the store during the cycle.
+      if (!this.stopped) await this.refreshCounts().catch(() => undefined);
       this.set({ syncing: false, progress: null });
     }
+  }
+
+  /** Resolves when the cycle in progress, if any, has finished. */
+  async settled(): Promise<void> {
+    await this.running?.catch(() => undefined);
   }
 
   private offline(s: MobileSettings): void {
@@ -309,6 +323,7 @@ export class SyncEngine {
     }
     if (b.device.status === 'revoked') {
       this.set({ blocked: 'revoked' });
+      this.deps.onRevoked?.();
       return false;
     }
     if (compareVersions(this.deps.appVersion, b.minimumAppVersion) < 0) {
@@ -323,7 +338,9 @@ export class SyncEngine {
   private async push(s: MobileSettings): Promise<boolean> {
     const db = this.deps.db;
     const exclude = new Set<string>();
-    let maxCommands = s.batchMaxCommands;
+    // At most 25 commands per request whatever the setting says (API contract §8), and no more than
+    // CCWIS last took after a 413.
+    let maxCommands = Math.max(1, Math.min(s.batchMaxCommands, MAX_COMMANDS_PER_REQUEST, this.batchCap ?? Infinity));
     let sent = 0;
     const startCounts = await outbox.counts(db);
     let total = startCounts.queued;
@@ -352,6 +369,14 @@ export class SyncEngine {
       try {
         response = await this.deps.api.commands(batch.map(outbox.toEnvelope));
       } catch (e) {
+        if (e instanceof TransportError && e.status === 413 && batch.length > 1) {
+          // Too large for CCWIS: the same commands go again at once in smaller batches. Nothing was
+          // applied, so no attempt is counted and nothing waits for a backoff (API contract §8).
+          for (const item of batch) await outbox.markRetry(db, item.commandId, null, nowIso, { countAttempt: false });
+          maxCommands = Math.max(1, Math.floor(batch.length / 2));
+          this.batchCap = maxCommands;
+          continue;
+        }
         await this.requeue(batch, e, s);
         if (e instanceof TransportError) {
           if (e.unreachable) {
@@ -361,10 +386,6 @@ export class SyncEngine {
           if (e.status === 401) {
             this.authRequired();
             return false;
-          }
-          if (e.status === 413 && maxCommands > 1) {
-            maxCommands = Math.max(1, Math.floor(maxCommands / 2));
-            continue;
           }
         }
         throw e;

@@ -25,7 +25,9 @@ export function registerMediaHandlers(registry: HandlerRegistry): void {
         { state: 'upload', documentId: rec.documentId ?? rec.id ?? a.id, uploadUrl: rec.uploadUrl ?? null, uploadExpiresAt: rec.uploadUrl ? expires : null },
         now,
       );
-      await repo.updateMediaFile(tx, a.id, { uploadAttempts: 0, nextUploadAt: null, lastError: null });
+      // "Send now" on a held file (the sync center's "Send held files now" marks the outbox item) also
+      // releases its upload, which low-bandwidth mode would otherwise hold again (MOB-ATT-08).
+      await repo.updateMediaFile(tx, a.id, { uploadAttempts: 0, nextUploadAt: null, lastError: null, ...(item.sendNow ? { sendNow: true } : {}) });
     },
     async onAttention(tx, item, result, now) {
       await refuse(tx, item.recordId, result, now);
