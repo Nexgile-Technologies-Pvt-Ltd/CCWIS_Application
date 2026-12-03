@@ -18,6 +18,8 @@ export interface VisitReminders {
   /** Schedules the reminder; returns its id, or null when notifications are not allowed. */
   schedule(at: number, checkId: string): Promise<string | null>;
   cancel(reminderId: string): Promise<void>;
+  /** Removes every visit reminder (sign-out or erase: the visits they belong to are gone). */
+  cancelAll?(): Promise<void>;
 }
 
 /** MOB-SAFE-03: location during a field activity (expo-location with a background task). */

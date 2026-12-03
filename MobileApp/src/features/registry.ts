@@ -13,8 +13,9 @@ import { mediaFeature } from './media';
 import { bodyDiagramFeature } from './body-diagram';
 import { formsFeature } from './forms';
 import { safetyFeature } from './safety';
+import { notificationsFeature } from './notifications';
 
-export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature];
+export const FEATURES: readonly FeatureModule[] = [visitsFeature, mediaFeature, bodyDiagramFeature, formsFeature, safetyFeature, notificationsFeature];
 
 // A case leaves the device only after the files a feature is still sending for it (MOB-BRF-05).
 for (const f of FEATURES) if (f.caseHasUnsent) registerCaseUnsentCheck(f.caseHasUnsent.bind(f));
