@@ -25,14 +25,16 @@ appId: org.example.ccwisfield
           direction: DOWN
           timeout: 20000
       # The tab bar sits below the screen's scroll area, and iOS reports an item clipped under it as on
-      # screen, so a tap there opened a tab (iPhone run on ce16595, "Home visit"). Slow drags (no
-      # fling) move the page up until the item starts above the bar. Each check is a match when the
-      # item is clear (quick), so a scroll that needs no drag takes no longer.
+      # screen, so a tap there opened a tab (iPhone runs on ce16595 and 8b3e9b5, "Home visit"). Maestro
+      # compares top edges, so the reference is a line a row above the bar (test builds only,
+      # FloatingNavigation): an item that starts above it has its middle, where the tap goes, clear
+      # of the bar. Slow drags (no fling) move the page up until it does. Each check is a match when
+      # the item is clear (quick), so a scroll that needs no drag takes no longer.
       - evalScript: ${output.underTabBar = false}
       - runFlow:
           when:
             visible:
-              id: floating-navigation
+              id: above-floating-navigation
           commands:
             - evalScript: ${output.underTabBar = true}
             - runFlow:
@@ -40,7 +42,7 @@ appId: org.example.ccwisfield
                   visible:
                     text: ${TEXT}
                     above:
-                      id: floating-navigation
+                      id: above-floating-navigation
                 commands:
                   - evalScript: ${output.underTabBar = false}
       - repeat:
@@ -57,7 +59,7 @@ appId: org.example.ccwisfield
                   visible:
                     text: ${TEXT}
                     above:
-                      id: floating-navigation
+                      id: above-floating-navigation
                 commands:
                   - evalScript: ${output.underTabBar = false}
 - waitForAnimationToEnd:
