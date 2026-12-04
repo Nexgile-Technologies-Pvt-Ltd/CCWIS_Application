@@ -72,6 +72,12 @@ tags:
             TEXT: "Choose a file"
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
+      # The title field also reads "Bedroom", so the flow waits for the app to say the file is
+      # saved: encrypting it took long enough on a slow runner (run 26) that the restart below
+      # came first and the file was never kept.
+      - extendedWaitUntil:
+          visible: ".*Saved in this app.*"
+          timeout: 60000
 # The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).
 - extendedWaitUntil:
     visible: "Bedroom"
