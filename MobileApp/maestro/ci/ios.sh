@@ -70,8 +70,14 @@ else
 fi
 
 # Settings opened and closed once, so the simulator has finished starting its system apps before
-# Maestro's driver starts.
-xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
+# Maestro's driver starts. On a slow runner the launch itself waited 11 minutes (run 15), and
+# Maestro's driver then started at once; it is given at most 15 minutes.
+START=$SECONDS
+xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1 &
+WARM=$!
+for _ in $(seq 180); do kill -0 "$WARM" 2>/dev/null || break; sleep 5; done
+kill "$WARM" 2>/dev/null || true
+echo "Settings opened on the simulator after $((SECONDS - START)) s."
 sleep 5
 xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
 
