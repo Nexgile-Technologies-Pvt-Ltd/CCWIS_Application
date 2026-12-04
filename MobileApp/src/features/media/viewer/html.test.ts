@@ -1,4 +1,5 @@
 import { allowOnlyTheViewer, parseViewerMessage, pdfViewerHtml } from './html';
+import { darkColors } from '@/ui/tokens';
 import { PDFJS_VERSION } from './pdfjs.generated';
 
 describe('in-app PDF viewer page', () => {
@@ -28,6 +29,16 @@ describe('in-app PDF viewer page', () => {
   it('bundles a pinned pdf.js', () => {
     expect(PDFJS_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pdfViewerHtml()).toBe(html);
+  });
+
+  it('keeps the pages white and puts them on a backdrop that follows the appearance', () => {
+    const dark = pdfViewerHtml('dark');
+    expect(html).toContain('html, body { margin: 0; background: #f0f0f0;');
+    expect(dark).toContain(`html, body { margin: 0; background: ${darkColors.background};`);
+    for (const page of [html, dark]) expect(page).toContain('.page { position: relative; width: 100%; background: #fff;');
+    // The dark page differs only in its backdrop: the same locked-down viewer.
+    expect(dark.replace(darkColors.background, '#f0f0f0')).toBe(html);
+    expect(pdfViewerHtml('dark')).toBe(dark);
   });
 
   it('reads only the messages the page sends', () => {

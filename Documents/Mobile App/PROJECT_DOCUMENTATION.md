@@ -567,6 +567,7 @@ Targets for agreement, measured on a reference device list the agency approves (
 | Touch and gestures | Touch targets of at least 44 by 44 points on iOS and 48 by 48 dp on Android; every gesture also has a button | MA11 a |
 | Device capabilities | Camera, microphone, location and biometrics ask permission when first needed, and each has a fallback: type the address, use the PIN, attach a file | MA11 b |
 | Accessibility | Section 508 and WCAG 2.2 AA; VoiceOver, TalkBack, dynamic text size | TA648 |
+| Appearance | Light and dark. The app follows the phone's setting and changes while it is open; Theme in More chooses System preference (the default), Light or Dark, kept on the phone across restarts and sign-out. Every colour pairing meets WCAG 2.2 contrast in both (`src/ui/palette.test.tsx`). Photos, the camera and drawn signatures look the same in both; PDF pages stay white | Not in the specification |
 | Supportability | Remote diagnostics without personal data; the server can require a minimum app version | MA7 |
 | Upgrade safety | App updates migrate the local database without losing unsynced work | MA4 e |
 
@@ -768,6 +769,7 @@ Not testable on Windows or in CI: biometrics, Keychain and Keystore behaviour, S
 7. Never edit `ios/` or `android/` by hand; configure through `app.json` and config plugins.
 8. Do not change files under `SourceCode/`. Server needs go to the CCWIS server team.
 9. Update `Documents/Mobile App/REQUIREMENTS_TRACEABILITY.md` when a requirement's status changes.
+10. Colours come from `useColors()` or `makeStyles()` in `src/ui/theme.ts`, never a fixed value, so every screen follows light and dark. A new colour is a role with a light and a dark value in `src/ui/tokens.ts`, and its pairings go in `src/ui/palette.test.tsx`.
 
 ---
 

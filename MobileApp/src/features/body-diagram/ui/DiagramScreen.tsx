@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, LoadingState, MIN_TOUCH, radius, Screen, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, ListGroup, ListRow, LoadingState, makeStyles, MIN_TOUCH, radius, Screen, space, Text, Toggle, useColors, useLayout } from '@/ui';
 import { RestorableScrollView } from '@/ui/components/RestorableScrollView';
 import { areaLabel, markerDescription, markerTitle } from '../describe';
 import { contactSubjectType, VIEW_LABELS, type BodyMarker, type BodyView } from '../model';
@@ -31,6 +31,7 @@ import { errorText } from './messages';
  * Screenshots are blocked while it is open (MOB-BODY-10).
  */
 export function DiagramScreen({ diagramId }: { diagramId: string }) {
+  const styles = useStyles();
   useScreenProtection('body-diagram');
   const s = useAppSession();
   const router = useRouter();
@@ -358,6 +359,8 @@ function ViewTabs({
   counts: Map<BodyView, number>;
   onChange: (v: BodyView) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="Body views">
       {views.map((x) => {
@@ -373,7 +376,7 @@ function ViewTabs({
             onPress={() => onChange(x)}
             style={({ pressed }) => [styles.tab, on ? styles.tabOn : pressed ? styles.tabPressed : null]}
           >
-            <Text variant="label" center color={on ? colors.white : colors.primary}>
+            <Text variant="label" center color={on ? colors.onPrimary : colors.primary}>
               {label}
             </Text>
           </Pressable>
@@ -400,6 +403,8 @@ function SelectedMark({
   onNudge: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => void;
   onClose: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const problems = [...markerErrors(v.errors, index).values()];
   return (
     <Card accent={colors.primary}>
@@ -420,6 +425,7 @@ function SelectedMark({
 
 /** Moves a mark in small steps, for anyone who cannot drag precisely (MOB-BODY-11). */
 export function MoveButtons({ busy, onNudge }: { busy: boolean; onNudge: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.moves} accessibilityLabel="Move the mark">
       <Text variant="small" muted>
@@ -437,6 +443,7 @@ export function MoveButtons({ busy, onNudge }: { busy: boolean; onNudge: (dx: -1
 
 /** Every mark as text (MOB-BODY-11), with what is still missing on each. */
 function MarksList({ v, onOpen }: { v: DiagramView; onOpen: (id: string) => void }) {
+  const styles = useStyles();
   const marks = v.diagram.markers;
   return (
     <View style={styles.section}>
@@ -469,7 +476,7 @@ function MarksList({ v, onOpen }: { v: DiagramView; onOpen: (id: string) => void
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   split: { flexDirection: 'row', gap: space.lg },
@@ -495,4 +502,4 @@ const styles = StyleSheet.create({
   },
   tabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   tabPressed: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
-});
+}));

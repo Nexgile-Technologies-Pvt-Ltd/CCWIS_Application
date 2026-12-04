@@ -157,6 +157,12 @@ export interface StandInSwitches {
   clockOffsetMs: number;
   /** Commands taken per request before answering 413, at most the contract's 25 (batch-size tests). */
   maxCommandsPerRequest: number;
+  /**
+   * Device tests only: the phone appearance a flow asks for, and the one the device test script has
+   * set on the emulator or simulator (maestro/ci/follow-appearance.sh). The app never reads them.
+   */
+  appearance?: 'light' | 'dark';
+  appearanceApplied?: 'light' | 'dark';
   /** The next N device registrations (POST /mobile/devices) fail with a server error. */
   failDeviceRegistrations: number;
 }

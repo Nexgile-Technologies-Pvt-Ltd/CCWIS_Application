@@ -1,10 +1,11 @@
-import { StyleSheet, View, type ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSyncStatus } from '@/runtime/SessionProvider';
-import { colors, font, Icon, NavigationHeader, radius, useLayout, type IconName } from '@/ui';
+import { font, Icon, type IconName, makeStyles, NavigationHeader, radius, useColors, useLayout } from '@/ui';
 
 function icon(name: IconName) {
   return function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
+    const styles = useStyles();
     return (
       <View style={[styles.icon, focused && styles.active]}>
         <Icon name={name} color={String(color)} size={size} />
@@ -15,6 +16,8 @@ function icon(name: IconName) {
 
 /** My Day, Cases, Sync and More. On tablets the labels sit beside the icons. */
 export default function TabsLayout() {
+  const colors = useColors();
+  const styles = useStyles();
   const status = useSyncStatus();
   const layout = useLayout();
   const attention = status?.counts.attention ?? 0;
@@ -48,9 +51,9 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: { backgroundColor: colors.surface, borderTopColor: colors.divider },
   icon: { minWidth: 40, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   active: { backgroundColor: colors.primaryLight },
-  badge: { backgroundColor: colors.error, color: colors.white },
-});
+  badge: { backgroundColor: colors.error, color: colors.onError },
+}));

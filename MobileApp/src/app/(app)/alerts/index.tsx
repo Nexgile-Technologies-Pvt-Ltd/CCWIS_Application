@@ -6,7 +6,7 @@ import { listAlerts, markAllAlertsRead, type Alert } from '@/features/notificati
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { dateTimeText, plural } from '@/screens/format';
-import { Badge, Banner, Button, colors, EmptyState, Icon, ListGroup, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, EmptyState, Icon, ListGroup, LoadingState, makeStyles, Screen, Section, space, Text, useColors } from '@/ui';
 
 /**
  * Alerts (MOB-NOTE-01): the worker's CCWIS notifications as of the last sync, newest first, with
@@ -65,6 +65,8 @@ export default function AlertsScreen() {
 }
 
 function AlertRow({ alert, now, timeZone, last, onPress }: { alert: Alert; now: number; timeZone: string; last: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const urgent = alert.priority === 'urgent';
   const when = `${relative(Date.parse(alert.receivedAt), now)} (${dateTimeText(alert.receivedAt, timeZone)})`;
   return (
@@ -97,7 +99,7 @@ function AlertRow({ alert, now, timeZone, last, onPress }: { alert: Alert; now: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   unread: { backgroundColor: colors.surfaceMuted },
@@ -105,4 +107,4 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   body: { flex: 1, gap: space.xxs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-});
+}));

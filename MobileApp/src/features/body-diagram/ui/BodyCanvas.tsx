@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { colors, Icon, MIN_TOUCH, radius, space, Text } from '@/ui';
+import { Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
 import type { Outline } from '../outlines';
 import {
   IDENTITY,
@@ -61,6 +61,7 @@ export function BodyCanvas({
   onSelect: (id: string) => void;
   onMove: (id: string, x: number, y: number) => Promise<void>;
 }) {
+  const styles = useStyles();
   const [canvasWidth, setCanvasWidth] = useState(0);
   const box = useMemo(() => fitBox(outline, { width: canvasWidth, height: maxHeight }), [outline, canvasWidth, maxHeight]);
 
@@ -227,6 +228,8 @@ function MarkDot({
   dragPos: SharedValue<{ x: number; y: number }>;
   onSelect: (id: string) => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { x, y } = mark;
   const style = useAnimatedStyle(() => {
     const f = dragIndex.get() === index ? dragPos.get() : { x, y };
@@ -246,7 +249,7 @@ function MarkDot({
       testID={`mark-${mark.n}`}
     >
       <View style={[styles.dot, selected ? styles.dotSelected : null]}>
-        <Text variant="caption" weight="700" color={colors.white} maxFontSizeMultiplier={1.2}>
+        <Text variant="caption" weight="700" color={selected ? colors.onInverse : colors.onPrimary} maxFontSizeMultiplier={1.2}>
           {String(mark.n)}
         </Text>
       </View>
@@ -255,6 +258,8 @@ function MarkDot({
 }
 
 function ZoomButton({ icon, label, text, onPress }: { icon: 'plus' | 'minus' | 'fit-to-screen-outline'; label: string; text?: string; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -272,7 +277,7 @@ function ZoomButton({ icon, label, text, onPress }: { icon: 'plus' | 'minus' | '
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   drawing: { alignItems: 'center', paddingVertical: space.sm },
   canvas: { overflow: 'hidden' },
@@ -291,11 +296,11 @@ const styles = StyleSheet.create({
     borderRadius: DOT / 2,
     backgroundColor: colors.primary,
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dotSelected: { backgroundColor: colors.ink, borderColor: colors.warning, borderWidth: 3 },
+  dotSelected: { backgroundColor: colors.inverse, borderColor: colors.warning, borderWidth: 3 },
   zoom: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -319,4 +324,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

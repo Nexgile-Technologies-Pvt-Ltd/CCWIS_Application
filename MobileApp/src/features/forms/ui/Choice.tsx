@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { reportActivity } from '@/runtime/activity';
-import { colors, Icon, MIN_TOUCH, radius, space, Text } from '@/ui';
+import { Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
 
 export interface Option {
   readonly key: string;
@@ -17,6 +17,8 @@ function Row({ label, selected, multi, disabled, standalone, onPress }: {
   standalone?: boolean;
   onPress: () => void;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const icon = multi ? (selected ? 'checkbox-marked' : 'checkbox-blank-outline') : selected ? 'radiobox-marked' : 'radiobox-blank';
   return (
     <Pressable
@@ -58,6 +60,8 @@ export function SingleChoice({
   readOnly?: boolean;
   clearable?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const current = value === null || value === undefined ? null : String(value);
   return (
     <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -118,6 +122,8 @@ export function MultiChoice({
   error?: string | null;
   readOnly?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.wrap} accessibilityLabel={label}>
       <Text variant="label">
@@ -150,6 +156,8 @@ export function MultiChoice({
 
 /** A single tick box (checkbox field or grid cell). */
 export function CheckRow({ label, value, onChange, error, readOnly }: { label: string; value: boolean; onChange: (v: boolean) => void; error?: string | null; readOnly?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
       {error ? (
@@ -162,7 +170,7 @@ export function CheckRow({ label, value, onChange, error, readOnly }: { label: s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.xs },
   options: { gap: space.xxs, backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs },
   row: {
@@ -178,4 +186,4 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.primaryLight },
   standalone: { backgroundColor: colors.surfaceMuted },
   none: { paddingVertical: space.sm },
-});
+}));

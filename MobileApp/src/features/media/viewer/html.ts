@@ -1,3 +1,4 @@
+import { darkColors, type SchemeName } from '@/ui/tokens';
 import { PDFJS_LIB, PDFJS_WORKER } from './pdfjs.generated';
 
 /**
@@ -128,15 +129,19 @@ const SCRIPT = String.raw`
 })();
 `;
 
-let html: string | null = null;
+const html: Partial<Record<SchemeName, string>> = {};
 
-export function pdfViewerHtml(): string {
-  html ??= `<!DOCTYPE html>
+/**
+ * The viewer page. The pages are white, as printed; around them the backdrop follows the phone's
+ * appearance (light grey, or the dark page colour).
+ */
+export function pdfViewerHtml(scheme: SchemeName = 'light'): string {
+  html[scheme] ??= `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>
-html, body { margin: 0; background: #f0f0f0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html, body { margin: 0; background: ${scheme === 'dark' ? darkColors.background : '#f0f0f0'}; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #pages { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
 .page { position: relative; width: 100%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -147,7 +152,7 @@ var LIB = ${lit(PDFJS_LIB)};
 var WORKER = ${lit(PDFJS_WORKER)};
 ${SCRIPT}
 </script></body></html>`;
-  return html;
+  return html[scheme];
 }
 
 export type ViewerMessage =

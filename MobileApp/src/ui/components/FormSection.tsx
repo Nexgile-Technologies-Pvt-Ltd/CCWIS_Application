@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { View } from 'react-native';
+import { makeStyles, radius, space } from '../theme';
 import { Text } from './Text';
 
 /** Groups related inputs or read-only details. */
 export function FormSection({ title, children, compact = false }: { title: string; children: ReactNode; compact?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <View style={styles.heading}>
@@ -15,7 +16,7 @@ export function FormSection({ title, children, compact = false }: { title: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   section: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   heading: {
     backgroundColor: colors.surfaceMuted,
@@ -26,4 +27,4 @@ const styles = StyleSheet.create({
   },
   body: { padding: space.lg, gap: space.lg },
   compact: { gap: space.xs },
-});
+}));

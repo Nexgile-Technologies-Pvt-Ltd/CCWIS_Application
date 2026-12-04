@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useAppSession, useSyncStatus } from '@/runtime/SessionProvider';
 import { dateTimeText } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, Field, FormSection, KeyValue, LoadingState, Screen, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, Field, FormSection, KeyValue, LoadingState, makeStyles, Screen, space, Text } from '@/ui';
 import { canDecideApprovals, decide, decisionState, openItem, type DecideResult, type InboxItem } from '../approvals/service';
 import { urgencyBadge } from './ApprovalsScreen';
 
@@ -15,6 +15,7 @@ import { urgencyBadge } from './ApprovalsScreen';
  * CCWIS with the item's version; offline the buttons are disabled with the reason shown.
  */
 export function ApprovalScreen({ id }: { id: string }) {
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const status = useSyncStatus();
@@ -134,8 +135,8 @@ export function ApprovalScreen({ id }: { id: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   head: { gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.md },
   actions: { gap: space.sm },
   note: { minHeight: 120 },
-});
+}));

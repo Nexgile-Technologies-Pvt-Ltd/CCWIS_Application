@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, MIN_TOUCH, radius, space } from '../theme';
+import { makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
 /** The sync bar above the navigators already covers the top safe area. */
 export function NavigationHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.surface}>
       <View style={[styles.row, !onBack && styles.withoutBack]}>
@@ -29,7 +31,7 @@ export function NavigationHeader({ title, onBack, right }: { title: string; onBa
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   surface: { backgroundColor: colors.surface, borderBottomColor: colors.divider, borderBottomWidth: 1 },
   row: {
     minHeight: MIN_TOUCH + space.sm,
@@ -44,4 +46,4 @@ const styles = StyleSheet.create({
   back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
   pressed: { backgroundColor: colors.primaryLight },
   title: { flex: 1 },
-});
+}));

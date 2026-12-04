@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { milesBetween, milesText, WITHIN_MILES, type Point } from '@/core/domain/geo';
 import { formatDate } from '@/core/util/time';
@@ -10,7 +10,7 @@ import { hereOnce } from '@/platform/location';
 import { myDay } from '@/services/briefcase';
 import { CaseRow, DueLine, StatGrid, StatTile } from '@/screens/shell/parts';
 import { plural } from '@/screens/format';
-import { Badge, Banner, Button, colors, EmptyState, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, EmptyState, ListGroup, ListRow, LoadingState, makeStyles, radius, Screen, Section, space, Text, useColors } from '@/ui';
 
 /**
  * My Day (MOB-CASE-01, -02, -04): the worker's own figures, what is due across their cases
@@ -20,6 +20,8 @@ import { Badge, Banner, Button, colors, EmptyState, ListGroup, ListRow, LoadingS
  * position is read once when they ask, and stays on the phone.
  */
 export default function MyDayScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const status = useSyncStatus();
@@ -74,7 +76,7 @@ export default function MyDayScreen() {
     <Screen scrollKey={data ? 'tab:my-day' : undefined} refreshing={refreshing} onRefresh={() => void refresh()}>
         <View style={styles.head}>
           <View style={styles.heading}>
-            <Text variant="title" color={colors.white}>My Day</Text>
+            <Text variant="title" color={colors.onBrand}>My Day</Text>
             <Text variant="small" color={colors.onBrandMuted}>{`${s.account.displayName} · ${formatDate(data?.now ?? s.clock.now(), tz)}`}</Text>
           </View>
           <View style={styles.headActions}>
@@ -220,11 +222,11 @@ export default function MyDayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, backgroundColor: colors.primaryDeep, borderRadius: radius.xl, padding: space.lg },
+const useStyles = makeStyles((colors) => ({
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, backgroundColor: colors.brand, borderRadius: radius.xl, padding: space.lg },
   heading: { flexGrow: 1, flexBasis: 128, maxWidth: '100%', gap: space.xs },
   headActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, maxWidth: '100%' },
   order: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   orderButton: { flexGrow: 1, flexBasis: '45%' },
   withinButton: { flexGrow: 1, flexBasis: '22%' },
-});
+}));

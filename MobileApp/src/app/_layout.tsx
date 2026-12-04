@@ -3,8 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { Stack, ThemeProvider, usePathname, useRouter, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { applySavedAppearancePreference } from '@/platform/appearance-preference';
 import { appSession } from '@/runtime/app-session';
 import { routes } from '@/features/routes';
 // Importing it also defines the OS background task at module scope (MOB-SYNC-07).
@@ -13,18 +15,31 @@ import { registerBackgroundSync } from '@/runtime/background-sync';
 import '@/runtime/field-device';
 import { SessionProvider, useOptionalAppSession, useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import { UnlockScreen } from '@/screens/auth/AuthScreens';
-import { Button, colors, EmptyState, navigationTheme, space } from '@/ui';
+import { Button, EmptyState, makeStyles, navigationThemes, space, useColors, useScheme } from '@/ui';
 
 // Completes the sign-in redirect when the browser hands back to the app (MOB-AUTH-01).
 WebBrowser.maybeCompleteAuthSession();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+// The worker's Theme choice (More), before the first screen is drawn.
+applySavedAppearancePreference();
 
+/**
+ * The app follows the phone's appearance, light or dark, and switches while it is open (app.json
+ * `userInterfaceStyle: automatic`; ui/theme.ts), unless the worker chose Light or Dark in More. The
+ * window behind the screens takes the page colour too, so no white shows around a screen as it slides
+ * in or while the keyboard opens.
+ */
 export default function RootLayout() {
+  const scheme = useScheme();
+  const colors = useColors();
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
+  }, [colors.background]);
   return (
     <SafeAreaProvider>
       <SessionProvider controller={appSession()}>
-        <StatusBar style="dark" />
-        <ThemeProvider value={navigationTheme}>
+        <StatusBar style="auto" />
+        <ThemeProvider value={navigationThemes[scheme]}>
           <RootStack />
         </ThemeProvider>
       </SessionProvider>
@@ -38,6 +53,8 @@ export default function RootLayout() {
  * screens exist (MOB-AUTH-01, -04).
  */
 function RootStack() {
+  const colors = useColors();
+  const styles = useStyles();
   const state = useSessionState();
   const open = useOptionalAppSession();
   const router = useRouter();
@@ -93,6 +110,7 @@ function RootStack() {
 
 /** The Keychain or Keystore did not answer at start: say so instead of keeping the splash screen. */
 function StartProblem({ message }: { message: string }) {
+  const styles = useStyles();
   const controller = useSessionController();
   return (
     <View style={styles.problem}>
@@ -104,7 +122,7 @@ function StartProblem({ message }: { message: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1 },
   problem: { flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: colors.background },
-});
+}));

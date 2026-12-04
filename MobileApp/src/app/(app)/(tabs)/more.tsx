@@ -1,20 +1,48 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { formatDateTime } from '@/core/util/time';
 import { menuLinks } from '@/features/registry';
+import { RadioRow } from '@/features/visits/ui/Choice';
+import { chooseAppearancePreference } from '@/platform/appearance-preference';
 import { biometricCapability, appVersion } from '@/platform/device';
 import { useAppSession, useLiveQuery, useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, Icon, KeyValue, ListGroup, ListRow, radius, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
+import {
+  APPEARANCE_PREFERENCES,
+  type AppearancePreference,
+  Badge,
+  Banner,
+  Button,
+  Card,
+  ConfirmationCard,
+  Icon,
+  type IconName,
+  KeyValue,
+  ListGroup,
+  ListRow,
+  makeStyles,
+  radius,
+  Screen,
+  Section,
+  space,
+  Text,
+  Toggle,
+  useAppearancePreference,
+  useColors,
+} from '@/ui';
+
+const THEME_LABELS: Record<AppearancePreference, string> = { system: 'System preference (default)', light: 'Light', dark: 'Dark' };
 
 const SIGN_OUT_DETAILS = 'Signing out erases all CCWIS data from this device. It is only possible when all your work has been sent.';
 
 /**
- * More: the features' own screens (approvals, alerts, safety...), security settings, lock and
- * sign-out (MOB-AUTH-02, -03, -05), and about this device.
+ * More: the features' own screens (approvals, alerts, safety...), security settings, the theme, lock
+ * and sign-out (MOB-AUTH-02, -03, -05), and about this device.
  */
 export default function MoreScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const s = useAppSession();
   const session = useSessionController();
   const state = useSessionState();
@@ -24,6 +52,8 @@ export default function MoreScreen() {
   const [confirm, setConfirm] = useState(false);
   const [signOutMessage, setSignOutMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const theme = useAppearancePreference();
+  const [themeMessage, setThemeMessage] = useState<string | null>(null);
   const links = menuLinks();
   const badges = useLiveQuery(
     async ({ ctx }) => Promise.all(links.map((l) => (l.badge ? l.badge(ctx).catch(() => 0) : Promise.resolve(0)))),
@@ -49,6 +79,11 @@ export default function MoreScreen() {
       return;
     }
     setConfirm(true);
+  };
+
+  const chooseTheme = (next: AppearancePreference) => {
+    setThemeMessage(null);
+    chooseAppearancePreference(next).catch(() => setThemeMessage('The theme is used now, but this phone could not keep it for the next start.'));
   };
 
   const signOut = async () => {
@@ -123,6 +158,18 @@ export default function MoreScreen() {
         </Card>
       </Section>
 
+      <Section title="Theme">
+        <Card>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={styles.themes}>
+            {APPEARANCE_PREFERENCES.map((p) => (
+              <RadioRow key={p} label={THEME_LABELS[p]} selected={theme === p} onSelect={() => chooseTheme(p)} />
+            ))}
+          </View>
+          <Text variant="small" muted>{"System preference follows your phone's light or dark setting, also when it changes."}</Text>
+          {themeMessage ? <Banner tone="warning">{themeMessage}</Banner> : null}
+        </Card>
+      </Section>
+
       <Section title="Sign out">
         {confirm ? (
           <ConfirmationCard
@@ -156,10 +203,11 @@ export default function MoreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   profile: { gap: space.md },
+  themes: { gap: space.xxs },
   profileHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomColor: colors.divider, borderBottomWidth: 1, paddingBottom: space.md },
   profileIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
   profileName: { flex: 1, gap: space.xxs },
   count: { minWidth: space.xl, minHeight: space.xl, justifyContent: 'center', paddingHorizontal: space.xs },
-});
+}));

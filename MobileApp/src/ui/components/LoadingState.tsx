@@ -1,8 +1,10 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { ActivityIndicator, View } from 'react-native';
+import { makeStyles, radius, space, useColors } from '../theme';
 import { Text } from './Text';
 
 export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite" pointerEvents="none" style={styles.status}>
       <ActivityIndicator size="small" color={colors.primary} />
@@ -11,7 +13,7 @@ export function LoadingState({ label = 'Loading…' }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   status: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -25,4 +27,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   label: { flexShrink: 1 },
-});
+}));

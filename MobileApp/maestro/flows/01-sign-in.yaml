@@ -46,9 +46,14 @@ tags:
 - extendedWaitUntil:
     visible: "My Day"
     timeout: 90000
+# The cases arrive with the first sync. The figures fill the first screen, so the due list is below.
 - extendedWaitUntil:
-    visible: ".*Calder family.*"
+    visible: 'Due \([1-9][0-9]*\)'
     timeout: 60000
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: ".*Calder family.*"
 - takeScreenshot: 01-my-day
 - runScript:
     file: ../scripts/stand-in.js

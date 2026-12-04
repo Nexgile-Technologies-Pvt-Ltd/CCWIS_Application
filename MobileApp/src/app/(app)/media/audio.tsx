@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useLiveQuery } from '@/runtime/SessionProvider';
@@ -11,7 +11,7 @@ import { AUDIO_RECORDING_ENABLED } from '@/features/media/ui/flags';
 import { captureTarget, detailsProblems, formatDuration, parseTarget } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, Card, EmptyState, Icon, LoadingState, Screen, Text, colors, radius, space } from '@/ui';
+import { Banner, Button, Card, EmptyState, Icon, LoadingState, makeStyles, radius, Screen, space, Text, useColors } from '@/ui';
 
 /**
  * Interview audio (MOB-VIS-08): records into the app's cache, then seals the recording in the vault
@@ -33,6 +33,8 @@ export default function AudioScreen() {
 }
 
 function Recorder() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams();
   const target = parseTarget(params);
   const router = useRouter();
@@ -165,10 +167,10 @@ function Recorder() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   center: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
   statusIcon: { width: 60, height: 60, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
   recordingIcon: { backgroundColor: colors.errorLight },
   timer: { fontVariant: ['tabular-nums'] },
   stack: { gap: space.md },
-});
+}));

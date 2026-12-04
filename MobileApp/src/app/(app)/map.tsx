@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import * as brief from '@/core/db/repos/briefcase';
 import type { CaseKind } from '@/core/api/types';
@@ -9,7 +9,7 @@ import { routes } from '@/features/routes';
 import { hereOnce } from '@/platform/location';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { personName } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, LoadingState, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, LoadingState, makeStyles, radius, Screen, Section, space, Text } from '@/ui';
 
 /** Pins the map draws at most (CCWIS takes 50). */
 const MAX_PINS = 50;
@@ -35,6 +35,7 @@ type MapState =
  * picture is kept in memory only.
  */
 export default function MapScreen() {
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
@@ -200,11 +201,11 @@ export function homesOf(cases: readonly brief.StoredCase[]): Home[] {
   return [...byKey.values()].map((h, i) => ({ ...h, label: String(i + 1) }));
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   map: { width: '100%', borderRadius: radius.lg },
   mapCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.xl, padding: space.sm, gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   flex: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
   action: { flexGrow: 1, flexBasis: '45%' },
-});
+}));

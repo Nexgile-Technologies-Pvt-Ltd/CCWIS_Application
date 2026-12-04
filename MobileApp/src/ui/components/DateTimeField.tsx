@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { reportActivity } from '@/runtime/activity';
-import { colors, MIN_TOUCH, radius, space } from '../theme';
+import { makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Button } from './Button';
 import { Text } from './Text';
 
@@ -38,6 +38,8 @@ export function DateTimeField({
   maximumDate?: Date;
   clearable?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [openedAt] = useState(() => Date.now());
   const shown =
@@ -112,7 +114,7 @@ export function DateTimeField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.xs },
   box: {
     minHeight: MIN_TOUCH,
@@ -128,4 +130,4 @@ const styles = StyleSheet.create({
   },
   boxError: { borderColor: colors.error, borderWidth: 2, paddingStart: space.md - 1 },
   value: { flexBasis: 120, flexGrow: 1, paddingVertical: space.sm },
-});
+}));

@@ -116,6 +116,10 @@ run_flows() {
     -e SERVER_URL=http://localhost:4400
 }
 
+# A flow can turn the simulator light or dark while the app is open (flow 10).
+maestro/ci/follow-appearance.sh ios "$UDID" > "$OUT/appearance.txt" 2>&1 &
+APPEARANCE=$!
+
 start_recording
 run_flows
 STATUS=$?
@@ -184,5 +188,6 @@ PY2
 fi
 
 stop_recording
+kill "$APPEARANCE" 2>/dev/null || true
 xcrun simctl spawn "$UDID" log show --last 90m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
 exit $STATUS

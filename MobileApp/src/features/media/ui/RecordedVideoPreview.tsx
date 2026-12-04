@@ -2,7 +2,7 @@ import { useEvent } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, LoadingState, Text, colors, space } from '@/ui';
+import { Button, fixedColors, LoadingState, space, Text } from '@/ui';
 
 /** Reviews the camera's private temporary file without creating another copy. */
 export default function RecordedVideoPreview({ uri, onDuration }: { uri: string; onDuration: (uri: string, durationMs: number) => void }) {
@@ -16,7 +16,7 @@ export default function RecordedVideoPreview({ uri, onDuration }: { uri: string;
   }, [duration, onDuration, uri]);
 
   if (status === 'error') {
-    return <Text color={colors.white} center style={styles.message}>This video could not be previewed.</Text>;
+    return <Text color={fixedColors.white} center style={styles.message}>This video could not be previewed.</Text>;
   }
 
   return (

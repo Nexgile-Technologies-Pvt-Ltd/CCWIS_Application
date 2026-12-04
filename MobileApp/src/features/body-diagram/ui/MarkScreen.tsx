@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
@@ -7,7 +7,7 @@ import type { Dictation, DictationState } from '@/features/visits/speech/dictati
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, LoadingState, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, LoadingState, makeStyles, MIN_TOUCH, radius, Screen, Section, space, Text, useColors } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
 import { VIEW_LABELS, type BodyMarker } from '../model';
 import { formatTime } from '../pdf';
@@ -25,6 +25,7 @@ import { errorText } from './messages';
  * change is saved on the device at once.
  */
 export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerId: string }) {
+  const styles = useStyles();
   useScreenProtection('body-diagram');
   const s = useAppSession();
   const router = useRouter();
@@ -260,6 +261,7 @@ function TextDetail({
   error?: string;
   onSave: (v: string | null) => Promise<void>;
 }) {
+  const styles = useStyles();
   const f = useDraftField(value, formatText, (t) => (t.length > max ? undefined : t.trim() === '' ? null : t), onSave);
   const field = (
     <Field
@@ -331,6 +333,8 @@ export function parseNumber(text: string, integer: boolean): number | null | und
 }
 
 function AreaField({ v, onChange }: { v: MarkView; onChange: (region: string) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const m = v.marker;
   const error = v.errors.get('region');
@@ -368,6 +372,8 @@ function AreaField({ v, onChange }: { v: MarkView; onChange: (region: string) =>
 }
 
 function TypesField({ v, onChange }: { v: MarkView; onChange: (types: string[]) => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const m = v.marker;
   const error = v.errors.get('types');
   const known = new Set(v.typeChoices.map((t) => t.key));
@@ -406,6 +412,8 @@ function TypesField({ v, onChange }: { v: MarkView; onChange: (types: string[]) 
 }
 
 function Choice({ role, label, checked, onPress }: { role: 'radio' | 'checkbox'; label: string; checked: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const icon =
     role === 'radio' ? (checked ? 'radiobox-marked' : 'radiobox-blank') : checked ? 'checkbox-marked' : 'checkbox-blank-outline';
   return (
@@ -478,7 +486,7 @@ function Photos({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   dictated: { gap: space.sm },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   flex: { flex: 1 },
@@ -488,4 +496,4 @@ const styles = StyleSheet.create({
   choices: { backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs, gap: space.xxs },
   choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
   selectedChoice: { backgroundColor: colors.primaryLight },
-});
+}));

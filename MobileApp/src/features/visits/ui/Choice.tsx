@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, Icon, MIN_TOUCH, radius, space, Text } from '@/ui';
+import { Pressable, View } from 'react-native';
+import { Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
 
 /**
  * Check boxes and radio buttons for the visit form (the web form's checkbox and radio groups), at
@@ -18,6 +18,8 @@ export function CheckRow({
   onChange: (checked: boolean) => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -51,6 +53,8 @@ export function RadioRow({
   onSelect: () => void;
   disabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -84,6 +88,8 @@ export function FieldGroup({
   error?: string | null;
   children: React.ReactNode;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.group} accessibilityRole="none" testID={testID}>
       <Text variant="label" accessibilityRole="header">
@@ -105,7 +111,7 @@ export function FieldGroup({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.md },
   selected: { backgroundColor: colors.primaryLight },
   disabled: { opacity: 0.6 },
@@ -113,4 +119,4 @@ const styles = StyleSheet.create({
   group: { gap: space.xs },
   options: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs, gap: space.xxs },
   optionsError: { borderColor: colors.error, borderWidth: 2 },
-});
+}));

@@ -1,5 +1,5 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { useWindowDimensions, View } from 'react-native';
+import { makeStyles, radius, space, useColors } from '../theme';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Icon, type IconName } from './Icon';
@@ -26,6 +26,8 @@ export function ConfirmationCard({
   busy?: boolean;
   cancelDisabled?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { fontScale } = useWindowDimensions();
   const actionWidth = Math.max(124, 8 * Math.max(cancelLabel.length, confirmLabel.length) + 2 * space.md);
   const actionStyle = [styles.action, { flexBasis: actionWidth * fontScale }];
@@ -48,11 +50,11 @@ export function ConfirmationCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { gap: space.lg, borderColor: colors.errorBorder },
   message: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   icon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.errorLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1 },
-});
+}));

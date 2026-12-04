@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, MIN_TOUCH, radius, space } from '../theme';
+import { MIN_TOUCH, radius, space, themed, type Palette } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -15,19 +15,22 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
 } & ({ iconOnly: true; icon: IconName } | { iconOnly?: false; icon?: IconName });
 
 /**
- * Primary actions are filled. Secondary actions use an outline. Use on-brand on a dark navy surface.
+ * Primary actions are filled. Secondary actions use an outline. Use on-brand on the brand surface.
  */
-const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> = {
-  primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark, pressedBorder: colors.primaryDark },
-  secondary: { bg: colors.surface, fg: colors.primary, border: colors.border, pressed: colors.primaryLight, pressedBorder: colors.primary },
-  danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: colors.errorDark, pressedBorder: colors.errorDark },
-  'danger-outline': { bg: colors.surface, fg: colors.error, border: colors.error, pressed: colors.errorLight, pressedBorder: colors.errorDark },
-  quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
-  'on-brand': { bg: colors.primaryDark, fg: colors.white, border: colors.onBrandBorder, pressed: colors.primary, pressedBorder: colors.onBrandMuted },
-};
+export function buttonColours(colors: Palette): Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> {
+  return {
+    primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary, pressed: colors.primaryPressed, pressedBorder: colors.primaryPressed },
+    secondary: { bg: colors.surface, fg: colors.primary, border: colors.border, pressed: colors.primaryLight, pressedBorder: colors.primary },
+    danger: { bg: colors.error, fg: colors.onError, border: colors.error, pressed: colors.errorPressed, pressedBorder: colors.errorPressed },
+    'danger-outline': { bg: colors.surface, fg: colors.error, border: colors.error, pressed: colors.errorLight, pressedBorder: colors.errorPressed },
+    quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
+    'on-brand': { bg: colors.brandRaised, fg: colors.onBrand, border: colors.onBrandBorder, pressed: colors.brandPressed, pressedBorder: colors.onBrandMuted },
+  };
+}
+const useButtonPalette = themed(buttonColours);
 
 export function Button({ label, kind = 'primary', icon, iconOnly, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
-  const p = palette[kind];
+  const p = useButtonPalette()[kind];
   const off = disabled || busy;
   const leading = busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={iconOnly ? 24 : 20} /> : null;
   return (

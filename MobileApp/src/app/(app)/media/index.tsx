@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { routes } from '@/features/routes';
 import { documentCategories, listCaseAttachments, listOwnerAttachments, sendNow, MediaInputError, type AttachmentView } from '@/features/media/api';
@@ -11,7 +11,7 @@ import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm, FileRow } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, FormSection, Icon, ListGroup, LoadingState, Screen, Section, Text, colors, space } from '@/ui';
+import { Banner, Button, Card, EmptyState, FormSection, Icon, ListGroup, LoadingState, makeStyles, Screen, Section, space, Text, useColors } from '@/ui';
 
 const TABLES = ['attachment', 'media_file', 'annotation', 'outbox', 'ref_data'];
 
@@ -21,6 +21,8 @@ const TABLES = ['attachment', 'media_file', 'annotation', 'outbox', 'ref_data'];
  * and never reach the photo library or shared storage. Works offline.
  */
 export default function MediaListScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams();
   const target = parseTarget(params);
   const router = useRouter();
@@ -225,9 +227,9 @@ export default function MediaListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   action: { flexGrow: 1, flexBasis: 136, minHeight: 52 },
   privacy: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surfaceMuted },
   privacyText: { flex: 1 },
-});
+}));

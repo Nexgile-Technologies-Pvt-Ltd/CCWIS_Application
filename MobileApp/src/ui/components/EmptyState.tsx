@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { View } from 'react-native';
+import { makeStyles, radius, space, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -15,6 +15,8 @@ export function EmptyState({
   children?: ReactNode;
   compact?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.wrap, compact && styles.compact]}>
       <View style={[styles.badge, compact && styles.smallBadge]}>
@@ -34,7 +36,7 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: {
     alignItems: 'center',
     gap: space.md,
@@ -50,4 +52,4 @@ const styles = StyleSheet.create({
   smallBadge: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.neutralLight },
   body: { gap: space.sm, maxWidth: 360, width: '100%' },
   compactBody: { flex: 1, minWidth: 0, maxWidth: undefined, width: undefined },
-});
+}));

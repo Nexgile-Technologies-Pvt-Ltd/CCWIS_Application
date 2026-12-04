@@ -12,7 +12,7 @@ import { DEFAULT_CATEGORY, MAX_UPLOAD_BYTES, type FieldProblem } from '@/feature
 import { captureTarget, detailsProblems, formatDuration, parseCapture } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, EmptyState, Icon, LoadingState, Screen, Text, colors, elevation, radius, space, useLayout } from '@/ui';
+import { Banner, Button, elevation, EmptyState, fixedColors, Icon, LoadingState, makeStyles, radius, Screen, space, Text, useColors, useLayout } from '@/ui';
 
 type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number | null };
 const RecordedVideoPreview = lazy(() => import('@/features/media/ui/RecordedVideoPreview'));
@@ -24,6 +24,8 @@ const RecordedVideoPreview = lazy(() => import('@/features/media/ui/RecordedVide
  * When the camera is refused, the worker can attach a file instead (MA11 b).
  */
 export default function CameraScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams();
   const p = parseCapture(params);
   const router = useRouter();
@@ -275,15 +277,15 @@ export default function CameraScreen() {
       <Stack.Screen options={{ title: screenTitle }} />
       {p.prompt ? (
         <View style={styles.prompt}>
-          <Icon name="ruler" color={colors.white} />
-          <Text color={colors.white} style={styles.flex}>
+          <Icon name="ruler" color={fixedColors.white} />
+          <Text color={fixedColors.white} style={styles.flex}>
             {p.prompt}
           </Text>
         </View>
       ) : null}
       {video && micPerm && !micPerm.granted && micPerm.canAskAgain ? (
         <View style={styles.prompt}>
-          <Text color={colors.white} style={styles.flex}>
+          <Text color={fixedColors.white} style={styles.flex}>
             Allow the microphone to record sound with the video.
           </Text>
           <Button kind="secondary" label="Allow" onPress={() => void askMic()} />
@@ -349,7 +351,7 @@ export default function CameraScreen() {
         {recording ? (
           <View pointerEvents="none" style={styles.recording}>
             <View style={styles.recordDot} />
-            <Text color={colors.white} weight="700" style={styles.timer}>{formatDuration(elapsed)}</Text>
+            <Text color={fixedColors.white} weight="700" style={styles.timer}>{formatDuration(elapsed)}</Text>
           </View>
         ) : null}
       </View>
@@ -366,7 +368,7 @@ export default function CameraScreen() {
             accessibilityLabel={facing === 'back' ? 'Use the front camera' : 'Use the back camera'}
             style={[styles.side, styles.flip, recording && styles.dim]}
           >
-            <Icon name="camera-flip-outline" size={28} color={colors.white} />
+            <Icon name="camera-flip-outline" size={28} color={fixedColors.white} />
           </Pressable>
           <Pressable
             onPress={() => void (video ? record() : shoot())}
@@ -381,7 +383,7 @@ export default function CameraScreen() {
           <View style={styles.side} />
         </View>
         {video ? (
-          <Text color={colors.white} center style={styles.hint}>
+          <Text color={fixedColors.white} center style={styles.hint}>
             {micOff ? 'Recording without sound. Recording stops at 25 MB.' : 'Recording stops at 25 MB.'}
           </Text>
         ) : null}
@@ -390,13 +392,13 @@ export default function CameraScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: '#000' },
   flex: { flex: 1 },
   stack: { gap: space.sm },
-  prompt: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, backgroundColor: colors.primaryDark },
+  prompt: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, backgroundColor: fixedColors.cameraPrompt },
   errorBar: { padding: space.sm, backgroundColor: '#000' },
-  controlsSafe: { backgroundColor: colors.ink },
+  controlsSafe: { backgroundColor: fixedColors.camera },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -406,10 +408,10 @@ const styles = StyleSheet.create({
   },
   side: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
   flip: { borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.12)' },
-  shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: fixedColors.white, alignItems: 'center', justifyContent: 'center' },
   shutterPressed: { opacity: 0.7 },
   dim: { opacity: 0.4 },
-  shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.white },
+  shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: fixedColors.white },
   recordInner: { backgroundColor: '#d83933' },
   stopInner: { width: 30, height: 30, borderRadius: 4 },
   hint: { paddingHorizontal: space.lg, paddingBottom: space.lg },
@@ -441,9 +443,9 @@ const styles = StyleSheet.create({
   },
   recordDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff6058' },
   timer: { fontVariant: ['tabular-nums'] },
-  photoReview: { width: '100%', backgroundColor: colors.ink, borderRadius: radius.xl },
+  photoReview: { width: '100%', backgroundColor: fixedColors.camera, borderRadius: radius.xl },
   videoCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   videoFrame: { backgroundColor: '#000' },
   videoLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.md },
   videoDetails: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
-});
+}));

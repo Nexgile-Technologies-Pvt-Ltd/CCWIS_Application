@@ -12,7 +12,7 @@ import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useLiveQuery } from '@/runtime/SessionProvider';
-import { Banner, Button, EmptyState, Field, Icon, LoadingState, MIN_TOUCH, Screen, Text, colors, radius, space, type IconName } from '@/ui';
+import { Banner, Button, EmptyState, Field, fixedColors, Icon, type IconName, LoadingState, makeStyles, MIN_TOUCH, radius, Screen, space, Text, useColors } from '@/ui';
 
 const COLOUR_NAMES: Record<Colour, string> = { '#d83933': 'Red', '#ffbe2e': 'Yellow', '#00bde3': 'Blue', '#ffffff': 'White', '#1b1b1b': 'Black' };
 const TOOLS: { key: Tool; label: string; icon: IconName }[] = [
@@ -52,6 +52,7 @@ export default function AnnotateScreen() {
 }
 
 function Editor({ view }: { view: AttachmentView }) {
+  const styles = useStyles();
   const a = view.attachment;
   const router = useRouter();
   const ctx = useMediaContext();
@@ -212,12 +213,12 @@ function Editor({ view }: { view: AttachmentView }) {
             </View>
           </View>
         ) : (
-          photo.failed ? <Text color={colors.white}>The photo could not be opened on this device.</Text> : <LoadingState label="Opening the photo…" />
+          photo.failed ? <Text color={fixedColors.white}>The photo could not be opened on this device.</Text> : <LoadingState label="Opening the photo…" />
         )}
       </View>
 
       {full ? (
-        <Text color={colors.white} center style={styles.note}>
+        <Text color={fixedColors.white} center style={styles.note}>
           {`A photo can have up to ${MAX_SHAPES} marks.`}
         </Text>
       ) : null}
@@ -237,6 +238,8 @@ function Editor({ view }: { view: AttachmentView }) {
 }
 
 function Chip({ label, icon, on, onPress }: { label: string; icon?: IconName; on: boolean; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -245,15 +248,15 @@ function Chip({ label, icon, on, onPress }: { label: string; icon?: IconName; on
       accessibilityState={{ checked: on }}
       style={({ pressed }) => [styles.chip, on ? styles.chipOn : null, pressed ? styles.chipPressed : null]}
     >
-      {icon ? <Icon name={icon} size={20} color={on ? colors.white : colors.primary} /> : null}
-      <Text variant="small" weight="600" color={on ? colors.white : colors.primary}>
+      {icon ? <Icon name={icon} size={20} color={on ? colors.onPrimary : colors.primary} /> : null}
+      <Text variant="small" weight="600" color={on ? colors.onPrimary : colors.primary}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: '#000' },
   stack: { gap: space.sm },
   toolbar: { gap: space.xs, padding: space.sm, backgroundColor: colors.surface },
@@ -280,4 +283,4 @@ const styles = StyleSheet.create({
   bottom: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm, padding: space.sm, backgroundColor: colors.surface },
   previewPhoto: { alignSelf: 'center', backgroundColor: '#000' },
   comment: { minHeight: 120 },
-});
+}));

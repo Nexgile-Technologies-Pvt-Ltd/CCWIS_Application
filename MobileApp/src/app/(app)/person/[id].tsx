@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
@@ -8,13 +8,15 @@ import { PERSON_ENTITY_TYPE } from '@/services/briefcase';
 import { personSummary, roleLabel } from '@/services/summary';
 import { PersonAvatar, PersonPhotoNote } from '@/features/media/ui/person';
 import { birthAndAge, personName } from '@/screens/format';
-import { Badge, Banner, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Card, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, makeStyles, Screen, Section, space, Text, useColors } from '@/ui';
 
 /**
  * Person summary, read-only offline (MOB-SUM-02, -04): name, date of birth and age, roles on the
  * worker's cases, addresses with confidential ones marked, phones, and health alerts. Audited (MOB-SUM-06).
  */
 export default function PersonRoute() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id, kind, caseId } = useLocalSearchParams<{ id: string; kind?: string; caseId?: string }>();
   const s = useAppSession();
   const router = useRouter();
@@ -123,9 +125,9 @@ export default function PersonRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   profile: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomColor: colors.divider, borderBottomWidth: 1, paddingBottom: space.md },
   flex: { flex: 1 },
   alert: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.xs },
-});
+}));

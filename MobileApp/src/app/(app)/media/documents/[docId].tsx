@@ -11,7 +11,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { PdfView } from '@/features/media/viewer/PdfView';
 import { useLiveQuery } from '@/runtime/SessionProvider';
 import { recordViewed } from '@/services/audit';
-import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, LoadingState, Screen, Text, colors, space, useLayout } from '@/ui';
+import { Banner, Button, Card, ConfirmationCard, EmptyState, fixedColors, Icon, KeyValue, LoadingState, Screen, space, Text, useColors, useLayout } from '@/ui';
 
 /**
  * A kept CCWIS document in the app's own viewer (MOB-BRF-03): a PDF is drawn by the locked-down
@@ -19,6 +19,7 @@ import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Loa
  * CCWIS on the web. The bytes are decrypted into memory only; nothing is written in plain form.
  */
 export default function KeptDocumentScreen() {
+  const colors = useColors();
   const { docId } = useLocalSearchParams<{ docId: string }>();
   const id = docId ? String(docId) : null;
   const ctx = useMediaContext();
@@ -162,7 +163,7 @@ export default function KeptDocumentScreen() {
               accessibilityLabel={`Photo: ${doc.title}`}
             />
           ) : mine?.failed ? (
-            <Text color={colors.white} center>The photo could not be opened on this device.</Text>
+            <Text color={fixedColors.white} center>The photo could not be opened on this device.</Text>
           ) : <LoadingState label="Opening the photo…" />}
         </ScrollView>
         <Text variant="heading">{doc.title}</Text>

@@ -6,7 +6,7 @@ import { alertTarget, assignmentDetails, listAlerts, markAlertRead } from '@/fea
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { dateTimeText, dueText } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, KeyValue, LoadingState, Screen, Section, space, Text, useColors } from '@/ui';
 
 /**
  * One alert (MOB-NOTE-01..03). For a case on the device it shows what MA6 asks for a new assignment:
@@ -14,6 +14,7 @@ import { Badge, Banner, Button, Card, colors, EmptyState, KeyValue, LoadingState
  * pathway), with links to the case and to directions. Opening it marks it read on this device.
  */
 export default function AlertScreen() {
+  const colors = useColors();
   const s = useAppSession();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();

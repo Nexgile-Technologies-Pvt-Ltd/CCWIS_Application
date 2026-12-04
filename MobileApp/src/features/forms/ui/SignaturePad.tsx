@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Image, PanResponder, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { reportActivity } from '@/runtime/activity';
-import { Button, colors, radius, space, Text } from '@/ui';
+import { Button, fixedColors, makeStyles, radius, space, Text } from '@/ui';
 import { signaturePng, type Point, type Stroke } from './png';
 
 const pathOf = (s: Stroke) => s.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
@@ -23,6 +23,7 @@ export function SignaturePad({
   onCancel?: () => void;
   fill?: boolean;
 }) {
+  const styles = useStyles();
   // The last stroke grows while the finger is down.
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [size, setSize] = useState({ width: 1, height: 1 });
@@ -65,7 +66,7 @@ export function SignaturePad({
       >
         <Svg width="100%" height="100%" pointerEvents="none">
           {strokes.map((s, i) => (
-            <Path key={i} d={pathOf(s)} stroke={colors.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <Path key={i} d={pathOf(s)} stroke={fixedColors.paperInk} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           ))}
         </Svg>
         <View style={styles.line} pointerEvents="none" />
@@ -90,24 +91,26 @@ export function SignaturePad({
 
 /** A captured drawn signature, shown read-only. */
 export function SignatureImage({ uri, label }: { uri: string; label: string }) {
+  const styles = useStyles();
   return <Image source={{ uri }} style={styles.image} resizeMode="contain" accessibilityLabel={`${label}: drawn signature`} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm },
   fill: { flex: 1 },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md },
   headingLabel: { flexShrink: 1 },
   compactPad: { height: 200 },
+  // White paper and dark ink in both appearances: what is drawn is what is saved (png.ts).
   pad: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: fixedColors.paper,
     overflow: 'hidden',
   },
-  line: { position: 'absolute', left: space.lg, right: space.lg, bottom: 40, borderBottomWidth: 1, borderBottomColor: colors.border },
+  line: { position: 'absolute', left: space.lg, right: space.lg, bottom: 40, borderBottomWidth: 1, borderBottomColor: fixedColors.paperLine },
   actions: { gap: space.sm },
   landscapeActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
-  image: { height: 100, width: '100%', backgroundColor: colors.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderLight },
-});
+  image: { height: 100, width: '100%', backgroundColor: fixedColors.paper, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderLight },
+}));

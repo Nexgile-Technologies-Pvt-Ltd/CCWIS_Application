@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useLiveQuery } from '@/runtime/SessionProvider';
-import { Icon, Text, colors } from '@/ui';
+import { Icon, makeStyles, Text, useColors } from '@/ui';
 import { personPhoto, readKept } from '../documents';
 import { toDataUri, useMediaContext } from './hooks';
 
@@ -38,6 +38,8 @@ export function usePersonPhoto(personId: string, photoDocumentId: string | null 
 
 /** The photo in a circle, or a person icon. */
 export function PersonAvatar({ personId, photoDocumentId, name, size = 56 }: { personId: string; photoDocumentId?: string | null; name: string; size?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const photo = usePersonPhoto(personId, photoDocumentId);
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (photo.uri) return <Image source={{ uri: photo.uri }} style={[round, styles.image]} accessibilityLabel={`Photo of ${name}`} accessibilityIgnoresInvertColors />;
@@ -59,7 +61,7 @@ export function PersonPhotoNote({ personId, photoDocumentId }: { personId: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   image: { backgroundColor: colors.borderLight },
   icon: { backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-});
+}));

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { AssessmentSignatureContext, type AssessmentSignatureRequest } from '@/features/forms/ui/AssessmentSignature';
-import { colors, NavigationHeader } from '@/ui';
+import { NavigationHeader, useColors } from '@/ui';
 
 export default function AssessmentLayout() {
+  const colors = useColors();
   const router = useRouter();
   const [request, setRequest] = useState<AssessmentSignatureRequest | null>(null);
 
