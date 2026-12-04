@@ -72,6 +72,17 @@ tags:
             TEXT: "Choose a file"
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
+      # Online, the app stores the picked photo and sends it at once. On the iPhone that work started
+      # only once the flow stopped reading the screen: the run on 2908ea6 stored it 3 s after the last
+      # screen check, the run on ed54f91 75 s after the pick and 7 s after its 60 s wait for "Files (1)"
+      # gave up. So the flow waits on the stand-in CCWIS for the upload, without reading the screen,
+      # and then checks the screen.
+      - runScript:
+          file: ../scripts/stand-in.js
+          env:
+            ACTION: expect-audit
+            COMMAND: file.complete
+            WAIT_SECONDS: "180"
 # The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).
 # Saved in the app only once the file is listed ("Files (1)"): the title "Bedroom" shows in the form
 # before the photo has been converted and stored, and reopening the app then would lose it.

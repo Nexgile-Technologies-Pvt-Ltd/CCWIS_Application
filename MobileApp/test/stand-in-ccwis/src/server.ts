@@ -146,6 +146,7 @@ export class StandInServer {
     try {
       if (path === '/__stand-in/devices' && req.method === 'GET') return await this.waitForDevices(req);
       if (path === '/__stand-in/switches' && req.method === 'GET' && req.url.searchParams.has('waitMs')) return await this.waitForSwitches(req);
+      if (path === '/__stand-in/audit' && req.method === 'GET' && req.url.searchParams.has('waitMs')) return await this.waitForAudit(req);
       if (path.startsWith('/__stand-in')) return this.withChange(this.admin(req, path.slice('/__stand-in'.length)));
       const sw = this.state.switches;
       if (sw.offline) return { status: 0, drop: true };
@@ -585,6 +586,24 @@ export class StandInServer {
     }
   }
 
+
+  /**
+   * GET /__stand-in/audit?action=mobile.file.complete&since=<ISO time>&waitMs=8000: the audit, answered
+   * as soon as it has that action at or after `since`, or after waitMs (at most 10 s). A device test
+   * waits here for what the app sends in the background, so it does not keep reading the phone's
+   * screen meanwhile.
+   */
+  private async waitForAudit(req: StandInRequest): Promise<StandInResponse> {
+    const q = req.url.searchParams;
+    const until = Date.now() + Math.min(Math.max(Number(q.get('waitMs')) || 0, 0), 10_000);
+    const action = q.get('action');
+    const since = q.get('since') ?? '';
+    for (;;) {
+      const audit = this.state.audit.slice(-200);
+      if (!action || audit.some((a) => a.action === action && a.at >= since) || Date.now() >= until) return json(200, { audit });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
 
   private admin(req: StandInRequest, sub: string): StandInResponse {
     const body = req.body.length ? (JSON.parse(text(req.body)) as Record<string, unknown>) : {};

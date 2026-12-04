@@ -144,4 +144,20 @@ describe('stand-in CCWIS', () => {
     expect(await (await s.fetch(`${O}/__stand-in/switches?appearanceApplied=light&waitMs=600`)).json()).toMatchObject({ appearanceApplied: 'dark' });
     expect(Date.now() - late).toBeGreaterThanOrEqual(500);
   });
+
+  it('answers an audit read when the action asked for arrives, or after waitMs', async () => {
+    const s = new StandInServer();
+    const since = new Date(Date.now() - 1000).toISOString();
+    const started = Date.now();
+    const waiting = s.fetch(`${O}/__stand-in/audit?action=mobile.file.complete&since=${since}&waitMs=5000`).then((r) => r.json());
+    setTimeout(() => {
+      s.state.audit.push({ at: new Date().toISOString(), userId: null, deviceId: null, correlationId: null, action: 'mobile.file.complete', entityType: 'document', entityId: 'd1' });
+    }, 300);
+    const out = (await waiting) as { audit: { action: string }[] };
+    expect(out.audit.map((a) => a.action)).toContain('mobile.file.complete');
+    expect(Date.now() - started).toBeLessThan(4000);
+    const late = Date.now();
+    await s.fetch(`${O}/__stand-in/audit?action=mobile.contact.record&since=${since}&waitMs=600`);
+    expect(Date.now() - late).toBeGreaterThanOrEqual(500);
+  });
 });

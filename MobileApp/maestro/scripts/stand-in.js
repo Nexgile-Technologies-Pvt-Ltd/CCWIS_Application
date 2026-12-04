@@ -9,6 +9,8 @@
 //   device-status             Sets CCWIS_USER's devices to DEVICE_STATUS (active, revoked or wipe).
 //   mark                      Remembers "now", so expect-audit only counts what the app sends after it.
 //   expect-audit              Fails unless CCWIS recorded COMMAND (for example contact.record) after mark.
+//                             With WAIT_SECONDS, waits up to that long for it on the server, without
+//                             reading the phone's screen meanwhile, and says how long it took.
 //   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS
 //                             within about 30 seconds (the app registers it in the background).
 //   appearance                Turns the phone light or dark (APPEARANCE) while the app stays open:
@@ -33,6 +35,7 @@ var ENV = {
   DEVICE_STATUS: typeof DEVICE_STATUS !== 'undefined' ? DEVICE_STATUS : '',
   COMMAND: typeof COMMAND !== 'undefined' ? COMMAND : '',
   APPEARANCE: typeof APPEARANCE !== 'undefined' ? APPEARANCE : '',
+  WAIT_SECONDS: typeof WAIT_SECONDS !== 'undefined' ? WAIT_SECONDS : '',
 };
 
 function arg(name, fallback) {
@@ -87,11 +90,19 @@ if (action === 'offline' || action === 'online') {
 } else if (action === 'expect-audit') {
   var command = 'mobile.' + arg('COMMAND');
   var since = output.mark || '1970-01-01T00:00:00.000Z';
-  var hits = call('GET', '/audit').audit.filter(function (a) {
-    return a.action === command && a.at >= since;
-  });
-  if (!hits.length) throw new Error('CCWIS has no ' + command + ' from this device since ' + since);
-  console.log('CCWIS recorded ' + hits.length + ' x ' + command);
+  var waitSeconds = Number(arg('WAIT_SECONDS', '0'));
+  var started = Date.now();
+  var matching = function () {
+    // The server holds each request up to 10 seconds until it has the command (none without waitMs).
+    var query = '/audit' + (waitSeconds > 0 ? '?action=' + encodeURIComponent(command) + '&since=' + encodeURIComponent(since) + '&waitMs=10000' : '');
+    return call('GET', query).audit.filter(function (a) {
+      return a.action === command && a.at >= since;
+    });
+  };
+  var hits = matching();
+  while (!hits.length && Date.now() - started < waitSeconds * 1000) hits = matching();
+  if (!hits.length) throw new Error('CCWIS has no ' + command + ' from this device since ' + since + (waitSeconds > 0 ? ' (waited ' + waitSeconds + ' s)' : ''));
+  console.log('CCWIS recorded ' + hits.length + ' x ' + command + (waitSeconds > 0 ? ' after ' + Math.round((Date.now() - started) / 1000) + ' s' : ''));
 } else if (action === 'expect-device') {
   var who = arg('CCWIS_USER', 'worker1');
   var want = arg('DEVICE_STATUS', 'active');
