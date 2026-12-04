@@ -1,0 +1,12 @@
+# Chrome's first-run screens on a fresh emulator, if Chrome shows them in the Custom Tab.
+appId: org.example.ccwisfield
+---
+- tapOn:
+    text: "Accept & continue|Accept and continue"
+    optional: true
+- tapOn:
+    text: "Use without an account|No thanks|No, thanks|Not now"
+    optional: true
+- tapOn:
+    text: "No thanks|No, thanks"
+    optional: true

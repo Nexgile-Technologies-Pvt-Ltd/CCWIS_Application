@@ -1,0 +1,53 @@
+# MOB-AUTH-01, -02: first sign-in through the agency's sign-in page, the PIN rules, My Day with the
+# briefcase, and CCWIS registers the device.
+appId: org.example.ccwisfield
+name: 01-sign-in
+tags:
+  - auth
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "Sign in"
+      enabled: true
+    timeout: 90000
+- assertVisible: "CCWIS Field"
+- takeScreenshot: 01-sign-in-screen
+- runFlow: ../subflows/sign-in-browser.yaml
+- extendedWaitUntil:
+    visible: "Choose an app PIN"
+    timeout: 90000
+- takeScreenshot: 01-choose-pin
+# A simple PIN is refused.
+- runFlow:
+    file: ../subflows/enter-pin.yaml
+    env:
+      PIN: "111111"
+- assertVisible: "Choose 6 digits that are not all the same or in a simple sequence."
+# A second PIN that does not match starts over.
+- runFlow: ../subflows/enter-pin.yaml
+- assertVisible: "Enter the PIN again"
+- runFlow:
+    file: ../subflows/enter-pin.yaml
+    env:
+      PIN: "284914"
+- assertVisible: "The PINs did not match. Choose your PIN again."
+- runFlow: ../subflows/enter-pin.yaml
+- runFlow: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "My Day"
+    timeout: 90000
+- extendedWaitUntil:
+    visible: ".*Calder family.*"
+    timeout: 60000
+- takeScreenshot: 01-my-day
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: expect-device
+      CCWIS_USER: worker1
+      DEVICE_STATUS: active

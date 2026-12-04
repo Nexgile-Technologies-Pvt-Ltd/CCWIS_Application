@@ -33,6 +33,8 @@ export function Field({ label, hint, error, required, style, ref, onChangeText, 
       ) : null}
       <TextInput
         ref={ref}
+        // A stable handle for device tests (e2e/maestro); a screen can pass its own testID instead.
+        testID={`field-${label}`}
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
         placeholderTextColor={colors.textMuted}

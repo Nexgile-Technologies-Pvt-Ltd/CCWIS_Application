@@ -1,0 +1,49 @@
+# MOB-SEC-03 (Project Documentation §8.7): the agency stops this device in CCWIS. At the next sign-in
+# sync the app shows that the device can no longer use CCWIS and keeps the work; sign-in is refused
+# until the service desk lets the device in again.
+appId: org.example.ccwisfield
+name: 07-revoked-device
+tags:
+  - security
+---
+- runFlow: ../subflows/open-app.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: device-status
+      CCWIS_USER: worker1
+      DEVICE_STATUS: revoked
+# The app checks the device's status when it opens the store (unlock after a restart).
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Locked"
+    timeout: 60000
+- runFlow: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "This device can no longer use CCWIS"
+    timeout: 60000
+- takeScreenshot: 07-device-revoked
+# Signing in again is refused while the device is stopped.
+- runFlow: ../subflows/sign-in-browser.yaml
+- extendedWaitUntil:
+    visible: "This device is not allowed to use CCWIS. Contact the service desk."
+    timeout: 60000
+- takeScreenshot: 07-sign-in-refused
+# The service desk lets the device in again: sign in, unlock, back to work.
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: device-status
+      CCWIS_USER: worker1
+      DEVICE_STATUS: active
+- runFlow: ../subflows/sign-in-browser.yaml
+- extendedWaitUntil:
+    visible: "Signed in. Unlock to continue."
+    timeout: 60000
+- runFlow: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "My Day"
+    timeout: 60000
+- takeScreenshot: 07-back-in

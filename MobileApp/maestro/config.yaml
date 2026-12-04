@@ -1,0 +1,16 @@
+# Maestro device tests for CCWIS Field (README.md in this folder). They run against the fake CCWIS
+# server with synthetic data only. Flows run in this order on one device; each one after the first
+# starts by reopening the app, so a failure does not stop the flows after it.
+flows:
+  - "flows/*"
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-sign-in
+    - 02-visit-offline-then-sync
+    - 03-body-diagram
+    - 04-photo-upload
+    - 05-e-signature
+    - 06-lock-and-unlock
+    - 07-revoked-device
+    - 08-wiped-device

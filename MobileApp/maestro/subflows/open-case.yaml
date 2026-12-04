@@ -1,0 +1,14 @@
+# Opens a case from the Cases tab. CASE is the start of the row's label, for example CPS-2026-4101.
+appId: org.example.ccwisfield
+---
+- tapOn: "Cases"
+- scrollUntilVisible:
+    element:
+      text: "${CASE}.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "${CASE}.*"
+- extendedWaitUntil:
+    visible: "Record a visit"
+    timeout: 20000

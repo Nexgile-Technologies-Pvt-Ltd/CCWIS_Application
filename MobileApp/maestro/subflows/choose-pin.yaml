@@ -1,0 +1,11 @@
+# The first app PIN after sign-in (MOB-AUTH-02): chosen, then entered again.
+appId: org.example.ccwisfield
+---
+- extendedWaitUntil:
+    visible: "Choose an app PIN"
+    timeout: 90000
+- runFlow: enter-pin.yaml
+- extendedWaitUntil:
+    visible: "Enter the PIN again"
+    timeout: 10000
+- runFlow: enter-pin.yaml

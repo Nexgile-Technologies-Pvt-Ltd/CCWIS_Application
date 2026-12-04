@@ -1,0 +1,80 @@
+# Fills a new visit note on the Calder CPS case the way a worker does (MOB-VIS-01, -02): contact type
+# and place, start and end, who took part and who it is about, completed, and the notes. NOTES is the
+# note text. The screen saves each change on the device as it goes (MOB-VIS-03).
+appId: org.example.ccwisfield
+---
+- extendedWaitUntil:
+    visible: "Start visit"
+    timeout: 30000
+- tapOn: "Choose contact type"
+- scrollUntilVisible:
+    element:
+      text: "Home visit"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Home visit"
+- scrollUntilVisible:
+    element:
+      text: "Choose contact location"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Choose contact location"
+- scrollUntilVisible:
+    element:
+      text: "Family home"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Family home"
+- scrollUntilVisible:
+    element:
+      text: "Start visit"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Start visit"
+- tapOn: "End visit"
+- scrollUntilVisible:
+    element:
+      text: "Mia Calder.*"
+      childOf:
+        id: "visit-participants"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: "Mia Calder.*"
+    childOf:
+      id: "visit-participants"
+- scrollUntilVisible:
+    element:
+      text: "Mia Calder.*"
+      childOf:
+        id: "visit-subjects"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    text: "Mia Calder.*"
+    childOf:
+      id: "visit-subjects"
+- scrollUntilVisible:
+    element:
+      text: "Completed"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Completed"
+- scrollUntilVisible:
+    element:
+      id: "field-Notes"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn:
+    id: "field-Notes"
+- inputText: ${NOTES}
+- hideKeyboard
+- takeScreenshot: visit-note-filled

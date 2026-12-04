@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Boots an iPhone simulator, installs the unsigned Release build, puts a test photo in the Files app,
+# records the screen and runs every Maestro flow.
+# Usage: maestro/ci/ios.sh <path to .app> <output folder>
+set -uo pipefail
+APP="${1:?.app}"
+OUT="${2:?output folder}"
+mkdir -p "$OUT"
+
+# The newest iOS runtime's iPhone 17, or else its first iPhone.
+UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+devices = json.load(sys.stdin)["devices"]
+runtimes = sorted((k for k in devices if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+for rt in reversed(runtimes):
+    phones = [d for d in devices[rt] if d["name"].startswith("iPhone") and d.get("isAvailable", True)]
+    if not phones:
+        continue
+    pick = next((d for d in phones if d["name"] == "iPhone 17"), phones[0])
+    print(pick["udid"], file=sys.stdout)
+    print("Simulator:", pick["name"], rt, file=sys.stderr)
+    break
+')
+[ -n "$UDID" ] || { echo "No iPhone simulator found" >&2; xcrun simctl list devices available; exit 1; }
+echo "$UDID" > "$OUT/simulator-udid.txt"
+xcrun simctl boot "$UDID" || true
+xcrun simctl bootstatus "$UDID" -b || exit 1
+
+xcrun simctl install "$UDID" "$APP" || exit 1
+
+# The photo the iOS flow attaches: the simulator has no camera, so it goes in Files > On My iPhone.
+FILES=$(xcrun simctl get_app_container "$UDID" com.apple.DocumentsApp groups 2>/dev/null | awk '/FileProvider.LocalStorage/ {print $2}')
+if [ -n "$FILES" ]; then
+  mkdir -p "$FILES/File Provider Storage"
+  cp maestro/assets/bedroom-photo.jpg "$FILES/File Provider Storage/"
+  echo "Test photo copied to On My iPhone."
+else
+  echo "Could not find the Files app's local storage; the photo flow will fail." >&2
+fi
+
+xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$OUT/recordVideo.log" 2>&1 &
+RECORDER=$!
+sleep 2
+
+maestro --device "$UDID" test maestro/ \
+  --format junit --output "$OUT/report.xml" \
+  --test-output-dir "$OUT/maestro" \
+  --debug-output "$OUT/maestro-debug" \
+  -e SERVER_URL=http://localhost:4400
+STATUS=$?
+
+kill -INT "$RECORDER" 2>/dev/null || true
+wait "$RECORDER" 2>/dev/null || true
+xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
+exit $STATUS

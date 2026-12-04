@@ -6,15 +6,15 @@ import { FakeServer } from './server';
 import type { FakeState } from './state';
 
 /**
- * The stand-in CCWIS as its own process, for the end-to-end tests only (test/e2e/live-server.ts
- * starts it on a free port with a data file of its own). It is not part of the app or of the
- * development setup: the app is developed and run against the CCWIS API (SourceCode, module
+ * The stand-in CCWIS as its own process, for the end-to-end tests (test/e2e/live-server.ts starts it
+ * on a free port with a data file of its own) and the device tests (maestro/ci/start-fake-server.sh,
+ * port 4400). It is not part of the app or of the development setup: the app is developed and run against the CCWIS API (SourceCode, module
  * `mobile`). Listens on all interfaces like a real server.
  */
 const PORT = Number(process.env['FAKE_CCWIS_PORT'] ?? 4400);
 // The test that starts this process names the data file (a temporary directory of its own).
 const DATA = process.env['FAKE_CCWIS_DATA'];
-if (!DATA) throw new Error('FAKE_CCWIS_DATA is not set: this process is started by the end-to-end tests only.');
+if (!DATA) throw new Error('FAKE_CCWIS_DATA is not set: this process is started by the automated tests only.');
 
 let state: FakeState | undefined;
 if (existsSync(DATA)) state = JSON.parse(readFileSync(DATA, 'utf8')) as FakeState;

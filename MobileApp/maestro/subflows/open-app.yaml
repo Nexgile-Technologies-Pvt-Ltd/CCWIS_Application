@@ -1,0 +1,33 @@
+# Starts the app again (as after the phone restarts it) and gets the worker to My Day: unlocks with
+# the PIN, or signs in again if the device was erased. Every flow after the first starts here.
+appId: org.example.ccwisfield
+---
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      text: "Locked|Sign in|My Day"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Locked"
+    file: enter-pin.yaml
+- runFlow:
+    when:
+      visible:
+        text: "Sign in"
+        enabled: true
+    commands:
+      - runFlow: sign-in-browser.yaml
+      - runFlow:
+          when:
+            visible: "Choose an app PIN"
+          file: choose-pin.yaml
+      - runFlow:
+          when:
+            visible: "Locked"
+          file: enter-pin.yaml
+- extendedWaitUntil:
+    visible: "My Day"
+    timeout: 90000

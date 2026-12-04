@@ -1,0 +1,25 @@
+# MOB-SEC-03: the agency erases the CCWIS data on this device. The app erases the store at its next
+# check with CCWIS and asks the worker to sign in; a new sign-in starts from a clean device.
+appId: org.example.ccwisfield
+name: 08-wiped-device
+tags:
+  - security
+---
+- runFlow: ../subflows/open-app.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: device-status
+      CCWIS_USER: worker1
+      DEVICE_STATUS: wipe
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: "Locked"
+    timeout: 60000
+- runFlow: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "Your agency erased the CCWIS data on this device. Sign in to continue."
+    timeout: 60000
+- takeScreenshot: 08-device-wiped

@@ -1,0 +1,30 @@
+# MOB-AUTH-03, MOB-SEC-02: Lock now from More; a wrong PIN is counted; the right PIN returns the
+# worker to the same place.
+appId: org.example.ccwisfield
+name: 06-lock-and-unlock
+tags:
+  - auth
+---
+- runFlow: ../subflows/open-app.yaml
+- tapOn: "More"
+- extendedWaitUntil:
+    visible: "Lock now"
+    timeout: 15000
+- takeScreenshot: 06-more
+- tapOn: "Lock now"
+- extendedWaitUntil:
+    visible: "Locked"
+    timeout: 15000
+- runFlow:
+    file: ../subflows/enter-pin.yaml
+    env:
+      PIN: "000001"
+- extendedWaitUntil:
+    visible: "That PIN is not right. 9 attempts left before this device erases its CCWIS data."
+    timeout: 30000
+- takeScreenshot: 06-wrong-pin
+- runFlow: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "Lock now"
+    timeout: 30000
+- assertNotVisible: "Locked"

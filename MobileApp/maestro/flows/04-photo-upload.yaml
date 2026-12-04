@@ -1,0 +1,78 @@
+# MOB-ATT-01..05: a photo for the Okafor service case. On Android it is taken with the in-app camera
+# (the emulator's camera); the iOS simulator has no camera, so there the worker attaches a photo file.
+# It is kept encrypted in the app and uploads to CCWIS with the next sync.
+appId: org.example.ccwisfield
+name: 04-photo-upload
+tags:
+  - media
+---
+- runFlow: ../subflows/open-app.yaml
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: mark
+- runFlow:
+    file: ../subflows/open-case.yaml
+    env:
+      CASE: SVC-2026-7303
+- scrollUntilVisible:
+    element:
+      text: "Photos and files"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- tapOn: "Photos and files"
+- extendedWaitUntil:
+    visible: "Take a photo"
+    timeout: 20000
+- takeScreenshot: 04-case-files
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "Take a photo"
+      - extendedWaitUntil:
+          visible: "Take photo"
+          timeout: 30000
+      - takeScreenshot: 04-camera
+      - tapOn: "Take photo"
+      - extendedWaitUntil:
+          visible: "The photo you took"
+          timeout: 30000
+      - tapOn:
+          id: "field-Title"
+      - inputText: "Bedroom"
+      - hideKeyboard
+      - takeScreenshot: 04-photo-taken
+      - scrollUntilVisible:
+          element:
+            text: "Save"
+          direction: DOWN
+          timeout: 10000
+      - tapOn: "Save"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Attach a file"
+      - tapOn:
+          id: "field-Title"
+      - inputText: "Bedroom"
+      - hideKeyboard
+      - tapOn: "Choose a file"
+      - runFlow: ../subflows/ios-pick-file.yaml
+- extendedWaitUntil:
+    visible: "Saved in this app. It sends when CCWIS is reachable."
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*Bedroom.*"
+    timeout: 10000
+- takeScreenshot: 04-saved-in-app
+- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/sync-until-sent.yaml
+- takeScreenshot: 04-sent
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: expect-audit
+      COMMAND: file.complete

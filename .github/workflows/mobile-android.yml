@@ -1,0 +1,92 @@
+# CCWIS Field (MobileApp/) on Android: a release APK built on the runner (Gradle, no paid build
+# service), an Android emulator, and the Maestro flows in MobileApp/maestro against the fake CCWIS
+# server. The steps live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report
+# and logs are kept as an artifact.
+name: Mobile app on Android
+
+on:
+  push:
+    branches:
+      - main
+      - claude/project-thread-05elea # TEMPORARY while the device tests are set up; delete this line before merging
+    paths:
+      - 'MobileApp/**'
+      - '.github/workflows/mobile-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.10.0
+
+jobs:
+  android:
+    name: Android emulator (release build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: MobileApp
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MobileApp/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build the release APK
+        run: maestro/ci/android-build.sh "$RUNNER_TEMP/e2e"
+
+      - name: Start the fake CCWIS server and install Maestro
+        run: maestro/ci/prepare-device-tests.sh "$RUNNER_TEMP/e2e"
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Choose the emulator
+        id: emulator
+        run: maestro/ci/android-emulator.sh >> "$GITHUB_OUTPUT"
+
+      - name: Run the Maestro flows on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.emulator.outputs.api-level }}
+          target: ${{ steps.emulator.outputs.target }}
+          arch: ${{ steps.emulator.outputs.arch }}
+          profile: ${{ steps.emulator.outputs.profile }}
+          ram-size: ${{ steps.emulator.outputs.ram-size }}
+          disk-size: ${{ steps.emulator.outputs.disk-size }}
+          emulator-options: ${{ steps.emulator.outputs.emulator-options }}
+          disable-animations: true
+          working-directory: MobileApp
+          script: bash maestro/ci/android.sh android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/e2e"
+
+      - name: Test summary
+        if: always()
+        run: maestro/ci/after.sh Android "$RUNNER_TEMP/e2e"
+
+      - name: Keep the screenshots, recording and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: android-device-tests
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: warn
+          retention-days: 30
