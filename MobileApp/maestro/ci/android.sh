@@ -18,6 +18,10 @@ adb shell getprop ro.build.version.release
 adb shell am set-debug-app --persistent com.android.chrome || true
 adb shell 'echo "_ --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line' || true
 adb shell pm list packages | grep -E "chrome|webview" || true
+# No "isn't responding" dialogs: on a busy emulator the launcher can stall after boot, and its dialog
+# covered the app in every flow (Android run 12). Android then closes the stalled app instead; the
+# app's own crashes and stalls are still in logcat.txt.
+adb shell settings put global hide_error_dialogs 1 || true
 
 adb install -r -g "$APK" || exit 1
 
