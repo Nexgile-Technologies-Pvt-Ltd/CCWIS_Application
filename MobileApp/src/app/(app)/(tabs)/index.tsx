@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { milesBetween, milesText, WITHIN_MILES, type Point } from '@/core/domain/geo';
 import { formatDate } from '@/core/util/time';
 import { featureTasks } from '@/features/registry';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
+import { hereOnce } from '@/platform/location';
 import { myDay } from '@/services/briefcase';
 import { CaseRow, DueLine, StatGrid, StatTile } from '@/screens/shell/parts';
 import { plural } from '@/screens/format';
@@ -14,6 +16,8 @@ import { Badge, Banner, Button, EmptyState, ListGroup, ListRow, Screen, Section,
  * My Day (MOB-CASE-01, -02, -04): the worker's own figures, what is due across their cases
  * (face-to-face response timers, monthly visits with the day-20 alert, other due items), pending
  * work, and every case on the device with its offline copy. Reads the encrypted store: works offline.
+ * MOB-GEO-02 (C19): what is due can be sorted and filtered by distance from where the worker is; the
+ * position is read once when they ask, and stays on the phone.
  */
 export default function MyDayScreen() {
   const s = useAppSession();
@@ -21,6 +25,10 @@ export default function MyDayScreen() {
   const status = useSyncStatus();
   const [refreshing, setRefreshing] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [here, setHere] = useState<Point | null>(null);
+  const [within, setWithin] = useState<number | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
   const q = useLiveQuery(
     async ({ ctx }) => {
       const [day, extra] = await Promise.all([myDay(ctx), featureTasks(ctx)]);
@@ -39,10 +47,28 @@ export default function MyDayScreen() {
   };
 
   const go = (href: string) => router.push(href as Href);
+  const nearest = async () => {
+    setLocating(true);
+    setLocationNote(null);
+    const at = await hereOnce();
+    setLocating(false);
+    if (at) setHere(at);
+    else setLocationNote('Allow location for CCWIS Field to sort by distance. Your position stays on this phone.');
+  };
   const data = q.data;
   const tz = s.ctx.timeZone;
   const f = data?.day.figures;
   const overdue = data?.day.due.filter((item) => item.overdue).length ?? 0;
+  // MOB-GEO-02: nearest first, within the distance chosen; a task with no known home goes last.
+  const measured = (data?.day.due ?? []).map((item) => ({
+    item,
+    miles: here && item.home ? milesBetween(here, item.home) : null,
+  }));
+  const shown = here
+    ? measured
+        .filter((x) => within === null || (x.miles !== null && x.miles <= within))
+        .sort((a, b) => (a.miles ?? Infinity) - (b.miles ?? Infinity))
+    : measured;
 
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
@@ -51,6 +77,7 @@ export default function MyDayScreen() {
             <Text variant="title">My Day</Text>
             <Text muted>{`${s.account.displayName} · ${formatDate(data?.now ?? s.clock.now(), tz)}`}</Text>
           </View>
+          <Button kind="secondary" icon="map-marker-outline" label="Map" onPress={() => go(routes.map())} />
           <Button kind="secondary" icon="magnify" label="Search" onPress={() => go(routes.search())} />
         </View>
         {note ? <Banner tone="warning">{note}</Banner> : null}
@@ -91,15 +118,56 @@ export default function MyDayScreen() {
             title={data.day.due.length ? `Due (${data.day.due.length})` : 'Due'}
             action={overdue ? <Badge label={`${overdue} overdue`} tone="error" /> : undefined}
           >
+            {data.day.due.length > 1 ? (
+              <View style={styles.order} accessibilityRole="radiogroup" accessibilityLabel="Order of what is due">
+                <Button
+                  kind={here ? 'secondary' : 'primary'}
+                  label="Soonest due"
+                  style={styles.orderButton}
+                  accessibilityState={{ selected: !here }}
+                  onPress={() => {
+                    setHere(null);
+                    setWithin(null);
+                  }}
+                />
+                <Button
+                  kind={here ? 'primary' : 'secondary'}
+                  icon="crosshairs-gps"
+                  label="Nearest first"
+                  busy={locating}
+                  style={styles.orderButton}
+                  accessibilityState={{ selected: !!here }}
+                  onPress={() => void nearest()}
+                />
+              </View>
+            ) : null}
+            {here ? (
+              <View style={styles.order} accessibilityRole="radiogroup" accessibilityLabel="Distance">
+                {[null, ...WITHIN_MILES].map((m) => (
+                  <Button
+                    key={m ?? 'any'}
+                    kind={within === m ? 'primary' : 'secondary'}
+                    label={m === null ? 'Any distance' : `Within ${m} mi`}
+                    style={styles.withinButton}
+                    accessibilityState={{ selected: within === m }}
+                    onPress={() => setWithin(m)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {locationNote ? <Banner tone="warning">{locationNote}</Banner> : null}
             {data.day.due.length === 0 ? (
               <EmptyState icon="calendar-check-outline" title="Nothing is due on your cases" compact />
+            ) : shown.length === 0 ? (
+              <EmptyState icon="map-marker-distance" title={`Nothing due within ${within} mi`} compact />
             ) : (
-              data.day.due.map((d) => (
+              shown.map(({ item: d, miles }) => (
                 <DueLine
                   key={d.key}
                   item={d}
                   now={data.now}
                   timeZone={tz}
+                  distance={here ? (miles !== null ? `${milesText(miles)} away` : 'Distance unknown') : null}
                   onPress={() => go(routes.case(d.caseKind, d.caseId))}
                 />
               ))
@@ -151,4 +219,7 @@ export default function MyDayScreen() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   flex: { flexGrow: 1, flexBasis: 164 },
+  order: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  orderButton: { flexGrow: 1, flexBasis: '45%' },
+  withinButton: { flexGrow: 1, flexBasis: '22%' },
 });

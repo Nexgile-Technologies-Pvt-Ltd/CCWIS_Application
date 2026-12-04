@@ -1,6 +1,6 @@
 import type { ExtendedCareDetails } from './internal/extended-care.js';
 import { eventName } from '@ccwis/contracts';
-import type { Tx } from '../../infrastructure/unit-of-work.js';
+import type { ActorContext, Tx } from '../../infrastructure/unit-of-work.js';
 import { type PersonMergeHandler, repointHandler, type RepointSpec } from '../../common/person-repoint.js';
 
 /** Public contract of the `person` module (master person index, ADR-0008). */
@@ -485,3 +485,18 @@ export interface PersonHealthReader {
   ): Promise<Map<string, PersonHealthRecord[]>>;
 }
 export const PERSON_HEALTH = Symbol('PERSON_HEALTH');
+
+/**
+ * C19 (CCWIS Field mobile app, MOB-GEO-02, MOB-GEO-03): where each person's current address is, when
+ * known. A confidential address has none (it is never sent to the address provider). An address
+ * not looked up yet, or changed since, is looked up in the background when geocoding is on, so it
+ * comes with a later call.
+ */
+export interface PersonCoordinates {
+  forPeople(actor: ActorContext, personIds: readonly string[]): Promise<Map<string, Coordinates>>;
+}
+export interface Coordinates {
+  readonly latitude: number;
+  readonly longitude: number;
+}
+export const PERSON_COORDINATES = Symbol('PERSON_COORDINATES');

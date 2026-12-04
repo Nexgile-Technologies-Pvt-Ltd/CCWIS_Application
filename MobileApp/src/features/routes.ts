@@ -20,6 +20,8 @@ export const routes = {
   person: (id: string, from?: { kind: CaseKind; caseId: string }) =>
     `/person/${encodeURIComponent(id)}${from ? `?${q({ kind: from.kind, caseId: from.caseId })}` : ''}`,
   search: () => '/search',
+  /** C19 (MOB-GEO-03): the clients' homes on a map. */
+  map: () => '/map',
   conflict: (conflictId: string) => `/sync/conflict/${encodeURIComponent(conflictId)}`,
   // Visits (MOB-VIS)
   newVisit: (kind: CaseKind, caseId: string) => `/visits/new?${q({ kind, caseId })}`,

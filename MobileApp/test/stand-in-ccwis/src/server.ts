@@ -20,6 +20,9 @@ import * as oidc from './oidc';
 import { seedState } from './seed';
 import { DEFAULT_SWITCHES, type StandInDocument, type StandInState, type StandInUser } from './state';
 
+/** C19: the stand-in's map picture, one white pixel. */
+const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
 /** C7: each part of an upload in parts but the last (CCWIS: documents/internal/document-multipart.ts). */
 const PART_BYTES = 5 * 1024 * 1024;
 import {
@@ -317,6 +320,14 @@ export class StandInServer {
       if (!doc || doc.userId !== user.id) return errorResponse(404, 'NOT_FOUND', 'Document not found.', correlationId);
       if (doc.complete) return errorResponse(422, 'VALIDATION_FAILED', 'The upload is already complete.', correlationId);
       return json(200, uploadUrl(ctx, doc.id));
+    }
+
+    // C19 (MOB-GEO-03): CCWIS draws the map with its address provider; the stand-in answers a 1x1 PNG.
+    if (req.method === 'POST' && path === '/mobile/map') {
+      const pins = (body as { pins?: unknown } | undefined)?.pins;
+      if (!Array.isArray(pins) || !pins.length || pins.length > 50)
+        return errorResponse(422, 'VALIDATION_FAILED', 'Send 1 to 50 pins.', correlationId);
+      return json(200, { available: true, contentType: 'image/png', base64: ONE_PIXEL_PNG, attribution: 'Stand-in map for the tests' });
     }
 
     // C7 (MOB-ATT-06): an upload in parts, as CCWIS's document-multipart.ts (parts of 5 MiB).

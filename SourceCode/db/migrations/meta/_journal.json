@@ -1499,6 +1499,13 @@
       "when": 1796389147073,
       "tag": "0227_document_multipart",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796390389804,
+      "tag": "0228_address_coordinates",
+      "breakpoints": true
     }
   ]
 }

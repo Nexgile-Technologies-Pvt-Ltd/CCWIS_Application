@@ -78,6 +78,12 @@ const AppConfigSchema = z.object({
       .optional(),
   ),
   ADDRESS_LOOKUP_DAILY_LIMIT: z.coerce.number().int().min(0).default(2500),
+  /**
+   * C19 (CCWIS Field mobile app): look up where the people's addresses are, and draw the map of
+   * clients' homes, with the same provider and key. Off by default: sending the agency's stored
+   * addresses to the provider is the agency's decision (technical documentation §10, C19).
+   */
+  ADDRESS_GEOCODING: z.preprocess((v) => v === 'true' || v === true, z.boolean()).default(false),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;

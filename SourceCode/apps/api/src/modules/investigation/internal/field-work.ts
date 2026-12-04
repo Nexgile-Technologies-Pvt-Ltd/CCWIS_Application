@@ -21,9 +21,11 @@ import { USER_DIRECTORY, type UserDirectory } from '../../authz/authz.api.js';
 import { CODE_TABLE_READER, type CodeTableReader } from '../../config/config.api.js';
 import { INTAKE_READER, type IntakeReader } from '../../intake/intake.api.js';
 import {
+  PERSON_COORDINATES,
   PERSON_DIRECTORY,
   PERSON_HEALTH,
   PERSON_SENSITIVE_READ,
+  type PersonCoordinates,
   type PersonDirectory,
   type PersonHealthReader,
 } from '../../person/person.api.js';
@@ -63,6 +65,7 @@ export class CpsFieldWork implements FieldCaseSource {
     @Inject(CODE_TABLE_READER) private readonly codes: CodeTableReader,
     private readonly personCards: CasePersonCardsService,
     @Inject(PERSON_HEALTH) private readonly health: PersonHealthReader,
+    @Inject(PERSON_COORDINATES) private readonly coordinates: PersonCoordinates,
   ) {}
 
   assignedCaseIds(actor: ActorContext): Promise<string[]> {
@@ -169,6 +172,11 @@ export class CpsFieldWork implements FieldCaseSource {
       (await this.personCards.section(actor, id, caps)).cards.map((c) => [c.personId, c]),
     );
     const people = v.participants.map((p) => ({ personId: p.personId, roles: p.roles, person: p.person }));
+    // C19 (MOB-GEO-02, MOB-GEO-03): where each person's current address is, when known.
+    const where = await this.coordinates.forPeople(
+      actor,
+      people.map((p) => p.personId),
+    );
     const extra = await this.uow.run(actor, async (tx) => {
       const profiles = await this.users.profiles(tx, [v.worker.id, v.supervisor.id]);
       const danger = new Set(
@@ -229,7 +237,7 @@ export class CpsFieldWork implements FieldCaseSource {
       nextDue: next ? { label: next.label, dueAt: next.dueAt } : null,
       people: people.map((p) => ({
         ...p,
-        ...fieldContactDetails(cards.get(p.personId)),
+        ...fieldContactDetails(cards.get(p.personId), where.get(p.personId)),
         alerts: [
           ...warnings.filter((w) => w.personId === p.personId),
           ...healthAlerts(p.personId, extra.health.get(p.personId), extra.healthLabels),

@@ -163,6 +163,13 @@ export class MobileApi {
       { body: { partNumbers } },
     );
   }
+  /**
+   * C19 (MOB-GEO-03): a map of these homes (pins from the briefcase), drawn by CCWIS's address
+   * provider. `available` is false when the agency has not turned it on or it cannot answer now.
+   */
+  map(body: { width: number; height: number; pins: readonly { latitude: number; longitude: number; label: string }[] }) {
+    return this.request<{ available: boolean; contentType?: string; base64?: string; attribution?: string }>('POST', '/mobile/map', { body });
+  }
   registerDevice(body: DeviceRegistration) {
     return this.request<{ deviceId: string; status: 'active' | 'revoked' | 'wipe' }>('POST', '/mobile/devices', { body });
   }

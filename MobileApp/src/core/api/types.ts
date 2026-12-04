@@ -34,6 +34,9 @@ export interface CasePersonDetail {
     /** Confidential addresses are marked (MOB-SUM-02). */
     readonly confidential: boolean;
     readonly current: boolean;
+    /** C19 (MOB-GEO-02, MOB-GEO-03): where the address is, when CCWIS knows; never for a confidential one. */
+    readonly latitude?: number | null;
+    readonly longitude?: number | null;
   }[];
   readonly phones?: readonly { readonly number: string; readonly kind: string | null }[];
   /** A person photo, only where the person-photo category is permitted (MOB-SUM-02). */

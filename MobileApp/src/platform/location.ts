@@ -91,3 +91,20 @@ export const emergencyLocator: EmergencyLocator = {
     return Promise.race([fix, timeout]);
   },
 };
+
+/**
+ * C19 (MOB-GEO-02, MOB-GEO-03): where the worker is now, once, when they ask for tasks or homes by
+ * distance. Asked for at that moment (MA11 b); the position stays on the device, is not recorded
+ * and is not sent anywhere. A fix from the last two minutes is used when there is one. Null when
+ * location is refused or no fix comes within the time.
+ */
+export async function hereOnce(timeoutMs = 10_000): Promise<{ latitude: number; longitude: number } | null> {
+  if (!(await foregroundGranted(true))) return null;
+  const recent = await Location.getLastKnownPositionAsync({ maxAge: 120_000 }).catch(() => null);
+  if (recent) return { latitude: recent.coords.latitude, longitude: recent.coords.longitude };
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const fix = Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+    .then((l) => ({ latitude: l.coords.latitude, longitude: l.coords.longitude }))
+    .catch(() => null);
+  return Promise.race([fix, timeout]);
+}

@@ -24,7 +24,8 @@ export interface CommandResultBody {
 
 const MOBILE: [string, 'read' | 'use' | 'full'][] = [['mobile.app.use', 'use']];
 
-export function mobileWorld() {
+/** `config` adds API settings for one test file (for example C19's ADDRESS_GEOCODING). */
+export function mobileWorld(config: Record<string, string> = {}) {
   let t: MobileTenant | undefined;
   const tenant = (): MobileTenant => {
     if (!t) throw new Error('start() first');
@@ -129,6 +130,7 @@ export function mobileWorld() {
           MOBILE_EXCEPTION_KEY: 'synthetic-test-only-mobile-exception-key-01',
           // The tests run the overdue sweep themselves (WorkerSafety.overdue), not on a timer.
           MOBILE_SAFETY_SWEEP_SECONDS: '0',
+          ...config,
         },
       },
     )) as MobileTenant;

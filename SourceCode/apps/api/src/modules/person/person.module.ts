@@ -45,7 +45,8 @@ import {
 import { SearchIndexModule } from '../search/search-index.module.js';
 import { PersonSearchIndexer } from './internal/person-search-indexer.js';
 // Increment 240 (B14): current health records for the youth transition plan's automatic fields.
-import { PERSON_HEALTH } from './person.api.js';
+import { PERSON_COORDINATES, PERSON_HEALTH } from './person.api.js';
+import { PersonCoordinatesService } from './internal/person-coordinates.js';
 import { PersonHealthSummaryService } from './internal/person-health-summary.js';
 
 /** Module `person`: master person index and relationships (ADR-0008). */
@@ -105,6 +106,8 @@ import { PersonHealthSummaryService } from './internal/person-health-summary.js'
     { provide: QUICK_PERSON_LOG, useExisting: PersonCardsService },
     PersonHealthSummaryService,
     { provide: PERSON_HEALTH, useExisting: PersonHealthSummaryService },
+    PersonCoordinatesService,
+    { provide: PERSON_COORDINATES, useExisting: PersonCoordinatesService },
     HealthMedicationService,
   ],
   exports: [
@@ -118,6 +121,7 @@ import { PersonHealthSummaryService } from './internal/person-health-summary.js'
     PERSON_CARDS,
     QUICK_PERSON_LOG,
     PERSON_HEALTH,
+    PERSON_COORDINATES,
   ],
 })
 export class PersonModule {}

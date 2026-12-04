@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -225,6 +226,17 @@ export const personAddress = personSchema
       approximateDuration: text('approximate_duration'),
       /** The address the worker marked "Current Address" (one per person). */
       isCurrent: boolean('is_current').notNull().default(false),
+      /**
+       * C19 (CCWIS Field mobile app, MOB-GEO-02, MOB-GEO-03): where the address is, from the address
+       * provider (platform address lookup), when the agency turns geocoding on. `geocodedAddress` is
+       * the address text that was looked up: when the address changes, the coordinates no longer
+       * apply and are looked up again. Null coordinates with a geocodedAddress: the provider found
+       * no place for it. A confidential address is never sent to the provider.
+       */
+      latitude: doublePrecision('latitude'),
+      longitude: doublePrecision('longitude'),
+      geocodedAddress: text('geocoded_address'),
+      geocodedAt: timestamp('geocoded_at', { withTimezone: true }),
     },
     () => [tenantIsolation('person_address')],
   )

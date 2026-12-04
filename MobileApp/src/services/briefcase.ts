@@ -4,6 +4,7 @@ import * as meta from '@/core/db/repos/meta';
 import * as outbox from '@/core/db/repos/outbox';
 import { TransportError, type MobileApi } from '@/core/api/client';
 import type { CaseKind, SearchHit } from '@/core/api/types';
+import { homeForTask, type Point } from '@/core/domain/geo';
 import { applyChanges } from '@/core/sync/pull';
 import { dayOfMonth } from '@/core/util/time';
 import { nowIso, type ServiceContext } from './context';
@@ -35,6 +36,8 @@ export interface DueItem {
   caseNumber: string;
   caseLabel: string;
   personId?: string;
+  /** C19 (MOB-GEO-02): the home the task is at, when CCWIS knows where it is. */
+  home?: Point | null;
 }
 
 export interface CaseCard {
@@ -162,7 +165,7 @@ export async function myDay(ctx: ServiceContext): Promise<MyDay> {
   }
   const due: DueItem[] = [];
   const cases: CaseCard[] = stored.map((c) => {
-    const items = dueItems(c, now, ctx.timeZone);
+    const items = dueItems(c, now, ctx.timeZone).map((i) => ({ ...i, home: homeForTask(c.data.people, i.personId) }));
     due.push(...items);
     const k = caseKey(c.kind, c.id);
     return {

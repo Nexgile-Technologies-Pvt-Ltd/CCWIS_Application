@@ -183,7 +183,7 @@ Open items: no first-party Expo module exists for these needs.
 | Need | Requirement | Status |
 | --- | --- | --- |
 | Speech-to-text | MOB-VIS-05 | Expo SDK 58 has no first-party speech-recognition module (Docs). A third-party module is to be selected and checked |
-| Map of clients' homes | MOB-GEO-03 | No first-party map module was checked; the requirement also waits for address coordinates (C19) |
+| Map of clients' homes | MOB-GEO-03 | No map module: CCWIS draws the map as a picture (`POST /mobile/map`, the address provider's Static Maps API), so no Google or Apple map key or account is needed on the phone; the numbered list of homes works offline |
 
 ### 5.3 Development and test tools (installed)
 
@@ -583,7 +583,7 @@ Targets for agreement, measured on a reference device list the agency approves (
 
 The CCWIS README states: "All data in every non-production environment is synthetic." Development and test devices hold synthetic data only (MOB-SEC-12, Exhibit D TA495).
 
-Connecting the app to a CCWIS environment needs its database migrated to `0227_document_multipart.sql` (the mobile migrations are `0223`–`0225`, `0226` for photo annotations and `0227` for uploads in parts), the `ccwis-mobile` login client in its identity provider (C9; the development realm has it, with the `ccwis-api` audience mapper: `infra/docker/keycloak/realm-ccwis.json`), `mobile.app.use` granted to a role, and, for the exception queue's encrypted copies, `MOBILE_EXCEPTION_KEY` in the API's configuration. The overdue-visit sweep runs in each API instance every `MOBILE_SAFETY_SWEEP_SECONDS` (60 by default). The API, the identity provider's issuer and the object store must be reachable at the addresses the phone uses (`MobileApp/README.md`).
+Connecting the app to a CCWIS environment needs its database migrated to `0228_address_coordinates.sql` (the mobile migrations are `0223`–`0225`, `0226` for photo annotations, `0227` for uploads in parts and `0228` for address locations), the `ccwis-mobile` login client in its identity provider (C9; the development realm has it, with the `ccwis-api` audience mapper: `infra/docker/keycloak/realm-ccwis.json`), `mobile.app.use` granted to a role, and, for the exception queue's encrypted copies, `MOBILE_EXCEPTION_KEY` in the API's configuration. The overdue-visit sweep runs in each API instance every `MOBILE_SAFETY_SWEEP_SECONDS` (60 by default). The API, the identity provider's issuer and the object store must be reachable at the addresses the phone uses (`MobileApp/README.md`).
 
 ---
 
@@ -619,7 +619,7 @@ Connecting the app to a CCWIS environment needs its database migrated to `0227_d
 | C16 | Assessments in the field; create accepts the device's id | MOB-FORM-01, MOB-FORM-02 | Done: `assessment.save` and `assessment.submit` run both case types' assessment services, whose create keeps the device's id; the catalogue, the assessments and the form definitions with their code tables are in the briefcase (`field-assessments.ts` in modules investigation and casework). In-person e-signatures (`esign.sign`, MOB-SIG-01, MOB-SIG-02) run the e-signature service the same way (`field-signatures.ts`, module esign) |
 | C17 | Conflict rules `mobile.conflict-rules` | MOB-SYNC-05 | Done: the decision table `mobile.conflict-rules`, sent at bootstrap; a conflict on a record type whose rules give `alert-admin` waits in the exception queue, and each holder of `mobile.device.manage` gets a `sync-conflict` notification |
 | C18 | Licensing inspections and site visits | MOB-FORM-03 | Not done (Decision D24) |
-| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 | Not done: the geocoding source is a decision (tech §10, C19) |
+| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 | Done: `person.person_address` latitude, longitude and the address text they were found for (migration `0228_address_coordinates.sql`), looked up with the address provider CCWIS already uses for its address lookup, only when `ADDRESS_GEOCODING` is on (the agency's decision, tech §10); confidential addresses are never sent; `POST /mobile/map` draws the map of homes |
 | C20 | Photo annotations beside the original | MOB-ATT-07 | Done: `file.annotate` keeps marks, a label and a comment beside a completed photo, which never changes (`document-annotations.ts`; `documents.document_annotation`, migration `0226_document_annotation.sql`) |
 
 Further server needs found in the CCWIS code:

@@ -131,6 +131,13 @@ export function seedState(now: number = Date.now(), seed = 42): StandInState {
     return c;
   };
 
+  // C19 (MOB-GEO-02, -03): invented points near the synthetic town; a confidential address has none.
+  const PLACES: Record<string, { latitude: number; longitude: number }> = {
+    '418 Juniper Lane': { latitude: 39.799, longitude: -89.644 },
+    '9 Willow Bend Road': { latitude: 39.763, longitude: -89.687 },
+    '22 Birch Avenue': { latitude: 39.812, longitude: -89.615 },
+    '640 Cedar Row': { latitude: 39.742, longitude: -89.601 },
+  };
   const address = (line: string, confidential = false) => ({
     line,
     city: 'Springfield',
@@ -138,6 +145,8 @@ export function seedState(now: number = Date.now(), seed = 42): StandInState {
     postalCode: '62704',
     confidential,
     current: true,
+    latitude: confidential ? null : (PLACES[line]?.latitude ?? null),
+    longitude: confidential ? null : (PLACES[line]?.longitude ?? null),
   });
 
   // ---- CPS 1: report received 2 days ago, face-to-face due tomorrow ------------------------------

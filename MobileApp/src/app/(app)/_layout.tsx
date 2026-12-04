@@ -27,6 +27,7 @@ export default function AppLayout() {
           <Stack.Screen name="case/[kind]/[id]" options={{ title: 'Case' }} />
           <Stack.Screen name="person/[id]" options={{ title: 'Person' }} />
           <Stack.Screen name="search" options={{ title: 'Search' }} />
+          <Stack.Screen name="map" options={{ title: 'Homes on a map' }} />
           <Stack.Screen name="sync/conflict/[id]" options={{ title: 'Choose a version' }} />
         </Stack>
       </SafeAreaInsetsContext.Provider>

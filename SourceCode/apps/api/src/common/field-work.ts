@@ -44,6 +44,9 @@ export interface FieldAddress {
   readonly postalCode: string | null;
   readonly confidential: boolean;
   readonly current: boolean;
+  /** C19 (MOB-GEO-02, MOB-GEO-03): where the address is, when known; never for a confidential one. */
+  readonly latitude?: number | null;
+  readonly longitude?: number | null;
 }
 
 /** The person card facts the phone shows (the person module's PersonCardFacts, by shape). */
@@ -62,6 +65,7 @@ export interface FieldCard {
  */
 export function fieldContactDetails(
   card: FieldCard | undefined,
+  at?: { readonly latitude: number; readonly longitude: number },
 ): Pick<FieldPerson, 'addresses' | 'phones' | 'photoDocumentId'> {
   if (!card) return { addresses: [], phones: [], photoDocumentId: null };
   return {
@@ -74,6 +78,8 @@ export function fieldContactDetails(
             postalCode: null,
             confidential: card.addressConfidential,
             current: true,
+            latitude: card.addressConfidential ? null : (at?.latitude ?? null),
+            longitude: card.addressConfidential ? null : (at?.longitude ?? null),
           },
         ]
       : [],

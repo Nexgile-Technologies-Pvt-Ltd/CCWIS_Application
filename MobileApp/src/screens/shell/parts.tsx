@@ -76,11 +76,14 @@ export function DueLine({
   now,
   timeZone,
   onPress,
+  distance,
 }: {
   item: DueItem;
   now: number;
   timeZone: string;
   onPress?: () => void;
+  /** C19 (MOB-GEO-02): how far the task's home is from the worker, when known ("2.4 mi away"). */
+  distance?: string | null;
 }) {
   const icon: IconName = item.kind === 'response' ? 'timer-outline' : item.kind === 'monthly-visit' ? 'home-account' : 'calendar-clock';
   const when = item.dueAt ? dueText(item.dueAt, now, timeZone) : null;
@@ -88,7 +91,7 @@ export function DueLine({
   const iconColor = { error: colors.error, warning: colors.warningDark, info: colors.primary }[tone];
   const iconBackground = { error: colors.errorLight, warning: colors.warningLight, info: colors.primaryLight }[tone];
   const status = item.overdue ? 'Overdue' : item.kind === 'monthly-visit' ? 'Due this month' : item.alert ? 'Alert' : null;
-  const timing = [item.kind === 'monthly-visit' && item.alert && !item.overdue ? 'From day 20' : null, when?.short].filter(Boolean).join(' · ');
+  const timing = [item.kind === 'monthly-visit' && item.alert && !item.overdue ? 'From day 20' : null, when?.short, distance].filter(Boolean).join(' · ');
   const caseLabel = `${item.caseNumber} · ${item.caseLabel}`;
   const content = (
     <>
