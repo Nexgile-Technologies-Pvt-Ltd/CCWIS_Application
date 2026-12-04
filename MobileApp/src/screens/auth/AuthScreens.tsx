@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { validPin } from '@/core/security/keys';
 import { formatDateTime } from '@/core/util/time';
@@ -185,7 +185,15 @@ export function UnlockScreen() {
   return (
     <AuthFrame>
       <Text variant="heading" center>Locked</Text>
-      <Text muted center>{state.account ? `${state.account.displayName}, enter your app PIN.` : 'Enter your app PIN.'}</Text>
+      {state.busy ? (
+        // Checking the PIN and opening the encrypted store take a few seconds: say so, in the same line.
+        <View style={styles.status} accessible accessibilityRole="progressbar" accessibilityLabel="Unlocking" accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.primary} />
+          <Text muted>Unlocking…</Text>
+        </View>
+      ) : (
+        <Text muted center>{state.account ? `${state.account.displayName}, enter your app PIN.` : 'Enter your app PIN.'}</Text>
+      )}
       {state.message ? <Banner tone={state.message.startsWith('Signed in') ? 'success' : 'error'}>{state.message}</Banner> : null}
       {!state.message && low ? (
         <Banner tone="warning">{`${state.attemptsLeft} attempts left before this device erases its CCWIS data.`}</Banner>
@@ -218,5 +226,6 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
   inner: { width: '100%', maxWidth: Math.min(MAX_READABLE_WIDTH, 440), alignSelf: 'center', gap: space.lg },
   brand: { alignItems: 'center', gap: space.md, marginBottom: space.lg },
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 24 },
   mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
 });
