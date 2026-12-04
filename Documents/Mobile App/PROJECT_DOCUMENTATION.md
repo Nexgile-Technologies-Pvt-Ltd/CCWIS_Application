@@ -182,7 +182,7 @@ Open items: no first-party Expo module exists for these needs.
 
 | Need | Requirement | Status |
 | --- | --- | --- |
-| Speech-to-text | MOB-VIS-05 | Expo SDK 58 has no first-party speech-recognition module (Docs). A third-party module is to be selected and checked |
+| Speech-to-text | MOB-VIS-05 | Expo SDK 58 has no first-party speech-recognition module (Docs). The app uses `expo-speech-recognition` (a community module), on-device where the OS offers it, on every narrative field: the visit note and its addenda, the body diagram's observations, assessment text answers, the approval note and the photo comment |
 | Map of clients' homes | MOB-GEO-03 | No map module: CCWIS draws the map as a picture (`POST /mobile/map`, the address provider's Static Maps API), so no Google or Apple map key or account is needed on the phone; the numbered list of homes works offline |
 
 ### 5.3 Development and test tools (installed)

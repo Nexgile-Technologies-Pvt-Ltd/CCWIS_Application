@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useDictation } from '@/features/visits/hooks';
+import { appendDictated } from '@/features/visits/speech/append';
+import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useAppSession, useSyncStatus } from '@/runtime/SessionProvider';
 import { dateTimeText } from '@/screens/format';
 import { Badge, Banner, Button, Card, EmptyState, Field, KeyValue, Screen, Section, space, Text } from '@/ui';
@@ -18,6 +21,8 @@ export function ApprovalScreen({ id }: { id: string }) {
   const [item, setItem] = useState<InboxItem | null | undefined>(undefined);
   const [permitted, setPermitted] = useState(false);
   const [note, setNote] = useState('');
+  // MOB-VIS-05: talk-to-text into the note to the worker.
+  const { dictation, state: dictationState } = useDictation();
   const [busy, setBusy] = useState<'approve' | 'return' | null>(null);
   const [failure, setFailure] = useState<(DecideResult & { ok: false }) | null>(null);
   const [done, setDone] = useState<'approve' | 'return' | null>(null);
@@ -103,6 +108,13 @@ export function ApprovalScreen({ id }: { id: string }) {
             maxLength={2000}
             style={styles.note}
             textAlignVertical="top"
+          />
+          <DictationButton
+            dictation={dictation}
+            state={dictationState}
+            field="approval-note"
+            label="Note to the worker"
+            onHeard={(t) => setNote((cur) => appendDictated(cur, t).slice(0, 2000))}
           />
           {!state.approve.enabled && state.approve.reason ? <Text variant="small" muted>{state.approve.reason}</Text> : null}
           <View style={styles.actions}>

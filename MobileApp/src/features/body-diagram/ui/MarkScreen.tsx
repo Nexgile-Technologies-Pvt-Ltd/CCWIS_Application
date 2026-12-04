@@ -1,6 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useDictation } from '@/features/visits/hooks';
+import { appendDictated } from '@/features/visits/speech/append';
+import type { Dictation, DictationState } from '@/features/visits/speech/dictation';
+import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
@@ -27,6 +31,9 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
   const [message, setMessage] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [busy, setBusy] = useState(false);
+  // MOB-VIS-05: talk-to-text into the observations, as on the visit note.
+  const { dictation, state: dictationState } = useDictation();
+  const dictate = { dictation, state: dictationState };
   const q = useLiveQuery(({ db, clock }) => markView(db, diagramId, markerId, clock.now()), ['body_diagram', 'contact', 'case_record', 'ref_data', 'attachment'], [diagramId, markerId]);
   const v = q.data;
 
@@ -108,13 +115,14 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
             />
           </FormSection>
           <FormSection title="Observations">
-            <TextDetail label="What you saw" value={m.description} max={4000} multiline error={v.errors.get('description')} onSave={(description) => save({ description })} />
+            <TextDetail label="What you saw" value={m.description} max={4000} multiline dictate={dictate} error={v.errors.get('description')} onSave={(description) => save({ description })} />
             <TextDetail
               label="Child's own words"
               hint="Only if the child offered them spontaneously. Write them word for word."
               value={m.childStatement}
               max={4000}
               multiline
+              dictate={dictate}
               error={v.errors.get('childStatement')}
               onSave={(childStatement) => save({ childStatement })}
             />
@@ -123,6 +131,7 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
               value={m.caregiverExplanation}
               max={4000}
               multiline
+              dictate={dictate}
               error={v.errors.get('caregiverExplanation')}
               onSave={(caregiverExplanation) => save({ caregiverExplanation })}
             />
@@ -216,6 +225,11 @@ function useDraftField<T>(value: T, format: (v: T) => string, parse: (t: string)
       setText(t);
       setDirty(true);
     },
+    /** MOB-VIS-05: dictated words go after what is there; saved as typing is. */
+    append: (heard: string) => {
+      setText((cur) => appendDictated(cur, heard));
+      setDirty(true);
+    },
     onFocus: () => setFocused(true),
     onBlur: () => {
       setFocused(false);
@@ -232,6 +246,7 @@ function TextDetail({
   value,
   max,
   multiline,
+  dictate,
   error,
   onSave,
 }: {
@@ -240,11 +255,13 @@ function TextDetail({
   value: string | null;
   max: number;
   multiline?: boolean;
+  /** MOB-VIS-05: a Dictate button under the field. */
+  dictate?: { dictation: Dictation; state: DictationState };
   error?: string;
   onSave: (v: string | null) => Promise<void>;
 }) {
   const f = useDraftField(value, formatText, (t) => (t.length > max ? undefined : t.trim() === '' ? null : t), onSave);
-  return (
+  const field = (
     <Field
       label={label}
       hint={hint}
@@ -257,6 +274,13 @@ function TextDetail({
       onBlur={f.onBlur}
       onChangeText={f.onChangeText}
     />
+  );
+  if (!dictate) return field;
+  return (
+    <View style={styles.dictated}>
+      {field}
+      <DictationButton dictation={dictate.dictation} state={dictate.state} field={label} label={label} onHeard={f.append} />
+    </View>
   );
 }
 
@@ -455,6 +479,7 @@ function Photos({
 }
 
 const styles = StyleSheet.create({
+  dictated: { gap: space.xs },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   flex: { flex: 1 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },

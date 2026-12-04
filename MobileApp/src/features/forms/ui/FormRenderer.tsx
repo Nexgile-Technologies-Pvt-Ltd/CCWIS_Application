@@ -1,8 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { fromZonedWallClock, zonedParts } from '@/core/util/time';
 import { isVisible, type ErrorDetail, type FieldDefinition, type FieldValue, type FormDefinition, type FormResponse, type SectionDefinition } from '@/core/shared';
 import { Button, Card, colors, DateTimeField, Field, FormSection, KeyValue, radius, space, Text } from '@/ui';
+import { useDictation } from '@/features/visits/hooks';
+import { appendDictated } from '@/features/visits/speech/append';
+import type { Dictation, DictationState } from '@/features/visits/speech/dictation';
+import { DictationButton } from '@/features/visits/ui/DictationButton';
 import type { AssessmentSignatureRequest } from './AssessmentSignature';
 import { CheckRow, MultiChoice, SingleChoice, type Option } from './Choice';
 import { SignatureImage } from './SignaturePad';
@@ -32,6 +36,17 @@ export interface RendererProps {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Where an answer is: a field of the form, or a field of a repeat section's row. */
+type AnswerPath = readonly [string] | readonly [string, number, string];
+
+/** MOB-VIS-05: talk-to-text for the form's text areas; one dictation for the whole form. */
+interface Dictate {
+  dictation: Dictation;
+  state: DictationState;
+  append: (path: AnswerPath, heard: string, max?: number) => void;
+}
+const DictateContext = createContext<Dictate | null>(null);
 
 function dateToMs(v: unknown, tz: string): number | null {
   if (typeof v !== 'string') return null;
@@ -70,6 +85,7 @@ function Input({
   error,
   props,
   scope,
+  path,
 }: {
   field: FieldDefinition;
   value: FieldValue | undefined;
@@ -78,8 +94,11 @@ function Input({
   props: RendererProps;
   /** The row the field is in (conditions and fillFrom name the row's own fields). */
   scope?: Row;
+  /** Where the answer is kept, for dictation (MOB-VIS-05). */
+  path?: AnswerPath;
 }) {
   const ro = props.readOnly || !!field.readOnly;
+  const dictate = useContext(DictateContext);
   const tz = props.timeZone;
 
   if (field.fillFrom && scope) {
@@ -182,7 +201,7 @@ function Input({
     default: {
       // text, textarea, phone, ssn
       const multiline = field.type === 'textarea';
-      return ro ? (
+      const input = ro ? (
         <KeyValue label={field.label} value={(value as string) ?? null} />
       ) : (
         <Field
@@ -199,6 +218,20 @@ function Input({
           autoCorrect={field.type === 'text' || multiline}
           secureTextEntry={field.sensitivity === 'pii' && field.type === 'ssn'}
         />
+      );
+      // MOB-VIS-05: a narrative answer (a text area) can be dictated.
+      if (ro || !multiline || !dictate || !path) return input;
+      return (
+        <View style={styles.dictated}>
+          {input}
+          <DictationButton
+            dictation={dictate.dictation}
+            state={dictate.state}
+            field={path.join('.')}
+            label={field.label}
+            onHeard={(t) => dictate.append(path, t, field.maxLength)}
+          />
+        </View>
       );
     }
   }
@@ -412,6 +445,7 @@ function RepeatSection({ section, props }: { section: SectionDefinition; props: 
                 value={row[f.key] ?? undefined}
                 error={errorFor(props.errors, `${section.key}.${i}.${f.key}`)}
                 props={props}
+                path={[section.key, i, f.key]}
                 set={(v) =>
                   write(
                     rows.map((r, j) => {
@@ -441,7 +475,30 @@ function omit(answers: FormResponse, key: string): FormResponse {
 
 export function FormRenderer(props: RendererProps) {
   const { definition, answers, onChange } = props;
+  const { dictation, state: dictationState } = useDictation();
+  // Dictated words arrive after this render: append to the latest answers, never to a copy.
+  const latest = useRef({ answers, onChange });
+  useEffect(() => {
+    latest.current = { answers, onChange };
+  }, [answers, onChange]);
+  const append = (path: AnswerPath, heard: string, max?: number) => {
+    const { answers: now, onChange: change } = latest.current;
+    const fit = (cur: unknown) => {
+      const text = appendDictated(typeof cur === 'string' ? cur : '', heard);
+      return max ? text.slice(0, max) : text;
+    };
+    let next: FormResponse;
+    if (path.length === 1) next = { ...now, [path[0]]: fit(now[path[0]]) };
+    else {
+      const [sectionKey, index, key] = path;
+      const rows = rowsOf(now[sectionKey]).map((r, j) => (j === index ? { ...r, [key]: fit(r[key]) } : r));
+      next = { ...now, [sectionKey]: rows as FieldValue };
+    }
+    latest.current = { answers: next, onChange: change };
+    change(next);
+  };
   return (
+    <DictateContext.Provider value={{ dictation, state: dictationState, append }}>
     <View style={styles.form}>
       {definition.sections.map((section) => (
         <FormSection key={section.key} title={section.label}>
@@ -456,6 +513,7 @@ export function FormRenderer(props: RendererProps) {
                   value={answers[f.key]}
                   error={errorFor(props.errors, f.key)}
                   props={props}
+                  path={[f.key]}
                   set={(v) => onChange(v === undefined ? omit(answers, f.key) : { ...answers, [f.key]: v })}
                 />
               ) : null,
@@ -464,11 +522,13 @@ export function FormRenderer(props: RendererProps) {
         </FormSection>
       ))}
     </View>
+    </DictateContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: space.lg },
+  dictated: { gap: space.xs },
   block: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },

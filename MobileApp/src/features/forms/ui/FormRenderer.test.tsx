@@ -1,4 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useState } from 'react';
+import { VisitsPlatformProvider, type VisitsPlatform } from '@/features/visits/hooks';
+import type { SpeechEvents, SpeechToTextEngine } from '@/features/visits/speech/types';
 import type { FormResponse } from '@/core/shared';
 import { SAFETY_ASSESSMENT } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
 import { placeholderForm } from '../../../../../SourceCode/packages/model/src/defaults/assessments-templates';
@@ -70,5 +73,63 @@ describe('the form renderer (MOB-FORM-01)', () => {
     await setup({ definition: def, answers: { workerName: 'Jordan Ellis' } });
     expect(screen.getByLabelText('Case Worker Name: Jordan Ellis')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign' })).toBeTruthy();
+  });
+
+  it('MOB-VIS-05: a text answer can be dictated; each phrase goes after the last', async () => {
+    let events: SpeechEvents | null = null;
+    const stt: SpeechToTextEngine = {
+      requestPermission: async () => 'granted',
+      capabilities: async () => ({ available: true, onDevice: true, canDownloadOffline: false }),
+      start: (_o, e) => {
+        events = e;
+      },
+      stop: () => events?.onEnd(),
+      abort: () => events?.onEnd(),
+    };
+    const platform = {
+      speechToText: () => stt,
+      textToSpeech: () => ({ maxInputLength: () => 4000, speak: () => undefined, stop: async () => undefined }),
+      isConnected: async () => false,
+      language: () => 'en-US',
+    } as VisitsPlatform;
+    const latest: FormResponse[] = [];
+    function Form() {
+      const [answers, setAnswers] = useState<FormResponse>({ decision: 'safe-with-plan', planSummary: 'Grandmother stays.' });
+      return (
+        <FormRenderer
+          definition={SAFETY_ASSESSMENT}
+          answers={answers}
+          onChange={(a) => {
+            latest.push(a);
+            setAnswers(a);
+          }}
+          readOnly={false}
+          errors={[]}
+          options={OPTIONS}
+          attributes={{}}
+          timeZone="America/Chicago"
+          onSign={jest.fn()}
+        />
+      );
+    }
+    await render(
+      <VisitsPlatformProvider platform={platform}>
+        <Form />
+      </VisitsPlatformProvider>,
+    );
+    await fireEvent.press(screen.getByLabelText('Dictate into Safety plan summary'));
+    await waitFor(() => expect(events).not.toBeNull());
+    await act(async () => events!.onStart());
+    await act(async () => events!.onResult('until Friday', true));
+    await act(async () => events!.onResult('and checks in daily', true));
+    await waitFor(() =>
+      expect(latest.at(-1)).toEqual({ decision: 'safe-with-plan', planSummary: 'Grandmother stays. until Friday and checks in daily' }),
+    );
+    expect(screen.getByLabelText('Safety plan summary').props.value).toBe('Grandmother stays. until Friday and checks in daily');
+  });
+
+  it('a read-only form offers no dictation', async () => {
+    await setup({ readOnly: true, answers: { decision: 'safe-with-plan', planSummary: 'SYN plan' } });
+    expect(screen.queryByLabelText(/^Dictate into/)).toBeNull();
   });
 });
