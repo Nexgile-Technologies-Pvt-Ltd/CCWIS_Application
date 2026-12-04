@@ -1,6 +1,6 @@
 # CCWIS Field (MobileApp/) on Android: a release APK built on the runner (Gradle, no paid build
 # service), an Android emulator, and the Maestro flows in MobileApp/maestro against the stand-in
-# CCWIS for the tests (MobileApp/test/fake-ccwis). The steps live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report
+# CCWIS for the tests (MobileApp/test/stand-in-ccwis). The steps live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report
 # and logs are kept as an artifact.
 name: Mobile app on Android
 

@@ -13,11 +13,11 @@ import { toZonedIso } from '../../../src/core/util/time';
 import { UUID_RE } from '../../../src/core/util/ids';
 import { requiredContactFields } from './codes';
 import { caseContacts, findCase, mayWrite } from './views';
-import { nextNumber, type FakeCase, type FakeContact, type FakeState, type FakeUser } from './state';
+import { nextNumber, type StandInCase, type StandInContact, type StandInState, type StandInUser } from './state';
 
 export interface CommandContext {
-  state: FakeState;
-  user: FakeUser;
+  state: StandInState;
+  user: StandInUser;
   deviceId: string | null;
   correlationId: string;
   now: number;
@@ -26,12 +26,12 @@ export interface CommandContext {
 }
 
 /** Returns the `record` of an applied result. Throw a CCWIS DomainError to refuse. */
-export type FakeCommandHandler = (ctx: CommandContext, env: CommandEnvelope, c: FakeCase | null) => Record<string, unknown> & { id: string; version: number };
+export type StandInCommandHandler = (ctx: CommandContext, env: CommandEnvelope, c: StandInCase | null) => Record<string, unknown> & { id: string; version: number };
 
-export const handlers = new Map<string, FakeCommandHandler>();
+export const handlers = new Map<string, StandInCommandHandler>();
 
 /** Other features register their command types here (assessments, body diagrams, safety, ...). */
-export function registerCommand(type: string, h: FakeCommandHandler): void {
+export function registerCommand(type: string, h: StandInCommandHandler): void {
   handlers.set(type, h);
 }
 
@@ -105,7 +105,7 @@ export function runCommand(ctx: CommandContext, env: CommandEnvelope): CommandRe
       error: { code: 'INTERNAL', message: 'Something went wrong. Quote the reference to support.', details: [], correlationId: ctx.correlationId },
     };
 
-  let c: FakeCase | null = null;
+  let c: StandInCase | null = null;
   if (env.caseRef) {
     c = findCase(s, env.caseRef.kind, env.caseRef.id) ?? null;
     if (!c) return { commandId, result: 'not-found', error: errorBody(new NotFoundError('Case not found.'), ctx.correlationId) };
@@ -126,7 +126,7 @@ export function runCommand(ctx: CommandContext, env: CommandEnvelope): CommandRe
       result: 'rejected',
       error: {
         code: 'UNSUPPORTED_COMMAND',
-        message: `The fake server does not handle ${env.type} yet.`,
+        message: `The stand-in CCWIS does not handle ${env.type} yet.`,
         details: [],
         correlationId: ctx.correlationId,
       },
@@ -181,11 +181,11 @@ export function runCommand(ctx: CommandContext, env: CommandEnvelope): CommandRe
 
 const EDIT_WINDOW_HOURS = 24;
 
-function memberIds(c: FakeCase): Set<string> {
+function memberIds(c: StandInCase): Set<string> {
   return new Set(c.people.map((p) => p.personId));
 }
 
-function codes(s: FakeState) {
+function codes(s: StandInState) {
   const of = (key: string) => s.referenceData.find((t) => t.key === key)?.values.map((v) => v.key);
   return {
     'contact-type': of('contact-type'),
@@ -196,7 +196,7 @@ function codes(s: FakeState) {
 }
 
 /** CCWIS checks in order and stops at the first group (contact.service.ts validate). */
-function validateContact(ctx: CommandContext, c: FakeCase, kind: CaseKind, raw: unknown): ContactBody {
+function validateContact(ctx: CommandContext, c: StandInCase, kind: CaseKind, raw: unknown): ContactBody {
   const parsed = parseBody(kind, raw);
   if (!parsed.ok) throw new ValidationError('The note is not valid.', parsed.errors);
   const body = parsed.body;
@@ -261,7 +261,7 @@ function columns(body: ContactBody, kind: CaseKind) {
   };
 }
 
-function bumpCase(c: FakeCase) {
+function bumpCase(c: StandInCase) {
   c.version += 1;
 }
 
@@ -273,7 +273,7 @@ registerCommand('contact.record', (ctx, env, c) => {
   if (s.contacts.some((x) => x.id === id)) throw new ValidationError('A contact with this id already exists.');
   const body = validateContact(ctx, c, c.kind, env.payload);
   const at = toZonedIso(ctx.now, s.timeZone);
-  const row: FakeContact = {
+  const row: StandInContact = {
     id,
     caseKind: c.kind,
     caseId: c.id,
@@ -294,7 +294,7 @@ registerCommand('contact.record', (ctx, env, c) => {
   return { id: row.id, version: row.version, contactNumber: row.contactNumber ?? undefined };
 });
 
-function existingNote(s: FakeState, c: FakeCase, id: string | null): FakeContact {
+function existingNote(s: StandInState, c: StandInCase, id: string | null): StandInContact {
   const row = s.contacts.find((x) => x.id === id && x.caseId === c.id && !x.deleted);
   if (!row || row.addendumOf) throw new NotFoundError('Contact note not found on this case.');
   return row;
@@ -317,11 +317,11 @@ registerCommand('contact.update', (ctx, env, c) => {
   return { id: row.id, version: row.version, contactNumber: row.contactNumber ?? undefined };
 });
 
-// contact.revise is registered by test/fake-ccwis/src/features/visits.ts (each case type follows its own CCWIS service).
+// contact.revise is registered by test/stand-in-ccwis/src/features/visits.ts (each case type follows its own CCWIS service).
 
 // ----- audit (record.viewed, ui.event) -------------------------------------------------------------
 
-const auditOnly: FakeCommandHandler = (ctx, env) => {
+const auditOnly: StandInCommandHandler = (ctx, env) => {
   const p = (env.payload ?? {}) as { entityType?: string; entityId?: string; event?: string; at?: string };
   if (!p.entityType || !p.entityId || !p.event) throw new ValidationError('An audit event needs entityType, entityId and event.');
   audit(ctx, `mobile.${p.event}`, p.entityType, p.entityId, { at: p.at });
@@ -338,7 +338,7 @@ export const ACCEPTED_CONTENT_TYPES = [
   'image/png',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
-/** Video and audio wait for server change C7; the fake server accepts them so the device flow can be built. */
+/** Video and audio wait for server change C7; the stand-in CCWIS accepts them so the device flow can be built. */
 export const C7_CONTENT_TYPES = ['video/mp4', 'video/quicktime', 'audio/mp4', 'audio/m4a', 'audio/aac', 'audio/mpeg'];
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const UPLOAD_URL_SECONDS = 300;

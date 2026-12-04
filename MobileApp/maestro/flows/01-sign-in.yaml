@@ -46,7 +46,7 @@ tags:
     timeout: 60000
 - takeScreenshot: 01-my-day
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-device
       CCWIS_USER: worker1

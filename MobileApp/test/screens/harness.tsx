@@ -2,11 +2,11 @@ import path from 'node:path';
 import * as RN from 'react-native';
 import { router } from 'expo-router';
 import { act, renderRouter } from 'expo-router/testing-library';
-import { FakeServer } from '../fake-ccwis/src/server';
+import { StandInServer } from '../stand-in-ccwis/src/server';
 import { phone } from '../phone';
 
 /**
- * Screen test harness: the real routes (src/app) on a simulated phone signed in to the fake CCWIS server,
+ * Screen test harness: the real routes (src/app) on a simulated phone signed in to the stand-in CCWIS,
  * at phone and tablet sizes (Project Documentation §13: phones and tablets, portrait and landscape).
  */
 /** The simulated phone the mocked appSession() returns. */
@@ -21,7 +21,7 @@ export function size(width: number, height: number) {
 }
 
 export async function signedIn() {
-  const server = new FakeServer();
+  const server = new StandInServer();
   const p = phone(server, { name: 'worker1' });
   holder.current = p;
   await p.session.start();
@@ -47,7 +47,7 @@ export async function openApp(url: string) {
   return r;
 }
 
-/** Lets the store, the fake server and React settle (the router test harness runs fake timers). */
+/** Lets the store, the stand-in CCWIS and React settle (the router test harness runs fake timers). */
 export async function settle(ms = 200) {
   await act(async () => {
     jest.advanceTimersByTime(ms);

@@ -1,4 +1,4 @@
-// Fake CCWIS server handlers for the body-diagram feature (tech §11; server change C8, proposed).
+// Stand-in CCWIS handlers for the body-diagram feature (tech §11; server change C8, proposed).
 import { ConcurrencyConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../src/core/shared';
 import { toZonedIso } from '../../../../src/core/util/time';
 import { INJURY_CATEGORY_PERMISSION } from '../../../../src/features/body-diagram/model';
@@ -6,10 +6,10 @@ import { DiagramBody, validateDiagram } from '../../../../src/features/body-diag
 import { satisfies } from '../../../../src/features/body-diagram/access';
 import { registerCommand } from '../commands';
 import { registerSeed } from '../seed';
-import type { FakeState } from '../state';
+import type { StandInState } from '../state';
 
-/** A body diagram as the fake server keeps it (tech §11.2 body_diagram and body_marker). */
-export interface FakeBodyDiagram extends DiagramBody {
+/** A body diagram as the stand-in CCWIS keeps it (tech §11.2 body_diagram and body_marker). */
+export interface StandInBodyDiagram extends DiagramBody {
   caseKind: 'cps' | 'service';
   caseId: string;
   status: 'submitted';
@@ -21,8 +21,8 @@ export interface FakeBodyDiagram extends DiagramBody {
 
 export const COLLECTION = 'body-diagrams';
 
-export function bodyDiagrams(s: FakeState): Record<string, FakeBodyDiagram> {
-  return (s.records[COLLECTION] ??= {}) as Record<string, FakeBodyDiagram>;
+export function bodyDiagrams(s: StandInState): Record<string, StandInBodyDiagram> {
+  return (s.records[COLLECTION] ??= {}) as Record<string, StandInBodyDiagram>;
 }
 
 /**
@@ -73,7 +73,7 @@ registerCommand('body-diagram.save', (ctx, env, c) => {
         { field: 'previousId', code: 'STALE_VERSION', message: 'A newer version of this diagram exists.' },
       ]);
   }
-  const row: FakeBodyDiagram = {
+  const row: StandInBodyDiagram = {
     ...body,
     caseKind: c.kind,
     caseId: c.id,

@@ -14,7 +14,7 @@ import { startLiveServer, type LiveServer } from './live-server';
 
 /**
  * Briefcase, case summary, search, visit notes and the sync engine end to end (MOB-CASE-01..04,
- * MOB-BRF-01..05, MOB-SUM-01..06, MOB-VIS-01..07, MOB-SYNC-01..08) over real HTTP to the fake CCWIS
+ * MOB-BRF-01..05, MOB-SUM-01..06, MOB-VIS-01..07, MOB-SYNC-01..08) over real HTTP to the stand-in CCWIS
  * server process: a stopped server, dropped connections, slow answers, timeouts, server errors,
  * oversized batches, a server restart, conflicts and lost access.
  */

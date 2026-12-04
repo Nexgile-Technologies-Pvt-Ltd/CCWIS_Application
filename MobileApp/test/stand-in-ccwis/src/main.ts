@@ -2,22 +2,22 @@ import { createServer, type IncomingMessage } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname } from 'node:path';
-import { FakeServer } from './server';
-import type { FakeState } from './state';
+import { StandInServer } from './server';
+import type { StandInState } from './state';
 
 /**
  * The stand-in CCWIS as its own process, for the end-to-end tests (test/e2e/live-server.ts starts it
- * on a free port with a data file of its own) and the device tests (maestro/ci/start-fake-server.sh,
+ * on a free port with a data file of its own) and the device tests (maestro/ci/start-stand-in-ccwis.sh,
  * port 4400). It is not part of the app or of the development setup: the app is developed and run against the CCWIS API (SourceCode, module
  * `mobile`). Listens on all interfaces like a real server.
  */
-const PORT = Number(process.env['FAKE_CCWIS_PORT'] ?? 4400);
+const PORT = Number(process.env['STAND_IN_CCWIS_PORT'] ?? 4400);
 // The test that starts this process names the data file (a temporary directory of its own).
-const DATA = process.env['FAKE_CCWIS_DATA'];
-if (!DATA) throw new Error('FAKE_CCWIS_DATA is not set: this process is started by the automated tests only.');
+const DATA = process.env['STAND_IN_CCWIS_DATA'];
+if (!DATA) throw new Error('STAND_IN_CCWIS_DATA is not set: this process is started by the automated tests only.');
 
-let state: FakeState | undefined;
-if (existsSync(DATA)) state = JSON.parse(readFileSync(DATA, 'utf8')) as FakeState;
+let state: StandInState | undefined;
+if (existsSync(DATA)) state = JSON.parse(readFileSync(DATA, 'utf8')) as StandInState;
 
 let timer: NodeJS.Timeout | null = null;
 const save = () => {
@@ -30,7 +30,7 @@ const save = () => {
   }, 200);
 };
 
-const server = new FakeServer({ ...(state ? { state } : {}), onChange: save });
+const server = new StandInServer({ ...(state ? { state } : {}), onChange: save });
 if (!state) save();
 
 function readBody(req: IncomingMessage): Promise<Uint8Array> {
@@ -69,7 +69,7 @@ createServer(async (req, res) => {
     .flat()
     .filter((a) => a && a.family === 'IPv4' && !a.internal)
     .map((a) => a!.address);
-  console.log(`Fake CCWIS server on port ${PORT}`);
+  console.log(`Stand-in CCWIS on port ${PORT}`);
   console.log(`  Android emulator: http://10.0.2.2:${PORT}`);
   console.log(`  iOS simulator:    http://localhost:${PORT}`);
   for (const a of addrs) console.log(`  Same network:     http://${a}:${PORT}`);

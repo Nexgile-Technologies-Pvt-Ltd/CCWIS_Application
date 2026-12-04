@@ -1,4 +1,4 @@
-import { FakeServer } from './fake-ccwis/src/server';
+import { StandInServer } from './stand-in-ccwis/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as contacts from '../src/core/db/repos/contacts';
 import * as outbox from '../src/core/db/repos/outbox';
@@ -10,7 +10,7 @@ import { createDevice, sw, type TestDevice } from './device';
 
 const MIN = 60_000;
 
-function cpsCase(server: FakeServer, family: string) {
+function cpsCase(server: StandInServer, family: string) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.caseLabel.startsWith(family));
   if (!c) throw new Error(family);
   return c;
@@ -44,12 +44,12 @@ async function capture(dev: TestDevice, kind: 'cps' | 'service', caseId: string,
   return id;
 }
 
-describe('sync against the fake CCWIS server', () => {
-  let server: FakeServer;
+describe('sync against the stand-in CCWIS', () => {
+  let server: StandInServer;
   let dev: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
   });
@@ -264,7 +264,7 @@ describe('sync against the fake CCWIS server', () => {
 
 describe('feature hooks', () => {
   it('calls onNoteSubmitted inside the submit transaction with the carrying command', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
     const seen: { commandId: string; type: string; inTx: boolean }[] = [];

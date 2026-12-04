@@ -300,7 +300,7 @@ function dedupe(errors: ErrorDetail[]): ErrorDetail[] {
   });
 }
 
-/** Parses and returns the request body, or the errors (used by the submit service and the fake server). */
+/** Parses and returns the request body, or the errors (used by the submit service and the stand-in CCWIS). */
 export function parseBody(kind: CaseKind, body: unknown): { ok: true; body: ContactBody } | { ok: false; errors: ErrorDetail[] } {
   const parsed = bodySchema(kind).safeParse(body);
   if (parsed.success) return { ok: true, body: parsed.data };

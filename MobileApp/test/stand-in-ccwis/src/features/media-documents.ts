@@ -1,9 +1,9 @@
 // Existing CCWIS document routes the app calls online (MOB-BRF-03, MOB-SUM-02; API contract §13).
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
-import { registerRaw, registerRoute, uploadedBytes, type FakeResponse } from '../hooks';
+import { registerRaw, registerRoute, uploadedBytes, type StandInResponse } from '../hooks';
 import { registerSeed } from '../seed';
-import type { FakeDocument, FakeState, FakeUser } from '../state';
+import type { StandInDocument, StandInState, StandInUser } from '../state';
 import { mayRead } from '../views';
 
 /**
@@ -21,14 +21,14 @@ const LEVELS = ['none', 'read', 'use', 'full'];
 const satisfies = (granted: string | undefined, level: 'read' | 'use') => LEVELS.indexOf(granted ?? 'none') >= LEVELS.indexOf(level);
 /** `documents.category-<key>.access` (authz.api.ts:44). */
 const categoryPermission = (key: string) => `documents.category-${key}.access`;
-export const canReadCategory = (u: FakeUser, key: string) => satisfies(u.permissions[categoryPermission(key)], 'read');
+export const canReadCategory = (u: StandInUser, key: string) => satisfies(u.permissions[categoryPermission(key)], 'read');
 
-function error(status: number, code: string, message: string, correlationId: string, details: object[] = []): FakeResponse {
+function error(status: number, code: string, message: string, correlationId: string, details: object[] = []): StandInResponse {
   return { status, body: { code, message, details, correlationId } };
 }
 
 /** May the user read this record (subject-access.ts assertCanRead)? Unknown types are refused. */
-function subjectAccess(s: FakeState, u: FakeUser, type: string, id: string): 'ok' | 'forbidden' | 'not-found' {
+function subjectAccess(s: StandInState, u: StandInUser, type: string, id: string): 'ok' | 'forbidden' | 'not-found' {
   const readable = s.cases.filter((c) => mayRead(c, u.id));
   switch (type) {
     case 'investigation.case':
@@ -52,12 +52,12 @@ function subjectAccess(s: FakeState, u: FakeUser, type: string, id: string): 'ok
 const SUBJECT_REFUSED = 'Documents are not available for this kind of record.';
 const RECORD_NOT_FOUND = 'Record not found';
 
-function scanStatus(d: FakeDocument): 'pending' | 'clean' | 'infected' {
+function scanStatus(d: StandInDocument): 'pending' | 'clean' | 'infected' {
   return d.scanStatus ?? (d.complete ? 'clean' : 'pending');
 }
 
 /** CCWIS's document view (document-access.ts toView) with `completed` and `holds` (controller :130). */
-function view(d: FakeDocument) {
+function view(d: StandInDocument) {
   return {
     id: d.id,
     version: 1,
@@ -77,7 +77,7 @@ function view(d: FakeDocument) {
   };
 }
 
-const sign = (id: string, expires: number) => createHash('sha256').update(`${id}.${expires}.fake-download`).digest('hex');
+const sign = (id: string, expires: number) => createHash('sha256').update(`${id}.${expires}.stand-in-download`).digest('hex');
 
 registerRoute((s, req, now) => {
   if (req.method !== 'GET') return undefined;
@@ -126,7 +126,7 @@ registerRoute((s, req, now) => {
 });
 
 /** The object store's presigned GET: no bearer token; the signature and expiry are checked. */
-registerRaw('/__download/', (s, req, now): FakeResponse => {
+registerRaw('/__download/', (s, req, now): StandInResponse => {
   if (req.method !== 'GET') return { status: 405 };
   const id = req.url.pathname.slice('/__download/'.length);
   const expires = Number(req.url.searchParams.get('expires'));
@@ -139,7 +139,7 @@ registerRaw('/__download/', (s, req, now): FakeResponse => {
 });
 
 /** Uploaded bytes (memory only), else the seeded synthetic file. */
-function documentBytes(s: FakeState, id: string): Uint8Array | null {
+function documentBytes(s: StandInState, id: string): Uint8Array | null {
   const up = uploadedBytes.get(id);
   if (up) return up;
   const seeded = (s.records['document-blobs'] as Record<string, string> | undefined)?.[id];
@@ -227,7 +227,7 @@ registerSeed((s, now, ids) => {
 
   const blobs = (s.records['document-blobs'] ??= {}) as Record<string, string>;
   const owner = s.users[0]?.id ?? 'system';
-  const add = (subjectType: string, subjectId: string, category: string, title: string, contentType: string, bytes: Uint8Array, ageDays: number, scan?: FakeDocument['scanStatus']) => {
+  const add = (subjectType: string, subjectId: string, category: string, title: string, contentType: string, bytes: Uint8Array, ageDays: number, scan?: StandInDocument['scanStatus']) => {
     const id = ids.id();
     const sha = createHash('sha256').update(bytes).digest('hex');
     const at = ids.iso(now - ageDays * 86_400_000);

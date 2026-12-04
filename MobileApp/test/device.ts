@@ -9,14 +9,14 @@ import type { HandlerRegistry } from '../src/core/sync/handlers';
 import { createClock, type Clock } from '../src/core/util/time';
 import { uuidv7 } from '../src/core/util/ids';
 import type { ServiceContext } from '../src/services/context';
-import { FakeServer } from './fake-ccwis/src/server';
+import { StandInServer } from './stand-in-ccwis/src/server';
 
-export const ORIGIN = 'http://fake.ccwis.test';
+export const ORIGIN = 'http://stand-in.ccwis.test';
 export const random = (n: number) => new Uint8Array(randomBytes(n));
 
 /**
  * One simulated phone: its own encrypted-store stand-in (sql.js), clock, API client and sync engine,
- * talking to an in-process fake CCWIS server. Timers are collected, never fired on their own, so a
+ * talking to an in-process stand-in CCWIS. Timers are collected, never fired on their own, so a
  * test decides when the next sync runs.
  */
 export interface TestDevice {
@@ -33,7 +33,7 @@ export interface TestDevice {
 }
 
 export async function createDevice(
-  server: FakeServer,
+  server: StandInServer,
   opts: { username?: string; deviceSkewMs?: number; appVersion?: string; engine?: Partial<SyncDeps> } = {},
 ): Promise<TestDevice> {
   const username = opts.username ?? 'worker1';
@@ -109,9 +109,9 @@ export async function createDevice(
   return { db, api, engine, clock, ctx, deviceId, handlers, tokens, events, timers };
 }
 
-/** POST a test switch on the fake server. */
-export async function sw(server: FakeServer, path: string, body: object = {}): Promise<unknown> {
-  const res = await server.fetch(`${ORIGIN}/__fake${path}`, {
+/** POST a test switch on the stand-in CCWIS. */
+export async function sw(server: StandInServer, path: string, body: object = {}): Promise<unknown> {
+  const res = await server.fetch(`${ORIGIN}/__stand-in${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

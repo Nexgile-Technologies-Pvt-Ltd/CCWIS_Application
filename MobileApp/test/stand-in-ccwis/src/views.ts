@@ -4,14 +4,14 @@ import { dayOfMonth, monthKey, toZonedIso } from '../../../src/core/util/time';
 import { CONTACT_VISIT_RULES } from '../../../../SourceCode/packages/model/src/defaults/contacts';
 import { VISIT_ALERT } from '../../../../SourceCode/packages/model/src/defaults/switches';
 import { contactNoteSettings, contactPurposesFor, requiredContactFields } from './codes';
-import type { FakeCase, FakeContact, FakeState, FakeUser } from './state';
+import type { StandInCase, StandInContact, StandInState, StandInUser } from './state';
 
 /**
- * Builds the mobile views from the fake server's state (API contract §6–§7). Eligibility is the
+ * Builds the mobile views from the stand-in CCWIS's state (API contract §6–§7). Eligibility is the
  * server's (Spec, tech §5.1): a CPS case when the user is its worker, it is open and not restricted;
  * a service case when the user is its family worker, it is open and not sealed.
  */
-export function isAssigned(c: FakeCase, userId: string): boolean {
+export function isAssigned(c: StandInCase, userId: string): boolean {
   if (c.status !== 'open') return false;
   if (c.kind === 'cps' && c.restricted) return false;
   if (c.kind === 'service' && c.sealed) return false;
@@ -19,13 +19,13 @@ export function isAssigned(c: FakeCase, userId: string): boolean {
 }
 
 /** Cases a user may read: their own, and those they supervise (for the briefcase add flow). */
-export function mayRead(c: FakeCase, userId: string): boolean {
+export function mayRead(c: StandInCase, userId: string): boolean {
   if (c.kind === 'cps' && c.restricted && c.workerId !== userId) return false;
   if (c.kind === 'service' && c.sealed) return false;
   return c.workerId === userId || c.supervisorId === userId;
 }
 
-export function inBriefcase(c: FakeCase, userId: string): boolean {
+export function inBriefcase(c: StandInCase, userId: string): boolean {
   if (c.removedBy.includes(userId)) return false;
   if (isAssigned(c, userId)) return true;
   // Restricted and sealed cases never go offline (MOB-BRF-02).
@@ -34,19 +34,19 @@ export function inBriefcase(c: FakeCase, userId: string): boolean {
 }
 
 /** Commands may write to a case the user is assigned to (or added and still may read). */
-export function mayWrite(c: FakeCase, userId: string): boolean {
+export function mayWrite(c: StandInCase, userId: string): boolean {
   return isAssigned(c, userId) || (c.addedBy.includes(userId) && c.status === 'open' && mayRead(c, userId));
 }
 
-export function findCase(s: FakeState, kind: CaseKind, id: string): FakeCase | undefined {
+export function findCase(s: StandInState, kind: CaseKind, id: string): StandInCase | undefined {
   return s.cases.find((c) => c.kind === kind && c.id === id);
 }
 
-export function userById(s: FakeState, id: string): FakeUser | undefined {
+export function userById(s: StandInState, id: string): StandInUser | undefined {
   return s.users.find((u) => u.id === id);
 }
 
-export function contactView(s: FakeState, row: FakeContact, viewerId: string, now: number): ContactNote {
+export function contactView(s: StandInState, row: StandInContact, viewerId: string, now: number): ContactNote {
   const author = userById(s, row.createdBy);
   const addenda = s.contacts
     .filter((a) => a.addendumOf === row.id && !a.deleted)
@@ -68,7 +68,7 @@ export function contactView(s: FakeState, row: FakeContact, viewerId: string, no
   };
 }
 
-export function caseContacts(s: FakeState, c: FakeCase, now: number): FakeContact[] {
+export function caseContacts(s: StandInState, c: StandInCase, now: number): StandInContact[] {
   const from = now - s.settings.historyDays * 86_400_000;
   return s.contacts.filter(
     (x) => x.caseKind === c.kind && x.caseId === c.id && !x.addendumOf && !x.deleted && Date.parse(x.occurredAt) >= from,
@@ -80,7 +80,7 @@ function countsAsVisit(type: string): boolean {
 }
 
 /** CCWIS monthlyVisits (apps/api/src/modules/casework/internal/contact.service.ts): participants only; alert from the alert day. */
-function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
+function visits(s: StandInState, c: StandInCase, now: number): MonthlyVisit[] {
   const month = monthKey(now, s.timeZone);
   const alertDay = Number(evaluate(VISIT_ALERT, { setting: 'alert-day' }).outputs[0]?.['value'] ?? 0);
   const day = dayOfMonth(now, s.timeZone);
@@ -109,12 +109,12 @@ function visits(s: FakeState, c: FakeCase, now: number): MonthlyVisit[] {
 }
 
 /** CCWIS increment 214: `documents.category-person-photo.access` at read or above. */
-export function mayViewPersonPhotos(s: FakeState, userId: string): boolean {
+export function mayViewPersonPhotos(s: StandInState, userId: string): boolean {
   const level = userById(s, userId)?.permissions['documents.category-person-photo.access'];
   return level === 'read' || level === 'use' || level === 'full';
 }
 
-export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: number): BriefcaseCase {
+export function caseView(s: StandInState, c: StandInCase, viewerId: string, now: number): BriefcaseCase {
   const worker = c.workerId ? userById(s, c.workerId) : undefined;
   const supervisor = c.supervisorId ? userById(s, c.supervisorId) : undefined;
   const purposes = s.referenceData.find((t) => t.key === 'contact-purpose')?.values.map((v) => v.key) ?? [];
@@ -147,12 +147,12 @@ export function caseView(s: FakeState, c: FakeCase, viewerId: string, now: numbe
   };
 }
 
-export function approvalsFor(s: FakeState, userId: string): ApprovalRow[] {
+export function approvalsFor(s: StandInState, userId: string): ApprovalRow[] {
   return s.approvals
     .filter((a) => a.assigneeId === userId && a.status === 'pending')
     .map(({ assigneeId: _a, submittedById, status: _s, decidedAt: _d, decisionNote: _n, ...row }) => ({ ...row, ownSubmission: submittedById === userId }));
 }
 
-export function notificationsFor(s: FakeState, userId: string): NotificationRow[] {
+export function notificationsFor(s: StandInState, userId: string): NotificationRow[] {
   return s.notifications.filter((n) => n.userId === userId).map(({ userId: _u, ...row }) => row);
 }

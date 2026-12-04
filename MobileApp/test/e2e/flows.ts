@@ -51,7 +51,7 @@ export async function recordVisit(s: UnlockedSession, kind: CaseKind, label?: st
   return { id, caseId: c.id, caseNumber: c.data.caseNumber };
 }
 
-/** The fake server's own record of a contact note (over HTTP, as the CCWIS web would show it). */
+/** The stand-in CCWIS's own record of a contact note (over HTTP, as the CCWIS web would show it). */
 export async function serverAudit(server: LiveServer): Promise<{ action: string; entityId: string; deviceId: string | null; detail?: unknown }[]> {
   return (await server.admin<{ audit: { action: string; entityId: string; deviceId: string | null; detail?: unknown }[] }>('/audit')).audit;
 }

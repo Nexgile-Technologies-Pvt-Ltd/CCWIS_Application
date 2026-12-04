@@ -15,10 +15,10 @@ import type {
 import { DEFAULT_SETTINGS } from '../../../src/core/api/types';
 
 /**
- * Everything the fake CCWIS server knows (API contract §12). Synthetic users, cases and people only
+ * Everything the stand-in CCWIS knows (API contract §12). Synthetic users, cases and people only
  * (MOB-SEC-12). Saved as one JSON file so it survives restarts.
  */
-export interface FakeUser {
+export interface StandInUser {
   id: string;
   username: string;
   displayName: string;
@@ -30,7 +30,7 @@ export interface FakeUser {
   phoneExtension: string | null;
 }
 
-export interface FakeCase {
+export interface StandInCase {
   kind: CaseKind;
   id: string;
   version: number;
@@ -66,7 +66,7 @@ export interface FakeCase {
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
-export interface FakeContact extends Mutable<Omit<ContactNote, 'editable' | 'addenda' | 'author' | 'contactId'>> {
+export interface StandInContact extends Mutable<Omit<ContactNote, 'editable' | 'addenda' | 'author' | 'contactId'>> {
   caseKind: CaseKind;
   caseId: string;
   contactNumber: string | null;
@@ -76,7 +76,7 @@ export interface FakeContact extends Mutable<Omit<ContactNote, 'editable' | 'add
 }
 
 /** An approval item: CCWIS's ApprovalRow plus what the server keeps about it (approval.service.ts). */
-export type FakeApproval = Mutable<ApprovalRow> & {
+export type StandInApproval = Mutable<ApprovalRow> & {
   assigneeId: string;
   submittedById: string;
   status: 'pending' | 'approved' | 'returned';
@@ -84,7 +84,7 @@ export type FakeApproval = Mutable<ApprovalRow> & {
   decisionNote?: string | null;
 };
 
-export interface FakeDevice {
+export interface StandInDevice {
   deviceId: string;
   userId: string | null;
   platform: string;
@@ -101,7 +101,7 @@ export interface FakeDevice {
   lastSeenAt: string;
 }
 
-export interface FakeDocument {
+export interface StandInDocument {
   id: string;
   userId: string;
   subjectType: string;
@@ -121,7 +121,7 @@ export interface FakeDocument {
   scanStatus?: 'pending' | 'clean' | 'infected';
 }
 
-export interface FakeCommandRecord {
+export interface StandInCommandRecord {
   commandId: string;
   userId: string;
   payloadHash: string;
@@ -129,7 +129,7 @@ export interface FakeCommandRecord {
   at: string;
 }
 
-export interface FakeAudit {
+export interface StandInAudit {
   at: string;
   userId: string | null;
   deviceId: string | null;
@@ -140,7 +140,7 @@ export interface FakeAudit {
   detail?: unknown;
 }
 
-export interface FakeSwitches {
+export interface StandInSwitches {
   /** Every API call fails as if there were no network. */
   offline: boolean;
   /** The next N command batches are processed, then their responses are lost. */
@@ -159,7 +159,7 @@ export interface FakeSwitches {
   failDeviceRegistrations: number;
 }
 
-export const DEFAULT_SWITCHES: FakeSwitches = {
+export const DEFAULT_SWITCHES: StandInSwitches = {
   offline: false,
   loseResponses: 0,
   refuseNextNote: false,
@@ -180,24 +180,24 @@ export interface OAuthCode {
   expiresAt: number;
 }
 
-export interface FakeState {
+export interface StandInState {
   schema: 1;
   agencyName: string;
   timeZone: string;
   minimumAppVersion: string;
   settings: MobileSettings;
   conflictRules: ConflictRule[];
-  users: FakeUser[];
-  cases: FakeCase[];
-  contacts: FakeContact[];
-  approvals: FakeApproval[];
+  users: StandInUser[];
+  cases: StandInCase[];
+  contacts: StandInContact[];
+  approvals: StandInApproval[];
   notifications: (Mutable<NotificationRow> & { userId: string })[];
   referenceData: ReferenceTable[];
   forms: { key: string; version: number; definition: unknown }[];
-  devices: Record<string, FakeDevice>;
-  documents: Record<string, FakeDocument>;
-  commands: Record<string, FakeCommandRecord>;
-  audit: FakeAudit[];
+  devices: Record<string, StandInDevice>;
+  documents: Record<string, StandInDocument>;
+  commands: Record<string, StandInCommandRecord>;
+  audit: StandInAudit[];
   /** Records other features keep (assessments, body diagrams, safety checks), by collection. */
   records: Record<string, Record<string, unknown>>;
   tokens: {
@@ -206,10 +206,10 @@ export interface FakeState {
     codes: Record<string, OAuthCode>;
   };
   counters: Record<string, number>;
-  switches: FakeSwitches;
+  switches: StandInSwitches;
 }
 
-export function emptyState(): FakeState {
+export function emptyState(): StandInState {
   return {
     schema: 1,
     agencyName: 'Example County Children and Family Services (synthetic)',
@@ -235,7 +235,7 @@ export function emptyState(): FakeState {
   };
 }
 
-export function nextNumber(state: FakeState, key: string): number {
+export function nextNumber(state: StandInState, key: string): number {
   const n = (state.counters[key] ?? 0) + 1;
   state.counters[key] = n;
   return n;

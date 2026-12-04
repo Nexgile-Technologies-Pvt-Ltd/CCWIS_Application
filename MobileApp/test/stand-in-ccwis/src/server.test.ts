@@ -1,17 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { FakeServer } from './server';
+import { StandInServer } from './server';
 
-const O = 'http://fake.ccwis.test';
+const O = 'http://stand-in.ccwis.test';
 
-describe('fake CCWIS server', () => {
+describe('stand-in CCWIS', () => {
   it('signs in with authorization code + PKCE and rotates refresh tokens (API contract §11)', async () => {
-    const s = new FakeServer();
+    const s = new StandInServer();
     const disc = await (await s.fetch(`${O}/realms/ccwis/.well-known/openid-configuration`)).json();
     expect(disc.code_challenge_methods_supported).toEqual(['S256']);
     const verifier = randomBytes(32).toString('base64url');
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const page = await s.fetch(`${disc.authorization_endpoint}?client_id=ccwis-mobile&redirect_uri=ccwisfield://auth/callback&code_challenge=${challenge}&code_challenge_method=S256&state=xyz`);
-    expect(await page.text()).toContain('Fake CCWIS sign-in');
+    expect(await page.text()).toContain('Stand-in CCWIS sign-in');
     const form = new URLSearchParams({
       client_id: 'ccwis-mobile',
       redirect_uri: 'ccwisfield://auth/callback',
@@ -44,14 +44,14 @@ describe('fake CCWIS server', () => {
   });
 
   it('refuses calls without a token with the CCWIS error body', async () => {
-    const s = new FakeServer();
+    const s = new StandInServer();
     const res = await s.fetch(`${O}/api/v1/mobile/bootstrap`, { headers: { 'x-correlation-id': 'abcdefgh-1234' } });
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ code: 'UNAUTHENTICATED', message: 'Sign in again.', details: [], correlationId: 'abcdefgh-1234' });
   });
 
   it('uploads a file to a presigned URL and checks its hash on completion (API contract §9)', async () => {
-    const s = new FakeServer();
+    const s = new StandInServer();
     const { access_token } = s.signIn('worker1', O);
     const h = { authorization: `Bearer ${access_token}`, 'content-type': 'application/json' };
     const bytes = new TextEncoder().encode('%PDF-1.7 synthetic');
@@ -94,7 +94,7 @@ describe('fake CCWIS server', () => {
   });
 
   it('decides an approval with If-Match (MOB-APPR-02)', async () => {
-    const s = new FakeServer();
+    const s = new StandInServer();
     const { access_token } = s.signIn('supervisor1', O);
     const a = s.state.approvals[0]!;
     const call = (ifMatch: string) =>
@@ -111,7 +111,7 @@ describe('fake CCWIS server', () => {
   });
 
   it('applies the CCWIS approval rules: note to return, not own submission', async () => {
-    const s = new FakeServer();
+    const s = new StandInServer();
     const sup = s.user('supervisor1');
     const { access_token } = s.signIn('supervisor1', O);
     const a = s.state.approvals[1]!;

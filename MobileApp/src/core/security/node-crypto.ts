@@ -1,7 +1,7 @@
 import { webcrypto, randomBytes, createHash, scrypt } from 'node:crypto';
 import type { CryptoProvider } from './crypto';
 
-/** CryptoProvider for tests and the fake server (Node). The device uses src/platform/crypto.ts. */
+/** CryptoProvider for tests and the stand-in CCWIS (Node). The device uses src/platform/crypto.ts. */
 export const nodeCrypto: CryptoProvider = {
   randomBytes: (n) => new Uint8Array(randomBytes(n)),
   async encrypt(key, plaintext) {

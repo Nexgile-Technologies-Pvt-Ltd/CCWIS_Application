@@ -8,12 +8,12 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: mark
 # The network goes down: CCWIS stops answering.
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: offline
 - runFlow:
@@ -50,13 +50,13 @@ tags:
 - takeScreenshot: 02-waiting-to-send
 # CCWIS is back: Sync now sends the note.
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: online
 - runFlow: ../subflows/sync-until-sent.yaml
 - takeScreenshot: 02-sent
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-audit
       COMMAND: contact.record

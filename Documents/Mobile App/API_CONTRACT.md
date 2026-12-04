@@ -6,7 +6,7 @@
 | Document | Mobile API Contract |
 | Status | Draft for review. Field-level shapes are proposed by the mobile team and are to be agreed with the CCWIS server team |
 | Basis | Technical documentation §6 (sync protocol), §8 (authentication), §12.1 (server answers); CCWIS code at commit `65fc2c5` |
-| Implemented by | CCWIS API, module `mobile` (`SourceCode/apps/api/src/modules/mobile/`), running the commands through the owning modules' services (section 14); for the app's automated tests, the stand-in in `MobileApp/test/fake-ccwis/` |
+| Implemented by | CCWIS API, module `mobile` (`SourceCode/apps/api/src/modules/mobile/`), running the commands through the owning modules' services (section 14); for the app's automated tests, the stand-in in `MobileApp/test/stand-in-ccwis/` |
 | Companion documents | [Project Documentation](PROJECT_DOCUMENTATION.md); [Requirements Traceability](REQUIREMENTS_TRACEABILITY.md) |
 
 ## 1. What is fixed and what is proposed
@@ -348,7 +348,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 
 ## 12. Stand-in CCWIS for the app's tests
 
-`MobileApp/test/fake-ccwis/` follows sections 4–11 so the app's automated tests run without a server. It is not part of the app and the app is never run against it:
+`MobileApp/test/stand-in-ccwis/` follows sections 4–11 so the app's automated tests run without a server. It is not part of the app and the app is never run against it:
 
 - Synthetic users, cases and people only.
 - The real CCWIS code-table values from `SourceCode/packages/model/src/defaults/contacts.ts` and `cps-ir.code-tables.ts`.
@@ -359,7 +359,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 
 ## 13. Existing CCWIS endpoints used online
 
-Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The stand-in for the app's tests implements both with synthetic files (`MobileApp/test/fake-ccwis/src/features/media-documents.ts`).
+Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The stand-in for the app's tests implements both with synthetic files (`MobileApp/test/stand-in-ccwis/src/features/media-documents.ts`).
 
 | Endpoint | Used for | Behaviour the app relies on |
 | --- | --- | --- |

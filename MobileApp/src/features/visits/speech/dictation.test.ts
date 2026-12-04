@@ -3,7 +3,7 @@ import { appendDictated } from './append';
 import type { SpeechCapabilities, SpeechEvents, SpeechStartOptions, SpeechToTextEngine } from './types';
 
 /** A recognizer the test drives: it records how it was started and lets the test send events. */
-class FakeEngine implements SpeechToTextEngine {
+class StandInEngine implements SpeechToTextEngine {
   caps: SpeechCapabilities = { available: true, onDevice: true, canDownloadOffline: false };
   permission: 'granted' | 'denied' = 'granted';
   starts: SpeechStartOptions[] = [];
@@ -34,7 +34,7 @@ class FakeEngine implements SpeechToTextEngine {
 }
 
 function setup(connected: boolean | null = true) {
-  const engine = new FakeEngine();
+  const engine = new StandInEngine();
   const net = { connected };
   const d = new Dictation({ engine, isConnected: async () => net.connected, lang: () => 'en-US' });
   const heard: string[] = [];

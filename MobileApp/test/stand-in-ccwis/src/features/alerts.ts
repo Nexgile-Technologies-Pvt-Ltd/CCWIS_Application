@@ -1,4 +1,4 @@
-// Fake CCWIS alerts: in-app notifications and the push channel (server change C10), for MOB-NOTE-01..03
+// Stand-in CCWIS alerts: in-app notifications and the push channel (server change C10), for MOB-NOTE-01..03
 // and the safety alerts of MOB-SAFE-01/02. Synthetic data only.
 import { randomUUID } from 'node:crypto';
 import type { CaseKind, NotificationRow } from '../../../../src/core/api/types';
@@ -6,10 +6,10 @@ import { toZonedIso } from '../../../../src/core/util/time';
 import { registerAdmin } from '../server';
 import { afterServerLoads } from './deferred';
 import { findCase } from '../views';
-import type { FakeState } from '../state';
+import type { StandInState } from '../state';
 
-/** What the fake push sender (C10) sent to a device: never case data (MOB-SEC-05; D15 "New item"). */
-export interface FakePush {
+/** What the stand-in's push sender (C10) sent to a device: never case data (MOB-SEC-05; D15 "New item"). */
+export interface StandInPush {
   id: string;
   userId: string;
   deviceId: string;
@@ -34,17 +34,17 @@ export function caseRecordType(kind: CaseKind): string {
   return kind === 'cps' ? 'investigation.case' : 'casework.service-case';
 }
 
-export function pushes(state: FakeState): FakePush[] {
-  return Object.values((state.records['push'] ?? {}) as Record<string, FakePush>).sort((a, b) => a.at.localeCompare(b.at));
+export function pushes(state: StandInState): StandInPush[] {
+  return Object.values((state.records['push'] ?? {}) as Record<string, StandInPush>).sort((a, b) => a.at.localeCompare(b.at));
 }
 
 /** C10: one push per active device of the user that registered a push token. Text is fixed (D15). */
-export function sendPush(state: FakeState, userId: string, now: number, priority: 'normal' | 'high'): FakePush[] {
-  const store = (state.records['push'] ??= {}) as Record<string, FakePush>;
-  const sent: FakePush[] = [];
+export function sendPush(state: StandInState, userId: string, now: number, priority: 'normal' | 'high'): StandInPush[] {
+  const store = (state.records['push'] ??= {}) as Record<string, StandInPush>;
+  const sent: StandInPush[] = [];
   for (const d of Object.values(state.devices)) {
     if (d.userId !== userId || d.status !== 'active' || !d.pushToken) continue;
-    const p: FakePush = {
+    const p: StandInPush = {
       id: randomUUID(),
       userId,
       deviceId: d.deviceId,
@@ -67,7 +67,7 @@ type NewNotification = Pick<NotificationRow, 'type' | 'typeLabel' | 'priority' |
 };
 
 /** Adds an in-app notification (CCWIS's NotificationView) and pushes "New item" to the user's devices. */
-export function notifyUser(state: FakeState, userId: string, n: NewNotification, now: number): NotificationRow {
+export function notifyUser(state: StandInState, userId: string, n: NewNotification, now: number): NotificationRow {
   const row = {
     id: randomUUID(),
     ...n,
@@ -83,7 +83,7 @@ export function notifyUser(state: FakeState, userId: string, n: NewNotification,
   return row;
 }
 
-// Test switches under /__fake/alerts/... (API contract §12).
+// Test switches under /__stand-in/alerts/... (API contract §12).
 afterServerLoads(() =>
   registerAdmin((state, req, now) => {
     if (req.sub === '/alerts/pushes' && req.method === 'GET') return { status: 200, body: { pushes: pushes(state) } };

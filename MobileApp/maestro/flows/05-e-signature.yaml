@@ -8,7 +8,7 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: mark
 - runFlow:
@@ -84,7 +84,7 @@ tags:
 - runFlow: ../subflows/open-app.yaml
 - runFlow: ../subflows/sync-until-sent.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-audit
       COMMAND: esign.sign

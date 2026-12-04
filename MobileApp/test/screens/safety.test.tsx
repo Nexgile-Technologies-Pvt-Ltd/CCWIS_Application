@@ -10,7 +10,7 @@ import { holder, openApp, settle, signedIn, size } from './harness';
 
 /**
  * Visit safety, directions and alerts (MOB-SAFE-01..03, MOB-GEO-01, MOB-NOTE-01..03) on the real
- * routes, on a phone signed in to the fake CCWIS server. The device pieces (reminders, location,
+ * routes, on a phone signed in to the stand-in CCWIS. The device pieces (reminders, location,
  * dialer, maps) are fakes that record what the app asked for.
  */
 
@@ -180,7 +180,7 @@ it('MOB-NOTE-02 an assignment alert shows the response time, call number, locati
   const s = p.session.backgroundSession()!;
   const other = server.state.cases.find((x) => x.kind === 'cps' && x.workerId === server.user('worker2').id && x.status === 'open' && !x.restricted)!;
   await markAllAlertsRead(s.ctx);
-  const res = await server.fetch('http://fake.ccwis.test/__fake/alerts/assign', {
+  const res = await server.fetch('http://stand-in.ccwis.test/__stand-in/alerts/assign', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ caseKind: 'cps', caseId: other.id, to: 'worker1' }),

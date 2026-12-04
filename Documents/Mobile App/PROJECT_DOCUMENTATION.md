@@ -59,7 +59,7 @@ The app lets caseworkers complete home visits with or without a network, and hav
 
 - The iOS and Android app: every screen, the encrypted on-device store, the sync engine, and the device security controls in the 91 requirements.
 - The CCWIS server changes the app needs to connect and sync (section 15.2 shows which are done), made in `SourceCode` with their own integration tests.
-- A stand-in CCWIS (`MobileApp/test/fake-ccwis/`) that follows the mobile API contract with synthetic data, used by the app's automated tests only.
+- A stand-in CCWIS (`MobileApp/test/stand-in-ccwis/`) that follows the mobile API contract with synthetic data, used by the app's automated tests only.
 
 ### Out of scope
 
@@ -266,7 +266,7 @@ flowchart TB
 | `src/core/api/` | Transport | Mobile API client and types |
 | `src/core/shared/` | Shared packages | The one entry point for `@ccwis/*` imports |
 | `src/platform/` | Platform adapters | Expo module wrappers |
-| `test/fake-ccwis/` | Tests | Stand-in CCWIS mobile API and identity provider for the automated tests |
+| `test/stand-in-ccwis/` | Tests | Stand-in CCWIS mobile API and identity provider for the automated tests |
 
 `src/core/` imports no React Native or Expo module, so all of its logic runs and is tested in Node.
 
@@ -697,7 +697,7 @@ CCWIS_Application/
     ├── metro.config.js   bundler settings, including the CCWIS shared packages
     ├── jest.config.js    test settings
     ├── src/              app source (section 6.2)
-    └── test/fake-ccwis/  stand-in CCWIS for the automated tests
+    └── test/stand-in-ccwis/  stand-in CCWIS for the automated tests
 ```
 
 The app builds only from a full clone of the repository, because it reads `../SourceCode/packages`.

@@ -1,4 +1,4 @@
-# Maestro device tests for CCWIS Field (README.md in this folder). They run against the fake CCWIS
+# Maestro device tests for CCWIS Field (README.md in this folder). They run against the stand-in CCWIS
 # server with synthetic data only. Flows run in this order on one device; each one after the first
 # starts by reopening the app, so a failure does not stop the flows after it.
 flows:

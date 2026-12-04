@@ -3,11 +3,11 @@ import { uuidv7 } from '../../../../src/core/util/ids';
 import { runCommand, type CommandContext } from '../commands';
 import { seedState } from '../seed';
 import '../server';
-import type { FakeState } from '../state';
+import type { StandInState } from '../state';
 import { assessmentsOf, envelopesOf, signersOf } from './forms';
 
 /**
- * The fake server's forms handlers follow CCWIS's own checks and messages (API contract §12), so the
+ * The stand-in CCWIS's forms handlers follow CCWIS's own checks and messages (API contract §12), so the
  * device is tested against the refusals it will meet: cps-assessments.service.ts, case-assessments.ts,
  * assessment-lifecycle.ts, assessment-results.ts and esign.service.ts.
  */
@@ -18,7 +18,7 @@ const id = () => uuidv7(rand);
 function setup() {
   const state = seedState(Date.parse('2026-12-03T15:00:00Z'));
   const worker = state.users.find((u) => u.username === 'worker1')!;
-  const ctx: CommandContext = { state, user: worker, deviceId: null, correlationId: id(), now: Date.parse('2026-12-03T15:00:00Z'), origin: 'http://fake' };
+  const ctx: CommandContext = { state, user: worker, deviceId: null, correlationId: id(), now: Date.parse('2026-12-03T15:00:00Z'), origin: 'http://stand-in.ccwis.test' };
   return { state, ctx, calder: state.cases.find((c) => c.caseLabel === 'Calder family')!, okafor: state.cases.find((c) => c.caseLabel === 'Okafor family')! };
 }
 
@@ -38,9 +38,9 @@ function cmd(ctx: CommandContext, c: { kind: 'cps' | 'service'; id: string }, ty
   return runCommand(ctx, env);
 }
 
-const draftOf = (s: FakeState, caseId: string) => Object.values(assessmentsOf(s)).find((a) => a.caseId === caseId && a.status === 'draft')!;
+const draftOf = (s: StandInState, caseId: string) => Object.values(assessmentsOf(s)).find((a) => a.caseId === caseId && a.status === 'draft')!;
 
-describe('fake CCWIS assessments (MOB-FORM-01, MOB-FORM-02)', () => {
+describe('stand-in CCWIS assessments (MOB-FORM-01, MOB-FORM-02)', () => {
   it('refuses an unknown or legacy template with CCWIS’s messages', () => {
     const { ctx, calder } = setup();
     const unknown = cmd(ctx, calder, 'assessment.save', id(), { type: 'made-up', answers: {}, draft: true });
@@ -99,7 +99,7 @@ describe('fake CCWIS assessments (MOB-FORM-01, MOB-FORM-02)', () => {
   });
 });
 
-describe('fake CCWIS e-signatures (MOB-SIG-01, MOB-SIG-02)', () => {
+describe('stand-in CCWIS e-signatures (MOB-SIG-01, MOB-SIG-02)', () => {
   function signing() {
     const s = setup();
     const e = Object.values(envelopesOf(s.state))[0]!;

@@ -1,4 +1,4 @@
-// The stand-in CCWIS's test switches (test/fake-ccwis/src/server.ts, /__fake; API contract §12).
+// The stand-in CCWIS's test switches (test/stand-in-ccwis/src/server.ts, /__stand-in; API contract §12).
 // Maestro runs this script on the computer that drives the emulator or simulator, so it reaches the
 // server at SERVER_URL (http://localhost:4400 in CI), not at the address the app uses.
 //
@@ -12,14 +12,14 @@
 //   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS
 //                             within about 30 seconds (the app registers it in the background).
 
-var base = (typeof SERVER_URL !== 'undefined' && SERVER_URL ? SERVER_URL : 'http://localhost:4400') + '/__fake';
+var base = (typeof SERVER_URL !== 'undefined' && SERVER_URL ? SERVER_URL : 'http://localhost:4400') + '/__stand-in';
 
 function call(method, path, body) {
   var res =
     method === 'GET'
       ? http.get(base + path)
       : http.post(base + path, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  if (res.status !== 200) throw new Error('Fake CCWIS ' + method + ' ' + path + ' answered ' + res.status + ': ' + res.body);
+  if (res.status !== 200) throw new Error('Stand-in CCWIS ' + method + ' ' + path + ' answered ' + res.status + ': ' + res.body);
   return json(res.body);
 }
 
@@ -34,7 +34,7 @@ var ENV = {
 function arg(name, fallback) {
   var v = ENV[name];
   if (v === undefined || v === null || v === '') {
-    if (fallback === undefined) throw new Error('fake.js needs ' + name);
+    if (fallback === undefined) throw new Error('stand-in.js needs ' + name);
     return fallback;
   }
   return String(v);
@@ -50,7 +50,7 @@ var action = arg('ACTION');
 
 if (action === 'offline' || action === 'online') {
   call('POST', '/switches', { offline: action === 'offline' });
-  console.log('Fake CCWIS is ' + action);
+  console.log('Stand-in CCWIS is ' + action);
 } else if (action === 'reset') {
   call('POST', '/switches', { offline: false });
   var mine = devicesOf(arg('CCWIS_USER', 'worker1')).filter(function (d) {
@@ -59,7 +59,7 @@ if (action === 'offline' || action === 'online') {
   mine.forEach(function (d) {
     call('POST', '/devices/' + encodeURIComponent(d.deviceId) + '/status', { status: 'active' });
   });
-  console.log('Fake CCWIS is online; ' + mine.length + ' device(s) set back to active');
+  console.log('Stand-in CCWIS is online; ' + mine.length + ' device(s) set back to active');
 } else if (action === 'device-status') {
   var user = arg('CCWIS_USER', 'worker1');
   var status = arg('DEVICE_STATUS');

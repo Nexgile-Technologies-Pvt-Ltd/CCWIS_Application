@@ -8,7 +8,7 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: mark
 - runFlow:
@@ -94,7 +94,7 @@ tags:
 - runFlow: ../subflows/sync-until-sent.yaml
 - takeScreenshot: 03-sent
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-audit
       COMMAND: body-diagram.save

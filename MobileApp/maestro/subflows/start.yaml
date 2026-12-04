@@ -3,7 +3,7 @@
 appId: org.example.ccwisfield
 ---
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: reset
 - runFlow: open-app.yaml

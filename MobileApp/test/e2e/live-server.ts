@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 /**
- * The fake CCWIS server as its own process, from test/fake-ccwis/src/main.ts, on a free port
+ * The stand-in CCWIS as its own process, from test/stand-in-ccwis/src/main.ts, on a free port
  * with its own data file. End-to-end tests talk to it over real HTTP (sockets, headers, redirects,
  * dropped connections), the way the app on a phone does.
  */
@@ -19,7 +19,7 @@ export interface LiveServer {
   dataFile: string;
   /** Everything the server printed (its request log). */
   log: string[];
-  /** GET or POST a test switch under /__fake (API contract §12). */
+  /** GET or POST a test switch under /__stand-in (API contract §12). */
   admin<T = unknown>(path: string, body?: object): Promise<T>;
   /** Stops the process (SIGTERM) and waits for it to exit. Data is kept for `start`. */
   stop(): Promise<void>;
@@ -52,17 +52,17 @@ export async function startLiveServer(): Promise<LiveServer> {
 
   const launch = () =>
     new Promise<void>((ok, fail) => {
-      const p = spawn(process.execPath, ['--import', `file://${TSX_LOADER}`, 'test/fake-ccwis/src/main.ts'], {
+      const p = spawn(process.execPath, ['--import', `file://${TSX_LOADER}`, 'test/stand-in-ccwis/src/main.ts'], {
         cwd: APP_ROOT,
-        env: { ...process.env, FAKE_CCWIS_PORT: String(port), FAKE_CCWIS_DATA: dataFile },
+        env: { ...process.env, STAND_IN_CCWIS_PORT: String(port), STAND_IN_CCWIS_DATA: dataFile },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       child = p;
       let ready = false;
-      const timer = setTimeout(() => fail(new Error(`fake server did not start:\n${log.join('\n')}`)), 30_000);
+      const timer = setTimeout(() => fail(new Error(`stand-in CCWIS did not start:\n${log.join('\n')}`)), 30_000);
       const onData = (b: Buffer) => {
         for (const line of b.toString().split('\n')) if (line.trim()) log.push(line);
-        if (!ready && log.some((l) => l.startsWith(`Fake CCWIS server on port ${port}`))) {
+        if (!ready && log.some((l) => l.startsWith(`Stand-in CCWIS on port ${port}`))) {
           ready = true;
           clearTimeout(timer);
           ok();
@@ -73,7 +73,7 @@ export async function startLiveServer(): Promise<LiveServer> {
       p.once('exit', (code) => {
         if (!ready) {
           clearTimeout(timer);
-          fail(new Error(`fake server exited with ${code}:\n${log.join('\n')}`));
+          fail(new Error(`stand-in CCWIS exited with ${code}:\n${log.join('\n')}`));
         }
       });
     });
@@ -95,7 +95,7 @@ export async function startLiveServer(): Promise<LiveServer> {
     dataFile,
     log,
     async admin<T>(path: string, body?: object): Promise<T> {
-      const res = await fetch(`${origin}/__fake${path}`, {
+      const res = await fetch(`${origin}/__stand-in${path}`, {
         method: body === undefined ? 'GET' : 'POST',
         headers: body === undefined ? {} : { 'content-type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),

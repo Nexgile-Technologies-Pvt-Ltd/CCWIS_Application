@@ -1,9 +1,9 @@
-// Fake CCWIS server handlers for the visits feature (registerCommand from ../commands).
+// Stand-in CCWIS handlers for the visits feature (registerCommand from ../commands).
 import { ValidationError } from '../../../../src/core/shared';
 import { ContactReviseBody } from '../../../../src/core/domain/contact-note-schema';
 import { toZonedIso } from '../../../../src/core/util/time';
 import { randomUuid, registerCommand } from '../commands';
-import type { FakeContact } from '../state';
+import type { StandInContact } from '../state';
 
 /**
  * contact.revise (MOB-VIS-07): a correction inside the edit window, an addendum after it. This
@@ -39,7 +39,7 @@ registerCommand('contact.revise', (ctx, env, c) => {
     c.version += 1;
     return { id: row.id, version: row.version, mode: 'edited' };
   }
-  const addendum: FakeContact = {
+  const addendum: StandInContact = {
     ...row,
     id: randomUuid(),
     contactNumber: null,

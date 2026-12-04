@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import { bodyDiagrams } from '../../../test/fake-ccwis/src/features/body-diagram';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import { bodyDiagrams } from '../../../test/stand-in-ccwis/src/features/body-diagram';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import * as contacts from '@/core/db/repos/contacts';
@@ -112,7 +112,7 @@ async function insertFile(
   });
 }
 
-function calder(server: FakeServer) {
+function calder(server: StandInServer) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.caseLabel === 'Calder family')!;
   const person = (given: string) => c.people.find((p) => p.person?.givenName === given)!.personId;
   return { c, mia: person('Mia'), noah: person('Noah'), dana: person('Dana') };
@@ -139,15 +139,15 @@ function homeVisit(dev: TestDevice, participant: string, subject: string): Conta
   };
 }
 
-describe('child body diagram against the fake CCWIS server', () => {
-  let server: FakeServer;
+describe('child body diagram against the stand-in CCWIS', () => {
+  let server: StandInServer;
   let dev: TestDevice;
   let media: ReturnType<typeof fakeMedia>;
   let k: ReturnType<typeof calder>;
   let noteId: string;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
     media = fakeMedia();

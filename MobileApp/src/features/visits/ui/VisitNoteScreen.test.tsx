@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
-import { FakeServer } from '../../../../test/fake-ccwis/src/server';
-import { defaultReferenceData } from '../../../../test/fake-ccwis/src/codes';
+import { StandInServer } from '../../../../test/stand-in-ccwis/src/server';
+import { defaultReferenceData } from '../../../../test/stand-in-ccwis/src/codes';
 import { createDevice, type TestDevice } from '../../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
 import { setMetaJson } from '@/core/db/repos/meta';
@@ -21,7 +21,7 @@ import { VisitNoteScreen } from './VisitNoteScreen';
 jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: {} }));
 jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(), maxSpeechInputLength: 4000 }));
 
-class FakeRecognizer implements SpeechToTextEngine {
+class StandInRecognizer implements SpeechToTextEngine {
   caps: SpeechCapabilities = { available: true, onDevice: true, canDownloadOffline: false };
   starts: SpeechStartOptions[] = [];
   events: SpeechEvents | null = null;
@@ -43,7 +43,7 @@ class FakeRecognizer implements SpeechToTextEngine {
   }
 }
 
-class FakeSpeaker implements TextToSpeechEngine {
+class StandInSpeaker implements TextToSpeechEngine {
   spoken: string[] = [];
   current: SpeakCallbacks | null = null;
   maxInputLength() {
@@ -62,18 +62,18 @@ class FakeSpeaker implements TextToSpeechEngine {
 const label = (table: string, key: string) => defaultReferenceData().find((t) => t.key === table)!.values.find((v) => v.key === key)!.label;
 
 describe('visit note screens (MOB-VIS-01..07, 09)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
-  let stt: FakeRecognizer;
-  let tts: FakeSpeaker;
+  let stt: StandInRecognizer;
+  let tts: StandInSpeaker;
   let platform: VisitsPlatform;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
-    stt = new FakeRecognizer();
-    tts = new FakeSpeaker();
+    stt = new StandInRecognizer();
+    tts = new StandInSpeaker();
     platform = { speechToText: () => stt, textToSpeech: () => tts, isConnected: async () => false, language: () => 'en-US' };
   });
 

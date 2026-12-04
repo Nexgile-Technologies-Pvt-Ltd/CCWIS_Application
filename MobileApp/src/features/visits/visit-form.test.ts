@@ -1,4 +1,4 @@
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
 import * as outbox from '@/core/db/repos/outbox';
@@ -7,7 +7,7 @@ import { VisitForm, ATTENTION_MESSAGES, type VisitFormState } from './visit-form
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 
-function caseOf(server: FakeServer, label: string) {
+function caseOf(server: StandInServer, label: string) {
   const c = server.state.cases.find((x) => x.caseLabel === label);
   if (!c) throw new Error(label);
   return c;
@@ -37,12 +37,12 @@ async function fillCompleteVisit(f: VisitForm, people: string[]): Promise<void> 
 }
 
 describe('visit note form (MOB-VIS-01..07)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
   let forms: VisitForm[];
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
     forms = [];

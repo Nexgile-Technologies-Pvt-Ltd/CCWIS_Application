@@ -1,7 +1,7 @@
-// Fake CCWIS handlers for worker safety (server change C14): safety.check-in, safety.check-out and
+// Stand-in CCWIS handlers for worker safety (server change C14): safety.check-in, safety.check-out and
 // location.track (API contract §8.2), the overdue check-out alert and the emergency alert to the
 // supervisor (MOB-SAFE-01..03). Synthetic data only. Who may see locations, and for how long, is
-// decision D22; the fake keeps them in memory state for development.
+// decision D22; the stand-in keeps them in memory state for development.
 import type { CaseKind } from '../../../../src/core/api/types';
 import { NotFoundError, ValidationError } from '../../../../src/core/shared';
 import { UUID_RE } from '../../../../src/core/util/ids';
@@ -9,11 +9,11 @@ import { formatTime } from '../../../../src/core/util/time';
 import { registerCommand } from '../commands';
 import { registerAdmin, registerTick } from '../server';
 import { afterServerLoads } from './deferred';
-import type { FakeState } from '../state';
+import type { StandInState } from '../state';
 import { findCase } from '../views';
 import { caseRecordType, notifyUser } from './alerts';
 
-export interface FakeSafetyCheck {
+export interface StandInSafetyCheck {
   id: string;
   userId: string;
   caseKind: CaseKind;
@@ -27,29 +27,29 @@ export interface FakeSafetyCheck {
   version: number;
 }
 
-export interface FakeTrackPoint {
+export interface StandInTrackPoint {
   time: string;
   latitude: number;
   longitude: number;
   accuracy: number | null;
 }
 
-export interface FakeEmergency {
+export interface StandInEmergency {
   id: string;
   userId: string;
   activityId: string | null;
   called: string | null;
   supervisorId: string | null;
   raisedAt: string;
-  points: FakeTrackPoint[];
+  points: StandInTrackPoint[];
 }
 
 const ISO_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const MAX_POINTS_PER_COMMAND = 500;
 
-const checks = (s: FakeState) => (s.records['safety-check'] ??= {}) as Record<string, FakeSafetyCheck>;
-const tracks = (s: FakeState) => (s.records['safety-location'] ??= {}) as Record<string, FakeTrackPoint[]>;
-const emergencies = (s: FakeState) => (s.records['safety-emergency'] ??= {}) as Record<string, FakeEmergency>;
+const checks = (s: StandInState) => (s.records['safety-check'] ??= {}) as Record<string, StandInSafetyCheck>;
+const tracks = (s: StandInState) => (s.records['safety-location'] ??= {}) as Record<string, StandInTrackPoint[]>;
+const emergencies = (s: StandInState) => (s.records['safety-emergency'] ??= {}) as Record<string, StandInEmergency>;
 
 function requireIso(v: unknown, field: string): string {
   if (typeof v !== 'string' || !ISO_OFFSET.test(v) || Number.isNaN(Date.parse(v)))
@@ -57,7 +57,7 @@ function requireIso(v: unknown, field: string): string {
   return v;
 }
 
-function parsePoints(raw: unknown): FakeTrackPoint[] {
+function parsePoints(raw: unknown): StandInTrackPoint[] {
   if (!Array.isArray(raw) || raw.length > MAX_POINTS_PER_COMMAND)
     throw new ValidationError('The request is not valid.', [
       { field: 'points', code: 'INVALID', message: `Send at most ${MAX_POINTS_PER_COMMAND} points.` },
@@ -84,16 +84,16 @@ function parsePoints(raw: unknown): FakeTrackPoint[] {
 }
 
 /** The supervisor of the user's cases: the one on most of the cases they work. */
-function usualSupervisor(s: FakeState, userId: string): string | null {
+function usualSupervisor(s: StandInState, userId: string): string | null {
   const n = new Map<string, number>();
   for (const c of s.cases) if (c.workerId === userId && c.supervisorId) n.set(c.supervisorId, (n.get(c.supervisorId) ?? 0) + 1);
   return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-const displayName = (s: FakeState, id: string) => s.users.find((u) => u.id === id)?.displayName ?? 'A worker';
+const displayName = (s: StandInState, id: string) => s.users.find((u) => u.id === id)?.displayName ?? 'A worker';
 
 /** MOB-SAFE-01: once the expected end passes with no check-out, the supervisor is alerted, once. */
-export function alertOverdue(s: FakeState, now: number): number {
+export function alertOverdue(s: StandInState, now: number): number {
   let n = 0;
   for (const c of Object.values(checks(s))) {
     if (c.checkedOutAt || c.overdueAlertedAt || Date.parse(c.expectedEndAt) > now || !c.supervisorId) continue;
@@ -233,7 +233,7 @@ registerCommand('location.track', (ctx, env) => {
   return { id: check.id, version: list.length };
 });
 
-// Development view of what C14 would show a supervisor (the viewers are decision D22): /__fake/safety/...
+// Development view of what C14 would show a supervisor (the viewers are decision D22): /__stand-in/safety/...
 afterServerLoads(() =>
   registerAdmin((state, req) => {
     if (req.sub === '/safety/checks' && req.method === 'GET')

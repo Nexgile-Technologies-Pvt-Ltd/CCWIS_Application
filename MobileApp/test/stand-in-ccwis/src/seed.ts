@@ -3,7 +3,7 @@ import { uuidv7 } from '../../../src/core/util/ids';
 import { textToRichNote } from '../../../src/core/domain/contact-note-rules';
 import { toZonedIso } from '../../../src/core/util/time';
 import { defaultReferenceData } from './codes';
-import { emptyState, nextNumber, type FakeCase, type FakeContact, type FakeState, type FakeUser } from './state';
+import { emptyState, nextNumber, type StandInCase, type StandInContact, type StandInState, type StandInUser } from './state';
 
 /**
  * Synthetic data only (MOB-SEC-12): invented people, addresses and phone numbers (555 numbers).
@@ -37,15 +37,15 @@ const PERMS_WORKER = {
 };
 
 /** A feature's seed step: adds its own synthetic records, code tables, forms or case fields. */
-export type SeedStep = (state: FakeState, now: number, ids: { id: () => string; iso: (ms: number) => string }) => void;
+export type SeedStep = (state: StandInState, now: number, ids: { id: () => string; iso: (ms: number) => string }) => void;
 const seedSteps: SeedStep[] = [];
 
-/** Features register seed steps from test/fake-ccwis/src/features/<feature>.ts; they run after the core seed. */
+/** Features register seed steps from test/stand-in-ccwis/src/features/<feature>.ts; they run after the core seed. */
 export function registerSeed(step: SeedStep): void {
   seedSteps.push(step);
 }
 
-export function seedState(now: number = Date.now(), seed = 42): FakeState {
+export function seedState(now: number = Date.now(), seed = 42): StandInState {
   const rand = prng(seed);
   const bytes = (n: number) => Uint8Array.from({ length: n }, () => Math.floor(rand() * 256));
   let tick = now - 400 * DAY;
@@ -54,7 +54,7 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
   const tz = s.timeZone;
   const iso = (ms: number) => toZonedIso(ms, tz);
 
-  const user = (username: string, displayName: string, roles: string[], phone: string, extra: Record<string, string> = {}): FakeUser => ({
+  const user = (username: string, displayName: string, roles: string[], phone: string, extra: Record<string, string> = {}): StandInUser => ({
     id: id(),
     username,
     displayName,
@@ -97,9 +97,9 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
     kind: 'cps' | 'service',
     family: string,
     people: CasePerson[],
-    opts: Partial<FakeCase> = {},
-  ): FakeCase => {
-    const c: FakeCase = {
+    opts: Partial<StandInCase> = {},
+  ): StandInCase => {
+    const c: StandInCase = {
       kind,
       id: id(),
       version: 1,
@@ -261,9 +261,9 @@ export function seedState(now: number = Date.now(), seed = 42): FakeState {
   mkCase('service', 'Achterberg', [member(y1, ['child'])], { sealed: true });
 
   // ---- Contacts already in CCWIS --------------------------------------------------------------------
-  const contact = (c: FakeCase, at: number, partial: Partial<FakeContact>, author: FakeUser = worker): FakeContact => {
+  const contact = (c: StandInCase, at: number, partial: Partial<StandInContact>, author: StandInUser = worker): StandInContact => {
     const narrative = partial.narrative ?? '';
-    const row: FakeContact = {
+    const row: StandInContact = {
       id: id(),
       caseKind: c.kind,
       caseId: c.id,

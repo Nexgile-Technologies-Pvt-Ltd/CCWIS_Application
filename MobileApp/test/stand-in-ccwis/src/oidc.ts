@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { FakeState, FakeUser } from './state';
+import type { StandInState, StandInUser } from './state';
 
 /**
  * A small OIDC provider (API contract §11–§12): discovery, authorize, token (authorization code
@@ -36,17 +36,17 @@ export function discovery(origin: string) {
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function loginPage(params: URLSearchParams, users: readonly FakeUser[], error?: string): string {
+export function loginPage(params: URLSearchParams, users: readonly StandInUser[], error?: string): string {
   const hidden = ['client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'nonce', 'scope', 'response_type']
     .map((k) => `<input type="hidden" name="${k}" value="${esc(params.get(k) ?? '')}">`)
     .join('');
   const options = users.map((u) => `<option value="${esc(u.username)}">${esc(u.displayName)} (${esc(u.username)})</option>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in: fake CCWIS</title>
+<title>Sign in: stand-in CCWIS</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;background:#f0f0f0;color:#1b1b1b}main{max-width:420px;margin:0 auto;padding:24px}
 h1{font-size:22px}label{display:block;margin:16px 0 6px;font-weight:600}select,input[type=password]{width:100%;font-size:18px;padding:12px;box-sizing:border-box;border:1px solid #565c65;border-radius:4px}
 button{margin-top:24px;width:100%;font-size:18px;padding:14px;background:#1a4480;color:#fff;border:0;border-radius:4px}.err{color:#b50909;margin-top:12px}.note{font-size:14px;color:#565c65}</style></head>
-<body><main><h1>Fake CCWIS sign-in</h1><p class="note">Development server with synthetic data only.</p>
+<body><main><h1>Stand-in CCWIS sign-in</h1><p class="note">Development server with synthetic data only.</p>
 <form method="post">${hidden}<label for="u">User</label><select id="u" name="username">${options}</select>
 <label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" autofocus>
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}<button type="submit">Sign in</button></form></main></body></html>`;
@@ -58,7 +58,7 @@ export interface AuthorizeOutcome {
   html?: string;
 }
 
-export function authorize(state: FakeState, params: URLSearchParams, now: number): AuthorizeOutcome {
+export function authorize(state: StandInState, params: URLSearchParams, now: number): AuthorizeOutcome {
   const redirectUri = params.get('redirect_uri') ?? '';
   const clientId = params.get('client_id') ?? '';
   const challenge = params.get('code_challenge') ?? '';
@@ -88,7 +88,7 @@ function b64url(v: object): string {
   return Buffer.from(JSON.stringify(v)).toString('base64url');
 }
 
-function issue(state: FakeState, user: FakeUser, origin: string, now: number, nonce: string | null) {
+function issue(state: StandInState, user: StandInUser, origin: string, now: number, nonce: string | null) {
   const access = randomBytes(24).toString('base64url');
   const refresh = randomBytes(32).toString('base64url');
   state.tokens.access[access] = { userId: user.id, expiresAt: now + ACCESS_TTL_SECONDS * 1000 };
@@ -114,7 +114,7 @@ function issue(state: FakeState, user: FakeUser, origin: string, now: number, no
   };
 }
 
-export function token(state: FakeState, form: URLSearchParams, origin: string, now: number): { status: number; body: object } {
+export function token(state: StandInState, form: URLSearchParams, origin: string, now: number): { status: number; body: object } {
   const grant = form.get('grant_type');
   const bad = (error: string, description: string) => ({ status: 400, body: { error, error_description: description } });
   if (form.get('client_id') !== CLIENT_ID) return bad('invalid_client', 'Unknown client.');
@@ -143,20 +143,20 @@ export function token(state: FakeState, form: URLSearchParams, origin: string, n
   return bad('unsupported_grant_type', 'Only authorization_code and refresh_token are supported.');
 }
 
-export function revoke(state: FakeState, form: URLSearchParams): void {
+export function revoke(state: StandInState, form: URLSearchParams): void {
   const t = form.get('token') ?? '';
   delete state.tokens.refresh[t];
   delete state.tokens.access[t];
 }
 
-export function userForAccessToken(state: FakeState, token: string | null, now: number): FakeUser | null {
+export function userForAccessToken(state: StandInState, token: string | null, now: number): StandInUser | null {
   if (!token) return null;
   const entry = state.tokens.access[token];
   if (!entry || entry.expiresAt < now) return null;
   return state.users.find((u) => u.id === entry.userId) ?? null;
 }
 
-export function pruneTokens(state: FakeState, now: number): void {
+export function pruneTokens(state: StandInState, now: number): void {
   for (const bag of [state.tokens.access, state.tokens.refresh, state.tokens.codes] as Record<string, { expiresAt: number }>[])
     for (const [k, v] of Object.entries(bag)) if (v.expiresAt < now) delete bag[k];
 }

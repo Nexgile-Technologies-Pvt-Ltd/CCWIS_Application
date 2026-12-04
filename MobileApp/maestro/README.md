@@ -1,7 +1,7 @@
 # Device tests (Maestro)
 
 These flows drive the real app on an Android emulator and an iPhone simulator, the way a worker
-uses it, against the stand-in CCWIS for tests (`test/fake-ccwis/`, synthetic data only). They use
+uses it, against the stand-in CCWIS for tests (`test/stand-in-ccwis/`, synthetic data only). They use
 [Maestro](https://github.com/mobile-dev-inc/maestro), which is free and open source.
 
 They cover what the Jest tests in `test/` cannot: the release build on a device, the system
@@ -20,8 +20,8 @@ the document picker (iOS), app restarts, and what each screen looks like.
 | `08-wiped-device` | The agency erases the device: data erased, sign-in asked (MOB-SEC-03) |
 
 Each flow after the first starts by reopening the app (`subflows/open-app.yaml`), so a failure does
-not stop the flows after it. Flows that send something also check that CCWIS (the fake server)
-accepted it, through `scripts/fake.js`.
+not stop the flows after it. Flows that send something also check that CCWIS (the stand-in CCWIS)
+accepted it, through `scripts/stand-in.js`.
 
 ## In GitHub Actions
 
@@ -38,7 +38,7 @@ are the scripts in `ci/`:
 
 Each run's summary lists the flows and their results. The artifact (`android-device-tests` or
 `ios-device-tests`) holds the screenshots (`maestro/`), the screen recording, the JUnit report,
-logcat or the simulator log, and the fake server's log.
+logcat or the simulator log, and the stand-in CCWIS's log.
 
 Test builds set `CCWIS_E2E=1`, which leaves screen protection off so the screenshots are not black.
 `app.config.ts` refuses that flag together with `APP_VARIANT=production`.
@@ -50,7 +50,7 @@ simulator with a development or release build of the app installed, and the stan
 
 ```bash
 # fresh synthetic data on port 4400 (a data file that does not exist yet)
-FAKE_CCWIS_DATA=/tmp/fake-ccwis/state.json npx tsx test/fake-ccwis/src/main.ts
+STAND_IN_CCWIS_DATA=/tmp/stand-in-ccwis/state.json npx tsx test/stand-in-ccwis/src/main.ts
 maestro test maestro/ -e SERVER_URL=http://localhost:4400
 maestro test maestro/flows/01-sign-in.yaml   # one flow
 ```

@@ -1,5 +1,5 @@
-# From the app's sign-in screen: opens the identity provider's page (the fake CCWIS OIDC provider,
-# test/fake-ccwis/src/oidc.ts) in the system browser and signs in as worker1 with the synthetic password.
+# From the app's sign-in screen: opens the identity provider's page (the stand-in CCWIS OIDC provider,
+# test/stand-in-ccwis/src/oidc.ts) in the system browser and signs in as worker1 with the synthetic password.
 # Android shows it in a Chrome Custom Tab; iOS in ASWebAuthenticationSession, which first asks to continue.
 appId: org.example.ccwisfield
 ---
@@ -23,10 +23,10 @@ appId: org.example.ccwisfield
     file: chrome-first-run.yaml
 # The iPhone simulator on the CI runner can take more than a minute to show the page. Chrome now
 # and then leaves the page's contents out of the accessibility tree and gives only its title
-# ("Sign in: fake CCWIS"); the password field has the focus when the page opens, so typing still
+# ("Sign in: stand-in CCWIS"); the password field has the focus when the page opens, so typing still
 # goes there.
 - extendedWaitUntil:
-    visible: "Fake CCWIS sign-in|Sign in: fake CCWIS"
+    visible: "Stand-in CCWIS sign-in|Sign in: stand-in CCWIS"
     timeout: 120000
 - takeScreenshot: identity-provider-page
 - tapOn:

@@ -6,7 +6,7 @@ import { getOutline } from './outlines';
 /**
  * The body-diagram.save payload (API contract §8.2: "Diagram and markers (technical documentation
  * §11.2)"). Field names follow the example marker in tech §11.3; the rest of the shape is PROPOSED
- * here, to be agreed with the CCWIS server team (C8). The device and the fake server both use it.
+ * here, to be agreed with the CCWIS server team (C8). The device and the stand-in CCWIS both use it.
  */
 
 /** A code value matches ^[a-z][a-z0-9-]*$ (Project Documentation §9.1). */
@@ -111,7 +111,7 @@ function blankToNull(v: string | null): string | null {
 }
 
 /**
- * Checks a diagram before it is queued, on the device, and again on the fake server. Fields are
+ * Checks a diagram before it is queued, on the device, and again on the stand-in CCWIS. Fields are
  * named `markers[<i>].<field>` so a screen can show each message beside its marker.
  */
 export function validateDiagram(d: DiagramBody, ctx: DiagramValidationContext): ErrorDetail[] {

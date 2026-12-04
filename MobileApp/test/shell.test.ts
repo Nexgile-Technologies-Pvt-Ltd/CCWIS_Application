@@ -1,4 +1,4 @@
-import { FakeServer } from './fake-ccwis/src/server';
+import { StandInServer } from './stand-in-ccwis/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as meta from '../src/core/db/repos/meta';
 import * as outbox from '../src/core/db/repos/outbox';
@@ -15,7 +15,7 @@ import { createDevice, sw } from './device';
 
 const now = () => new Date().toISOString();
 
-async function loaded(server = new FakeServer()) {
+async function loaded(server = new StandInServer()) {
   const dev = await createDevice(server);
   await refreshBriefcase(dev.db, dev.api, now());
   return { server, dev };
@@ -67,7 +67,7 @@ describe('My Day and the briefcase (MOB-CASE-01..04, MOB-BRF-01, -02, -05)', () 
   });
 
   it('adds a readable case, refuses a restricted one, and removes only what the worker added', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const { dev } = await loaded(server);
     const stone = server.state.cases.find((c) => c.caseLabel === 'Stone family')!;
     const refused = await addCase(dev.ctx, dev.api, stone.kind, stone.id);
@@ -90,7 +90,7 @@ describe('My Day and the briefcase (MOB-CASE-01..04, MOB-BRF-01, -02, -05)', () 
   });
 
   it('loads the full briefcase on the first cycle after an offline first sign-in, then form versions by changes', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const dev = await createDevice(server);
     expect(await meta.getMeta(dev.db, 'last_briefcase_at')).toBeNull();
     await dev.engine.syncNow('manual');
@@ -126,7 +126,7 @@ describe('case and person summary (MOB-SUM-01..06)', () => {
 
 describe('sync center (MOB-SYNC-01, -03; Project Documentation §8.7)', () => {
   it('shows each item with its outcome: waiting offline, then in CCWIS with its ID', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const { dev } = await loaded(server);
     const calder = (await brief.listCases(dev.db)).find((c) => c.data.caseLabel === 'Calder family')!;
     const id = await newVisit(dev.ctx, calder.kind, calder.id);

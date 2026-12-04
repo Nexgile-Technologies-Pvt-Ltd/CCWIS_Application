@@ -10,15 +10,15 @@ export {
   registerTick,
   type AdminHandler,
   type ApprovalKindHandler,
-  type FakeResponse,
+  type StandInResponse,
   type TickHandler,
 } from './hooks';
-import { adminHandlers, approvalKinds, rawHandlers, routeHandlers, ticks, uploadedBytes, type FakeResponse } from './hooks';
+import { adminHandlers, approvalKinds, rawHandlers, routeHandlers, ticks, uploadedBytes, type StandInResponse } from './hooks';
 import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
 import { seedState } from './seed';
-import { DEFAULT_SWITCHES, type FakeState, type FakeUser } from './state';
+import { DEFAULT_SWITCHES, type StandInState, type StandInUser } from './state';
 import {
   approvalsFor,
   caseContacts,
@@ -35,15 +35,15 @@ import {
  * against the CCWIS API (SourceCode, module `mobile`). One request handler, used two ways: over HTTP
  * by the end-to-end tests' process (main.ts), and in process as a `fetch` for the other tests.
  */
-export interface FakeRequest {
+export interface StandInRequest {
   method: string;
   url: URL;
   headers: Record<string, string>;
   body: Uint8Array;
 }
 
-export interface FakeServerOptions {
-  state?: FakeState;
+export interface StandInServerOptions {
+  state?: StandInState;
   now?: () => number;
   /** Called after any change, so main.ts can save the state. */
   onChange?: () => void;
@@ -54,20 +54,20 @@ const API = '/api/v1';
 const MAX_COMMANDS = 25;
 const MAX_BATCH_BYTES = 1024 * 1024;
 
-const json = (status: number, body: object, headers: Record<string, string> = {}): FakeResponse => ({ status, body, headers });
+const json = (status: number, body: object, headers: Record<string, string> = {}): StandInResponse => ({ status, body, headers });
 
-function errorResponse(status: number, code: string, message: string, correlationId: string, details: object[] = []): FakeResponse {
+function errorResponse(status: number, code: string, message: string, correlationId: string, details: object[] = []): StandInResponse {
   return json(status, { code, message, details, correlationId });
 }
 
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
-export class FakeServer {
-  state: FakeState;
+export class StandInServer {
+  state: StandInState;
   private readonly hostNow: () => number;
   private readonly onChange: () => void;
 
-  constructor(opts: FakeServerOptions = {}) {
+  constructor(opts: StandInServerOptions = {}) {
     this.hostNow = opts.now ?? (() => Date.now());
     this.state = opts.state ?? seedState(this.hostNow());
     this.state.switches = { ...DEFAULT_SWITCHES, ...this.state.switches };
@@ -79,14 +79,14 @@ export class FakeServer {
     return this.hostNow() + this.state.switches.clockOffsetMs;
   }
 
-  user(username: string): FakeUser {
+  user(username: string): StandInUser {
     const u = this.state.users.find((x) => x.username === username);
     if (!u) throw new Error(`No user ${username}`);
     return u;
   }
 
   /** Issues tokens without the browser step (tests). */
-  signIn(username: string, origin = 'http://fake.ccwis.test'): { access_token: string; refresh_token: string } {
+  signIn(username: string, origin = 'http://stand-in.ccwis.test'): { access_token: string; refresh_token: string } {
     const verifier = 'v'.repeat(43);
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const params = new URLSearchParams({
@@ -134,12 +134,12 @@ export class FakeServer {
     return new Response(res.status === 204 || res.status === 302 ? null : (payload as BodyInit | null), { status: res.status, headers: h });
   };
 
-  async handle(req: FakeRequest): Promise<FakeResponse> {
+  async handle(req: StandInRequest): Promise<StandInResponse> {
     const correlationId = CORRELATION_RE.test(req.headers['x-correlation-id'] ?? '') ? req.headers['x-correlation-id']! : randomUuid();
     const path = req.url.pathname;
     try {
-      if (path === '/__fake/devices' && req.method === 'GET') return await this.waitForDevices(req);
-      if (path.startsWith('/__fake')) return this.withChange(this.admin(req, path.slice('/__fake'.length)));
+      if (path === '/__stand-in/devices' && req.method === 'GET') return await this.waitForDevices(req);
+      if (path.startsWith('/__stand-in')) return this.withChange(this.admin(req, path.slice('/__stand-in'.length)));
       const sw = this.state.switches;
       if (sw.offline) return { status: 0, drop: true };
       if (sw.latencyMs > 0) await new Promise((r) => setTimeout(r, sw.latencyMs));
@@ -152,7 +152,7 @@ export class FakeServer {
         out.headers = { ...(out.headers ?? {}), 'x-correlation-id': correlationId };
         return out;
       }
-      if (path === '/' || path === '/__fake') return { status: 200, headers: { 'content-type': 'text/plain' }, body: 'Stand-in CCWIS for the mobile app tests (test/fake-ccwis).' };
+      if (path === '/' || path === '/__stand-in') return { status: 200, headers: { 'content-type': 'text/plain' }, body: 'Stand-in CCWIS for the mobile app tests (test/stand-in-ccwis).' };
       return errorResponse(404, 'NOT_FOUND', 'Not found.', correlationId);
     } catch (e) {
       return errorResponse(500, 'INTERNAL', 'Something went wrong. Quote the reference to support.', correlationId, [
@@ -161,19 +161,19 @@ export class FakeServer {
     }
   }
 
-  private withChange(r: FakeResponse): FakeResponse {
+  private withChange(r: StandInResponse): StandInResponse {
     this.onChange();
     return r;
   }
 
-  private origin(req: FakeRequest): string {
+  private origin(req: StandInRequest): string {
     const host = req.headers['host'] ?? req.url.host;
     return `${req.url.protocol}//${host}`;
   }
 
   // ----- OIDC ----------------------------------------------------------------------------------------
 
-  private oidc(req: FakeRequest, sub: string): FakeResponse {
+  private oidc(req: StandInRequest, sub: string): StandInResponse {
     const origin = this.origin(req);
     if (sub === '/.well-known/openid-configuration') return json(200, oidc.discovery(origin));
     if (sub === '/protocol/openid-connect/auth') {
@@ -203,7 +203,7 @@ export class FakeServer {
 
   // ----- presigned upload emulation (API contract §9) --------------------------------------------------
 
-  private upload(req: FakeRequest, documentId: string): FakeResponse {
+  private upload(req: StandInRequest, documentId: string): StandInResponse {
     if (req.method !== 'PUT') return { status: 405 };
     const doc = this.state.documents[documentId];
     if (!doc || req.url.searchParams.get('token') !== doc.uploadToken || !doc.uploadToken)
@@ -223,7 +223,7 @@ export class FakeServer {
 
   // ----- the mobile API (API contract §3–§10) ----------------------------------------------------------
 
-  private api(req: FakeRequest, path: string, correlationId: string): FakeResponse {
+  private api(req: StandInRequest, path: string, correlationId: string): StandInResponse {
     const auth = req.headers['authorization'] ?? '';
     const user = oidc.userForAccessToken(this.state, auth.startsWith('Bearer ') ? auth.slice(7) : null, this.now());
     if (!user) return errorResponse(401, 'UNAUTHENTICATED', 'Sign in again.', correlationId);
@@ -394,7 +394,7 @@ export class FakeServer {
    * POST /work/approvals/:id/decide, with CCWIS's checks in its order (approval.service.ts decide,
    * approval-rules.ts assertMayDecide; work.controller.ts DecideBody and parseIfMatch).
    */
-  private decide(req: FakeRequest, id: string, user: FakeUser, body: unknown, correlationId: string, deviceId: string | null, now: number): FakeResponse {
+  private decide(req: StandInRequest, id: string, user: StandInUser, body: unknown, correlationId: string, deviceId: string | null, now: number): StandInResponse {
     if (user.permissions['workflow.approval.decide'] !== 'use')
       return errorResponse(403, 'FORBIDDEN', 'You do not have permission for this.', correlationId);
     const b = body as { decision?: unknown; note?: unknown } | undefined;
@@ -443,7 +443,7 @@ export class FakeServer {
   }
 
   /** POST /mobile/changes (API contract §7): newer records, removals and changed code tables. */
-  changes(user: FakeUser, body: ChangesRequest | undefined, now: number) {
+  changes(user: StandInUser, body: ChangesRequest | undefined, now: number) {
     const held = body?.held ?? { cases: [], contacts: [], referenceData: [] };
     const heldCases = new Map(held.cases.map((c) => [`${c.kind}:${c.id}`, c.version]));
     const heldContacts = new Map(held.contacts.map((c) => [c.id, c.version]));
@@ -499,11 +499,11 @@ export class FakeServer {
   // ----- test switches (API contract §12) ---------------------------------------------------------------
 
   /**
-   * GET /__fake/devices?user=worker1&status=active&waitMs=8000: the user's devices with that status,
+   * GET /__stand-in/devices?user=worker1&status=active&waitMs=8000: the user's devices with that status,
    * answered as soon as there is one or after waitMs (at most 10 s). The app registers the device in
    * the background, so a device test waits here for it instead of failing at once.
    */
-  private async waitForDevices(req: FakeRequest): Promise<FakeResponse> {
+  private async waitForDevices(req: StandInRequest): Promise<StandInResponse> {
     const q = req.url.searchParams;
     const until = Date.now() + Math.min(Math.max(Number(q.get('waitMs')) || 0, 0), 10_000);
     const matching = () =>
@@ -518,7 +518,7 @@ export class FakeServer {
   }
 
 
-  private admin(req: FakeRequest, sub: string): FakeResponse {
+  private admin(req: StandInRequest, sub: string): StandInResponse {
     const body = req.body.length ? (JSON.parse(text(req.body)) as Record<string, unknown>) : {};
     const s = this.state;
     if (sub === '/switches' && req.method === 'GET') return json(200, s.switches);

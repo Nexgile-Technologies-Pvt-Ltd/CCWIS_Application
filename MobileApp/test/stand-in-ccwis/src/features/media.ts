@@ -1,9 +1,9 @@
-// Fake CCWIS server handlers for the media feature (MOB-ATT-02, MOB-ATT-07; API contract §8.2, §9).
+// Stand-in CCWIS handlers for the media feature (MOB-ATT-02, MOB-ATT-07; API contract §8.2, §9).
 import { ForbiddenError, NotFoundError, ValidationError } from '../../../../src/core/shared';
 import { FileAnnotateBody } from '../../../../src/features/media/annotations';
-import { handlers, registerCommand, type FakeCommandHandler } from '../commands';
+import { handlers, registerCommand, type StandInCommandHandler } from '../commands';
 import { findCase } from '../views';
-import type { FakeState } from '../state';
+import type { StandInState } from '../state';
 
 /**
  * Subject types documents attach to (Code: SourceCode/apps/api/src/modules/documents/documents.api.ts
@@ -28,7 +28,7 @@ export const DOCUMENT_SUBJECT_TYPES = [
 const CATEGORY_RE = /^[a-z][a-z0-9-]*$/;
 const RECORD_NOT_FOUND = 'Record not found';
 
-function records(s: FakeState, collection: string): Record<string, unknown> {
+function records(s: StandInState, collection: string): Record<string, unknown> {
   return (s.records[collection] ??= {});
 }
 
@@ -38,7 +38,7 @@ function records(s: FakeState, collection: string): Record<string, unknown> {
  * with a read rule, and a subject the user can read on this case. The file facts are then checked by
  * the base handler in ../commands.ts.
  */
-const baseAttach = handlers.get('file.attach') as FakeCommandHandler;
+const baseAttach = handlers.get('file.attach') as StandInCommandHandler;
 registerCommand('file.attach', (ctx, env, c) => {
   const p = (env.payload ?? {}) as Record<string, unknown>;
   const problems: { field: string; code: string; message: string }[] = [];
@@ -82,7 +82,7 @@ registerCommand('file.attach', (ctx, env, c) => {
  * file.annotate (MOB-ATT-07; server change C20, not in CCWIS yet): marks, a label and a comment kept
  * beside a completed photo, which never changes. The annotation's id is the command's recordId.
  */
-export interface FakeAnnotation {
+export interface StandInAnnotation {
   id: string;
   documentId: string;
   userId: string;
@@ -109,10 +109,10 @@ registerCommand('file.annotate', (ctx, env) => {
     throw new ValidationError('The photo has not been uploaded yet.', [{ field: 'documentId', code: 'NOT_UPLOADED', message: 'Upload the photo first.' }]);
   if (!doc.contentType.startsWith('image/'))
     throw new ValidationError('Only photos can be annotated.', [{ field: 'documentId', code: 'NOT_A_PHOTO', message: 'Only photos can be annotated.' }]);
-  const all = records(ctx.state, 'annotations') as Record<string, FakeAnnotation>;
+  const all = records(ctx.state, 'annotations') as Record<string, StandInAnnotation>;
   const existing = all[id];
   if (existing && existing.documentId !== doc.id) throw new ValidationError('This annotation belongs to another photo.');
-  const row: FakeAnnotation = {
+  const row: StandInAnnotation = {
     id,
     documentId: doc.id,
     userId: ctx.user.id,

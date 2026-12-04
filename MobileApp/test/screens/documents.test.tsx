@@ -19,7 +19,7 @@ afterEach(() => {
 
 async function setUp() {
   const env = await signedIn();
-  // The download link points at the fake server; the screen fetches it with the platform fetch.
+  // The download link points at the stand-in CCWIS; the screen fetches it with the platform fetch.
   globalThis.fetch = ((url: RequestInfo | URL, init?: RequestInit) => env.server.fetch(String(url), init)) as typeof fetch;
   const worker = env.server.state.users.find((u) => u.username === 'worker1')!;
   const c = env.server.state.cases.find((x) => x.kind === 'cps' && x.workerId === worker.id && !x.restricted)!;

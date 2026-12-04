@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import type { FakeAnnotation } from '../../../test/fake-ccwis/src/features/media';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import type { StandInAnnotation } from '../../../test/stand-in-ccwis/src/features/media';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import * as outbox from '@/core/db/repos/outbox';
@@ -54,14 +54,14 @@ function photoBytes(seed: number, size = 4096): Uint8Array {
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
 interface Phone {
-  server: FakeServer;
+  server: StandInServer;
   dev: TestDevice;
   files: ReturnType<typeof memoryFiles>;
   ctx: media.MediaContext;
   unbind: () => void;
 }
 
-async function phone(server = new FakeServer()): Promise<Phone> {
+async function phone(server = new StandInServer()): Promise<Phone> {
   const dev = await createDevice(server, { engine: { files: mediaFeature.fileStep } });
   const files = memoryFiles();
   const dataKey = nodeCrypto.randomBytes(32);
@@ -71,7 +71,7 @@ async function phone(server = new FakeServer()): Promise<Phone> {
   return { server, dev, files, ctx, unbind };
 }
 
-function cpsCase(server: FakeServer, family: string) {
+function cpsCase(server: StandInServer, family: string) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.caseLabel.startsWith(family));
   if (!c) throw new Error(family);
   return c;
@@ -123,7 +123,7 @@ function photo(caseId: string, owner: media.OwnerRef, bytes: Uint8Array, title =
 const get = async (p: Phone, id: string) => (await attachments.getAttachment(p.dev.db, id))!;
 const fileCmds = async (p: Phone, id: string) => (await outbox.listForRecord(p.dev.db, id)).map((i) => `${i.type}:${i.state}`);
 
-describe('photos, files and uploads against the fake CCWIS server', () => {
+describe('photos, files and uploads against the stand-in CCWIS', () => {
   let p: Phone;
 
   beforeEach(async () => {
@@ -393,7 +393,7 @@ describe('photos, files and uploads against the fake CCWIS server', () => {
     expect((await get(p, attachmentId)).state).toBe('complete');
     expect((await repo.getMediaFile(p.dev.db, attachmentId))!.annotationState).toBe('synced');
     const annotationId = saved.ok ? saved.annotationId : '';
-    const onServer = (p.server.state.records['annotations'] as Record<string, FakeAnnotation>)[annotationId]!;
+    const onServer = (p.server.state.records['annotations'] as Record<string, StandInAnnotation>)[annotationId]!;
     expect(onServer).toMatchObject({ documentId: attachmentId, label: 'Mark on left arm', version: 0, shapes: [arrow] });
     // The original in CCWIS is the file captured, unchanged.
     expect(p.server.state.documents[attachmentId]!.sha256).toBe(sha(bytes));
@@ -403,7 +403,7 @@ describe('photos, files and uploads against the fake CCWIS server', () => {
     expect(edit).toMatchObject({ ok: true, queued: true, annotationId });
     await p.dev.engine.syncNow('submit');
     expect((await media.getAnnotation(p.dev.db, attachmentId))!.version).toBe(1);
-    expect((p.server.state.records['annotations'] as Record<string, FakeAnnotation>)[annotationId]).toMatchObject({ version: 1, label: 'Mark on left forearm', comment: null });
+    expect((p.server.state.records['annotations'] as Record<string, StandInAnnotation>)[annotationId]).toMatchObject({ version: 1, label: 'Mark on left forearm', comment: null });
     expect(await media.readFile(p.ctx, attachmentId)).toEqual(bytes);
   });
 

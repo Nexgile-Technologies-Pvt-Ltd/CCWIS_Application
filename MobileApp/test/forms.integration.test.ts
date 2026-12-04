@@ -1,5 +1,5 @@
-import { FakeServer } from './fake-ccwis/src/server';
-import { assessmentsOf, envelopesOf, signersOf } from './fake-ccwis/src/features/forms';
+import { StandInServer } from './stand-in-ccwis/src/server';
+import { assessmentsOf, envelopesOf, signersOf } from './stand-in-ccwis/src/features/forms';
 import * as brief from '../src/core/db/repos/briefcase';
 import { refreshBriefcase } from '../src/core/sync/pull';
 import * as outbox from '../src/core/db/repos/outbox';
@@ -15,7 +15,7 @@ import { createDevice, sw, type TestDevice } from './device';
 /** A tiny valid PNG data URL, as the signature pad produces (synthetic). */
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-function caseOf(server: FakeServer, kind: 'cps' | 'service', family: string) {
+function caseOf(server: StandInServer, kind: 'cps' | 'service', family: string) {
   const c = server.state.cases.find((x) => x.kind === kind && x.caseLabel === `${family} family`);
   if (!c) throw new Error(family);
   return c;
@@ -24,20 +24,20 @@ function caseOf(server: FakeServer, kind: 'cps' | 'service', family: string) {
 const personWith = (c: ReturnType<typeof caseOf>, role: string) => c.people.find((p) => p.roles.includes(role))!;
 
 /** First sign-in, as runtime/session.ts does it: the full briefcase (with the form definitions), then a sync. */
-async function signIn(server: FakeServer, username = 'worker1'): Promise<TestDevice> {
+async function signIn(server: StandInServer, username = 'worker1'): Promise<TestDevice> {
   const dev = await createDevice(server, { username });
   await refreshBriefcase(dev.db, dev.api, new Date().toISOString());
   await dev.engine.syncNow('sign-in');
   return dev;
 }
 
-describe('assessments against the fake CCWIS server (MOB-FORM-01, MOB-FORM-02, MOB-APPR-01, MOB-APPR-02)', () => {
-  let server: FakeServer;
+describe('assessments against the stand-in CCWIS (MOB-FORM-01, MOB-FORM-02, MOB-APPR-01, MOB-APPR-02)', () => {
+  let server: StandInServer;
   let worker: TestDevice;
   let supervisor: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     worker = await signIn(server);
     supervisor = await signIn(server, 'supervisor1');
   });
@@ -263,12 +263,12 @@ describe('assessments against the fake CCWIS server (MOB-FORM-01, MOB-FORM-02, M
   });
 });
 
-describe('in-person e-signatures against the fake CCWIS server (MOB-SIG-01, MOB-SIG-02)', () => {
-  let server: FakeServer;
+describe('in-person e-signatures against the stand-in CCWIS (MOB-SIG-01, MOB-SIG-02)', () => {
+  let server: StandInServer;
   let worker: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     worker = await signIn(server);
   });
 
@@ -372,11 +372,11 @@ describe('in-person e-signatures against the fake CCWIS server (MOB-SIG-01, MOB-
 });
 
 describe('forms on each sync and when a case leaves the device (MOB-BRF-04, MOB-BRF-05)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let worker: TestDevice;
 
   beforeEach(() => {
-    server = new FakeServer();
+    server = new StandInServer();
   });
 
   afterEach(() => worker.engine.stop());

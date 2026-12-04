@@ -33,12 +33,12 @@ import { SERVICE_PLAN_CJAMS_CODE_TABLES } from '../../../../../SourceCode/packag
 import { APPROVAL_24H } from '../../../../../SourceCode/packages/model/src/defaults/work-inbox';
 import { registerCommand, type CommandContext } from '../commands';
 import { registerSeed } from '../seed';
-import { registerAdmin, registerApprovalKind, type FakeResponse } from '../hooks';
-import type { FakeApproval, FakeCase, FakeState, FakeUser } from '../state';
+import { registerAdmin, registerApprovalKind, type StandInResponse } from '../hooks';
+import type { StandInApproval, StandInCase, StandInState, StandInUser } from '../state';
 import { findCase } from '../views';
 
 /**
- * Fake CCWIS for the forms feature (API contract §12): assessments on both case kinds (MOB-FORM-01,
+ * Stand-in CCWIS for the forms feature (API contract §12): assessments on both case kinds (MOB-FORM-01,
  * MOB-FORM-02), their supervisor decisions (MOB-APPR-02) and in-person e-signatures (MOB-SIG-01,
  * MOB-SIG-02). Each handler follows the CCWIS service it stands in for, in its order and with its
  * messages:
@@ -49,7 +49,7 @@ import { findCase } from '../views';
  * - esign/internal/esign.service.ts (sign, complete, decide)
  *
  * Simplifications, all on the server side only: a case has no program assignments (only templates
- * offered on every case are startable); the catalogue lists only templates whose form the fake server
+ * offered on every case are startable); the catalogue lists only templates whose form the stand-in CCWIS
  * ships; a result is the answer named "decision" or "riskLevel" (the shipped forms have no decision
  * tables); follow-ups, documents checklists and the PDF are not modelled.
  */
@@ -60,7 +60,7 @@ const SIGNERS = 'esign.signers';
 const SETTINGS = 'esign.settings';
 const HOUR = 3_600_000;
 
-export interface FakeAssessment {
+export interface StandInAssessment {
   id: string;
   caseKind: CaseKind;
   caseId: string;
@@ -84,7 +84,7 @@ export interface FakeAssessment {
   deleted: boolean;
 }
 
-export interface FakeEnvelope {
+export interface StandInEnvelope {
   id: string;
   caseId: string;
   childPersonId: string;
@@ -97,7 +97,7 @@ export interface FakeEnvelope {
   createdAt: string;
 }
 
-export interface FakeSigner {
+export interface StandInSigner {
   id: string;
   envelopeId: string;
   position: number;
@@ -117,18 +117,18 @@ export interface FakeSigner {
   version: number;
 }
 
-function collection<T>(s: FakeState, name: string): Record<string, T> {
+function collection<T>(s: StandInState, name: string): Record<string, T> {
   s.records[name] ??= {};
   return s.records[name] as Record<string, T>;
 }
 
-export const assessmentsOf = (s: FakeState) => collection<FakeAssessment>(s, ASSESSMENTS);
-export const envelopesOf = (s: FakeState) => collection<FakeEnvelope>(s, ENVELOPES);
-export const signersOf = (s: FakeState) => collection<FakeSigner>(s, SIGNERS);
+export const assessmentsOf = (s: StandInState) => collection<StandInAssessment>(s, ASSESSMENTS);
+export const envelopesOf = (s: StandInState) => collection<StandInEnvelope>(s, ENVELOPES);
+export const signersOf = (s: StandInState) => collection<StandInSigner>(s, SIGNERS);
 
-const keysOf = (s: FakeState, table: string) => s.referenceData.find((t) => t.key === table)?.values.map((v) => v.key) ?? [];
-const labelOf = (s: FakeState, table: string, key: string) => s.referenceData.find((t) => t.key === table)?.values.find((v) => v.key === key)?.label;
-const iso = (s: FakeState, ms: number) => toZonedIso(ms, s.timeZone);
+const keysOf = (s: StandInState, table: string) => s.referenceData.find((t) => t.key === table)?.values.map((v) => v.key) ?? [];
+const labelOf = (s: StandInState, table: string, key: string) => s.referenceData.find((t) => t.key === table)?.values.find((v) => v.key === key)?.label;
+const iso = (s: StandInState, ms: number) => toZonedIso(ms, s.timeZone);
 
 // ----- catalogue (workflow/internal/assessment-results.ts catalogueEntry, assessment-lifecycle.ts) ---
 
@@ -178,7 +178,7 @@ function startableEntry(template: string): Entry {
   return entry;
 }
 
-/** The fake cases carry no program assignments. */
+/** The stand-in's cases carry no program assignments. */
 const CASE_AREAS: readonly string[] = [];
 const offeredOn = (e: Entry, areas: readonly string[]) => e.programAreas.length === 0 || e.programAreas.some((a) => areas.includes(a));
 
@@ -188,7 +188,7 @@ function assertOffered(e: Entry): void {
   throw new ValidationError(message, [{ field: 'template', code: 'NOT_OFFERED', message }]);
 }
 
-function assertCodes(s: FakeState, field: string, table: string, value: string): void {
+function assertCodes(s: StandInState, field: string, table: string, value: string): void {
   if (keysOf(s, table).includes(value)) return;
   throw new ValidationError('Choose values from the lists.', [{ field, code: 'UNKNOWN_CODE', message: `Choose a current value; "${value}" is not one.` }]);
 }
@@ -204,7 +204,7 @@ function assertVersion(current: number, expected: number | null): void {
     ]);
 }
 
-const savedStatus = (e: Entry, draft: boolean): FakeAssessment['status'] => (draft ? 'draft' : e.noApproval ? 'completed' : 'submitted');
+const savedStatus = (e: Entry, draft: boolean): StandInAssessment['status'] => (draft ? 'draft' : e.noApproval ? 'completed' : 'submitted');
 const templateTable = (kind: CaseKind) => (kind === 'cps' ? 'assessment-type' : 'inhome-assessment-type');
 
 function parseBody<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } } }, body: unknown): T {
@@ -225,7 +225,7 @@ function ageOn(birthDate: string, today: string): number {
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
 }
 
-function people(s: FakeState, c: FakeCase, now: number): Record<string, string[]> {
+function people(s: StandInState, c: StandInCase, now: number): Record<string, string[]> {
   const today = iso(s, now).slice(0, 10);
   const documents = Object.values(s.documents)
     .filter((d) => d.subjectId === c.id && d.complete)
@@ -257,13 +257,13 @@ function withChildRow(definition: FormDefinition, answers: FormResponse, childPe
   return answers;
 }
 
-function formOf(s: FakeState, key: string): { definition: FormDefinition; version: number } {
+function formOf(s: StandInState, key: string): { definition: FormDefinition; version: number } {
   const f = s.forms.find((x) => x.key === key);
   if (!f) throw new NotFoundError(`Form ${key} not found`);
   return { definition: f.definition as FormDefinition, version: f.version };
 }
 
-function validated(s: FakeState, form: FormDefinition, answers: FormResponse, lists: Record<string, string[]>, draft: boolean): void {
+function validated(s: StandInState, form: FormDefinition, answers: FormResponse, lists: Record<string, string[]>, draft: boolean): void {
   const options = new Map<string, string[]>(Object.entries(lists));
   for (const table of codeTables(form)) if (!options.has(table)) options.set(table, keysOf(s, table));
   const problems = validateResponse(form, answers, (t) => options.get(t) ?? []).filter((p) => !draft || p.code !== 'REQUIRED');
@@ -282,7 +282,7 @@ function coveredChildren(perChild: boolean, form: FormDefinition, answers: FormR
 }
 
 /** The checked answers, with a named child as the child grid's row (cps-assessments.service.ts checked). */
-function checked(s: FakeState, c: FakeCase, entry: Entry, answers: FormResponse, childPersonId: string | undefined, draft: boolean, now: number) {
+function checked(s: StandInState, c: StandInCase, entry: Entry, answers: FormResponse, childPersonId: string | undefined, draft: boolean, now: number) {
   const lists = people(s, c, now);
   const form = formOf(s, entry.form);
   const given = entry.perChild ? withChildRow(form.definition, answers, childPersonId) : answers;
@@ -295,7 +295,7 @@ function checked(s: FakeState, c: FakeCase, entry: Entry, answers: FormResponse,
 const resultOf = (answers: FormResponse) => String(answers['decision'] ?? answers['riskLevel'] ?? '');
 
 /** CPS only: one submission at a time per instrument and child (assessment-people.ts assertNoneWaiting). */
-function assertNoneWaiting(s: FakeState, c: FakeCase, template: string, children: readonly string[], except: string | null): void {
+function assertNoneWaiting(s: StandInState, c: StandInCase, template: string, children: readonly string[], except: string | null): void {
   if (c.kind !== 'cps') return;
   const pending = Object.values(assessmentsOf(s)).find(
     (a) =>
@@ -311,7 +311,7 @@ function assertNoneWaiting(s: FakeState, c: FakeCase, template: string, children
     throw new InvalidTransitionError('This assessment is already waiting for your supervisor. Wait for the decision before submitting it again.');
 }
 
-function loadAssessment(s: FakeState, c: FakeCase, id: string | null): FakeAssessment {
+function loadAssessment(s: StandInState, c: StandInCase, id: string | null): StandInAssessment {
   const a = id ? assessmentsOf(s)[id] : undefined;
   if (!a || a.deleted || a.caseId !== c.id || a.caseKind !== c.kind) throw new NotFoundError('Assessment not found');
   return a;
@@ -322,7 +322,7 @@ function loadAssessment(s: FakeState, c: FakeCase, id: string | null): FakeAsses
 const APPROVE_CAP: Record<CaseKind, string> = { cps: 'investigation.case.approve', service: 'casework.case.approve' };
 const APPROVAL_KIND: Record<CaseKind, string> = { cps: 'investigation.assessment', service: 'casework.assessment' };
 
-function checkSupervisor(s: FakeState, kind: CaseKind, actor: FakeUser, supervisorId: string | null): void {
+function checkSupervisor(s: StandInState, kind: CaseKind, actor: StandInUser, supervisorId: string | null): void {
   if (!supervisorId) return;
   const approver = s.users.find((u) => u.id === supervisorId && u.permissions[APPROVE_CAP[kind]] === 'use');
   if (supervisorId === actor.id || !approver) {
@@ -331,7 +331,7 @@ function checkSupervisor(s: FakeState, kind: CaseKind, actor: FakeUser, supervis
   }
 }
 
-function queueApproval(ctx: CommandContext, c: FakeCase, a: FakeAssessment, entry: Entry, supervisorId: string | null): void {
+function queueApproval(ctx: CommandContext, c: StandInCase, a: StandInAssessment, entry: Entry, supervisorId: string | null): void {
   const s = ctx.state;
   checkSupervisor(s, c.kind, ctx.user, supervisorId);
   const label = labelOf(s, templateTable(c.kind), a.template) ?? a.template;
@@ -373,7 +373,7 @@ function randomId(ctx: Pick<CommandContext, 'correlationId'>, salt: string): str
 
 // ----- the case's forms fields (src/features/forms/types.ts FormsCaseFields) ------------------------
 
-function catalogueFor(s: FakeState, c: FakeCase): CatalogueFields[] {
+function catalogueFor(s: StandInState, c: StandInCase): CatalogueFields[] {
   const instances = Object.values(assessmentsOf(s)).filter((a) => a.caseId === c.id && !a.deleted);
   const out: CatalogueFields[] = [];
   for (const template of keysOf(s, templateTable(c.kind))) {
@@ -395,7 +395,7 @@ function catalogueFor(s: FakeState, c: FakeCase): CatalogueFields[] {
   return out;
 }
 
-function assessmentView(s: FakeState, a: FakeAssessment): BriefcaseAssessment {
+function assessmentView(s: StandInState, a: StandInAssessment): BriefcaseAssessment {
   return {
     id: a.id,
     formKey: a.formKey,
@@ -416,13 +416,13 @@ function assessmentView(s: FakeState, a: FakeAssessment): BriefcaseAssessment {
 }
 
 /** esign.settings `methods` (the agency's accepted signature methods), unless a test switch changed it. */
-function methods(s: FakeState): string[] {
+function methods(s: StandInState): string[] {
   const set = s.records[SETTINGS] as { methods?: string } | undefined;
   const value = set?.methods ?? String(evaluate(ESIGN_SETTINGS, { setting: 'methods' }).outputs[0]?.['value'] ?? '');
   return value.split(',').filter(Boolean);
 }
 
-function envelopeRows(s: FakeState, c: FakeCase): BriefcaseEnvelope[] {
+function envelopeRows(s: StandInState, c: StandInCase): BriefcaseEnvelope[] {
   if (c.kind !== 'service') return [];
   const accepted = methods(s);
   const signers = Object.values(signersOf(s));
@@ -451,7 +451,7 @@ function envelopeRows(s: FakeState, c: FakeCase): BriefcaseEnvelope[] {
 }
 
 /** Rebuilds the case's forms fields and moves its version, so devices pull the change. */
-export function refreshCase(s: FakeState, c: FakeCase, bump = true): void {
+export function refreshCase(s: StandInState, c: StandInCase, bump = true): void {
   const assessments = Object.values(assessmentsOf(s))
     .filter((a) => a.caseId === c.id && a.caseKind === c.kind && !a.deleted)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -460,13 +460,13 @@ export function refreshCase(s: FakeState, c: FakeCase, bump = true): void {
   if (bump) c.version += 1;
 }
 
-function refreshAll(s: FakeState): void {
+function refreshAll(s: StandInState): void {
   for (const c of s.cases) refreshCase(s, c, false);
 }
 
 // ----- assessment.save and assessment.submit ---------------------------------------------------------
 
-function create(ctx: CommandContext, c: FakeCase, id: string, payload: unknown) {
+function create(ctx: CommandContext, c: StandInCase, id: string, payload: unknown) {
   const s = ctx.state;
   const body =
     c.kind === 'cps'
@@ -485,7 +485,7 @@ function create(ctx: CommandContext, c: FakeCase, id: string, payload: unknown) 
   if (body.documentIds?.length) throw new ValidationError('Attach documents of this case only.', [{ field: 'documentIds', code: 'INVALID', message: 'Attach documents of this case only.' }]);
   const at = iso(s, ctx.now);
   const result = draft ? null : resultOf(answers);
-  const a: FakeAssessment = {
+  const a: StandInAssessment = {
     id,
     caseKind: c.kind,
     caseId: c.id,
@@ -514,7 +514,7 @@ function create(ctx: CommandContext, c: FakeCase, id: string, payload: unknown) 
   return { id, version: a.version, status, result };
 }
 
-function revise(ctx: CommandContext, c: FakeCase, id: string | null, baseVersion: number | null, payload: unknown) {
+function revise(ctx: CommandContext, c: StandInCase, id: string | null, baseVersion: number | null, payload: unknown) {
   const s = ctx.state;
   const body = c.kind === 'cps' ? { ...parseBody(CpsReviseBody, payload), childPersonId: undefined } : parseBody(ServiceReviseBody, payload);
   const a = loadAssessment(s, c, id);
@@ -577,7 +577,7 @@ registerCommand('assessment.submit', (ctx, env, c) => {
 });
 
 // The supervisor's decision on an assessment (cps-assessment-review.ts / case-assessment-review.ts decide).
-function decideAssessment(s: FakeState, row: FakeApproval, decision: 'approve' | 'return', note: string | null, user: FakeUser, now: number) {
+function decideAssessment(s: StandInState, row: StandInApproval, decision: 'approve' | 'return', note: string | null, user: StandInUser, now: number) {
   const a = row.subjectId ? assessmentsOf(s)[row.subjectId] : undefined;
   if (!a) return undefined;
   const status = decision === 'approve' ? 'approved' : 'returned';
@@ -603,7 +603,7 @@ const DRAWN = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 const MAX_DRAWN = 200_000;
 
 /** documents.verify: the stored file is still the one the envelope was made for. */
-function verify(s: FakeState, documentId: string, sha256: string): boolean {
+function verify(s: StandInState, documentId: string, sha256: string): boolean {
   const doc = s.documents[documentId];
   return !!doc && doc.complete && doc.sha256 === sha256;
 }
@@ -700,7 +700,7 @@ function formsReferenceData(): ReferenceTable[] {
   });
 }
 
-/** The forms the fake server ships: the generic safety and risk instruments and one placeholder form. */
+/** The forms the stand-in CCWIS ships: the generic safety and risk instruments and one placeholder form. */
 const SHIPPED_PLACEHOLDERS = ['shelter-care-authorization'];
 
 export const FORMS_SEED = {
@@ -824,7 +824,7 @@ registerSeed((s, now, { id, iso: at }) => {
       createdAt: at(now - 2 * 24 * HOUR),
     };
     const name = (p: typeof parent) => `${p.person?.givenName ?? ''} ${p.person?.familyName ?? ''}`.trim();
-    const signer = (position: number, signerName: string, role: string, personId: string | null, delivery: string): FakeSigner => ({
+    const signer = (position: number, signerName: string, role: string, personId: string | null, delivery: string): StandInSigner => ({
       id: id(),
       envelopeId,
       position,
@@ -855,9 +855,9 @@ registerSeed((s, now, { id, iso: at }) => {
   refreshAll(s);
 });
 
-// ----- test switches (/__fake/forms/...) -------------------------------------------------------------
+// ----- test switches (/__stand-in/forms/...) -------------------------------------------------------------
 
-const ok = (body: object): FakeResponse => ({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const ok = (body: object): StandInResponse => ({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 registerAdmin((s, req, now) => {
   if (req.method !== 'POST') return undefined;

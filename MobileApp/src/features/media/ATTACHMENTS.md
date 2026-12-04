@@ -88,7 +88,7 @@ upload whose document already exists is held by the file step too. Scans and doc
 | Video and audio types, a larger limit | C7 (Gap) | Captured and queued like any file; CCWIS's refusal keeps the file on the device in Needs attention |
 | Resume a large upload from its last part | C7 | A retry sends the whole file again, with a fresh URL |
 | Restricted injury category for body-diagram photos | C7 | The category is a parameter; the body diagram chooses it |
-| Photo annotations beside the original | C20 | `file.annotate` with the proposed `shapes` below; the fake server stores it |
+| Photo annotations beside the original | C20 | `file.annotate` with the proposed `shapes` below; the stand-in CCWIS stores it |
 | Interview audio consent and retention | D23 (Decision) | Not decided; MOB-VIS-08 stays Blocked |
 
 ## Proposed `shapes` for `file.annotate`

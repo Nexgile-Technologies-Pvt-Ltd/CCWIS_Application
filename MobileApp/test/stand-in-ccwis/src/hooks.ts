@@ -1,10 +1,10 @@
-import type { FakeApproval, FakeState, FakeUser } from './state';
+import type { StandInApproval, StandInState, StandInUser } from './state';
 
 /**
- * Hooks the features register at load time (test/fake-ccwis/src/features/*). Kept apart from server.ts so
+ * Hooks the features register at load time (test/stand-in-ccwis/src/features/*). Kept apart from server.ts so
  * a feature can call them while server.ts is still loading its features.
  */
-export interface FakeResponse {
+export interface StandInResponse {
   status: number;
   headers?: Record<string, string>;
   body?: string | Uint8Array | object;
@@ -14,24 +14,24 @@ export interface FakeResponse {
 
 /** What a decision does to the item itself (an assessment approved or returned...). Features register their kinds. */
 export type ApprovalKindHandler = (
-  state: FakeState,
-  row: FakeApproval,
+  state: StandInState,
+  row: StandInApproval,
   decision: 'approve' | 'return',
   note: string | null,
-  user: FakeUser,
+  user: StandInUser,
   now: number,
 ) => unknown;
 export const approvalKinds = new Map<string, ApprovalKindHandler>();
 
 /** Runs before every API request: time-based server behaviour (overdue check-outs, timers...). */
-export type TickHandler = (state: FakeState, now: number) => void;
+export type TickHandler = (state: StandInState, now: number) => void;
 export const ticks: TickHandler[] = [];
 export function registerTick(handler: TickHandler): void {
   ticks.push(handler);
 }
 
-/** A feature's own test switches under /__fake/<prefix>/...; return undefined to pass. */
-export type AdminHandler = (state: FakeState, req: { method: string; sub: string; body: Record<string, unknown> }, now: number) => FakeResponse | undefined;
+/** A feature's own test switches under /__stand-in/<prefix>/...; return undefined to pass. */
+export type AdminHandler = (state: StandInState, req: { method: string; sub: string; body: Record<string, unknown> }, now: number) => StandInResponse | undefined;
 export const adminHandlers: AdminHandler[] = [];
 export function registerAdmin(handler: AdminHandler): void {
   adminHandlers.push(handler);
@@ -49,18 +49,18 @@ export interface RouteRequest {
   /** The path under /api/v1, for example "/documents". */
   path: string;
   query: URLSearchParams;
-  user: FakeUser;
+  user: StandInUser;
   origin: string;
   correlationId: string;
 }
-export type RouteHandler = (state: FakeState, req: RouteRequest, now: number) => FakeResponse | undefined;
+export type RouteHandler = (state: StandInState, req: RouteRequest, now: number) => StandInResponse | undefined;
 export const routeHandlers: RouteHandler[] = [];
 export function registerRoute(handler: RouteHandler): void {
   routeHandlers.push(handler);
 }
 
 /** A path outside the API with no bearer token, such as a presigned download URL ("/__download/"). */
-export type RawHandler = (state: FakeState, req: { method: string; url: URL; headers: Record<string, string> }, now: number) => FakeResponse;
+export type RawHandler = (state: StandInState, req: { method: string; url: URL; headers: Record<string, string> }, now: number) => StandInResponse;
 export const rawHandlers = new Map<string, RawHandler>();
 export function registerRaw(prefix: string, handler: RawHandler): void {
   rawHandlers.set(prefix, handler);
