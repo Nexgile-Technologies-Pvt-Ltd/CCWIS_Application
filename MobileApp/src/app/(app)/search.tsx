@@ -6,7 +6,7 @@ import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { addCase, searchCcwis, searchOnDevice } from '@/services/briefcase';
 import { caseTypeLabel } from '@/screens/format';
-import { Badge, Banner, Button, Card, EmptyState, Field, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, EmptyState, Field, ListGroup, ListRow, Screen, Section, space } from '@/ui';
 
 const HIT_LABEL: Record<SearchHit['type'], string> = {
   person: 'Person',
@@ -54,7 +54,7 @@ export default function SearchRoute() {
   const results = local.data ?? [];
   return (
     <Screen>
-      <View style={{ gap: space.sm, paddingTop: space.md }}>
+      <View style={{ gap: space.sm }}>
         <Field
           label="Name or case number"
           value={text}
@@ -78,11 +78,9 @@ export default function SearchRoute() {
 
       <Section title={`On this device (${results.length})`}>
         {text.trim().length < 2 ? (
-          <Text muted>Type at least 2 letters or digits.</Text>
+          <EmptyState icon="magnify" title="Type at least 2 letters or digits" compact />
         ) : results.length === 0 ? (
-          <Card>
-            <Text muted>No case on this device matches.</Text>
-          </Card>
+          <EmptyState icon="briefcase-search-outline" title="No matching cases on this device" compact />
         ) : (
           <ListGroup>
             {results.map((c, i) => (

@@ -58,10 +58,10 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
         onPress={() => router.push(routes.startAssessment(kind, caseId) as Href)}
       />
       <Section title={`In progress (${open.length})`}>
-        {open.length ? <ListGroup>{open.map(row)}</ListGroup> : <Text muted>No assessment is in progress.</Text>}
+        {open.length ? <ListGroup>{open.map(row)}</ListGroup> : <EmptyState icon="clipboard-text-outline" title="No assessment is in progress" compact />}
       </Section>
       <Section title={`Sent and decided (${done.length})`}>
-        {done.length ? <ListGroup>{done.map(row)}</ListGroup> : <Text muted>None yet.</Text>}
+        {done.length ? <ListGroup>{done.map(row)}</ListGroup> : <EmptyState icon="clipboard-check-outline" title="No sent or decided assessments" compact />}
       </Section>
     </Screen>
   );

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ErrorDetail, FormResponse } from '@/core/shared';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, EmptyState, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, DeleteDraftCard, EmptyState, FormSection, KeyValue, Screen, Section, space, Text } from '@/ui';
 import { dateTimeText } from '@/screens/format';
 import {
   CONFLICT_MESSAGE,
@@ -115,14 +115,14 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
 
   return (
     <Screen>
-      <View style={styles.head}>
+      <Card style={styles.summary}>
         <Text variant="title">{record.label}</Text>
         <Badge label={badge.label} tone={badge.tone} />
-      </View>
-      <Card>
-        <KeyValue label="Started" value={dateTimeText(record.createdAt, s.ctx.timeZone)} />
-        {record.submittedAt ? <KeyValue label="Submitted" value={dateTimeText(record.submittedAt, s.ctx.timeZone)} /> : null}
-        {record.result ? <KeyValue label="Result" value={record.result} /> : null}
+        <View style={styles.metadata}>
+          <KeyValue label="Started" value={dateTimeText(record.createdAt, s.ctx.timeZone)} />
+          {record.submittedAt ? <KeyValue label="Submitted" value={dateTimeText(record.submittedAt, s.ctx.timeZone)} /> : null}
+          {record.result ? <KeyValue label="Result" value={record.result} /> : null}
+        </View>
       </Card>
 
       {record.serverStatus === 'returned' && record.decisionNote ? (
@@ -151,20 +151,18 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
 
       {data.perChild ? (
-        <Section title="Child">
-          <Card>
-            <SingleChoice
-              label="The child this assessment is for"
-              required
-              readOnly={!editable}
-              error={childError}
-              clearable={false}
-              options={(data.options['case.children'] ?? []).filter((o) => data.children.includes(o.key))}
-              value={child !== undefined ? child : record.childPersonId}
-              onChange={(v) => change(answers, v)}
-            />
-          </Card>
-        </Section>
+        <FormSection title="Child">
+          <SingleChoice
+            label="The child this assessment is for"
+            required
+            readOnly={!editable}
+            error={childError}
+            clearable={false}
+            options={(data.options['case.children'] ?? []).filter((o) => data.children.includes(o.key))}
+            value={child !== undefined ? child : record.childPersonId}
+            onChange={(v) => change(answers, v)}
+          />
+        </FormSection>
       ) : null}
 
       <FormRenderer
@@ -179,50 +177,44 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
       />
 
       {editable ? (
-        <Section title="Send">
-          <Card>
-            <Text variant="small" muted>
-              Your answers are saved on this device as you go.
-            </Text>
-            <View style={styles.actions}>
-              <Button
-                kind="secondary"
-                icon="content-save-outline"
-                label="Save as a draft in CCWIS"
-                busy={busy}
-                onPress={() => void act(() => saveDraftToCcwis(s.ctx, id), 'Saved. The draft is sent to CCWIS at the next sync.')}
-              />
-              <Button
-                icon="send"
-                label={data.noApproval ? 'Complete the assessment' : 'Submit for approval'}
-                busy={busy}
-                onPress={() =>
-                  void act(
-                    () => submitAssessment(s.ctx, id),
-                    data.noApproval ? 'Completed. It is sent to CCWIS at the next sync.' : 'Submitted. It reaches your supervisor at the next sync.',
-                  )
-                }
-              />
-            </View>
-          </Card>
-        </Section>
+        <FormSection title="Send">
+          <Text variant="small" muted>
+            Your answers are saved on this device as you go.
+          </Text>
+          <View style={styles.sendActions}>
+            <Button
+              kind="secondary"
+              icon="content-save-outline"
+              label="Save as a draft in CCWIS"
+              busy={busy}
+              onPress={() => void act(() => saveDraftToCcwis(s.ctx, id), 'Saved. The draft is sent to CCWIS at the next sync.')}
+            />
+            <Button
+              icon="send"
+              label={data.noApproval ? 'Complete the assessment' : 'Submit for approval'}
+              busy={busy}
+              onPress={() =>
+                void act(
+                  () => submitAssessment(s.ctx, id),
+                  data.noApproval ? 'Completed. It is sent to CCWIS at the next sync.' : 'Submitted. It reaches your supervisor at the next sync.',
+                )
+              }
+            />
+          </View>
+        </FormSection>
       ) : null}
 
       {editable && record.serverVersion === null && record.origin === 'device' ? (
         <Section>
           {confirmDiscard ? (
-            <Banner
-              tone="warning"
+            <DeleteDraftCard
               title="Delete this draft from the device?"
-              action={
-                <View style={styles.actions}>
-                  <Button kind="danger" label="Delete the draft" onPress={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())} />
-                  <Button kind="quiet" label="Keep it" onPress={() => setConfirmDiscard(false)} />
-                </View>
-              }
-            >
-              CCWIS never received it, so it cannot be recovered.
-            </Banner>
+              description="CCWIS never received it, so it cannot be recovered."
+              keepLabel="Keep it"
+              deleteLabel="Delete the draft"
+              onKeep={() => setConfirmDiscard(false)}
+              onDelete={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())}
+            />
           ) : (
             <Button kind="quiet" icon="delete-outline" label="Delete this draft" onPress={() => setConfirmDiscard(true)} />
           )}
@@ -234,6 +226,8 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.sm, paddingTop: space.md },
+  summary: { gap: space.md },
+  metadata: { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  sendActions: { gap: space.sm },
 });

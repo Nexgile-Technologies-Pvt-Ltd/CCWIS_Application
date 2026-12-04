@@ -78,6 +78,7 @@
           "barcodeScannerEnabled": false
         }
       ],
+      "expo-video",
       [
         "expo-audio",
         {

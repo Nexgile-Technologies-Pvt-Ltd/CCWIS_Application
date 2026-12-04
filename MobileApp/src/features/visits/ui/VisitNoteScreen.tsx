@@ -5,7 +5,7 @@ import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
-import { Badge, Banner, Button, Card, colors, DateTimeField, Field, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, DateTimeField, DeleteDraftCard, Field, FormSection, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
 import { CPS_FUTURE_SLACK_MS, richNoteToText } from '@/core/domain/contact-note-rules';
 import { useDictation, useReadAloud, useVisitForm } from '../hooks';
 import {
@@ -99,29 +99,50 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
   const body = (
     <View style={styles.column}>
       <StatusBanner state={state} tz={ctx.timeZone} form={form} onOpenConflict={onOpenConflict} />
-      {state.editable ? (
-        <EditForm form={form} state={state} people={people} tz={ctx.timeZone} now={ctx.clock.now()} dictation={dictation} dictationState={dictationState} />
-      ) : (
-        <Review state={state} people={people} tz={ctx.timeZone} />
-      )}
-      <Section>
-        <ReadAloudButton
-          reader={reader}
-          state={readState}
-          readKey={`note:${id}`}
-          what="this note"
-          text={() =>
-            noteSpeechText(
-              {
-                draft: state.draft!,
-                contactNumber: state.record?.contactNumber ?? null,
-                author: state.server?.author.name ?? null,
-                addenda: state.server?.addenda ?? [],
-              },
-              { codes: state.codes, name: (pid) => people.find((p) => p.personId === pid)?.name ?? TEXT.unknownPerson, timeZone: ctx.timeZone },
-            )
-          }
-        />
+      {state.editable ? <EditForm form={form} state={state} people={people} tz={ctx.timeZone} now={ctx.clock.now()} /> : null}
+      <FormSection title={state.editable ? 'Visit notes' : FIELD_LABELS.notes}>
+        {state.editable ? (
+          <Field
+            label={FIELD_LABELS.notes}
+            required={isRequired('notes', state.required)}
+            hint='Start a line with "- " for a list.'
+            value={state.inputs.notes}
+            multiline
+            style={styles.notes}
+            onChangeText={(t) => form.setNotesText(t)}
+            error={firstError(state, 'notes')}
+          />
+        ) : (
+          <Text selectable={false}>{richNoteToText(state.draft.notes) || '—'}</Text>
+        )}
+        <View style={styles.row}>
+          {state.editable ? (
+            <DictationButton
+              dictation={dictation}
+              state={dictationState}
+              field="notes"
+              label={FIELD_LABELS.notes}
+              onHeard={(t) => form.appendToNotes(t)}
+            />
+          ) : null}
+          <ReadAloudButton
+            reader={reader}
+            state={readState}
+            readKey={`note:${id}`}
+            what="this note"
+            text={() =>
+              noteSpeechText(
+                {
+                  draft: state.draft!,
+                  contactNumber: state.record?.contactNumber ?? null,
+                  author: state.server?.author.name ?? null,
+                  addenda: state.server?.addenda ?? [],
+                },
+                { codes: state.codes, name: (pid) => people.find((p) => p.personId === pid)?.name ?? TEXT.unknownPerson, timeZone: ctx.timeZone },
+              )
+            }
+          />
+        </View>
         {onOpen && state.caseId ? (
           <NoteLinks
             ctx={ctx}
@@ -132,11 +153,14 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
             onOpen={onOpen}
           />
         ) : null}
-      </Section>
+      </FormSection>
       {state.editable ? (
         <SubmitBar form={form} state={state} onDiscarded={onDiscarded} onOpen={onOpen} />
       ) : (
-        <AfterSubmit form={form} state={state} dictation={dictation} dictationState={dictationState} />
+        <>
+          <Review state={state} people={people} tz={ctx.timeZone} />
+          <AfterSubmit form={form} state={state} dictation={dictation} dictationState={dictationState} />
+        </>
       )}
     </View>
   );
@@ -234,16 +258,12 @@ function EditForm({
   people,
   tz,
   now,
-  dictation,
-  dictationState,
 }: {
   form: VisitForm;
   state: VisitFormState;
   people: readonly PersonOption[];
   tz: string;
   now: number;
-  dictation: Dictation;
-  dictationState: DictationState;
 }) {
   const d = state.draft!;
   const kind = state.kind as CaseKind;
@@ -257,7 +277,7 @@ function EditForm({
 
   return (
     <>
-      <Section title={TEXT.sectionContact}>
+      <FormSection title={TEXT.sectionContact}>
         <FieldGroup label={FIELD_LABELS.purposes} required={req('purposes')} error={firstError(state, 'purposes')}>
           {purposes.map((o) => (
             <CheckRow key={o.key} label={o.label} checked={d.purposes.includes(o.key)} onChange={(on) => form.togglePurpose(o.key, on)} />
@@ -286,9 +306,9 @@ function EditForm({
           onChangeText={(location) => form.update({ location })}
           error={firstError(state, 'place')}
         />
-      </Section>
+      </FormSection>
 
-      <Section title="Visit times">
+      <FormSection title="Visit times">
         <View style={styles.row}>
           <Button kind="secondary" icon="play-circle-outline" label={TEXT.startNow} hint="Sets the start to now" onPress={() => form.startNow()} />
           <Button kind="secondary" icon="stop-circle-outline" label={TEXT.endNow} hint="Sets the end to now" onPress={() => form.endNow()} />
@@ -334,9 +354,9 @@ function EditForm({
             </View>
           </View>
         </FieldGroup>
-      </Section>
+      </FormSection>
 
-      <Section title={TEXT.sectionPeople}>
+      <FormSection title="People involved">
         <FieldGroup testID="visit-participants" label={FIELD_LABELS.participants} required={req('participants')} error={firstError(state, 'participants')}>
           {people.map((p) => (
             <CheckRow
@@ -382,6 +402,9 @@ function EditForm({
             />
           ))}
         </FieldGroup>
+      </FormSection>
+
+      <FormSection title="Visit outcome">
         <FieldGroup label={FIELD_LABELS.direction} required={req('direction')} error={firstError(state, 'direction')}>
           {state.codes['contact-direction'].map((o) => (
             <RadioRow key={o.key} label={o.label} selected={d.direction === o.key} onSelect={() => form.update({ direction: o.key })} />
@@ -398,25 +421,7 @@ function EditForm({
           <Toggle label={FIELD_LABELS.inResidence} value={d.inResidence === true} onChange={(v) => form.update({ inResidence: v })} />
         ) : null}
         <KeyValue label={TEXT.source} value={labelOf(state.codes['contact-source'], sourceOf(kind))} />
-        <Field
-          label={FIELD_LABELS.notes}
-          required={req('notes')}
-          hint='Start a line with "- " for a list.'
-          value={state.inputs.notes}
-          multiline
-          textAlignVertical="top"
-          style={styles.notes}
-          onChangeText={(t) => form.setNotesText(t)}
-          error={firstError(state, 'notes')}
-        />
-        <DictationButton
-          dictation={dictation}
-          state={dictationState}
-          field="notes"
-          label={FIELD_LABELS.notes}
-          onHeard={(t) => form.appendToNotes(t)}
-        />
-      </Section>
+      </FormSection>
     </>
   );
 }
@@ -449,23 +454,22 @@ function SubmitBar({
           {state.problems.join('\n')}
         </Banner>
       ) : null}
-      <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />
+      <Card>
+        <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />
+      </Card>
       {isNew && !confirm ? <Button kind="quiet" icon="delete-outline" label={TEXT.discard} onPress={() => setConfirm(true)} /> : null}
       {isNew && confirm ? (
-        <Card>
-          <Text>Delete this draft? It cannot be recovered.</Text>
-          <View style={styles.row}>
-            <Button
-              kind="danger"
-              label="Delete"
-              onPress={async () => {
-                await form.discard();
-                onDiscarded?.();
-              }}
-            />
-            <Button kind="secondary" label="Keep" onPress={() => setConfirm(false)} />
-          </View>
-        </Card>
+        <DeleteDraftCard
+          title="Delete this draft?"
+          description="It cannot be recovered."
+          keepLabel="Keep"
+          deleteLabel="Delete"
+          onKeep={() => setConfirm(false)}
+          onDelete={async () => {
+            await form.discard();
+            onDiscarded?.();
+          }}
+        />
       ) : null}
     </Section>
   );
@@ -480,34 +484,36 @@ function Review({ state, people, tz }: { state: VisitFormState; people: readonly
   const codes = state.codes;
   const kind = state.kind as CaseKind;
   return (
-    <Section title={TEXT.sectionContact}>
-      <Card>
+    <Section>
+      <FormSection title={TEXT.sectionContact} compact>
         {state.record?.contactNumber ? <KeyValue label="Contact ID" value={state.record.contactNumber} /> : null}
         <KeyValue label={FIELD_LABELS.purposes} value={d.purposes.map((p) => labelOf(codes['contact-purpose'], p)).join(', ') || null} />
         <KeyValue label={FIELD_LABELS.type} value={labelOf(codes['contact-type'], d.type) || null} />
         <KeyValue label={FIELD_LABELS.location} value={labelOf(codes['contact-location'], d.locationCode) || null} />
         <KeyValue label={FIELD_LABELS.place} value={d.location || null} />
+        <KeyValue label={FIELD_LABELS.direction} value={labelOf(codes['contact-direction'], d.direction) || null} />
+        <KeyValue label={TEXT.source} value={labelOf(codes['contact-source'], sourceOf(kind))} />
+        {state.server ? <KeyValue label="Entered by" value={[state.server.author.name, state.server.author.unit].filter(Boolean).join(' - ')} /> : null}
+        {state.server ? <KeyValue label="Date of entry" value={time(state.server.createdAt)} /> : null}
+      </FormSection>
+      <FormSection title="Visit times" compact>
         <KeyValue label="Start" value={time(d.occurredAt)} />
         <KeyValue label="End" value={time(d.endedAt)} />
         <KeyValue label={TEXT.duration} value={hoursMinutes(minutesBetween(d.occurredAt, d.endedAt)) || null} />
         <KeyValue label={FIELD_LABELS.travel} value={hoursMinutes(d.travelMinutes) || null} />
+      </FormSection>
+      <FormSection title="People involved" compact>
         <KeyValue
           label={FIELD_LABELS.participants}
           value={[...d.participantPersonIds.map(name), ...d.otherPersons.map((o) => (o.role ? `${o.name} (${o.role})` : o.name))].join(', ') || null}
         />
         <KeyValue label={FIELD_LABELS.subjects} value={d.subjectPersonIds.map(name).join(', ') || null} />
-        <KeyValue label={FIELD_LABELS.direction} value={labelOf(codes['contact-direction'], d.direction) || null} />
+      </FormSection>
+      <FormSection title="Visit outcome" compact>
         <KeyValue label={FIELD_LABELS.outcome} value={d.completed === null ? null : d.completed ? TEXT.completed : TEXT.attempted} />
         <KeyValue label={FIELD_LABELS.childSeenAlone} value={d.childSeenAlone ? 'Yes' : 'No'} />
         {kind === 'service' ? <KeyValue label={FIELD_LABELS.inResidence} value={d.inResidence ? 'Yes' : 'No'} /> : null}
-        <KeyValue label={TEXT.source} value={labelOf(codes['contact-source'], sourceOf(kind))} />
-        {state.server ? <KeyValue label="Entered by" value={[state.server.author.name, state.server.author.unit].filter(Boolean).join(' - ')} /> : null}
-        {state.server ? <KeyValue label="Date of entry" value={time(state.server.createdAt)} /> : null}
-      </Card>
-      <Card>
-        <Text variant="label">{FIELD_LABELS.notes}</Text>
-        <Text selectable={false}>{richNoteToText(d.notes) || '—'}</Text>
-      </Card>
+      </FormSection>
       {state.server?.addenda.map((a) => (
         <Card key={a.id}>
           <Text variant="label">{`${TEXT.addendumLabel} · ${time(a.createdAt)}${a.authorName ? ` · ${a.authorName}` : ''}`}</Text>
@@ -547,14 +553,12 @@ function AfterSubmit({
         </>
       ) : null}
       {state.correction === 'addendum' ? (
-        <Card>
-          <Text variant="subheading">{TEXT.addendum}</Text>
+        <FormSection title={TEXT.addendum}>
           <Text muted>{TEXT.addendumHint}</Text>
           <Field
             label={TEXT.addendumLabel}
             value={text}
             multiline
-            textAlignVertical="top"
             style={styles.notes}
             maxLength={20000}
             onChangeText={(t) => {
@@ -584,7 +588,7 @@ function AfterSubmit({
               }
             }}
           />
-        </Card>
+        </FormSection>
       ) : null}
     </Section>
   );
@@ -623,7 +627,7 @@ const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' },
   side: { width: 300, gap: space.md },
   main: { flex: 1, maxWidth: 720 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm },
   pad: { padding: space.sm },
   half: { flexGrow: 1, flexBasis: 120 },
   notes: { minHeight: 160 },

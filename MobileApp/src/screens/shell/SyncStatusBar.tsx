@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { routes } from '@/features/routes';
 import { useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
-import { Icon, MIN_TOUCH, space, Text } from '@/ui';
+import { colors, Icon, MIN_TOUCH, space, Text } from '@/ui';
 import { barView } from './bar-view';
 
 export { barView, type BarView } from './bar-view';
@@ -21,6 +22,7 @@ export function SyncStatusBar({ topInset }: { topInset: number }) {
   const label = [v.label, v.detail, extra].filter(Boolean).join('. ');
   return (
     <View style={{ backgroundColor: v.bg, paddingTop: topInset }}>
+      <StatusBar style={v.fg === colors.white ? 'light' : 'dark'} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

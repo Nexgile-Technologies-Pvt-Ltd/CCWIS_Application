@@ -25,7 +25,7 @@ export function CheckRow({
       accessibilityState={{ checked, disabled: !!disabled }}
       disabled={disabled}
       onPress={() => onChange(!checked)}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null, disabled ? styles.disabled : null]}
+      style={({ pressed }) => [styles.row, (pressed || checked) && styles.selected, disabled && styles.disabled]}
     >
       <Icon name={checked ? 'checkbox-marked' : 'checkbox-blank-outline'} color={checked ? colors.primary : colors.textMuted} size={26} />
       <View style={styles.body}>
@@ -58,7 +58,7 @@ export function RadioRow({
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onSelect}
-      style={({ pressed }) => [styles.row, pressed ? styles.pressed : null, disabled ? styles.disabled : null]}
+      style={({ pressed }) => [styles.row, (pressed || selected) && styles.selected, disabled && styles.disabled]}
     >
       <Icon name={selected ? 'radiobox-marked' : 'radiobox-blank'} color={selected ? colors.primary : colors.textMuted} size={26} />
       <View style={styles.body}>
@@ -107,10 +107,10 @@ export function FieldGroup({
 
 const styles = StyleSheet.create({
   row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs, paddingHorizontal: space.sm },
-  pressed: { backgroundColor: colors.primaryLight },
+  selected: { backgroundColor: colors.primaryLight },
   disabled: { opacity: 0.6 },
   body: { flex: 1, gap: space.xxs },
   group: { gap: space.xs },
-  options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, paddingVertical: space.xs },
+  options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, overflow: 'hidden', paddingVertical: space.xs },
   optionsError: { borderColor: colors.error, borderWidth: 2 },
 });

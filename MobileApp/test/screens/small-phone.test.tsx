@@ -21,10 +21,15 @@ it('shows My Day with the sync state, figures, due items and cases', async () =>
 it('opens a case from the briefcase with people and the intake summary', async () => {
   await signedIn();
   const r = await openApp('/cases');
+  expect(await screen.findByRole('header', { name: 'Cases' })).toBeTruthy();
   const rows = await screen.findAllByLabelText(/^CPS-.*Calder family/);
   await fireEvent.press(rows[0]!);
   await settle();
   expect(await screen.findByText('Intake summary')).toBeTruthy();
   expect(screen.getByText(/People \(/)).toBeTruthy();
   expect(r.getPathname()).toMatch(/^\/case\/cps\//);
+  expect(screen.getByRole('header', { name: 'CPS case' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
+  await settle();
+  expect(r.getPathname()).toBe('/cases');
 });

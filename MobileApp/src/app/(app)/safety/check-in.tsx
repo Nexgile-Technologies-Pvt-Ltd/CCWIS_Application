@@ -7,7 +7,7 @@ import { routes } from '@/features/routes';
 import { checkIn, checkInCases, safetyDevice, safetyRepo, SAFETY_PLACEHOLDERS, validateExpectedMinutes } from '@/features/safety';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { durationText } from '@/screens/safety/parts';
-import { Banner, Button, Card, EmptyState, Field, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle } from '@/ui';
 
 /** Quick choices for the expected length; the worker can type any whole number of minutes. */
 const QUICK_MINUTES = [30, 60, 90, 120] as const;
@@ -110,13 +110,14 @@ export default function CheckInScreen() {
             {!params.caseId ? <Button kind="quiet" label="Choose another case" onPress={() => setPicked(null)} /> : null}
           </Card>
 
-          <Section title="How long will the visit take?">
+          <FormSection title="How long will the visit take?">
             <View style={styles.chips}>
               {QUICK_MINUTES.map((m) => (
                 <Button
                   key={m}
                   kind={minutesText === String(m) ? 'primary' : 'secondary'}
                   label={durationText(m)}
+                  style={styles.durationButton}
                   accessibilityState={{ selected: minutesText === String(m) }}
                   onPress={() => setMinutesText(String(m))}
                 />
@@ -131,19 +132,22 @@ export default function CheckInScreen() {
               error={minutesError}
               required
             />
-            {endAt ? <Text muted>{`Expected end: ${formatTime(endAt, s.ctx.timeZone)}`}</Text> : null}
-          </Section>
+            {endAt ? (
+              <View style={styles.endTime}>
+                <Icon name="clock-outline" color={colors.primary} size={20} />
+                <Text variant="label">{`Expected end: ${formatTime(endAt, s.ctx.timeZone)}`}</Text>
+              </View>
+            ) : null}
+          </FormSection>
 
-          <Section title="Location">
-            <Card>
-              <Toggle
-                label="Share my location with my supervisor during this visit"
-                detail="Only from check-in until you check out. Your supervisor can see where you are while the visit is in progress. Check-in works without it."
-                value={share}
-                onChange={setShare}
-              />
-            </Card>
-          </Section>
+          <FormSection title="Location">
+            <Toggle
+              label="Share my location with my supervisor during this visit"
+              detail="Only from check-in until you check out. Your supervisor can see where you are while the visit is in progress. Check-in works without it."
+              value={share}
+              onChange={setShare}
+            />
+          </FormSection>
 
           <Text variant="small" muted>
             {`You get a reminder ${durationText(SAFETY_PLACEHOLDERS.reminderLeadMinutes)} before the expected end. If you have not checked out when it passes, your supervisor is alerted as soon as the phone has a connection.`}
@@ -158,4 +162,6 @@ export default function CheckInScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  durationButton: { flexBasis: '45%', flexGrow: 1 },
+  endTime: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

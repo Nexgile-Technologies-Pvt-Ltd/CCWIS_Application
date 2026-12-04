@@ -8,7 +8,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { myDay } from '@/services/briefcase';
 import { CaseRow, DueLine, StatGrid, StatTile } from '@/screens/shell/parts';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, EmptyState, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
 
 /**
  * My Day (MOB-CASE-01, -02, -04): the worker's own figures, what is due across their cases
@@ -42,6 +42,7 @@ export default function MyDayScreen() {
   const data = q.data;
   const tz = s.ctx.timeZone;
   const f = data?.day.figures;
+  const overdue = data?.day.due.filter((item) => item.overdue).length ?? 0;
 
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
@@ -82,6 +83,27 @@ export default function MyDayScreen() {
           </Section>
         ) : null}
 
+        {data ? (
+          <Section
+            title={data.day.due.length ? `Due (${data.day.due.length})` : 'Due'}
+            action={overdue ? <Badge label={`${overdue} overdue`} tone="error" /> : undefined}
+          >
+            {data.day.due.length === 0 ? (
+              <EmptyState icon="calendar-check-outline" title="Nothing is due on your cases" compact />
+            ) : (
+              data.day.due.map((d) => (
+                <DueLine
+                  key={d.key}
+                  item={d}
+                  now={data.now}
+                  timeZone={tz}
+                  onPress={() => go(routes.case(d.caseKind, d.caseId))}
+                />
+              ))
+            )}
+          </Section>
+        ) : null}
+
         {data && (data.day.tasks.length > 0 || data.extra.length > 0) ? (
           <Section title="Pending work">
             <ListGroup>
@@ -96,25 +118,6 @@ export default function MyDayScreen() {
                 />
               ))}
             </ListGroup>
-          </Section>
-        ) : null}
-
-        {data ? (
-          <Section title={`Due (${data.day.due.length})`}>
-            {data.day.due.length === 0 ? (
-              <Card>
-                <Text muted>Nothing is due on your cases.</Text>
-              </Card>
-            ) : (
-              <Card>
-                {data.day.due.map((d) => (
-                  <View key={d.key}>
-                    <DueLine item={d} now={data.now} timeZone={tz} showCase />
-                    <Button kind="quiet" label={`Open ${d.caseNumber}`} onPress={() => go(routes.case(d.caseKind, d.caseId))} />
-                  </View>
-                ))}
-              </Card>
-            )}
           </Section>
         ) : null}
 
@@ -143,6 +146,6 @@ export default function MyDayScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.sm },
-  flex: { flex: 1 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+  flex: { flexGrow: 1, flexBasis: 164 },
 });

@@ -61,8 +61,8 @@ export function BodyCanvas({
   onSelect: (id: string) => void;
   onMove: (id: string, x: number, y: number) => Promise<void>;
 }) {
-  const [space_, setSpace] = useState({ width: 0, height: maxHeight });
-  const box = useMemo(() => fitBox(outline, { width: space_.width, height: maxHeight }), [outline, space_.width, maxHeight]);
+  const [canvasWidth, setCanvasWidth] = useState(0);
+  const box = useMemo(() => fitBox(outline, { width: canvasWidth, height: maxHeight }), [outline, canvasWidth, maxHeight]);
 
   const vp = useSharedValue<Viewport>(IDENTITY);
   const start = useSharedValue<Viewport>(IDENTITY);
@@ -160,51 +160,49 @@ export function BodyCanvas({
   };
 
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    if (Math.abs(width - space_.width) > 0.5) setSpace({ width, height });
+    const { width } = e.nativeEvent.layout;
+    if (Math.abs(width - canvasWidth) > 0.5) setCanvasWidth(width);
   };
 
   return (
-    <View style={styles.wrap} onLayout={onLayout} testID="body-canvas-area">
+    <View style={styles.wrap}>
+      <View style={styles.drawing} onLayout={onLayout} testID="body-canvas-area">
+        {box.width > 0 ? (
+          <GestureHandlerRootView style={{ width: box.width, height: box.height }}>
+            <GestureDetector gesture={gesture}>
+              <View style={[styles.canvas, { width: box.width, height: box.height }]} testID="body-canvas">
+                <Animated.View
+                  style={[{ width: box.width, height: box.height, transformOrigin: 'top left' }, contentStyle]}
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={label}
+                >
+                  <OutlineArt outline={outline} width={box.width} height={box.height} />
+                </Animated.View>
+                {marks.map((m, i) => (
+                  <MarkDot
+                    key={m.id}
+                    mark={m}
+                    index={i}
+                    selected={m.id === selectedId}
+                    vp={vp}
+                    box={boxSV}
+                    dragIndex={dragIndex}
+                    dragPos={dragPos}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </View>
+            </GestureDetector>
+          </GestureHandlerRootView>
+        ) : null}
+      </View>
       {box.width > 0 ? (
-        <GestureHandlerRootView style={[styles.root, { width: box.width, height: box.height }]}>
-          <GestureDetector gesture={gesture}>
-            <View style={[styles.canvas, { width: box.width, height: box.height }]} testID="body-canvas">
-              <Animated.View
-                style={[{ width: box.width, height: box.height, transformOrigin: 'top left' }, contentStyle]}
-                accessible
-                accessibilityRole="image"
-                accessibilityLabel={label}
-              >
-                <OutlineArt outline={outline} width={box.width} height={box.height} />
-              </Animated.View>
-              {marks.map((m, i) => (
-                <MarkDot
-                  key={m.id}
-                  mark={m}
-                  index={i}
-                  selected={m.id === selectedId}
-                  vp={vp}
-                  box={boxSV}
-                  dragIndex={dragIndex}
-                  dragPos={dragPos}
-                  onSelect={onSelect}
-                />
-              ))}
-            </View>
-          </GestureDetector>
-          <View style={styles.zoom}>
-            <ZoomButton icon="plus" label="Zoom in" onPress={() => zoom(1)} />
-            <ZoomButton icon="minus" label="Zoom out" onPress={() => zoom(-1)} />
-            <ZoomButton
-              icon="fit-to-screen-outline"
-              label="Show the whole outline"
-              onPress={() => {
-                vp.set(IDENTITY);
-              }}
-            />
-          </View>
-        </GestureHandlerRootView>
+        <View style={styles.zoom}>
+          <ZoomButton icon="plus" label="Zoom in" onPress={() => zoom(1)} />
+          <ZoomButton icon="minus" label="Zoom out" onPress={() => zoom(-1)} />
+          <ZoomButton icon="fit-to-screen-outline" label="Show the whole outline" text="Fit" onPress={() => vp.set(IDENTITY)} />
+        </View>
       ) : null}
     </View>
   );
@@ -256,7 +254,7 @@ function MarkDot({
   );
 }
 
-function ZoomButton({ icon, label, onPress }: { icon: 'plus' | 'minus' | 'fit-to-screen-outline'; label: string; onPress: () => void }) {
+function ZoomButton({ icon, label, text, onPress }: { icon: 'plus' | 'minus' | 'fit-to-screen-outline'; label: string; text?: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -265,14 +263,19 @@ function ZoomButton({ icon, label, onPress }: { icon: 'plus' | 'minus' | 'fit-to
       style={({ pressed }) => [styles.zoomButton, pressed ? { backgroundColor: colors.primaryLight } : null]}
     >
       <Icon name={icon} color={colors.primary} />
+      {text ? (
+        <Text variant="label" color={colors.primary}>
+          {text}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%', alignItems: 'center' },
-  root: { position: 'relative' },
-  canvas: { overflow: 'hidden', backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderLight },
+  wrap: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  drawing: { alignItems: 'center', paddingVertical: space.sm },
+  canvas: { overflow: 'hidden' },
   mark: {
     position: 'absolute',
     left: 0,
@@ -293,10 +296,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dotSelected: { backgroundColor: colors.ink, borderColor: colors.warning, borderWidth: 3 },
-  zoom: { position: 'absolute', right: space.sm, top: space.sm, gap: space.xs },
+  zoom: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.sm,
+    padding: space.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.divider,
+  },
   zoomButton: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
+    minWidth: MIN_TOUCH,
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     borderWidth: 1,

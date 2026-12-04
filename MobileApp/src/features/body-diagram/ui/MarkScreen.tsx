@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, EmptyState, Field, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
 import { VIEW_LABELS, type BodyMarker } from '../model';
 import { formatTime } from '../pdf';
@@ -73,65 +73,67 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
 
   return (
     <Screen>
-      <View style={styles.head}>
-        <Text variant="title">{`Mark ${v.index + 1}`}</Text>
-        <Badge label={v.diagram.status.label} tone={v.diagram.status.tone} />
-      </View>
-      <Text muted>{`${v.diagram.childName} · ${VIEW_LABELS[m.view]} view`}</Text>
+      <Card>
+        <View style={styles.head}>
+          <Text variant="heading">{`Mark ${v.index + 1}`}</Text>
+          <Badge label={v.diagram.status.label} tone={v.diagram.status.tone} />
+        </View>
+        <Text muted>{`${v.diagram.childName} · ${VIEW_LABELS[m.view]} view`}</Text>
+      </Card>
       {message ? <Banner tone="error">{message}</Banner> : null}
 
       {editable ? (
         <>
           <AreaField v={v} onChange={(region) => void save({ region })} />
           <TypesField v={v} onChange={(types) => void save({ types })} />
-          <Section title="Size">
+          <FormSection title="Injury details">
             <View style={styles.pair}>
-              <View style={styles.flex}>
+              <View style={styles.measurement}>
                 <NumberDetail label="Length (cm)" value={m.lengthCm} error={v.errors.get('lengthCm')} message={BODY_MESSAGES.size} onSave={(lengthCm) => save({ lengthCm })} />
               </View>
-              <View style={styles.flex}>
+              <View style={styles.measurement}>
                 <NumberDetail label="Width (cm)" value={m.widthCm} error={v.errors.get('widthCm')} message={BODY_MESSAGES.size} onSave={(widthCm) => save({ widthCm })} />
               </View>
             </View>
-          </Section>
-          <TextDetail label="Colour" value={m.colour} max={500} error={v.errors.get('colour')} onSave={(colour) => save({ colour })} />
-          <TextDetail label="Shape or pattern" value={m.pattern} max={500} error={v.errors.get('pattern')} onSave={(pattern) => save({ pattern })} />
-          <NumberDetail
-            label="Count"
-            hint="How many injuries of this kind are in this place."
-            value={m.count}
-            integer
-            error={v.errors.get('count')}
-            message={BODY_MESSAGES.count}
-            onSave={(count) => save({ count })}
-          />
-          <TextDetail label="What you saw" value={m.description} max={4000} multiline error={v.errors.get('description')} onSave={(description) => save({ description })} />
-          <TextDetail
-            label="Child's own words"
-            hint="Only if the child offered them spontaneously. Write them word for word."
-            value={m.childStatement}
-            max={4000}
-            multiline
-            error={v.errors.get('childStatement')}
-            onSave={(childStatement) => save({ childStatement })}
-          />
-          <TextDetail
-            label="Caregiver's explanation"
-            value={m.caregiverExplanation}
-            max={4000}
-            multiline
-            error={v.errors.get('caregiverExplanation')}
-            onSave={(caregiverExplanation) => save({ caregiverExplanation })}
-          />
-          <Text variant="small" muted>
-            {observed}
-          </Text>
+            <TextDetail label="Colour" value={m.colour} max={500} error={v.errors.get('colour')} onSave={(colour) => save({ colour })} />
+            <TextDetail label="Shape or pattern" value={m.pattern} max={500} error={v.errors.get('pattern')} onSave={(pattern) => save({ pattern })} />
+            <NumberDetail
+              label="Count"
+              hint="How many injuries of this kind are in this place."
+              value={m.count}
+              integer
+              error={v.errors.get('count')}
+              message={BODY_MESSAGES.count}
+              onSave={(count) => save({ count })}
+            />
+          </FormSection>
+          <FormSection title="Observations">
+            <TextDetail label="What you saw" value={m.description} max={4000} multiline error={v.errors.get('description')} onSave={(description) => save({ description })} />
+            <TextDetail
+              label="Child's own words"
+              hint="Only if the child offered them spontaneously. Write them word for word."
+              value={m.childStatement}
+              max={4000}
+              multiline
+              error={v.errors.get('childStatement')}
+              onSave={(childStatement) => save({ childStatement })}
+            />
+            <TextDetail
+              label="Caregiver's explanation"
+              value={m.caregiverExplanation}
+              max={4000}
+              multiline
+              error={v.errors.get('caregiverExplanation')}
+              onSave={(caregiverExplanation) => save({ caregiverExplanation })}
+            />
+            <Text variant="small" muted>{observed}</Text>
+          </FormSection>
           <Card>
             <MoveButtons busy={busy} onNudge={(dx, dy) => void run(() => nudgeMarker(s.ctx, m.id, dx, dy))} />
           </Card>
         </>
       ) : (
-        <Card>
+        <FormSection title="Mark details" compact>
           <KeyValue label="Body area" value={areaLabel(v.diagram.labels, m.region)} />
           <KeyValue label="Injury type" value={typeLabels(v.diagram.labels, m.types)} />
           <KeyValue label="Size" value={sizeText(m)} />
@@ -142,7 +144,7 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
           <KeyValue label="Child's own words" value={m.childStatement} />
           <KeyValue label="Caregiver's explanation" value={m.caregiverExplanation} />
           <KeyValue label="Observed" value={observed.replace(/^Observed /, '')} />
-        </Card>
+        </FormSection>
       )}
 
       <Photos
@@ -313,7 +315,7 @@ function AreaField({ v, onChange }: { v: MarkView; onChange: (region: string) =>
   const m = v.marker;
   const error = v.errors.get('region');
   return (
-    <Section title="Body area">
+    <FormSection title="Body area" compact>
       <Text>{areaLabel(v.diagram.labels, m.region)}</Text>
       <Text variant="small" muted>
         Filled in from where the mark is. Change it if it is not right.
@@ -341,7 +343,7 @@ function AreaField({ v, onChange }: { v: MarkView; onChange: (region: string) =>
       ) : (
         <Button kind="secondary" label="Change the body area" onPress={() => setOpen(true)} />
       )}
-    </Section>
+    </FormSection>
   );
 }
 
@@ -352,7 +354,7 @@ function TypesField({ v, onChange }: { v: MarkView; onChange: (types: string[]) 
   // A key the table no longer has stays visible so the worker can clear it (MOB-BODY-04).
   const choices = [...v.typeChoices, ...m.types.filter((k) => !known.has(k)).map((k) => ({ key: k, label: `${k} (no longer in the list)` }))];
   return (
-    <Section title="Injury type">
+    <FormSection title="Injury type" compact>
       <Text variant="small" muted>
         Choose one or more.
       </Text>
@@ -379,7 +381,7 @@ function TypesField({ v, onChange }: { v: MarkView; onChange: (types: string[]) 
           })}
         </View>
       )}
-    </Section>
+    </FormSection>
   );
 }
 
@@ -392,7 +394,7 @@ function Choice({ role, label, checked, onPress }: { role: 'radio' | 'checkbox';
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.choice, pressed ? { backgroundColor: colors.primaryLight } : null]}
+      style={({ pressed }) => [styles.choice, (checked || pressed) && styles.selectedChoice]}
     >
       <Icon name={icon} color={colors.primary} />
       <Text style={styles.flex}>{label}</Text>
@@ -457,11 +459,13 @@ function Photos({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingTop: space.md },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   flex: { flex: 1 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  measurement: { flexBasis: 108, flexGrow: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   multiline: { minHeight: 96, paddingTop: space.sm },
-  choices: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight },
+  choices: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  selectedChoice: { backgroundColor: colors.primaryLight },
 });

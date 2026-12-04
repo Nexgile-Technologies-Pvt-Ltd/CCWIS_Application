@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SyncStatusBar } from '@/screens/shell/SyncStatusBar';
-import { colors, headerTitleStyle } from '@/ui';
+import { colors, NavigationHeader } from '@/ui';
 
 /**
  * Every app screen sits under the sync status bar (MOB-SYNC-01). The bar takes the top safe area,
@@ -16,10 +16,10 @@ export default function AppLayout() {
       <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
         <Stack
           screenOptions={{
-            headerBackButtonDisplayMode: 'minimal',
-            headerTintColor: colors.primary,
-            headerTitleStyle,
-            headerStyle: { backgroundColor: colors.surface },
+            headerTransparent: false,
+            header: ({ back, navigation, options, route }) => (
+              <NavigationHeader title={options.title ?? route.name} onBack={back ? navigation.goBack : undefined} />
+            ),
             contentStyle: { backgroundColor: colors.background },
           }}
         >

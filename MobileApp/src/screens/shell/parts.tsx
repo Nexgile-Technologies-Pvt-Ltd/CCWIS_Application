@@ -37,26 +37,60 @@ export function dueTone(d: DueItem): 'error' | 'warning' | 'info' {
   return 'info';
 }
 
-export function DueLine({ item, now, timeZone, showCase }: { item: DueItem; now: number; timeZone: string; showCase?: boolean }) {
+export function DueLine({
+  item,
+  now,
+  timeZone,
+  onPress,
+}: {
+  item: DueItem;
+  now: number;
+  timeZone: string;
+  onPress?: () => void;
+}) {
   const icon: IconName = item.kind === 'response' ? 'timer-outline' : item.kind === 'monthly-visit' ? 'home-account' : 'calendar-clock';
   const when = item.dueAt ? dueText(item.dueAt, now, timeZone) : null;
-  const status = item.overdue ? 'Overdue' : item.kind === 'monthly-visit' ? (item.alert ? 'Due this month (from day 20)' : 'Due this month') : null;
-  return (
-    <View style={styles.due}>
-      <Icon name={icon} color={item.overdue ? colors.error : colors.primary} />
-      <View style={styles.dueBody}>
-        <Text variant="label">{item.label}</Text>
-        {showCase ? (
-          <Text variant="small" muted>
-            {`${item.caseNumber} ${item.caseLabel}`}
-          </Text>
-        ) : null}
-        <Text variant="small" color={item.overdue ? colors.error : colors.textMuted}>
-          {[status, when ? `${when.short} (${when.exact})` : null].filter(Boolean).join(' · ')}
-        </Text>
+  const tone = dueTone(item);
+  const iconColor = { error: colors.error, warning: colors.warningDark, info: colors.primary }[tone];
+  const iconBackground = { error: colors.errorLight, warning: colors.warningLight, info: colors.primaryLight }[tone];
+  const status = item.overdue ? 'Overdue' : item.kind === 'monthly-visit' ? 'Due this month' : item.alert ? 'Alert' : null;
+  const timing = [item.kind === 'monthly-visit' && item.alert && !item.overdue ? 'From day 20' : null, when?.short].filter(Boolean).join(' · ');
+  const caseLabel = `${item.caseNumber} · ${item.caseLabel}`;
+  const content = (
+    <>
+      <View style={styles.dueHeading}>
+        <View style={[styles.dueIcon, { backgroundColor: iconBackground }]}>
+          <Icon name={icon} size={20} color={iconColor} />
+        </View>
+        <View style={styles.dueBody}>
+          <Text variant={onPress ? 'subheading' : 'label'}>{item.label}</Text>
+          {onPress ? <Text variant="small" muted>{caseLabel}</Text> : null}
+        </View>
+        {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
       </View>
-      {item.overdue ? <Badge label="Overdue" tone="error" /> : item.alert ? <Badge label="Alert" tone="warning" /> : null}
-    </View>
+      {when || timing || status ? (
+        <View style={[styles.dueDetails, onPress && styles.dueFooter]}>
+          {when || timing ? (
+            <View style={styles.deadline}>
+              {when ? <Text variant="label" color={item.overdue ? colors.errorDark : colors.text}>{when.exact}</Text> : null}
+              {timing ? <Text variant="caption" muted>{timing}</Text> : null}
+            </View>
+          ) : null}
+          {status ? <Badge label={status} tone={tone} /> : null}
+        </View>
+      ) : null}
+    </>
+  );
+  if (!onPress) return <View style={styles.due}>{content}</View>;
+  return (
+    <Card
+      accent={item.overdue ? colors.error : item.alert ? colors.warning : undefined}
+      accessibilityLabel={[`Open ${caseLabel}`, item.label, status, when?.exact, timing].filter(Boolean).join(', ')}
+      onPress={onPress}
+      style={styles.dueCard}
+    >
+      {content}
+    </Card>
   );
 }
 
@@ -124,8 +158,14 @@ const styles = StyleSheet.create({
     minWidth: 140,
     ...elevation.card,
   },
-  due: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm },
-  dueBody: { flex: 1, gap: space.xxs },
+  due: { gap: space.sm, paddingVertical: space.xs },
+  dueCard: { gap: space.md },
+  dueIcon: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  dueBody: { flex: 1, gap: space.xs },
+  dueHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  dueDetails: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  dueFooter: { backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: space.sm },
+  deadline: { flexBasis: 142, flexGrow: 1, gap: space.xxs },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },

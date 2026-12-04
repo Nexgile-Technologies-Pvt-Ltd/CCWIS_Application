@@ -88,9 +88,7 @@ export default function PersonRoute() {
             ))}
           </ListGroup>
         ) : (
-          <Card>
-            <Text muted>No address on this device.</Text>
-          </Card>
+          <EmptyState icon="map-marker-outline" title="No address on this device" compact />
         )}
         {p.addresses?.some((a) => a.confidential) ? (
           <Banner tone="warning">A confidential address must not be shared with other people on the case.</Banner>

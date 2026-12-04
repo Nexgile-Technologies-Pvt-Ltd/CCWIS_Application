@@ -1,5 +1,6 @@
 export * from './theme';
-export { navigationTheme, headerTitleStyle } from './navigation';
+export { navigationTheme } from './navigation';
+export { NavigationHeader } from './components/NavigationHeader';
 export { Text } from './components/Text';
 export { Icon, type IconName } from './components/Icon';
 export { Button } from './components/Button';
@@ -9,6 +10,8 @@ export { Banner } from './components/Banner';
 export { Screen, Section } from './components/Screen';
 export { ListRow, ListGroup } from './components/ListRow';
 export { Field } from './components/Field';
+export { FormSection } from './components/FormSection';
+export { DeleteDraftCard } from './components/DeleteDraftCard';
 export { DateTimeField } from './components/DateTimeField';
 export { EmptyState } from './components/EmptyState';
 export { KeyValue } from './components/KeyValue';

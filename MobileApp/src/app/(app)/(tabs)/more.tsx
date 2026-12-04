@@ -76,16 +76,20 @@ export default function MoreScreen() {
       {links.length > 0 ? (
         <Section>
           <ListGroup>
-            {links.map((l, i) => (
-              <ListRow
-                key={l.key}
-                icon={l.icon as IconName}
-                title={l.label}
-                trailing={badges.data?.[i] ? <Badge label={String(badges.data[i])} tone="info" /> : null}
-                onPress={() => router.push(l.href as Href)}
-                last={i === links.length - 1}
-              />
-            ))}
+            {links.map((l, i) => {
+              const count = badges.data?.[i] ?? 0;
+              return (
+                <ListRow
+                  key={l.key}
+                  icon={l.icon as IconName}
+                  title={l.label}
+                  trailing={count > 0 ? <Badge label={String(count)} tone="info" style={styles.count} /> : null}
+                  accessibilityLabel={l.key === 'alerts' && count > 0 ? `${l.label}, ${count} unread` : undefined}
+                  onPress={() => router.push(l.href as Href)}
+                  last={i === links.length - 1}
+                />
+              );
+            })}
           </ListGroup>
         </Section>
       ) : null}
@@ -146,6 +150,7 @@ export default function MoreScreen() {
 }
 
 const styles = StyleSheet.create({
+  count: { minWidth: space.xl, minHeight: space.xl, justifyContent: 'center', paddingHorizontal: space.xs },
   confirm: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

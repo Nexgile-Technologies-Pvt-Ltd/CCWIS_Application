@@ -38,8 +38,12 @@ export function ListRow({
           </Text>
         ))}
       </View>
-      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-      {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
+      {trailing != null || onPress ? (
+        <View style={styles.end}>
+          {trailing != null ? <View style={styles.trailing}>{trailing}</View> : null}
+          {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
+        </View>
+      ) : null}
     </View>
   );
   if (!onPress) return content;
@@ -71,6 +75,6 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   iconTile: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xxs },
-  // A long badge wraps within its share instead of squeezing the title to a few letters a line.
-  trailing: { flexShrink: 1, maxWidth: '45%', alignItems: 'flex-end' },
+  end: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '45%', flexShrink: 1 },
+  trailing: { flexShrink: 1, alignItems: 'flex-end' },
 });

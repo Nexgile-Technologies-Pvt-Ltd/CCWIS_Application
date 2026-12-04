@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -18,10 +18,10 @@ const tones: Record<Tone, { bg: string; fg: string; border: string; soft: string
 };
 
 /** A status label. Colour is never the only signal: the text says the state. */
-export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: Tone; icon?: IconName }) {
+export function Badge({ label, tone = 'neutral', icon, style }: { label: string; tone?: Tone; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const t = tones[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: t.bg, borderColor: t.soft }]}>
+    <View style={[styles.badge, { backgroundColor: t.bg, borderColor: t.soft }, style]}>
       {icon ? <Icon name={icon} size={14} color={t.fg} /> : null}
       <Text variant="caption" color={t.fg} weight="600" style={styles.label}>
         {label}

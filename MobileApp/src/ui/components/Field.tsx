@@ -13,8 +13,10 @@ export interface FieldProps extends TextInputProps {
 }
 
 /** A labelled text input; the error is tied to the field for screen readers. */
-export function Field({ label, hint, error, required, style, ref, onChangeText, onFocus, onBlur, ...rest }: FieldProps) {
+export function Field({ label, hint, error, required, multiline, style, ref, onChangeText, onFocus, onBlur, ...rest }: FieldProps) {
   const [focused, setFocused] = useState(false);
+  // Offset the thicker outline so focusing does not move the text inside the field.
+  const outlineInset = error || focused ? 1 : 0;
   return (
     <View style={styles.wrap}>
       <Text variant="label">
@@ -33,6 +35,7 @@ export function Field({ label, hint, error, required, style, ref, onChangeText, 
       ) : null}
       <TextInput
         ref={ref}
+        multiline={multiline}
         // A stable handle for device tests (e2e/maestro); a screen can pass its own testID instead.
         testID={`field-${label}`}
         accessibilityLabel={label}
@@ -42,7 +45,17 @@ export function Field({ label, hint, error, required, style, ref, onChangeText, 
         // MOB-SEC-06: no copy-out of case content. React Native has no copy-only switch, so the
         // edit menu (copy, cut, paste, share) is hidden; dictation and typing still work.
         contextMenuHidden
-        style={[styles.input, error ? styles.inputError : focused ? styles.inputFocused : null, style]}
+        style={[
+          styles.input,
+          multiline && styles.multiline,
+          {
+            borderColor: error ? colors.error : focused ? colors.primary : colors.border,
+            borderWidth: 1 + outlineInset,
+            paddingHorizontal: space.md - outlineInset,
+            paddingVertical: (multiline ? space.md : space.sm) - outlineInset,
+          },
+          style,
+        ]}
         onChangeText={(t) => {
           reportActivity();
           onChangeText?.(t);
@@ -67,15 +80,9 @@ const styles = StyleSheet.create({
     ...typo.body,
     includeFontPadding: false,
     minHeight: MIN_TOUCH,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     color: colors.text,
   },
-  // Two-point outlines keep the text where it was by giving up one point of padding.
-  inputFocused: { borderColor: colors.primary, borderWidth: 2, paddingHorizontal: space.md - 1, paddingVertical: space.sm - 1 },
-  inputError: { borderColor: colors.error, borderWidth: 2, paddingHorizontal: space.md - 1, paddingVertical: space.sm - 1 },
+  multiline: { minHeight: MIN_TOUCH * 2, textAlignVertical: 'top' },
 });

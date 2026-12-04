@@ -93,7 +93,7 @@ export default function CasesScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 180 },
   split: { flex: 1, flexDirection: 'row' },
   left: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.borderLight },

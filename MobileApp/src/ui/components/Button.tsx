@@ -29,6 +29,7 @@ const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pres
 export function Button({ label, kind = 'primary', icon, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
   const p = palette[kind];
   const off = disabled || busy;
+  const leading = busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={20} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -46,8 +47,8 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
       {...rest}
     >
       <View style={styles.row}>
-        {busy ? <ActivityIndicator color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={20} /> : null}
-        <Text variant="label" color={p.fg} numberOfLines={2} center style={styles.label}>
+        {leading ? <View style={styles.leading}>{leading}</View> : null}
+        <Text variant="label" color={p.fg} center style={styles.label}>
           {label}
         </Text>
       </View>
@@ -58,14 +59,16 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
 const styles = StyleSheet.create({
   base: {
     minHeight: MIN_TOUCH,
-    paddingHorizontal: space.lg,
+    maxWidth: '100%',
+    paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   block: { alignSelf: 'stretch' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { letterSpacing: 0.1, flexShrink: 1 },
+  row: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  label: { flexShrink: 1 },
 });

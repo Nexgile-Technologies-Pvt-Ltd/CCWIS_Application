@@ -60,4 +60,4 @@ export function DictationButton({
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: space.xs, alignItems: 'flex-start' } });
+const styles = StyleSheet.create({ wrap: { maxWidth: '100%', gap: space.xs, alignItems: 'flex-start' } });

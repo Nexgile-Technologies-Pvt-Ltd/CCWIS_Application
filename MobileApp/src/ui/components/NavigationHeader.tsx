@@ -1,0 +1,45 @@
+import { I18nManager, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { colors, MIN_TOUCH, radius, space } from '../theme';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+/** The sync bar above the navigators already covers the top safe area. */
+export function NavigationHeader({ title, onBack }: { title: string; onBack?: () => void }) {
+  return (
+    <SafeAreaView edges={['left', 'right']} style={styles.surface}>
+      <View style={[styles.row, !onBack && styles.withoutBack]}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            onPress={onBack}
+            style={({ pressed }) => [styles.back, pressed && styles.pressed]}
+          >
+            <Icon name={I18nManager.isRTL ? 'arrow-right' : 'arrow-left'} color={colors.primary} size={24} />
+          </Pressable>
+        ) : null}
+        <Text variant="heading" accessibilityRole="header" numberOfLines={2} style={styles.title}>
+          {title}
+        </Text>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  surface: { backgroundColor: colors.surface, borderBottomColor: colors.divider, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: {
+    minHeight: MIN_TOUCH + space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingStart: space.xs,
+    paddingEnd: space.lg,
+    paddingVertical: space.xs,
+  },
+  withoutBack: { paddingStart: space.lg },
+  back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  pressed: { backgroundColor: colors.primaryLight },
+  title: { flex: 1 },
+});
