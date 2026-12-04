@@ -69,22 +69,52 @@ else
   echo "Could not find the Files app's local storage; the photo flow will fail." >&2
 fi
 
-xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$OUT/recordVideo.log" 2>&1 &
-RECORDER=$!
-sleep 2
+# Settings opened and closed once, so the simulator has finished starting its system apps before
+# Maestro's driver starts.
+xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
+sleep 5
+xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
 
-# On a slow runner (this simulator once took 6 minutes to boot) Maestro's iOS driver (XCTest) can
-# need more than the default 2 minutes to start.
-export MAESTRO_DRIVER_STARTUP_TIMEOUT=360000
+RECORDER=
+start_recording() {
+  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$OUT/recordVideo.log" 2>&1 &
+  RECORDER=$!
+  sleep 2
+}
+stop_recording() {
+  kill -INT "$RECORDER" 2>/dev/null || true
+  wait "$RECORDER" 2>/dev/null || true
+}
 
-maestro --device "$UDID" test maestro/ \
-  --format junit --output "$OUT/report.xml" \
-  --test-output-dir "$OUT/maestro" \
-  --debug-output "$OUT/maestro-debug" \
-  -e SERVER_URL=http://localhost:4400
+# Maestro's iOS driver (an XCTest runner started with xcodebuild) normally starts in under a minute.
+# On a slow runner (this simulator once took 8 minutes to boot) it can also never start: xcodebuild
+# waits and the test runner is never launched. Waiting longer did not help, so after 5 minutes the
+# simulator is restarted and Maestro tries once more.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
+
+run_flows() {
+  maestro --device "$UDID" test maestro/ \
+    --format junit --output "$OUT/report.xml" \
+    --test-output-dir "$OUT/maestro" \
+    --debug-output "$OUT/maestro-debug" \
+    -e SERVER_URL=http://localhost:4400
+}
+
+start_recording
+run_flows
 STATUS=$?
+if [ ! -s "$OUT/report.xml" ]; then
+  echo "::warning::Maestro's iOS driver did not start. Restarting the simulator and trying once more."
+  stop_recording
+  pkill -f maestro-driver-ios || true
+  xcrun simctl shutdown "$UDID" || true
+  xcrun simctl boot "$UDID" || true
+  xcrun simctl bootstatus "$UDID" -b || exit 1
+  start_recording
+  run_flows
+  STATUS=$?
+fi
 
-kill -INT "$RECORDER" 2>/dev/null || true
-wait "$RECORDER" 2>/dev/null || true
-xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
+stop_recording
+xcrun simctl spawn "$UDID" log show --last 90m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
 exit $STATUS
