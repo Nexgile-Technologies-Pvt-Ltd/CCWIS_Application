@@ -61,7 +61,7 @@ tags:
 - tapOn:
     id: "field-Width \\(cm\\)"
 - inputText: "1.5"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - runFlow:
     file: ../subflows/scroll-to-field.yaml
     env:
@@ -69,7 +69,7 @@ tags:
 - tapOn:
     id: "field-What you saw"
 - inputText: "Oval bruise, purple and yellow."
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - takeScreenshot: 03-mark-details
 - runFlow: ../subflows/back.yaml
 - extendedWaitUntil:

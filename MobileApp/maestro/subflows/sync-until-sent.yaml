@@ -5,7 +5,7 @@ appId: org.example.ccwisfield
     file: open-tab.yaml
     env:
       TAB: Sync
-      SHOWS: Last sync
+      SHOWS: "Last sync.*"
 - tapOn: "Sync now"
 - extendedWaitUntil:
     visible: "Waiting to send \\(0\\)"

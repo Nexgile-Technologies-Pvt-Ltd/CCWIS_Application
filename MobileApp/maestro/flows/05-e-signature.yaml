@@ -28,11 +28,14 @@ tags:
 - extendedWaitUntil:
     visible: "How the signer was identified.*"
     timeout: 20000
+# The form slides in; a tap before it stops lands on the wrong choice.
+- waitForAnimationToEnd:
+    timeout: 5000
 - tapOn: "Photo identification"
 - tapOn:
     id: "field-Signer types their name"
 - inputText: "Grace Okafor"
-- hideKeyboard
+- runFlow: ../subflows/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       text: "Drawn signature"

@@ -14,8 +14,14 @@ appId: org.example.ccwisfield
 - extendedWaitUntil:
     visible: "bedroom-photo.*"
     timeout: 30000
+# The folder slides in; a tap before it stops can miss. Choosing the file closes the picker.
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: 04-ios-file-picker
-- tapOn: "bedroom-photo.*"
-- tapOn:
-    text: "Open|Done"
-    optional: true
+- retry:
+    maxRetries: 2
+    commands:
+      - tapOn: "bedroom-photo"
+      - extendedWaitUntil:
+          notVisible: "On My iPhone"
+          timeout: 15000
