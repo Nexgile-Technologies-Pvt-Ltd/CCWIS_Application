@@ -20,12 +20,10 @@ tags:
     file: ../subflows/fill-visit.yaml
     env:
       NOTES: "Bruise seen on Mia's upper arm. Body diagram recorded by the device test."
-- scrollUntilVisible:
-    element:
-      text: "Body diagram"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Body diagram"
 - tapOn: "Body diagram"
 - extendedWaitUntil:
     visible: "Start a body diagram for Mia Calder.*"
@@ -48,19 +46,15 @@ tags:
 - extendedWaitUntil:
     visible: "Choose at least one injury type."
     timeout: 15000
-- scrollUntilVisible:
-    element:
-      text: "Bruise"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Bruise"
 - tapOn: "Bruise"
-- scrollUntilVisible:
-    element:
-      id: "field-Length \\(cm\\)"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to-field.yaml
+    env:
+      ID: "field-Length \\(cm\\)"
 - tapOn:
     id: "field-Length \\(cm\\)"
 - inputText: "3"
@@ -68,12 +62,10 @@ tags:
     id: "field-Width \\(cm\\)"
 - inputText: "1.5"
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "field-What you saw"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to-field.yaml
+    env:
+      ID: "field-What you saw"
 - tapOn:
     id: "field-What you saw"
 - inputText: "Oval bruise, purple and yellow."
@@ -92,6 +84,8 @@ tags:
       text: "Submit"
     direction: DOWN
     timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: "Submit"
 - extendedWaitUntil:
     visible: "Submitted. It will send when CCWIS is reachable.|In CCWIS.*|Sending to CCWIS"

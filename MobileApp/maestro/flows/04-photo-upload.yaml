@@ -15,12 +15,10 @@ tags:
     file: ../subflows/open-case.yaml
     env:
       CASE: SVC-2026-7303
-- scrollUntilVisible:
-    element:
-      text: "Photos and files"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Photos and files"
 - tapOn: "Photos and files"
 - extendedWaitUntil:
     visible: "Take a photo"

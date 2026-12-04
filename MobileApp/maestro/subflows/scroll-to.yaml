@@ -1,0 +1,27 @@
+# Scrolls down until the text TEXT is on screen and the screen has stopped moving, so the
+# tap that follows lands on it. Android brings it towards the middle. On iOS a scroll keeps going
+# after the swipe ends; asking for the middle there carried elements on up under the navigation bar,
+# where a tap hits the bar, so iOS stops as soon as it is fully in view and lets the scroll run out.
+appId: org.example.ccwisfield
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TEXT}
+          direction: DOWN
+          timeout: 20000
+          centerElement: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: ${TEXT}
+          direction: DOWN
+          timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000

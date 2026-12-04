@@ -9,7 +9,8 @@
 //   device-status             Sets CCWIS_USER's devices to DEVICE_STATUS (active, revoked or wipe).
 //   mark                      Remembers "now", so expect-audit only counts what the app sends after it.
 //   expect-audit              Fails unless CCWIS recorded COMMAND (for example contact.record) after mark.
-//   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS.
+//   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS
+//                             within about 30 seconds (the app registers it in the background).
 
 var base = (typeof SERVER_URL !== 'undefined' && SERVER_URL ? SERVER_URL : 'http://localhost:4400') + '/__fake';
 
@@ -82,9 +83,10 @@ if (action === 'offline' || action === 'online') {
 } else if (action === 'expect-device') {
   var who = arg('CCWIS_USER', 'worker1');
   var want = arg('DEVICE_STATUS', 'active');
-  var found = devicesOf(who).filter(function (d) {
-    return d.status === want;
-  });
+  // The server holds each request up to 8 seconds until there is such a device.
+  var query = '/devices?user=' + encodeURIComponent(who) + '&status=' + encodeURIComponent(want) + '&waitMs=8000';
+  var found = [];
+  for (var i = 0; i < 4 && !found.length; i++) found = call('GET', query).devices;
   if (!found.length) throw new Error('No ' + want + ' device registered for ' + who);
   console.log(who + ' has ' + found.length + ' ' + want + ' device(s): ' + found[0].platform);
 } else {

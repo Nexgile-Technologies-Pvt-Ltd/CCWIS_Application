@@ -15,12 +15,10 @@ tags:
     file: ../subflows/open-case.yaml
     env:
       CASE: SVC-2026-7303
-- scrollUntilVisible:
-    element:
-      text: "Signatures"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Signatures"
 - tapOn: "Signatures"
 - extendedWaitUntil:
     visible: "Family service agreement"
@@ -46,12 +44,10 @@ tags:
     optional: true
 # The pad itself (its label ends "Signature pad. Draw the signature with a finger."), not the
 # heading above it that starts with the same words.
-- scrollUntilVisible:
-    element:
-      text: ".*Signature pad.*"
-    direction: DOWN
-    timeout: 15000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: ".*Signature pad.*"
 # Draw the signature with a finger (two strokes).
 - swipe:
     from:
@@ -65,18 +61,18 @@ tags:
     duration: 400
 - takeScreenshot: 05-signature-drawn
 - tapOn: "Use this signature"
-- scrollUntilVisible:
-    element:
-      text: "Grace Okafor confirms they have read the document.*"
-    direction: DOWN
-    timeout: 15000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Grace Okafor confirms they have read the document.*"
 - tapOn: "Grace Okafor confirms they have read the document.*"
 - scrollUntilVisible:
     element:
       text: "Record the signature"
     direction: DOWN
     timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn: "Record the signature"
 - extendedWaitUntil:
     visible: "Grace Okafor has signed"
