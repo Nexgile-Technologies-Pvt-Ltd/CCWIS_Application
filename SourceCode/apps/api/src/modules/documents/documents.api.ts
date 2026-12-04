@@ -1,5 +1,7 @@
 import { type AccessLevel, eventName } from '@ccwis/contracts';
+import type { FieldCommit, FieldRecord } from '../../common/field-work.js';
 import type { ActorContext, Tx } from '../../infrastructure/unit-of-work.js';
+import type { Principal } from '../platform/platform.api.js';
 import { type PersonMergeHandler, repointHandler } from '../../common/person-repoint.js';
 
 /** Public contract of the `documents` module (engineering-standard §6.6; data model `document`). */
@@ -80,7 +82,7 @@ export interface UploadRequest {
   readonly subjectType: string;
   readonly subjectId: string;
   readonly title: string;
-  readonly contentType: (typeof ALLOWED_CONTENT_TYPES)[number];
+  readonly contentType: (typeof ALLOWED_CONTENT_TYPES)[number] | (typeof FIELD_MEDIA_TYPES)[number];
   readonly sizeBytes: number;
   readonly indexFields?: Record<string, unknown> | undefined;
 }
@@ -113,6 +115,17 @@ export interface FieldDocuments {
     documentId: string,
   ): Promise<{ uploadUrl: string; expiresInSeconds: number }>;
   complete(actor: ActorContext, documentId: string, expectedSha256: string): Promise<CompletedUpload>;
+  /**
+   * C20 (MOB-ATT-07): marks, a label and a comment beside a completed photo, which never changes;
+   * the annotation id is the device's. `commit` records the device command in the same transaction.
+   */
+  annotate(
+    actor: ActorContext,
+    principal: Principal,
+    annotationId: string,
+    payload: unknown,
+    commit: FieldCommit,
+  ): Promise<FieldRecord>;
 }
 export const FIELD_DOCUMENTS = Symbol('FIELD_DOCUMENTS');
 
@@ -141,6 +154,13 @@ export const ALLOWED_CONTENT_TYPES = [
 ] as const;
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+/**
+ * C7 (CCWIS Field mobile app, MOB-ATT-01, MOB-ATT-02, MOB-VIS-08): the video and audio the app
+ * records, accepted from the app's uploads within MAX_UPLOAD_BYTES (the app records 720p video up to
+ * that size). ClamAV scans them before download, as any file.
+ */
+export const FIELD_MEDIA_TYPES = ['video/mp4', 'video/quicktime', 'audio/mp4'] as const;
 
 /** A document's facts for other modules (increment 68): e-signature binds to the hash. */
 export interface DocumentFacts {

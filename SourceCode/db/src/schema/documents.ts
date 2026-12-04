@@ -84,6 +84,32 @@ export const document = documents
   .enableRLS();
 
 /**
+ * C20 (CCWIS Field mobile app, MOB-ATT-07): marks, a label and a comment drawn on a photo, kept
+ * beside the original file, which never changes. The id is the one the app made; a later save of
+ * the same annotation replaces its marks and raises its version. Marks are fractions (0 to 1) of
+ * the photo's width and height: `{ kind: path | arrow | ellipse, … }` (API contract §9).
+ */
+export const documentAnnotation = documents
+  .table(
+    'document_annotation',
+    {
+      ...standardColumns,
+      agencyId: agencyIdColumn().references(() => agency.id),
+      documentId: uuid('document_id')
+        .notNull()
+        .references(() => document.id),
+      shapes: jsonb('shapes').notNull().default([]),
+      label: text('label'),
+      comment: text('comment'),
+    },
+    (t) => [
+      index('document_annotation_document_idx').on(t.documentId),
+      tenantIsolation('document_annotation'),
+    ],
+  )
+  .enableRLS();
+
+/**
  * Increment 161: every version of a document's file. Version 1 is the first upload; a new version
  * supersedes the one before and never replaces it: each keeps its own object, hash and scan, and an
  * e-signature envelope keeps pointing at the version (hash) it was made for. The document row

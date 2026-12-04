@@ -79,7 +79,7 @@ registerCommand('file.attach', (ctx, env, c) => {
 });
 
 /**
- * file.annotate (MOB-ATT-07; server change C20, not in CCWIS yet): marks, a label and a comment kept
+ * file.annotate (MOB-ATT-07; server change C20, CCWIS documents.document_annotation): marks, a label and a comment kept
  * beside a completed photo, which never changes. The annotation's id is the command's recordId.
  */
 export interface StandInAnnotation {

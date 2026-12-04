@@ -1485,6 +1485,13 @@
       "when": 1796376303335,
       "tag": "0225_mobile_body_diagram",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796383743788,
+      "tag": "0226_document_annotation",
+      "breakpoints": true
     }
   ]
 }

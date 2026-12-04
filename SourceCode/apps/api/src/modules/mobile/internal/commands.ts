@@ -9,8 +9,10 @@ import { capabilitiesOf } from '../../authz/authz.api.js';
 import {
   ALLOWED_CONTENT_TYPES,
   FIELD_DOCUMENTS,
+  FIELD_MEDIA_TYPES,
   type FieldDocuments,
   MAX_UPLOAD_BYTES,
+  type UploadRequest,
 } from '../../documents/documents.api.js';
 import { ESIGN_FIELD, type FieldSignatures } from '../../esign/esign.api.js';
 import type { Principal } from '../../platform/platform.api.js';
@@ -31,6 +33,10 @@ import {
 import { BodyDiagrams } from './body-diagrams.js';
 import { assertPermitted } from './command-permissions.js';
 import { WorkerSafety } from './safety.js';
+
+/** C7: what the app may attach (the web's types, and the video and audio it records). */
+const FIELD_TYPES: readonly string[] = [...ALLOWED_CONTENT_TYPES, ...FIELD_MEDIA_TYPES];
+const TYPES_ACCEPTED = 'Attach a PDF, JPEG, PNG or DOCX file, an MP4 or MOV video, or M4A audio.';
 
 /**
  * POST /mobile/commands (technical documentation §6.2–§6.5, §12.1; API contract §8). Each command
@@ -161,7 +167,10 @@ export class CommandRunner {
       const again = (await this.ledgered(actor, [env.commandId])).get(env.commandId);
       if (again?.payloadHash === hash)
         return { ...(again.response as CommandResult), commandId: env.commandId, result: 'duplicate' };
-      return this.failed(actor, env.commandId, e);
+      const failed = this.failed(actor, env.commandId, e);
+      // C17: the agency's rules may ask an administrator to review the conflict.
+      if (failed.result === 'conflict') await this.exceptions.conflicted(actor, deviceId, env);
+      return failed;
     }
   }
 
@@ -179,6 +188,7 @@ export class CommandRunner {
       'location.track',
       'file.attach',
       'file.complete',
+      'file.annotate',
       'record.viewed',
       'ui.event',
     ].includes(type);
@@ -237,6 +247,11 @@ export class CommandRunner {
         return this.attach(actor, principal, env, commit);
       case 'file.complete':
         return this.complete(actor, env, commit);
+      // C20: marks beside a completed photo; recordId is the annotation's id.
+      case 'file.annotate': {
+        const { recordId } = target(env, 'annotation');
+        return this.documents.annotate(actor, principal, recordId, env.payload, commit);
+      }
       case 'record.viewed':
       case 'ui.event':
         return this.auditEvent(actor, env, commit);
@@ -253,9 +268,9 @@ export class CommandRunner {
     commit: FieldCommit,
   ): Promise<FieldRecord> {
     const p = parseOrRefuse(FileAttach, env.payload, 'The file details are not complete.');
-    if (!(ALLOWED_CONTENT_TYPES as readonly string[]).includes(p.contentType))
+    if (!FIELD_TYPES.includes(p.contentType))
       throw new ValidationError('This kind of file cannot be attached.', [
-        { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: 'Attach a PDF, JPEG, PNG or DOCX file.' },
+        { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: TYPES_ACCEPTED },
       ]);
     if (p.sizeBytes > MAX_UPLOAD_BYTES)
       throw new ValidationError('The file is too large.', [
@@ -275,7 +290,7 @@ export class CommandRunner {
         subjectType: p.subjectType,
         subjectId: p.subjectId,
         title: p.title,
-        contentType: p.contentType as (typeof ALLOWED_CONTENT_TYPES)[number],
+        contentType: p.contentType as UploadRequest['contentType'],
         sizeBytes: p.sizeBytes,
         indexFields: p.indexFields,
       },

@@ -1,6 +1,8 @@
 import { ForbiddenError } from '@ccwis/contracts';
 import { Injectable } from '@nestjs/common';
+import type { FieldCommit, FieldRecord } from '../../../common/field-work.js';
 import type { ActorContext } from '../../../infrastructure/unit-of-work.js';
+import type { Principal } from '../../platform/platform.api.js';
 import type {
   CompletedUpload,
   FieldDocuments,
@@ -8,6 +10,7 @@ import type {
   UploadRequest,
   UploadTicket,
 } from '../documents.api.js';
+import { DocumentAnnotations } from './document-annotations.js';
 import { DocumentPipeline } from './document-pipeline.js';
 import { DocumentUploads } from './document-uploads.js';
 import { canUseCategory } from './subject-access.js';
@@ -18,6 +21,7 @@ export class FieldDocumentsService implements FieldDocuments {
   constructor(
     private readonly uploads: DocumentUploads,
     private readonly pipeline: DocumentPipeline,
+    private readonly annotations: DocumentAnnotations,
   ) {}
 
   requestUpload(
@@ -39,5 +43,15 @@ export class FieldDocumentsService implements FieldDocuments {
   async complete(actor: ActorContext, documentId: string, expectedSha256: string): Promise<CompletedUpload> {
     const done = await this.pipeline.complete(actor, documentId, expectedSha256);
     return { ...done, scanStatus: String(done.scanStatus) };
+  }
+
+  annotate(
+    actor: ActorContext,
+    principal: Principal,
+    annotationId: string,
+    payload: unknown,
+    commit: FieldCommit,
+  ): Promise<FieldRecord> {
+    return this.annotations.annotate(actor, principal, annotationId, payload, commit);
   }
 }

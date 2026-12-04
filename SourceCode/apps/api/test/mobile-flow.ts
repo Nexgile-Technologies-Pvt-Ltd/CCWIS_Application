@@ -2,6 +2,7 @@ import { uuidv7 } from '@ccwis/db';
 import { ROLE_GRANTS } from '@ccwis/model';
 import request from 'supertest';
 import { expect } from 'vitest';
+import { ADMIN_GRANTS } from './config-override.js';
 import { screenedInNeglectReport } from './removal-flow.js';
 import { noteFields, startTenant, type SyntheticUser, type TestTenant } from './support.js';
 
@@ -101,6 +102,8 @@ export function mobileWorld() {
           ['platform.session.read', 'read'],
           ['mobile.device.manage', 'use'],
         ],
+        // Two configuration administrators change the agency's mobile rules (maker and checker).
+        config: ADMIN_GRANTS,
       },
       {
         intakeWorker: ['intake'],
@@ -111,6 +114,8 @@ export function mobileWorld() {
         appOnly: ['appOnly'],
         director: ['director'],
         admin: ['deviceAdmin'],
+        configOne: ['config'],
+        configTwo: ['config'],
       },
       {
         productDefaults: true,

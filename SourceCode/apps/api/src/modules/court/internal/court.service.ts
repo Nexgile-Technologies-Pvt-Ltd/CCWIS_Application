@@ -12,6 +12,7 @@ import { COURT_EVENTS } from '../court.api.js';
 import { assertCanRecord, fieldError } from './court.access.js';
 import { lockedByTpr } from './court-tpr-lock.js';
 import { continueHearing } from './court-continuance.js';
+import { recordHearing } from './hearing-changed.js';
 import { CourtTimers } from './court.timers.js';
 import { CourtOrderListenerRegistry } from './court-order-listeners.js';
 import { type PetitionDetails, petitionChildren, petitionDetails } from './court-petition.js';
@@ -209,7 +210,7 @@ export class CourtService {
           .where(and(eq(hearing.id, hearingId), eq(hearing.version, row.version)))
           .returning();
         if (!kept) throw new ConcurrencyConflictError('Someone else changed this hearing. Reload it.');
-        await this.record(tx, row.caseId, 'court.hearing-updated', { hearingId, type: row.type });
+        await recordHearing(tx, this.codes, row, 'updated');
         return kept;
       }
       // Increment 185 (ADP-10 follow-up): the date the hearing was held, not the day it was recorded;
@@ -273,7 +274,7 @@ export class CourtService {
         await this.timers.hearingHeld(tx, ctx, action.childPersonId, row.type, heldAt);
         await tx.publish({ name: COURT_EVENTS.hearingHeld, aggregateId: row.caseId, payload: { hearingId } });
       }
-      await this.record(tx, row.caseId, `court.hearing-${input.status}`, { hearingId, type: row.type });
+      await recordHearing(tx, this.codes, row, input.status);
       if (input.status === 'continued' && input.continuedTo)
         await continueHearing(tx, this.defs, row, input.continuedTo);
       // Increment 177 (MAP r667-670): the next hearing is scheduled on the same petition.

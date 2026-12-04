@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { uuidv7 } from '@ccwis/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { overrideRule } from './config-override.js';
 import { mobileWorld, type MobileTenant } from './mobile-flow.js';
 import { noteFields, tenantQuery } from './support.js';
 
@@ -63,6 +64,7 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
       );
       const [c] = await commands([complete]);
       expect(c).toMatchObject({ result: 'applied', record: { documentId: attach.recordId, sha256 } });
+      s['pdf'] = attach.recordId;
       // A second completion (its answer was lost and the device made a new command): done, not an error.
       const [again] = await commands([{ ...complete, commandId: uuidv7() }]);
       expect(again).toMatchObject({ result: 'applied', record: { sha256 } });
@@ -71,16 +73,156 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
         .post(`/api/v1/mobile/files/${attach.recordId}/upload-url`)
         .set(await phone())
         .expect(422);
-      // Video waits for C7.
+      // C7: the video and audio the app records are accepted; other types are not.
       const [video] = await commands([
         envelope('file.attach', { ...attach.payload, contentType: 'video/mp4', fileName: 'syn.mp4' }),
       ]);
-      expect(video).toMatchObject({ result: 'rejected', error: { code: 'VALIDATION_FAILED' } });
+      expect(video, JSON.stringify(video)).toMatchObject({
+        result: 'applied',
+        record: { uploadUrl: expect.any(String) },
+      });
+      const [audio] = await commands([
+        envelope('file.attach', { ...attach.payload, contentType: 'audio/mp4', fileName: 'syn.m4a' }),
+      ]);
+      expect(audio).toMatchObject({ result: 'applied' });
+      const [webm] = await commands([
+        envelope('file.attach', { ...attach.payload, contentType: 'video/webm', fileName: 'syn.webm' }),
+      ]);
+      expect(webm).toMatchObject({ result: 'rejected', error: { details: [{ code: 'UNSUPPORTED_TYPE' }] } });
     },
   );
 
+  it.skipIf(!s3)('file.annotate (C20): marks beside a completed photo; the photo never changes', async () => {
+    const bytes = Buffer.from('SYN synthetic photo bytes');
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const attach = envelope('file.attach', {
+      subjectType: 'investigation.contact',
+      subjectId: s['note'],
+      category: 'case-records',
+      title: 'SYN porch photo',
+      fileName: 'syn-porch.png',
+      contentType: 'image/png',
+      sizeBytes: bytes.length,
+      sha256,
+    });
+    const [a] = await commands([attach]);
+    const photo = attach.recordId;
+    const marks = {
+      documentId: photo,
+      shapes: [{ kind: 'arrow', from: [0.1, 0.2], to: [0.5, 0.5], colour: '#d83933', width: 0.01 }],
+      label: 'SYN broken step',
+      comment: 'SYN the front step is broken.',
+    };
+    const annotate = (payload: unknown, recordId = uuidv7()) =>
+      commands([envelope('file.annotate', payload, { recordId })]);
+    // Not uploaded yet.
+    const [early] = await annotate(marks);
+    expect(early).toMatchObject({ result: 'rejected', error: { details: [{ code: 'NOT_UPLOADED' }] } });
+    await fetch(String(a!.record!['uploadUrl']), {
+      method: 'PUT',
+      headers: { 'content-type': 'image/png', 'content-length': String(bytes.length) },
+      body: bytes,
+    });
+    await commands([
+      envelope('file.complete', { documentId: photo }, { recordId: photo, dependsOn: [attach.commandId] }),
+    ]);
+    const id = uuidv7();
+    const [first] = await annotate(marks, id);
+    expect(first, JSON.stringify(first)).toMatchObject({
+      result: 'applied',
+      record: { id, version: 0, documentId: photo },
+    });
+    // Saving it again replaces the marks and raises the version.
+    const [second] = await annotate({ ...marks, shapes: [], label: null }, id);
+    expect(second).toMatchObject({ result: 'applied', record: { id, version: 1 } });
+    const rows = await tenantQuery<{ shapes: unknown[]; label: string | null; comment: string }>(
+      t.pool,
+      t.agencyId,
+      'select shapes, label, comment from documents.document_annotation where document_id = $1',
+      [photo],
+    );
+    expect(rows).toEqual([{ shapes: [], label: null, comment: 'SYN the front step is broken.' }]);
+    const [doc] = await tenantQuery<{ sha256: string; version: number }>(
+      t.pool,
+      t.agencyId,
+      'select sha256, version from documents.document where id = $1',
+      [photo],
+    );
+    expect(doc!.sha256).toBe(sha256);
+    // Marks that are not fractions of the photo, and a file that is not a photo, are refused.
+    const [outside] = await annotate({ ...marks, shapes: [{ ...marks.shapes[0], to: [1.5, 0.5] }] });
+    expect(outside).toMatchObject({ result: 'rejected', error: { code: 'VALIDATION_FAILED' } });
+    const [pdf] = await annotate({ ...marks, documentId: s['pdf'] });
+    expect(pdf).toMatchObject({ result: 'rejected', error: { details: [{ code: 'NOT_A_PHOTO' }] } });
+  });
+
+  it('C17: a conflict the agency rules send to an administrator waits in the exception queue', async () => {
+    const [note] = await commands([envelope('contact.record', cpsNote('SYN: first copy.'))]);
+    const id = String(note!.record!['id']);
+    const update = (baseVersion: number) =>
+      envelope('contact.update', cpsNote('SYN: corrected copy.'), { recordId: id, baseVersion });
+    await commands([update(0)]);
+    const queued = async (commandId: string) =>
+      tenantQuery<{ reason: string }>(
+        t.pool,
+        t.agencyId,
+        'SELECT reason FROM mobile.sync_exception WHERE command_id = $1',
+        [commandId],
+      );
+    const alerts = async () =>
+      (
+        await api()
+          .get('/api/v1/notifications?state=all')
+          .set(await as('admin'))
+          .expect(200)
+      ).body.items.filter((n: { type: string }) => n.type === 'sync-conflict');
+    // The product rule (the worker chooses): no alert.
+    const plain = update(0);
+    expect((await commands([plain]))[0]).toMatchObject({ result: 'conflict' });
+    expect(await queued(plain.commandId)).toEqual([]);
+    expect(await alerts()).toEqual([]);
+    // The agency asks an administrator to review conflicts on the narrative.
+    await overrideRule(api, as, ['configOne', 'configTwo'], {
+      key: 'mobile.conflict-rules',
+      payload: {
+        key: 'mobile.conflict-rules',
+        version: 2,
+        hitPolicy: 'FIRST',
+        inputs: ['recordType', 'field'],
+        outputs: ['action'],
+        rules: [
+          {
+            id: 'narrative',
+            when: [{ eq: 'contact' }, { eq: 'narrative' }],
+            then: { action: 'alert-admin' },
+          },
+          {
+            id: 'contact-notes',
+            when: [{ eq: 'contact' }, { any: true }],
+            then: { action: 'worker-chooses' },
+          },
+        ],
+      },
+    });
+    const flagged = update(0);
+    expect((await commands([flagged]))[0]).toMatchObject({
+      result: 'conflict',
+      error: { code: 'VERSION_CONFLICT' },
+    });
+    expect(await queued(flagged.commandId)).toEqual([{ reason: 'conflict' }]);
+    const [alert] = await alerts();
+    expect(alert).toMatchObject({
+      recordId: null,
+      subject: 'Sync conflict to review: contact note',
+      body: expect.stringContaining('waits in the mobile exception queue'),
+    });
+    // The same command sent again is not queued or announced twice.
+    await commands([flagged]);
+    expect(await alerts()).toHaveLength(1);
+  });
+
   it('commands no CCWIS service runs yet are refused, never lost', async () => {
-    const [r] = await commands([envelope('file.annotate', {})]);
+    const [r] = await commands([envelope('inspection.save', {})]);
     expect(r).toMatchObject({ result: 'rejected', error: { code: 'UNSUPPORTED_COMMAND' } });
   });
 
@@ -197,7 +339,8 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
     );
     expect(queued).toMatchObject({ reason: 'access-lost', case_id: s['investigation'] });
     expect(queued!.item_encrypted).toMatch(/^[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/);
-    expect(queued!.item_encrypted).not.toContain('SYN');
+    // Words with spaces: base64 never holds a space, while three letters can appear in it by chance.
+    expect(queued!.item_encrypted).not.toContain('written offline');
   });
 
   it('a revoked device is told at bootstrap and refused everywhere else; admins only', async () => {

@@ -7,6 +7,8 @@ export const COURT_TIMERS_TABLE = 'court.timer-durations';
 export const COURT_EVENTS = {
   petitionFiled: eventName('court', 'LegalAction', 'Filed'),
   hearingHeld: eventName('court', 'Hearing', 'Held'),
+  /** C15: a scheduled hearing's details were saved, or it was continued or cancelled (hearing-changed.ts). */
+  hearingChanged: eventName('court', 'Hearing', 'Changed'),
   orderRecorded: eventName('court', 'CourtOrder', 'Recorded'),
   custodyChanged: eventName('court', 'LegalCustody', 'Changed'),
   parentalRightsEnded: eventName('court', 'ParentalRights', 'Ended'),

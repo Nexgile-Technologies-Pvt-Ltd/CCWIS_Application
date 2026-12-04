@@ -338,8 +338,8 @@ export const ACCEPTED_CONTENT_TYPES = [
   'image/png',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
-/** Video and audio wait for server change C7; the stand-in CCWIS accepts them so the device flow can be built. */
-export const C7_CONTENT_TYPES = ['video/mp4', 'video/quicktime', 'audio/mp4', 'audio/m4a', 'audio/aac', 'audio/mpeg'];
+/** The video and audio the app records (C7; CCWIS FIELD_MEDIA_TYPES in documents.api.ts), up to the same 25 MB. */
+export const C7_CONTENT_TYPES = ['video/mp4', 'video/quicktime', 'audio/mp4'];
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const UPLOAD_URL_SECONDS = 300;
 
@@ -367,7 +367,7 @@ registerCommand('file.attach', (ctx, env) => {
   const contentType = p['contentType'] as string;
   if (![...ACCEPTED_CONTENT_TYPES, ...C7_CONTENT_TYPES].includes(contentType))
     throw new ValidationError('This kind of file cannot be attached.', [
-      { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: 'Attach a PDF, JPEG, PNG or DOCX file.' },
+      { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: 'Attach a PDF, JPEG, PNG or DOCX file, an MP4 or MOV video, or M4A audio.' },
     ]);
   const size = p['sizeBytes'] as number;
   if (size <= 0 || size > MAX_FILE_BYTES)

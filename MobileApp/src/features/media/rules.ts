@@ -21,10 +21,10 @@ export const CCWIS_CONTENT_TYPES = [
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 /**
- * Video and audio: CCWIS accepts neither today. Server change C7 adds the types and a larger limit
- * (REQUIREMENTS_TRACEABILITY MOB-ATT-03, MOB-VIS-08: Gap). The device captures them into the vault
- * and queues them like any file; CCWIS's answer decides, and a refusal keeps the file on the device
- * in Needs attention (Spec, tech §3.1 principles 4 and 5).
+ * Video and audio the app records (server change C7): CCWIS accepts these from the app
+ * (FIELD_MEDIA_TYPES in documents.api.ts) within the same 25 MB. The device captures them into the
+ * vault and queues them like any file; CCWIS's answer decides, and a refusal keeps the file on the
+ * device in Needs attention (Spec, tech §3.1 principles 4 and 5).
  */
 export const VIDEO_CONTENT_TYPES = ['video/mp4', 'video/quicktime'] as const;
 export const AUDIO_CONTENT_TYPES = ['audio/mp4'] as const;
