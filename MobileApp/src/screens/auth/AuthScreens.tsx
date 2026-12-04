@@ -146,7 +146,12 @@ export function SetPinScreen() {
       {error || state.message ? <Banner tone="error">{error ?? state.message}</Banner> : null}
       <PinPad value={step === 'choose' ? first : second} onChange={step === 'choose' ? onFirst : onSecond} disabled={state.busy} />
       {bio?.available ? (
-        <Toggle label={`Unlock with ${bio.label}`} detail="Your PIN always works too." value={useBio} onChange={setUseBio} />
+        <Toggle
+          label={`Unlock with ${bio.label}`}
+          detail="Use one method your phone offers, or enter your app PIN."
+          value={useBio}
+          onChange={setUseBio}
+        />
       ) : null}
       {state.busy ? <Text center muted>Setting up this device…</Text> : null}
     </AuthFrame>

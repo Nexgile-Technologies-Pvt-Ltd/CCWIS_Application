@@ -70,6 +70,9 @@ export class Dictation {
   private fallbackTried = false;
   private stopRequested = false;
   private error: string | null = null;
+  private foreground = true;
+  private permissionPending = false;
+  private startOnForeground: (() => void) | null = null;
   /** Session counter, so late events of an ended session are ignored. */
   private session = 0;
 
@@ -99,9 +102,26 @@ export class Dictation {
   /** Stops listening; the recognizer sends its final words before the session ends. */
   stop(): void {
     if (this.state.status === 'idle') return;
+    if (this.state.status === 'starting') {
+      this.finish();
+      return;
+    }
     this.stopRequested = true;
     this.patch({ status: 'stopping' });
     this.deps.engine.stop();
+  }
+
+  setForeground(active: boolean): void {
+    if (this.foreground === active) return;
+    this.foreground = active;
+    if (!active) {
+      // The system permission screen can briefly put the app in the background.
+      if (!this.permissionPending) this.finish();
+      return;
+    }
+    const start = this.startOnForeground;
+    this.startOnForeground = null;
+    start?.();
   }
 
   /**
@@ -113,6 +133,8 @@ export class Dictation {
     this.deliverPending();
     this.session += 1;
     this.target = null;
+    this.permissionPending = false;
+    this.startOnForeground = null;
     this.deps.engine.abort();
     this.patch({ status: 'idle', field: null, interim: '', message: DICTATION_MESSAGES.stopped });
   }
@@ -143,19 +165,37 @@ export class Dictation {
       const caps = await this.deps.engine.capabilities(lang);
       if (session !== this.session) return;
       if (!caps.available && !caps.onDevice) return this.refuse(session, DICTATION_MESSAGES.unavailable, false);
-      let onDevice = caps.onDevice;
+      const onDevice = caps.onDevice;
       if (!onDevice) {
         const connected = await this.deps.isConnected();
         if (session !== this.session) return;
         if (connected === false) return this.refuse(session, DICTATION_MESSAGES.offlineUnavailable, caps.canDownloadOffline);
       }
+      await this.requestAndLaunch(session, lang, onDevice, !onDevice && caps.canDownloadOffline);
+    } catch {
+      if (session === this.session) this.refuse(session, DICTATION_MESSAGES.couldNotStart, false);
+    }
+  }
+
+  private async requestAndLaunch(session: number, lang: string, onDevice: boolean, offerDownload: boolean): Promise<void> {
+    this.permissionPending = true;
+    try {
       const permission = await this.deps.engine.requestPermission(onDevice);
       if (session !== this.session) return;
       if (permission !== 'granted') return this.refuse(session, DICTATION_MESSAGES.needsPermission, false);
-      this.patch({ onDevice, offerDownload: !onDevice && caps.canDownloadOffline });
-      this.launch(session, lang, onDevice);
-    } catch {
-      if (session === this.session) this.refuse(session, DICTATION_MESSAGES.couldNotStart, false);
+      this.patch({ onDevice, offerDownload });
+      const start = () => {
+        if (session !== this.session) return;
+        try {
+          this.launch(session, lang, onDevice);
+        } catch {
+          this.refuse(session, DICTATION_MESSAGES.couldNotStart, false);
+        }
+      };
+      if (this.foreground) start();
+      else this.startOnForeground = start;
+    } finally {
+      if (session === this.session) this.permissionPending = false;
     }
   }
 
@@ -185,7 +225,8 @@ export class Dictation {
         },
         onError: (code, _message) => {
           if (session !== this.session) return;
-          if (code === 'aborted') return;
+          // Some Android recognizers report a client error when the user taps Stop.
+          if (code === 'aborted' || (code === 'client' && this.stopRequested)) return;
           // On-device recognition refused for this language: try the device's network recognizer once.
           if (onDevice && !this.heardAny && !this.fallbackTried && !this.stopRequested && ON_DEVICE_REFUSALS.includes(code)) {
             this.fallbackTried = true;
@@ -211,16 +252,16 @@ export class Dictation {
   }
 
   private async retryWithNetwork(session: number, lang: string): Promise<void> {
-    const connected = await this.deps.isConnected();
-    if (session !== this.session) return;
-    const caps = await this.deps.engine.capabilities(lang).catch(() => null);
-    if (session !== this.session) return;
-    if (connected === false) return this.refuse(session, DICTATION_MESSAGES.offlineUnavailable, !!caps?.canDownloadOffline);
-    const permission = await this.deps.engine.requestPermission(false);
-    if (session !== this.session) return;
-    if (permission !== 'granted') return this.refuse(session, DICTATION_MESSAGES.needsPermission, false);
-    this.patch({ onDevice: false, offerDownload: !!caps?.canDownloadOffline });
-    this.launch(session, lang, false);
+    try {
+      const connected = await this.deps.isConnected();
+      if (session !== this.session) return;
+      const caps = await this.deps.engine.capabilities(lang).catch(() => null);
+      if (session !== this.session) return;
+      if (connected === false) return this.refuse(session, DICTATION_MESSAGES.offlineUnavailable, !!caps?.canDownloadOffline);
+      await this.requestAndLaunch(session, lang, false, !!caps?.canDownloadOffline);
+    } catch {
+      this.refuse(session, DICTATION_MESSAGES.couldNotStart, false);
+    }
   }
 
   private refuse(session: number, message: string, offerDownload: boolean): void {

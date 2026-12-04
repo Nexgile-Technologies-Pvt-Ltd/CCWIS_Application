@@ -99,7 +99,7 @@ export default function MoreScreen() {
           {bio?.available ? (
             <Toggle
               label={`Unlock with ${bio.label}`}
-              detail="Your app PIN always works too."
+              detail="Use one method your phone offers, or enter your app PIN."
               value={state.biometricEnabled}
               onChange={(on) => void session.setBiometric(on)}
             />

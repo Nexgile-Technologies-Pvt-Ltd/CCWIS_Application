@@ -29,7 +29,7 @@ export function appVersion(): string {
   return Application.nativeApplicationVersion ?? '1.0.0';
 }
 
-/** Biometric hardware, enrolment and the label to show ("Face ID", "fingerprint"). */
+/** Biometric hardware, enrolment and the unlock label. */
 export async function biometricCapability(): Promise<{ available: boolean; label: string }> {
   let hardware = false;
   let enrolled = false;
@@ -44,6 +44,7 @@ export async function biometricCapability(): Promise<{ available: boolean; label
     // No biometric support: the PIN is used.
   }
   const face = types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION);
-  const label = Platform.OS === 'ios' ? (face ? 'Face ID' : 'Touch ID') : face ? 'face unlock' : 'fingerprint';
+  // Android chooses an eligible method in its system prompt.
+  const label = Platform.OS === 'ios' ? (face ? 'Face ID' : 'Touch ID') : 'fingerprint or face';
   return { available: hardware && enrolled, label };
 }

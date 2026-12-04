@@ -32,11 +32,13 @@ export function createExpoSpeechToText(): SpeechToTextEngine {
     async requestPermission(onDevice: boolean): Promise<SpeechPermission> {
       // iOS on-device recognition needs only the microphone; network recognition also needs the
       // speech-recognition permission (module README).
-      const r =
-        Platform.OS === 'ios' && onDevice
-          ? await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync()
-          : await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-      return r.granted ? 'granted' : 'denied';
+      const m = ExpoSpeechRecognitionModule;
+      const microphoneOnly = Platform.OS === 'ios' && onDevice;
+      const current = await (microphoneOnly ? m.getMicrophonePermissionsAsync() : m.getPermissionsAsync());
+      if (current.granted) return 'granted';
+      if (!current.canAskAgain) return 'denied';
+      const requested = await (microphoneOnly ? m.requestMicrophonePermissionsAsync() : m.requestPermissionsAsync());
+      return requested.granted ? 'granted' : 'denied';
     },
 
     async capabilities(lang: string): Promise<SpeechCapabilities> {
