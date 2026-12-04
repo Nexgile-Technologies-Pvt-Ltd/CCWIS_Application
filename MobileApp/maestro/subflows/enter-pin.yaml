@@ -4,6 +4,13 @@
 appId: org.example.ccwisfield
 ---
 - evalScript: "${output.pinDigits = ((typeof PIN !== 'undefined' && PIN) ? String(PIN) : '284913').split('')}"
+# The keys are off while the app finishes signing in or checks a PIN; a tap then is lost (iPhone run
+# on ce16595: six taps, five digits).
+- extendedWaitUntil:
+    visible:
+      id: pin-key-0
+      enabled: true
+    timeout: 30000
 - tapOn:
     id: pin-key-${output.pinDigits[0]}
 - tapOn:

@@ -45,7 +45,8 @@ tags:
       SHOWS: "Last sync.*"
 - tapOn: "Sync now"
 # The list of what is waiting is below the summary; the Sync tab keeps where it was scrolled, so the
-# flow goes back up to Sync now afterwards.
+# flow goes back up to the summary afterwards. Scrolling up stops when the target comes in at the top,
+# so the target is "Last sync", the summary line above Sync now (sync-until-sent looks for it).
 - runFlow:
     file: ../subflows/scroll-to.yaml
     env:
@@ -53,7 +54,7 @@ tags:
 - takeScreenshot: 02-waiting-to-send
 - scrollUntilVisible:
     element:
-      text: "Sync now"
+      text: "Last sync.*"
     direction: UP
     timeout: 20000
 # CCWIS is back: Sync now sends the note.
