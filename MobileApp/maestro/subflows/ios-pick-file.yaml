@@ -23,15 +23,31 @@ appId: org.example.ccwisfield
       - extendedWaitUntil:
           visible: "Browse|Recents|On My iPhone"
           timeout: 90000
-- tapOn:
-    text: "Browse"
-    optional: true
-- tapOn:
-    text: "On My iPhone"
-    optional: true
-- extendedWaitUntil:
-    visible: "bedroom-photo.*"
-    timeout: 30000
+# Browse, then On My iPhone. A tap while the sheet is still settling can be lost (run 44: the picker
+# took 70 s to appear, and after the tap on Browse it stayed on Recents), so each tap is repeated
+# until what it opens shows.
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: "Browse"
+          optional: true
+      - extendedWaitUntil:
+          visible: "On My iPhone"
+          timeout: 15000
+- retry:
+    maxRetries: 3
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: "On My iPhone"
+          optional: true
+      - extendedWaitUntil:
+          visible: "bedroom-photo.*"
+          timeout: 20000
 # The folder slides in; a tap before it stops can miss. Choosing the file closes the picker.
 - waitForAnimationToEnd:
     timeout: 5000
