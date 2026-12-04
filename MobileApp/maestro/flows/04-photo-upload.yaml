@@ -64,7 +64,7 @@ tags:
       - tapOn:
           id: "field-Title"
       - inputText: "Bedroom"
-      - hideKeyboard
+      - runFlow: ../subflows/hide-keyboard.yaml
       # Below the category list on a phone: scrolled into view first.
       - runFlow:
           file: ../subflows/scroll-to.yaml
@@ -78,7 +78,8 @@ tags:
 - extendedWaitUntil:
     visible: 'Files \([1-9][0-9]*\)'
     timeout: 60000
-- assertVisible: "Bedroom"
+# On iOS the file's row is one label, such as "Bedroom. Photo. In CCWIS".
+- assertVisible: "Bedroom.*"
 - takeScreenshot: 04-saved-in-app
 - runFlow: ../subflows/open-app.yaml
 - runFlow: ../subflows/sync-until-sent.yaml

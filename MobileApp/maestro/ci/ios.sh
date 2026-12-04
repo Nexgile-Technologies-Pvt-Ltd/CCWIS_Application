@@ -80,6 +80,16 @@ kill "$WARM" 2>/dev/null || true
 echo "Settings opened on the simulator after $((SECONDS - START)) s."
 sleep 5
 xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
+# Files too, so the document picker (drawn by the same system services) is quick the first time
+# flow 04 opens it: in run 21 its sheet stayed blank for more than 30 seconds.
+START=$SECONDS
+xcrun simctl launch "$UDID" com.apple.DocumentsApp > /dev/null 2>&1 &
+WARM=$!
+for _ in $(seq 60); do kill -0 "$WARM" 2>/dev/null || break; sleep 5; done
+kill "$WARM" 2>/dev/null || true
+echo "Files opened on the simulator after $((SECONDS - START)) s."
+sleep 10
+xcrun simctl terminate "$UDID" com.apple.DocumentsApp > /dev/null 2>&1 || true
 
 RECORDER=
 start_recording() {
@@ -119,6 +129,58 @@ if [ ! -s "$OUT/report.xml" ]; then
   start_recording
   run_flows
   STATUS=$?
+fi
+
+# The driver can also die during a flow ("Failed to terminate" the app when a flow restarts it, run
+# 19); every flow after that fails with DeviceUnreachableException. Those flows, and only those, run
+# once more on a restarted simulator. Their first results stay in report-first-try.xml, and the
+# report gets the second results.
+UNREACHABLE=$(python3 - "$OUT/report.xml" <<'PY2'
+import sys, xml.etree.ElementTree as ET
+try:
+    cases = ET.parse(sys.argv[1]).getroot().iter("testcase")
+except Exception:
+    sys.exit()
+for c in cases:
+    if any("DeviceUnreachableException" in (f.text or "") for f in list(c.findall("failure")) + list(c.findall("error"))):
+        print(c.get("file"))
+PY2
+)
+if [ -n "$UNREACHABLE" ]; then
+  echo "::warning::Maestro lost the iOS simulator. Running these flows again on a restarted simulator: $(echo $UNREACHABLE)"
+  stop_recording
+  mv "$OUT/ios-run.mp4" "$OUT/ios-run-first-try.mp4" 2>/dev/null || true
+  cp "$OUT/report.xml" "$OUT/report-first-try.xml"
+  pkill -f maestro-driver-ios || true
+  xcrun simctl shutdown "$UDID" || true
+  xcrun simctl boot "$UDID" || true
+  xcrun simctl bootstatus "$UDID" -b || exit 1
+  start_recording
+  # shellcheck disable=SC2086
+  maestro --device "$UDID" test $UNREACHABLE \
+    --format junit --output "$OUT/report-second-try.xml" \
+    --test-output-dir "$OUT/maestro-second-try" \
+    --debug-output "$OUT/maestro-debug-second-try" \
+    -e SERVER_URL=http://localhost:4400
+  python3 - "$OUT/report.xml" "$OUT/report-second-try.xml" <<'PY2'
+import sys, xml.etree.ElementTree as ET
+first, second = sys.argv[1], sys.argv[2]
+tree = ET.parse(first)
+try:
+    again = {c.get("name"): c for c in ET.parse(second).getroot().iter("testcase")}
+except Exception:
+    sys.exit()
+for suite in tree.getroot().iter("testsuite"):
+    cases = list(suite.findall("testcase"))
+    for i, c in enumerate(cases):
+        if c.get("name") in again:
+            suite.remove(c)
+            suite.insert(i, again[c.get("name")])
+    failed = sum(1 for c in suite.findall("testcase") if c.find("failure") is not None or c.find("error") is not None)
+    suite.set("failures", str(failed))
+tree.write(first, encoding="UTF-8", xml_declaration=True)
+PY2
+  if grep -qE "<(failure|error)\b" "$OUT/report.xml"; then STATUS=1; else STATUS=0; fi
 fi
 
 stop_recording
