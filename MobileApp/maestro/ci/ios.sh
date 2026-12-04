@@ -73,6 +73,10 @@ xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$
 RECORDER=$!
 sleep 2
 
+# On a slow runner (this simulator once took 6 minutes to boot) Maestro's iOS driver (XCTest) can
+# need more than the default 2 minutes to start.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=360000
+
 maestro --device "$UDID" test maestro/ \
   --format junit --output "$OUT/report.xml" \
   --test-output-dir "$OUT/maestro" \
