@@ -5,7 +5,7 @@ import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
-import { Badge, Banner, Button, Card, colors, DateTimeField, DeleteDraftCard, Field, FormSection, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
 import { CPS_FUTURE_SLACK_MS, richNoteToText } from '@/core/domain/contact-note-rules';
 import { useDictation, useReadAloud, useVisitForm } from '../hooks';
 import {
@@ -459,13 +459,13 @@ function SubmitBar({
       </Card>
       {isNew && !confirm ? <Button kind="quiet" icon="delete-outline" label={TEXT.discard} onPress={() => setConfirm(true)} /> : null}
       {isNew && confirm ? (
-        <DeleteDraftCard
+        <ConfirmationCard
           title="Delete this draft?"
           description="It cannot be recovered."
-          keepLabel="Keep"
-          deleteLabel="Delete"
-          onKeep={() => setConfirm(false)}
-          onDelete={async () => {
+          cancelLabel="Keep"
+          confirmLabel="Delete"
+          onCancel={() => setConfirm(false)}
+          onConfirm={async () => {
             await form.discard();
             onDiscarded?.();
           }}

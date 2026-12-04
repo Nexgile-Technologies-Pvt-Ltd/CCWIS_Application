@@ -5,7 +5,7 @@ import { ImageTooLargeError, preparePhoto, type ImageTool } from '../image';
 import { ScanTooLargeError, prepareScan } from '../pdf';
 import { MAX_UPLOAD_BYTES, PICKER_TYPES, kindForType, normaliseType, typeFromName } from '../rules';
 import { discardFile, readFile, sizeOf, takeFile } from './files';
-import { expoImageTool } from './image-tool';
+import { expoImageTool, videoPreview } from './image-tool';
 
 /**
  * From the camera, scanner, recorder or picker into the vault (MOB-ATT-01, -03, -05; MOB-VIS-08;
@@ -61,9 +61,10 @@ export async function saveVideo(ctx: MediaContext, video: { uri: string }, targe
     discardFile(video.uri);
     return { ok: false, reason: 'too-large', message: TOO_LARGE };
   }
+  const preview = await videoPreview(video.uri);
   const { bytes } = await takeFile(video.uri);
   const contentType = typeFromName(video.uri) ?? 'video/mp4';
-  const r = await storeFile(ctx, { ...target, kind: 'video', fileName: `video-${stamp()}`, contentType, bytes, facts: { durationMs } });
+  const r = await storeFile(ctx, { ...target, kind: 'video', fileName: `video-${stamp()}`, contentType, bytes, preview, facts: { durationMs } });
   return { ok: true, ...r };
 }
 
@@ -145,7 +146,8 @@ export async function pickFile(ctx: MediaContext, target: Omit<CaptureTarget, 't
     if ((asset.size ?? 0) > MAX_UPLOAD_BYTES) return { ok: false, reason: 'too-large', message: TOO_LARGE };
     const { bytes } = await readFile(asset.uri);
     if (bytes.byteLength > MAX_UPLOAD_BYTES) return { ok: false, reason: 'too-large', message: TOO_LARGE };
-    const r = await storeFile(ctx, { ...target, title, kind, fileName: asset.name, contentType: type, bytes });
+    const preview = kind === 'video' ? await videoPreview(asset.uri) : undefined;
+    const r = await storeFile(ctx, { ...target, title, kind, fileName: asset.name, contentType: type, bytes, preview });
     return { ok: true, ...r };
   } catch (e) {
     if (e instanceof ImageTooLargeError) return { ok: false, reason: 'too-large', message: TOO_LARGE };

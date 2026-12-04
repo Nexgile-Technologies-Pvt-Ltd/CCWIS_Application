@@ -26,6 +26,8 @@ it('opens a case from the briefcase with people and the intake summary', async (
   await fireEvent.press(rows[0]!);
   await settle();
   expect(await screen.findByText('Intake summary')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Check in to a visit' })).toBeTruthy();
+  expect(screen.getByText('Check in to a visit').props.numberOfLines).toBe(1);
   expect(screen.getByText(/People \(/)).toBeTruthy();
   expect(r.getPathname()).toMatch(/^\/case\/cps\//);
   expect(screen.getByRole('header', { name: 'CPS case' })).toBeTruthy();

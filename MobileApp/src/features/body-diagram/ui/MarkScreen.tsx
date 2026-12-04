@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
 import { VIEW_LABELS, type BodyMarker } from '../model';
 import { formatTime } from '../pdf';
@@ -157,23 +157,19 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
 
       {editable ? (
         confirmRemove ? (
-          <Card accent={colors.error}>
-            <Text variant="label">Remove this mark?</Text>
-            <View style={styles.row}>
-              <Button
-                kind="danger"
-                label="Remove"
-                busy={busy}
-                onPress={() =>
-                  void run(async () => {
-                    await removeMarker(s.ctx, m.id);
-                    router.back();
-                  })
-                }
-              />
-              <Button kind="secondary" label="Keep it" onPress={() => setConfirmRemove(false)} />
-            </View>
-          </Card>
+          <ConfirmationCard
+            title="Remove this mark?"
+            cancelLabel="Keep it"
+            confirmLabel="Remove"
+            busy={busy}
+            onCancel={() => setConfirmRemove(false)}
+            onConfirm={() =>
+              void run(async () => {
+                await removeMarker(s.ctx, m.id);
+                router.back();
+              })
+            }
+          />
         ) : (
           <Button kind="quiet" icon="delete-outline" label="Remove this mark" onPress={() => setConfirmRemove(true)} />
         )
@@ -463,7 +459,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   measurement: { flexBasis: 108, flexGrow: 1 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   multiline: { minHeight: 96, paddingTop: space.sm },
   choices: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },

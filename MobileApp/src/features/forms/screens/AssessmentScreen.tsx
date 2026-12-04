@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ErrorDetail, FormResponse } from '@/core/shared';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, DeleteDraftCard, EmptyState, FormSection, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, FormSection, KeyValue, Screen, Section, space, Text } from '@/ui';
 import { dateTimeText } from '@/screens/format';
 import {
   CONFLICT_MESSAGE,
@@ -207,13 +207,13 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
       {editable && record.serverVersion === null && record.origin === 'device' ? (
         <Section>
           {confirmDiscard ? (
-            <DeleteDraftCard
+            <ConfirmationCard
               title="Delete this draft from the device?"
               description="CCWIS never received it, so it cannot be recovered."
-              keepLabel="Keep it"
-              deleteLabel="Delete the draft"
-              onKeep={() => setConfirmDiscard(false)}
-              onDelete={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())}
+              cancelLabel="Keep it"
+              confirmLabel="Delete the draft"
+              onCancel={() => setConfirmDiscard(false)}
+              onConfirm={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())}
             />
           ) : (
             <Button kind="quiet" icon="delete-outline" label="Delete this draft" onPress={() => setConfirmDiscard(true)} />

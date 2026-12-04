@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ContactState } from '@/core/db/repos/contacts';
@@ -33,6 +33,7 @@ const NOTE_STATE: Record<ContactState, { label: string; tone: Tone }> = {
 export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string; embedded?: boolean }) {
   const s = useAppSession();
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const status = useSyncStatus();
   const [refreshing, setRefreshing] = useState(false);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -160,7 +161,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
                   label={a.label}
                   icon={a.icon as IconName}
                   kind={primary ? 'primary' : 'secondary'}
-                  style={primary ? styles.primaryAction : styles.action}
+                  style={primary ? styles.primaryAction : [styles.action, { flexBasis: 168 * fontScale }]}
                   onPress={() => go(a.href)}
                 />
               );
@@ -353,7 +354,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   primaryAction: { width: '100%' },
-  action: { flexBasis: '45%', flexGrow: 1, minHeight: 52 },
+  action: { flexGrow: 1, minHeight: 52 },
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
 });

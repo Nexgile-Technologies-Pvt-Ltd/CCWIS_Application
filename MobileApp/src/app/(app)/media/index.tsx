@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { routes } from '@/features/routes';
 import { documentCategories, listCaseAttachments, listOwnerAttachments, sendNow, MediaInputError, type AttachmentView } from '@/features/media/api';
@@ -24,6 +24,8 @@ export default function MediaListScreen() {
   const params = useLocalSearchParams();
   const target = parseTarget(params);
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
+  const actionStyle = [styles.action, { flexBasis: 168 * fontScale }];
   const ctx = useMediaContext();
   const status = useSyncStatus();
   const low = status?.lowBandwidth ?? false;
@@ -147,7 +149,7 @@ export default function MediaListScreen() {
           <Button
             icon="camera-outline"
             label="Take a photo"
-            style={styles.action}
+            style={actionStyle}
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'photo' }))}
             disabled={busy}
           />
@@ -155,14 +157,14 @@ export default function MediaListScreen() {
             kind="secondary"
             icon="video-outline"
             label="Record a video"
-            style={styles.action}
+            style={actionStyle}
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'video' }))}
             disabled={busy}
           />
-          <Button kind="secondary" icon="file-document-outline" label="Scan paper" style={styles.action} onPress={() => openPanel('scan')} disabled={busy} />
-          <Button kind="secondary" icon="paperclip" label="Attach a file" style={styles.action} onPress={() => openPanel('file')} disabled={busy} />
+          <Button kind="secondary" icon="file-document-outline" label="Scan paper" style={actionStyle} onPress={() => openPanel('scan')} disabled={busy} />
+          <Button kind="secondary" icon="paperclip" label="Attach a file" style={actionStyle} onPress={() => openPanel('file')} disabled={busy} />
           {AUDIO_RECORDING_ENABLED ? (
-            <Button kind="secondary" icon="microphone-outline" label="Record audio" style={styles.action} onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
+            <Button kind="secondary" icon="microphone-outline" label="Record audio" style={actionStyle} onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
           ) : null}
         </View>
       </Section>
@@ -225,7 +227,7 @@ export default function MediaListScreen() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  action: { flexBasis: '45%', flexGrow: 1, minHeight: 52 },
+  action: { flexGrow: 1, minHeight: 52 },
   privacy: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surfaceMuted },
   privacyText: { flex: 1 },
 });

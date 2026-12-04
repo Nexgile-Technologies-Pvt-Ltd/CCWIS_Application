@@ -11,7 +11,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { PdfView } from '@/features/media/viewer/PdfView';
 import { useLiveQuery } from '@/runtime/SessionProvider';
 import { recordViewed } from '@/services/audit';
-import { Banner, Button, Card, EmptyState, Icon, KeyValue, MAX_READABLE_WIDTH, Screen, Text, colors, space, useLayout } from '@/ui';
+import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, MAX_READABLE_WIDTH, Screen, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * A kept CCWIS document in the app's own viewer (MOB-BRF-03): a PDF is drawn by the locked-down
@@ -91,13 +91,16 @@ export default function KeptDocumentScreen() {
   };
 
   const removeControl = confirm ? (
-    <Banner tone="warning" title="Remove from this device?">
-      <Text variant="small">It stays in CCWIS. Keep it again when you are online.</Text>
-      <View style={styles.actions}>
-        <Button kind="danger" label="Remove" icon="delete-outline" busy={busy} onPress={() => void remove()} />
-        <Button kind="quiet" label="Keep it" onPress={() => setConfirm(false)} disabled={busy} />
-      </View>
-    </Banner>
+    <ConfirmationCard
+      title="Remove from this device?"
+      description="It stays in CCWIS. Keep it again when you are online."
+      cancelLabel="Keep it"
+      confirmLabel="Remove"
+      busy={busy}
+      cancelDisabled={busy}
+      onCancel={() => setConfirm(false)}
+      onConfirm={() => void remove()}
+    />
   ) : (
     <Button kind="quiet" icon="delete-outline" label="Remove from this device" onPress={() => setConfirm(true)} />
   );
@@ -189,7 +192,6 @@ export default function KeptDocumentScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm },
   footer: { paddingVertical: space.sm },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.xs },
   photo: { alignSelf: 'center', backgroundColor: '#000' },
   center: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   kindCard: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },

@@ -5,7 +5,7 @@ import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
-import { Badge, Banner, Button, Card, colors, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
 import { areaLabel, markerDescription, markerTitle } from '../describe';
 import { contactSubjectType, VIEW_LABELS, type BodyMarker, type BodyView } from '../model';
 import { currentOutline, getOutline, regionAt } from '../outlines';
@@ -259,24 +259,20 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
       ) : null}
       {v.canDiscard ? (
         confirmDiscard ? (
-          <Card accent={colors.error}>
-            <Text variant="label">Delete this diagram?</Text>
-            <Text variant="small">It has not been sent. Its marks are deleted from this device.</Text>
-            <View style={styles.row}>
-              <Button
-                kind="danger"
-                label="Delete"
-                busy={busy}
-                onPress={() =>
-                  void run(async () => {
-                    await discardDiagram(s.ctx, d.id);
-                    router.back();
-                  })
-                }
-              />
-              <Button kind="secondary" label="Keep it" onPress={() => setConfirmDiscard(false)} />
-            </View>
-          </Card>
+          <ConfirmationCard
+            title="Delete this diagram?"
+            description="It has not been sent. Its marks are deleted from this device."
+            cancelLabel="Keep it"
+            confirmLabel="Delete"
+            busy={busy}
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={() =>
+              void run(async () => {
+                await discardDiagram(s.ctx, d.id);
+                router.back();
+              })
+            }
+          />
         ) : (
           <Button kind="quiet" icon="delete-outline" label="Delete this diagram" onPress={() => setConfirmDiscard(true)} />
         )

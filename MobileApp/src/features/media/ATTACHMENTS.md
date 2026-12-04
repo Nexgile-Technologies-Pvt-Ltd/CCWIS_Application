@@ -119,7 +119,7 @@ Other features open the media screens only through these links; the screens live
 | `routes.caseDocuments(kind, caseId)` | The case's documents in CCWIS, each with "Keep on this device" (MOB-BRF-03). Offline, only kept documents. |
 | `routes.keptDocument(documentId)` | A kept document in the app's own viewer: PDF pages, a photo, or a Word file's details. "Remove from this device". |
 
-The case summary gets "Photos and files" and "Documents" buttons from `mediaFeature.caseActions`. Photos and previews are decrypted into memory and shown as data URIs; no plain copy is written to the file system. Video and audio have no in-app player (no player module is installed); their details and status are shown.
+The case summary gets "Photos and files" and "Documents" buttons from `mediaFeature.caseActions`. Photos and saved thumbnails are decrypted into memory and shown as data URIs. The camera review plays the temporary video in the app before the worker saves it. New videos get an encrypted thumbnail when the phone can extract a frame. Saved video and audio details show the file status.
 
 ## Kept documents and person photos (`documents.ts`; MOB-BRF-03, MOB-SUM-02)
 

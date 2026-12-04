@@ -1,28 +1,62 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { CaseCard, DueItem } from '@/services/briefcase';
-import { Badge, Card, colors, elevation, Icon, radius, space, Text, useLayout, type IconName } from '@/ui';
+import { Badge, Card, colors, elevation, Icon, layoutFor, MAX_READABLE_WIDTH, radius, space, Text, type IconName } from '@/ui';
 import { agoText, caseTypeLabel, dateText, dueText, plural } from '../format';
 
 /** Small pieces shared by My Day, Cases and the case summary. */
 
-export function StatTile({ label, value, detail, tone }: { label: string; value: number; detail?: string; tone?: 'error' | 'warning' }) {
-  const layout = useLayout();
-  const accent = tone === 'error' ? colors.error : tone === 'warning' ? colors.warning : colors.primary;
+export function StatTile({
+  label,
+  value,
+  icon,
+  detail,
+  tone,
+  summary = false,
+}: {
+  label: string;
+  value: number;
+  icon: IconName;
+  detail?: string;
+  tone?: 'error' | 'warning';
+  summary?: boolean;
+}) {
+  const { width, height, fontScale } = useWindowDimensions();
+  const { gutter, isTablet } = layoutFor(width, height);
+  const minWidth = Math.min(132 * fontScale, Math.min(width, MAX_READABLE_WIDTH) - 2 * gutter);
+  const color = tone === 'error' ? colors.errorDark : tone === 'warning' ? colors.warningDark : colors.primaryDark;
+  const tint = tone === 'error' ? colors.errorLight : tone === 'warning' ? colors.warningLight : colors.primaryLight;
+  const tileIcon = (
+    <View style={[styles.tileIcon, summary ? styles.summaryIcon : { backgroundColor: tint }]}>
+      <Icon name={icon} size={20} color={summary ? colors.white : color} />
+    </View>
+  );
+  const count = (
+    <Text variant="metric" color={summary ? colors.white : colors.ink} numberOfLines={1} adjustsFontSizeToFit style={styles.tileValue}>
+      {String(value)}
+    </Text>
+  );
   return (
     <View
-      style={[styles.tile, { flexBasis: layout.isTablet ? '18%' : '46%', borderTopColor: accent }]}
+      style={[styles.tile, summary ? styles.summaryTile : { flexBasis: isTablet ? '23%' : '45%', minWidth }]}
       accessible
       accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ''}`}
     >
-      <Text variant="metric">{String(value)}</Text>
-      <Text variant="small" muted>
-        {label}
-      </Text>
-      {detail ? (
-        <Text variant="caption" color={tone === 'error' ? colors.error : colors.textMuted}>
-          {detail}
-        </Text>
-      ) : null}
+      {summary ? (
+        <View style={styles.tileHeader}>
+          {tileIcon}
+          <Text variant="subheading" color={colors.white} style={styles.flex}>{label}</Text>
+          {count}
+        </View>
+      ) : (
+        <>
+          <View style={styles.tileHeader}>
+            {count}
+            {tileIcon}
+          </View>
+          <Text variant="label" color={colors.textMuted}>{label}</Text>
+          {detail ? <Badge label={detail} tone={tone} /> : null}
+        </>
+      )}
     </View>
   );
 }
@@ -149,15 +183,18 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderTopWidth: 3,
     padding: space.md,
-    gap: space.xxs,
-    minWidth: 140,
+    gap: space.sm,
     ...elevation.card,
   },
+  tileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  tileIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  tileValue: { flexShrink: 1, fontVariant: ['tabular-nums'] },
+  summaryTile: { flexBasis: '100%', backgroundColor: colors.primary, borderColor: colors.primary, padding: space.lg },
+  summaryIcon: { backgroundColor: 'rgba(255,255,255,0.16)' },
   due: { gap: space.sm, paddingVertical: space.xs },
   dueCard: { gap: space.md },
   dueIcon: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },

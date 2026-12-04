@@ -6,7 +6,9 @@ import { menuLinks } from '@/features/registry';
 import { biometricCapability, appVersion } from '@/platform/device';
 import { useAppSession, useLiveQuery, useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Badge, Banner, Button, Card, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
+
+const SIGN_OUT_DETAILS = 'Signing out erases all CCWIS data from this device. It is only possible when all your work has been sent.';
 
 /**
  * More: the features' own screens (approvals, alerts, safety...), security settings, lock and
@@ -117,23 +119,24 @@ export default function MoreScreen() {
       </Section>
 
       <Section title="Sign out">
-        <Card>
-          <Text variant="small" muted>
-            Signing out erases all CCWIS data from this device. It is only possible when all your work has been sent.
-          </Text>
-          {signOutMessage ? <Banner tone="warning">{signOutMessage}</Banner> : null}
-          {confirm ? (
-            <View style={styles.confirm}>
-              <Text variant="label">Sign out and erase CCWIS data from this device?</Text>
-              <View style={styles.row}>
-                <Button kind="danger" label="Sign out and erase" busy={busy} onPress={() => void signOut()} />
-                <Button kind="secondary" label="Cancel" onPress={() => setConfirm(false)} />
-              </View>
-            </View>
-          ) : (
+        {confirm ? (
+          <ConfirmationCard
+            icon="logout"
+            title="Sign out and erase CCWIS data from this device?"
+            description={SIGN_OUT_DETAILS}
+            cancelLabel="Cancel"
+            confirmLabel="Sign out and erase"
+            busy={busy}
+            onCancel={() => setConfirm(false)}
+            onConfirm={() => void signOut()}
+          />
+        ) : (
+          <Card>
+            <Text variant="small" muted>{SIGN_OUT_DETAILS}</Text>
+            {signOutMessage ? <Banner tone="warning">{signOutMessage}</Banner> : null}
             <Button kind="secondary" icon="logout" label="Sign out" onPress={() => void startSignOut()} />
-          )}
-        </Card>
+          </Card>
+        )}
       </Section>
 
       <Section title="About">
@@ -151,6 +154,4 @@ export default function MoreScreen() {
 
 const styles = StyleSheet.create({
   count: { minWidth: space.xl, minHeight: space.xl, justifyContent: 'center', paddingHorizontal: space.xs },
-  confirm: { gap: space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

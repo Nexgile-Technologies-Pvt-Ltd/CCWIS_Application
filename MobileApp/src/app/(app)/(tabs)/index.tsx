@@ -59,22 +59,25 @@ export default function MyDayScreen() {
         {f ? (
           <Section title="My figures">
             <StatGrid>
-              <StatTile label="Open cases" value={f.openCases} />
+              <StatTile label="Open cases" value={f.openCases} icon="briefcase-outline" summary />
               <StatTile
                 label="Monthly visits due"
+                icon="calendar-account-outline"
                 value={f.visitsDue}
                 detail={f.visitsOverdue ? `${f.visitsOverdue} past day 20` : undefined}
                 tone={f.visitsOverdue ? 'warning' : undefined}
               />
               <StatTile
                 label="Response timers"
+                icon="timer-outline"
                 value={f.responseOpen}
                 detail={f.responseOverdue ? `${f.responseOverdue} overdue` : undefined}
                 tone={f.responseOverdue ? 'error' : undefined}
               />
-              <StatTile label="Awaiting my approval" value={f.approvalsWaiting} />
+              <StatTile label="Awaiting my approval" value={f.approvalsWaiting} icon="clipboard-check-outline" />
               <StatTile
                 label="Waiting to send"
+                icon="cloud-upload-outline"
                 value={f.unsent}
                 detail={f.needsAttention ? `${f.needsAttention} need attention` : undefined}
                 tone={f.needsAttention ? 'error' : undefined}

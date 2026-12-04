@@ -48,7 +48,7 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
     >
       <View style={styles.row}>
         {leading ? <View style={styles.leading}>{leading}</View> : null}
-        <Text variant="label" color={p.fg} center style={styles.label}>
+        <Text variant="label" color={p.fg} center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
           {label}
         </Text>
       </View>

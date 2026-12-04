@@ -183,14 +183,16 @@ function Input({
           ) : null}
           <Modal visible={signing} animationType="slide" onRequestClose={() => setSigning(false)}>
             <Screen>
-              <SignaturePad
-                label={field.label}
-                onCancel={() => setSigning(false)}
-                onDone={(url) => {
-                  setSigning(false);
-                  set(url);
-                }}
-              />
+              <FormSection title="Draw signature">
+                <SignaturePad
+                  label={field.label}
+                  onCancel={() => setSigning(false)}
+                  onDone={(url) => {
+                    setSigning(false);
+                    set(url);
+                  }}
+                />
+              </FormSection>
             </Screen>
           </Modal>
         </View>

@@ -11,7 +11,7 @@ export { Screen, Section } from './components/Screen';
 export { ListRow, ListGroup } from './components/ListRow';
 export { Field } from './components/Field';
 export { FormSection } from './components/FormSection';
-export { DeleteDraftCard } from './components/DeleteDraftCard';
+export { ConfirmationCard } from './components/ConfirmationCard';
 export { DateTimeField } from './components/DateTimeField';
 export { EmptyState } from './components/EmptyState';
 export { KeyValue } from './components/KeyValue';
