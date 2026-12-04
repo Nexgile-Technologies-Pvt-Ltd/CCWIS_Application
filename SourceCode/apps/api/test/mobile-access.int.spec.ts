@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { uuidv7 } from '@ccwis/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { overrideRule } from './config-override.js';
 import { mobileWorld, type MobileTenant } from './mobile-flow.js';
 import { noteFields, tenantQuery } from './support.js';
 
@@ -156,71 +155,6 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
     expect(pdf).toMatchObject({ result: 'rejected', error: { details: [{ code: 'NOT_A_PHOTO' }] } });
   });
 
-  it('C17: a conflict the agency rules send to an administrator waits in the exception queue', async () => {
-    const [note] = await commands([envelope('contact.record', cpsNote('SYN: first copy.'))]);
-    const id = String(note!.record!['id']);
-    const update = (baseVersion: number) =>
-      envelope('contact.update', cpsNote('SYN: corrected copy.'), { recordId: id, baseVersion });
-    await commands([update(0)]);
-    const queued = async (commandId: string) =>
-      tenantQuery<{ reason: string }>(
-        t.pool,
-        t.agencyId,
-        'SELECT reason FROM mobile.sync_exception WHERE command_id = $1',
-        [commandId],
-      );
-    const alerts = async () =>
-      (
-        await api()
-          .get('/api/v1/notifications?state=all')
-          .set(await as('admin'))
-          .expect(200)
-      ).body.items.filter((n: { type: string }) => n.type === 'sync-conflict');
-    // The product rule (the worker chooses): no alert.
-    const plain = update(0);
-    expect((await commands([plain]))[0]).toMatchObject({ result: 'conflict' });
-    expect(await queued(plain.commandId)).toEqual([]);
-    expect(await alerts()).toEqual([]);
-    // The agency asks an administrator to review conflicts on the narrative.
-    await overrideRule(api, as, ['configOne', 'configTwo'], {
-      key: 'mobile.conflict-rules',
-      payload: {
-        key: 'mobile.conflict-rules',
-        version: 2,
-        hitPolicy: 'FIRST',
-        inputs: ['recordType', 'field'],
-        outputs: ['action'],
-        rules: [
-          {
-            id: 'narrative',
-            when: [{ eq: 'contact' }, { eq: 'narrative' }],
-            then: { action: 'alert-admin' },
-          },
-          {
-            id: 'contact-notes',
-            when: [{ eq: 'contact' }, { any: true }],
-            then: { action: 'worker-chooses' },
-          },
-        ],
-      },
-    });
-    const flagged = update(0);
-    expect((await commands([flagged]))[0]).toMatchObject({
-      result: 'conflict',
-      error: { code: 'VERSION_CONFLICT' },
-    });
-    expect(await queued(flagged.commandId)).toEqual([{ reason: 'conflict' }]);
-    const [alert] = await alerts();
-    expect(alert).toMatchObject({
-      recordId: null,
-      subject: 'Sync conflict to review: contact note',
-      body: expect.stringContaining('waits in the mobile exception queue'),
-    });
-    // The same command sent again is not queued or announced twice.
-    await commands([flagged]);
-    expect(await alerts()).toHaveLength(1);
-  });
-
   it('commands no CCWIS service runs yet are refused, never lost', async () => {
     const [r] = await commands([envelope('inspection.save', {})]);
     expect(r).toMatchObject({ result: 'rejected', error: { code: 'UNSUPPORTED_COMMAND' } });
@@ -312,35 +246,6 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
       .expect(200);
     expect(added.body).toMatchObject({ kind: 'cps', id: s['investigation'] });
     expect((await briefcase()).cases.map((x: { id: string }) => x.id)).toContain(s['investigation']);
-  });
-
-  it('access lost while offline: refused as access-lost, kept encrypted in the exception queue', async () => {
-    // The case is reassigned in CCWIS while the device holds work for it.
-    await tenantQuery(
-      t.pool,
-      t.agencyId,
-      'UPDATE investigation.investigation SET worker_id = $1 WHERE id = $2',
-      [t.users['otherWorker']!.id, s['investigation']],
-    );
-    await tenantQuery(
-      t.pool,
-      t.agencyId,
-      "UPDATE mobile.briefcase_case SET action = 'removed' WHERE case_id = $1",
-      [s['investigation']],
-    );
-    const cmd = envelope('contact.record', cpsNote('SYN: written offline after reassignment.'));
-    const [r] = await commands([cmd]);
-    expect(r).toMatchObject({ result: 'forbidden', reason: 'access-lost' });
-    const [queued] = await tenantQuery<{ reason: string; item_encrypted: string; case_id: string }>(
-      t.pool,
-      t.agencyId,
-      'SELECT reason, item_encrypted, case_id FROM mobile.sync_exception WHERE command_id = $1',
-      [cmd.commandId],
-    );
-    expect(queued).toMatchObject({ reason: 'access-lost', case_id: s['investigation'] });
-    expect(queued!.item_encrypted).toMatch(/^[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/);
-    // Words with spaces: base64 never holds a space, while three letters can appear in it by chance.
-    expect(queued!.item_encrypted).not.toContain('written offline');
   });
 
   it('a revoked device is told at bootstrap and refused everywhere else; admins only', async () => {

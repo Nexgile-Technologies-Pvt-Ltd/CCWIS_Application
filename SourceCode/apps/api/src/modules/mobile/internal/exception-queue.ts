@@ -1,6 +1,6 @@
 import { syncException } from '@ccwis/db';
 import { Inject, Injectable } from '@nestjs/common';
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { APP_CONFIG, type AppConfig } from '../../../infrastructure/app-config.js';
 import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { USER_DIRECTORY, type UserDirectory } from '../../authz/authz.api.js';
@@ -112,11 +112,25 @@ export class ExceptionQueue {
     return row.id;
   }
 
+  /** C12: the queued command as the device sent it; null without the key or the copy. */
+  read(itemEncrypted: string | null): Envelope | null {
+    const key = this.key();
+    const [iv, tag, data] = (itemEncrypted ?? '').split(':').map((p) => Buffer.from(p, 'base64'));
+    if (!key || !iv || !tag || !data) return null;
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8')) as Envelope;
+  }
+
+  private key(): Buffer | null {
+    const secret = this.appConfig.MOBILE_EXCEPTION_KEY;
+    return secret ? createHash('sha256').update(secret).digest() : null;
+  }
+
   /** AES-256-GCM with MOBILE_EXCEPTION_KEY (as vendor tax ids); null when the key is not configured. */
   private encrypt(plain: string): string | null {
-    const secret = this.appConfig.MOBILE_EXCEPTION_KEY;
-    if (!secret) return null;
-    const key = createHash('sha256').update(secret).digest();
+    const key = this.key();
+    if (!key) return null;
     const iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', key, iv);
     const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
