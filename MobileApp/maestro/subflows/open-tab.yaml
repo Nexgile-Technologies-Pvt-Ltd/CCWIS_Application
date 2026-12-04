@@ -1,6 +1,5 @@
 # Opens the tab named TAB and waits for SHOWS, text only that tab has. Just after unlocking, the
-# screen is still fading in and can ignore a tap, so the tap is tried again. On iOS a tab button
-# reads "Cases, tab, 2 of 4".
+# screen can ignore a tap while it fades in. Sync also announces its state after the tab name.
 appId: org.example.ccwisfield
 ---
 - waitForAnimationToEnd:
@@ -8,7 +7,7 @@ appId: org.example.ccwisfield
 - retry:
     maxRetries: 3
     commands:
-      - tapOn: "${TAB}(, tab.*)?"
+      - tapOn: "${TAB}(,.*)?"
       - extendedWaitUntil:
           visible: ${SHOWS}
           timeout: 8000

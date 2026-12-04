@@ -1,5 +1,5 @@
 import './mocks';
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { listCaseAssessments } from '@/features/forms/assessments/service';
 import { openApp, settle, signedIn, size } from './harness';
 
@@ -13,7 +13,9 @@ it('shows My Day with the sync state, figures, due items and cases', async () =>
   await signedIn();
   const r = await openApp('/');
   expect((await screen.findAllByText('My Day')).length).toBe(2); // title and tab
+  expect(screen.getByLabelText('My Day').props.accessibilityState.selected).toBe(true);
   expect(await screen.findByText('Online')).toBeTruthy();
+  expect(screen.getByLabelText('Sync, Online, 0 waiting to send')).toBeTruthy();
   expect(screen.getByText('My figures')).toBeTruthy();
   expect((await screen.findAllByText('Calder family')).length).toBeGreaterThan(0);
   expect(screen.getAllByText('Overdue').length).toBeGreaterThan(0);
@@ -22,6 +24,31 @@ it('shows My Day with the sync state, figures, due items and cases', async () =>
   await settle();
   expect(r.getPathname()).toMatch(/^\/case\/cps\//);
   expect(await screen.findByText('Case actions')).toBeTruthy();
+  expect(screen.queryByLabelText(/^Sync status,/)).toBeNull();
+  expect(screen.getByLabelText('My Day').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByLabelText('Cases').props.accessibilityState.selected).toBe(false);
+  await fireEvent.press(screen.getByLabelText('Sync, Online, 0 waiting to send'));
+  await settle();
+  expect(r.getPathname()).toBe('/sync');
+  expect(screen.getByLabelText('Sync, Online, 0 waiting to send').props.accessibilityState.selected).toBe(true);
+});
+
+it('shows offline work in the tab and reserves a banner for sync problems that need action', async () => {
+  const { p } = await signedIn();
+  const engine = p.session.backgroundEngine()!;
+  const original = engine.getStatus();
+  const offline = { ...original, reachability: 'offline' as const, counts: { ...original.counts, unsent: 3 } };
+  const getStatus = jest.spyOn(engine, 'getStatus').mockReturnValue(offline);
+  const r = await openApp('/');
+  expect(screen.getByLabelText('Sync, Offline, 3 waiting to send')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Offline. 3 waiting to send' })).toBeNull();
+
+  getStatus.mockReturnValue({ ...offline, counts: { ...offline.counts, attention: 1 } });
+  await act(() => engine.refreshCounts());
+  const banner = await screen.findByRole('button', { name: 'Needs attention: 1. 3 waiting to send' });
+  await fireEvent.press(banner);
+  await settle();
+  expect(r.getPathname()).toBe('/sync');
 });
 
 it('opens a case from the briefcase with people and the intake summary', async () => {
@@ -34,6 +61,11 @@ it('opens a case from the briefcase with people and the intake summary', async (
   expect(screen.getByLabelText('Read the intake summary aloud')).toBeTruthy(); // MOB-VIS-09
   expect(screen.getByText(/People \(/)).toBeTruthy();
   expect(r.getPathname()).toMatch(/^\/case\/cps\//);
+  expect(screen.getByLabelText('Cases').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByLabelText('My Day').props.accessibilityState.selected).toBe(false);
+  await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
+  await settle();
+  expect(r.getPathname()).toBe('/cases');
 });
 
 it('opens Alerts from More and announces its unread count', async () => {
@@ -54,11 +86,13 @@ it('returns a drawn signature to the assessment and keeps it when a replacement 
   const { id } = assessments.find((a) => a.template === 'shelter-care-authorization')!;
   const path = `/forms/assessments/${id}`;
   const r = await openApp(`${path}?kind=service&caseId=${caseId}`);
+  expect(screen.queryByLabelText(/^Sync status,/)).toBeNull();
 
   await fireEvent.press(await screen.findByRole('button', { name: 'Sign' }));
   await settle();
   expect(r.getPathname()).toBe(`${path}/draw-signature`);
   size(844, 390);
+  expect(screen.getByLabelText('More')).toBeTruthy();
   const pad = screen.getByLabelText(/Signature pad\. Draw the signature/);
   await fireEvent(pad, 'layout', { nativeEvent: { layout: { width: 820, height: 260 } } });
   await fireEvent(pad, 'responderGrant', {

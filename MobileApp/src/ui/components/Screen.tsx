@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Keyboard, Platform, RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { Platform, RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
 import { makeStyles, space, useColors, useLayout } from '../theme';
 import { RestorableScrollView } from './RestorableScrollView';
 import { Text } from './Text';
 
 /**
- * A scrolling screen body that fills its available width. The system font size can grow without
- * clipping (everything scrolls). The field being typed in stays
- * above the on-screen keyboard: iOS insets the scroll view; on Android, where the app draws edge to
- * edge and the window no longer resizes, the body shrinks by the part the keyboard covers.
+ * A scrolling screen body that fills its available width. The signed-in layout reserves keyboard
+ * space for all screens, and iOS can scroll to the focused field.
  * When `topKey` changes, the screen scrolls back to the top, so a result shown there (such as
  * "Submitted" after a form's Submit button at the bottom) is in view.
  */
@@ -34,62 +32,37 @@ export function Screen({
   const styles = useStyles();
   const colors = useColors();
   const layout = useLayout();
-  const frame = useRef<ComponentRef<typeof View>>(null);
-  const keyboard = useAndroidKeyboardOverlap(frame);
   const inner = [styles.inner, { paddingHorizontal: layout.gutter }, style];
   if (!scroll)
     return (
-      <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
+      <View style={styles.fill}>
         <View style={[styles.fill, inner]}>{children}</View>
       </View>
     );
   return (
-    <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
-      <RestorableScrollView
-        scrollKey={scrollKey}
-        topKey={topKey}
-        style={styles.fill}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
-        automaticallyAdjustKeyboardInsets
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={!!refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.textMuted}
-              colors={[colors.primary]}
-              progressBackgroundColor={colors.surface}
-            />
-          ) : undefined
-        }
-      >
-        <View style={inner}>{children}</View>
-      </RestorableScrollView>
-    </View>
+    <RestorableScrollView
+      scrollKey={scrollKey}
+      topKey={topKey}
+      style={styles.fill}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+      automaticallyAdjustKeyboardInsets
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={!!refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textMuted}
+            colors={[colors.primary]}
+            progressBackgroundColor={colors.surface}
+          />
+        ) : undefined
+      }
+    >
+      <View style={inner}>{children}</View>
+    </RestorableScrollView>
   );
-}
-
-/**
- * How much of the view the Android keyboard covers. With edge-to-edge the window keeps its size, so
- * the view measures where it sits on screen against the keyboard's top edge; shrinking the scroll
- * view then lets Android scroll the focused field into sight.
- */
-function useAndroidKeyboardOverlap(frame: RefObject<ComponentRef<typeof View> | null>): number {
-  const [overlap, setOverlap] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const show = Keyboard.addListener('keyboardDidShow', (e) => {
-      frame.current?.measureInWindow((_x, y, _w, h) => setOverlap(Math.max(0, Math.round(y + h - e.endCoordinates.screenY))));
-    });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setOverlap(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, [frame]);
-  return overlap;
 }
 
 export function Section({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {

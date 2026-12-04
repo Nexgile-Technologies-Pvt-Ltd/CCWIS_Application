@@ -19,7 +19,7 @@ export const AssessmentSignatureContext = createContext<{
 export function AssessmentSignatureScreen({ label, onCancel, onDone }: AssessmentSignatureRequest & { onCancel: () => void }) {
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <StatusBar hidden />
       <SignaturePad label={label} onCancel={onCancel} onDone={onDone} fill />
     </SafeAreaView>

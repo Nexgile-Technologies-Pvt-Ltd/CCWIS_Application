@@ -1,13 +1,13 @@
-import { View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { Stack, useSegments } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SyncStatusBar } from '@/screens/shell/SyncStatusBar';
+import { FloatingNavigation } from '@/screens/shell/FloatingNavigation';
+import { SyncAttentionBanner } from '@/screens/shell/SyncStatus';
 import { makeStyles, NavigationHeader, useColors } from '@/ui';
 import { ScrollRestorationProvider } from '@/ui/components/RestorableScrollView';
 
 /**
- * Every app screen sits under the sync status bar (MOB-SYNC-01). The bar takes the top safe area,
- * so the screens below it get a top inset of zero.
+ * The signed-in stack reserves the system inset and shares one bottom navigation across its screens.
  */
 export default function AppLayout() {
   const colors = useColors();
@@ -17,14 +17,21 @@ export default function AppLayout() {
   const drawingSignature = segments.at(-1) === 'draw-signature';
   return (
     <View style={styles.fill}>
-      {drawingSignature ? null : <SyncStatusBar topInset={insets.top} />}
+      {drawingSignature ? null : (
+        <View style={{ paddingTop: insets.top }}>
+          <SyncAttentionBanner />
+        </View>
+      )}
       <SafeAreaInsetsContext.Provider value={drawingSignature ? insets : { ...insets, top: 0 }}>
         <ScrollRestorationProvider>
           <Stack
             screenOptions={{
               headerTransparent: false,
               header: ({ back, navigation, options, route }) => (
-                <NavigationHeader title={options.title ?? route.name} onBack={back ? navigation.goBack : undefined} />
+                <NavigationHeader
+                  title={options.title ?? route.name}
+                  onBack={back ? navigation.goBack : undefined}
+                />
               ),
               contentStyle: { backgroundColor: colors.background },
             }}
@@ -39,6 +46,9 @@ export default function AppLayout() {
           </Stack>
         </ScrollRestorationProvider>
       </SafeAreaInsetsContext.Provider>
+      <KeyboardAvoidingView behavior="padding">
+        <FloatingNavigation />
+      </KeyboardAvoidingView>
     </View>
   );
 }
