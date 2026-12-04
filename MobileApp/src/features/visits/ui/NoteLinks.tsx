@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { CaseKind } from '@/core/api/types';
 import { bodyDiagramAccess } from '@/features/body-diagram';
 import { listOwnerAttachments, OWNER } from '@/features/media/api';
@@ -45,6 +45,7 @@ export function NoteLinks({
   kind,
   caseId,
   label,
+  fill = false,
   onOpen,
 }: {
   ctx: ServiceContext;
@@ -53,25 +54,40 @@ export function NoteLinks({
   caseId: string;
   /** The heading of the file list, for example "Visit note, Dec 3, 2026". */
   label: string;
+  /** Fill the width with evenly sized actions, wrapping them on smaller screens. */
+  fill?: boolean;
   onOpen(href: string): void;
 }) {
   const extras = useNoteExtras(ctx, contactId);
+  const { fontScale } = useWindowDimensions();
   if (!extras) return null;
   const files = extras.files === 0 ? 'Photos and files' : `Photos and files (${extras.files})`;
+  const actionStyle = fill ? [styles.action, { flexBasis: (extras.files ? 184 : 160) * fontScale }] : undefined;
   return (
     <View style={styles.row}>
       <Button
         kind="secondary"
-        icon="camera-outline"
+        icon={fill ? 'paperclip' : 'camera-outline'}
         label={files}
+        style={actionStyle}
         hint="Take photos or video, scan paper or attach files to this note"
         onPress={() => onOpen(routes.media({ kind, caseId, ownerType: OWNER.contact, ownerId: contactId, label }))}
       />
       {extras.bodyDiagram ? (
-        <Button kind="secondary" icon="human-handsdown" label="Body diagram" hint="Mark injuries on a body outline" onPress={() => onOpen(routes.bodyDiagram(contactId))} />
+        <Button
+          kind="secondary"
+          icon="human-handsdown"
+          label="Body diagram"
+          style={actionStyle}
+          hint="Mark injuries on a body outline"
+          onPress={() => onOpen(routes.bodyDiagram(contactId))}
+        />
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } });
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  action: { flexGrow: 1, flexShrink: 1 },
+});

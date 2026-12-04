@@ -47,7 +47,7 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
   };
 
   return (
-    <Screen>
+    <Screen scrollKey={`assessments:${kind}:${caseId}`}>
       <Text variant="title">Assessments</Text>
       <Text muted>{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
       <Button

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
 import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { RestorableScrollView } from '@/ui/components/RestorableScrollView';
 import { areaLabel, markerDescription, markerTitle } from '../describe';
 import { contactSubjectType, VIEW_LABELS, type BodyMarker, type BodyView } from '../model';
 import { currentOutline, getOutline, regionAt } from '../outlines';
@@ -303,21 +304,21 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
   if (side)
     return (
       <View style={[styles.fill, styles.split, { paddingHorizontal: layout.gutter }]}>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <RestorableScrollView scrollKey={`diagram:${diagramId}:canvas`} style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {header}
           {canvas}
-        </ScrollView>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        </RestorableScrollView>
+        <RestorableScrollView scrollKey={`diagram:${diagramId}:details`} style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {details}
-        </ScrollView>
+        </RestorableScrollView>
       </View>
     );
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled">
+    <RestorableScrollView scrollKey={`diagram:${diagramId}:screen`} style={styles.fill} contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled">
       {header}
       {canvas}
       {details}
-    </ScrollView>
+    </RestorableScrollView>
   );
 }
 

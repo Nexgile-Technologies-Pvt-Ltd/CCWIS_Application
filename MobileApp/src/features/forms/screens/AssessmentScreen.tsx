@@ -125,7 +125,7 @@ export function AssessmentScreen({
   const fieldErrors = shownErrors.filter((e) => e.field !== 'childPersonId');
 
   return (
-    <Screen>
+    <Screen scrollKey={`assessment:${kind}:${caseId}:${id}`}>
       <Card style={styles.summary}>
         <Text variant="title">{record.label}</Text>
         <Badge label={badge.label} tone={badge.tone} />
@@ -149,8 +149,8 @@ export function AssessmentScreen({
           action={
             conflict ? (
               <View style={styles.actions}>
-                <Button kind="secondary" label="Keep my changes" disabled={busy} onPress={() => void keepMyChanges(s.ctx, id).then(() => setMessage({ tone: 'info', text: 'Your answers now apply to CCWIS’s latest version. Save or submit again.' }))} />
-                <Button kind="quiet" label="Take CCWIS’s copy" disabled={busy} onPress={() => void takeCcwisCopy(s.ctx, id).then(() => setAnswers(null))} />
+                <Button kind="secondary" label="Keep my changes" block disabled={busy} onPress={() => void keepMyChanges(s.ctx, id).then(() => setMessage({ tone: 'info', text: 'Your answers now apply to CCWIS’s latest version. Save or submit again.' }))} />
+                <Button kind="quiet" label="Take CCWIS’s copy" block disabled={busy} onPress={() => void takeCcwisCopy(s.ctx, id).then(() => setAnswers(null))} />
               </View>
             ) : undefined
           }
@@ -193,17 +193,19 @@ export function AssessmentScreen({
           <Text variant="small" muted>
             Your answers are saved on this device as you go.
           </Text>
-          <View style={styles.sendActions}>
+          <View style={styles.actions}>
             <Button
               kind="secondary"
               icon="content-save-outline"
               label="Save as a draft in CCWIS"
+              block
               busy={busy}
               onPress={() => void act(() => saveDraftToCcwis(s.ctx, id), 'Saved. The draft is sent to CCWIS at the next sync.')}
             />
             <Button
               icon="send"
               label={data.noApproval ? 'Complete the assessment' : 'Submit for approval'}
+              block
               busy={busy}
               onPress={() =>
                 void act(
@@ -240,6 +242,5 @@ export function AssessmentScreen({
 const styles = StyleSheet.create({
   summary: { gap: space.md },
   metadata: { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, gap: space.xs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  sendActions: { gap: space.sm },
+  actions: { gap: space.sm },
 });

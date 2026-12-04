@@ -96,7 +96,7 @@ export default function AttachmentScreen() {
     });
 
   return (
-    <Screen>
+    <Screen scrollKey={`attachment:${id}`}>
       <Stack.Screen options={{ title: kindLabel(a.kind) }} />
 
       {isImage ? (

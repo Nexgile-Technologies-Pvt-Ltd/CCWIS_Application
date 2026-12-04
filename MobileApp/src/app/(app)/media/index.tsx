@@ -118,7 +118,7 @@ export default function MediaListScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollKey={q.data ? `files:${key}` : undefined}>
       <Stack.Screen options={{ title: heading }} />
       <Card style={styles.privacy}>
         <Icon name="lock-outline" color={colors.primary} />

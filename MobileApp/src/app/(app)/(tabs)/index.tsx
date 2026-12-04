@@ -71,7 +71,7 @@ export default function MyDayScreen() {
     : measured;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen scrollKey={data ? 'tab:my-day' : undefined} refreshing={refreshing} onRefresh={() => void refresh()}>
         <View style={styles.head}>
           <View style={styles.heading}>
             <Text variant="title">My Day</Text>
@@ -124,6 +124,7 @@ export default function MyDayScreen() {
               <View style={styles.order} accessibilityRole="radiogroup" accessibilityLabel="Order of what is due">
                 <Button
                   kind={here ? 'secondary' : 'primary'}
+                  icon="calendar-clock"
                   label="Soonest due"
                   style={styles.orderButton}
                   accessibilityState={{ selected: !here }}

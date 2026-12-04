@@ -109,7 +109,7 @@ export default function SyncCenterScreen() {
   );
 
   return (
-    <Screen refreshing={busy} onRefresh={() => void syncNow()}>
+    <Screen scrollKey={q.data ? 'tab:sync' : undefined} refreshing={busy} onRefresh={() => void syncNow()}>
       <Card accent={v.bg === colors.error ? colors.error : undefined}>
         <View style={styles.itemHead}>
           <Icon name={v.icon} color={colors.primary} />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Keyboard, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Keyboard, Platform, RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, space, useLayout } from '../theme';
+import { RestorableScrollView } from './RestorableScrollView';
 import { Text } from './Text';
 
 /**
@@ -18,6 +19,7 @@ export function Screen({
   style,
   scroll = true,
   topKey,
+  scrollKey,
 }: {
   children: ReactNode;
   refreshing?: boolean;
@@ -26,17 +28,12 @@ export function Screen({
   scroll?: boolean;
   /** Scrolls back to the top when this value changes. */
   topKey?: string | number | boolean;
+  /** A stable key to remember a record or list when its screen is closed and reopened. */
+  scrollKey?: string;
 }) {
   const layout = useLayout();
   const frame = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useAndroidKeyboardOverlap(frame);
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const shownKey = useRef(topKey);
-  useEffect(() => {
-    if (shownKey.current === topKey) return;
-    shownKey.current = topKey;
-    scroller.current?.scrollTo({ y: 0, animated: true });
-  }, [topKey]);
   const inner = [styles.inner, { paddingHorizontal: layout.gutter }, style];
   if (!scroll)
     return (
@@ -46,8 +43,9 @@ export function Screen({
     );
   return (
     <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
-      <ScrollView
-        ref={scroller}
+      <RestorableScrollView
+        scrollKey={scrollKey}
+        topKey={topKey}
         style={styles.fill}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -56,7 +54,7 @@ export function Screen({
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       >
         <View style={inner}>{children}</View>
-      </ScrollView>
+      </RestorableScrollView>
     </View>
   );
 }

@@ -41,7 +41,7 @@ export default function PersonRoute() {
   const tz = s.ctx.timeZone;
   const name = personName(p);
   return (
-    <Screen>
+    <Screen scrollKey={`person:${id}`}>
       <Stack.Screen options={{ title: name }} />
       <Card>
         <View style={styles.head}>

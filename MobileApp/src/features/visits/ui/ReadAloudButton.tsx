@@ -1,5 +1,5 @@
-import { Platform, StyleSheet, View } from 'react-native';
-import { Button, space, Text } from '@/ui';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Button, MIN_TOUCH, space, Text } from '@/ui';
 import { READ_ALOUD_MESSAGES, type ReadAloud, type ReadAloudState } from '../read-aloud/read-aloud';
 
 /**
@@ -13,6 +13,9 @@ export function ReadAloudButton({
   readKey,
   text,
   what,
+  prominent = false,
+  block = false,
+  style,
 }: {
   reader: ReadAloud;
   state: ReadAloudState;
@@ -21,12 +24,17 @@ export function ReadAloudButton({
   text: () => string;
   /** For the button's accessible name, e.g. "this note". */
   what: string;
+  /** Emphasize playback on a read-only note. */
+  prominent?: boolean;
+  block?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const speaking = state.speaking === readKey;
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <Button
-        kind="secondary"
+        kind={prominent ? 'primary' : 'secondary'}
+        block={block}
         icon={speaking ? 'stop' : 'volume-high'}
         label={speaking ? READ_ALOUD_MESSAGES.stop : READ_ALOUD_MESSAGES.read}
         accessibilityLabel={speaking ? `Stop reading ${what}` : `Read ${what} aloud`}
@@ -47,4 +55,4 @@ export function ReadAloudButton({
   );
 }
 
-const styles = StyleSheet.create({ wrap: { maxWidth: '100%', gap: space.xs, alignItems: 'flex-start' } });
+const styles = StyleSheet.create({ wrap: { minHeight: MIN_TOUCH, maxWidth: '100%', gap: space.xs, alignItems: 'flex-start' } });

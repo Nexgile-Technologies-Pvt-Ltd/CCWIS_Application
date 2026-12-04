@@ -237,7 +237,6 @@ function Input({
   }
 }
 
-/** A number typed as text: kept as typed until it is a number. */
 function SignatureField({
   field,
   value,
@@ -268,20 +267,22 @@ function SignatureField({
       {error ? <Text variant="small" color={colors.error}>{error}</Text> : null}
       {typeof value === 'string' && value ? <SignatureImage uri={value} label={field.label} /> : <Text muted>Not signed</Text>}
       {!readOnly ? (
-        <View style={styles.row}>
+        <View style={styles.signatureActions}>
           <Button
-            kind="secondary"
+            kind={value ? 'secondary' : 'primary'}
             icon="draw"
             label={value ? 'Sign again' : 'Sign'}
+            block
             onPress={() => onSign({ label: field.label, onDone: (signature) => applySignature.current?.(signature) })}
           />
-          {value ? <Button kind="quiet" label="Remove signature" onPress={() => set(undefined)} /> : null}
+          {value ? <Button kind="danger-outline" icon="delete-outline" label="Remove signature" block onPress={() => set(undefined)} /> : null}
         </View>
       ) : null}
     </View>
   );
 }
 
+/** A number typed as text: kept as typed until it is a number. */
 function NumberField({ label, required, error, initial, onChange }: { label: string; required?: boolean; error: string | null; initial: string; onChange: (n: number | null) => void }) {
   const [text, setText] = useState(initial);
   return (
@@ -530,7 +531,7 @@ const styles = StyleSheet.create({
   form: { gap: space.lg },
   dictated: { gap: space.xs },
   block: { gap: space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  signatureActions: { gap: space.sm },
   guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },
   table: { gap: space.xxs, paddingTop: space.xs },
   rowCard: { gap: space.md, backgroundColor: colors.background },

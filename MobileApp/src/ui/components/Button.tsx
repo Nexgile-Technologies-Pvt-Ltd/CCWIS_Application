@@ -3,7 +3,7 @@ import { colors, MIN_TOUCH, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'quiet';
+export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'quiet';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -16,12 +16,13 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
 
 /**
  * Primary: navy fill. Secondary: white with a slate outline (3.77:1) and navy text. Danger: red
- * fill. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
+ * fill or outline. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
  */
 const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> = {
   primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark, pressedBorder: colors.primaryDark },
   secondary: { bg: colors.surface, fg: colors.primary, border: colors.border, pressed: colors.primaryLight, pressedBorder: colors.primary },
   danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: colors.errorDark, pressedBorder: colors.errorDark },
+  'danger-outline': { bg: colors.surface, fg: colors.error, border: colors.error, pressed: colors.errorLight, pressedBorder: colors.errorDark },
   quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
 };
 

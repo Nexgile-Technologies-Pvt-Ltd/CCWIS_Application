@@ -38,7 +38,7 @@ export default function CasesScreen() {
   };
 
   const list = (
-    <Screen style={layout.split ? styles.listPane : undefined}>
+    <Screen scrollKey={data ? 'tab:cases' : undefined} style={layout.split ? styles.listPane : undefined}>
       <View style={styles.head}>
         <Text variant="small" muted style={styles.flex}>
           {status?.reachability === 'online'

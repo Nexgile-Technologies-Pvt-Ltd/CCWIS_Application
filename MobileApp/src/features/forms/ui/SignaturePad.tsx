@@ -70,18 +70,19 @@ export function SignaturePad({
         </Svg>
         <View style={styles.line} pointerEvents="none" />
       </View>
-      <View style={styles.actions}>
-        <Button kind="secondary" icon="eraser" label="Clear" disabled={empty} onPress={() => setStrokes([])} />
-        {onCancel ? <Button kind="quiet" label="Cancel" onPress={onCancel} /> : null}
+      <View style={[styles.actions, fill && styles.landscapeActions]}>
         <Button
           icon="check"
           label="Use this signature"
+          block={!fill}
           disabled={empty}
           onPress={() => {
             const url = signaturePng(strokes, size);
             if (url) onDone(url);
           }}
         />
+        <Button kind="secondary" icon="eraser" label="Clear" block={!fill} disabled={empty} onPress={() => setStrokes([])} />
+        {onCancel ? <Button kind="quiet" label="Cancel" block={!fill} onPress={onCancel} /> : null}
       </View>
     </View>
   );
@@ -106,6 +107,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   line: { position: 'absolute', left: space.lg, right: space.lg, bottom: 40, borderBottomWidth: 1, borderBottomColor: colors.border },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'flex-end' },
+  actions: { gap: space.sm },
+  landscapeActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
   image: { height: 100, width: '100%', backgroundColor: colors.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderLight },
 });

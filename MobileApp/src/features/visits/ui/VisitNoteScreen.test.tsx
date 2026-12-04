@@ -168,6 +168,13 @@ describe('visit note screens (MOB-VIS-01..07, 09)', () => {
     const sent = server.state.contacts.find((x) => x.id === id)!;
     expect(sent).toBeTruthy();
     expect(await screen.findByText(new RegExp(`In CCWIS · Contact ID ${sent.contactNumber}`))).toBeTruthy();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Correct the note' }));
+    expect(await screen.findByLabelText('Notes')).toHaveProp('value', 'Saw the child at home. mother was present');
+    expect(titles).toContain('Edit notes');
+    const headings = screen.getAllByRole('header').map((heading) => heading.props.children);
+    expect(headings.indexOf('Visit notes')).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf('Visit notes')).toBeLessThan(headings.indexOf('Contact'));
   });
 
   it('MOB-VIS-01 names every required field left empty, with the web form labels, and submits nothing', async () => {

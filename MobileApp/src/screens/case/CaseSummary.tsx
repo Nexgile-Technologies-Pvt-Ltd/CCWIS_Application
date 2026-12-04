@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ContactState } from '@/core/db/repos/contacts';
 import { caseActions } from '@/features/registry';
@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { recordViewed } from '@/services/audit';
 import { caseEntityType, refreshFromCcwis, removeCase } from '@/services/briefcase';
 import { caseSummary, roleLabel } from '@/services/summary';
-import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, NavigationHeader, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
 import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
 import { DueLine } from '../shell/parts';
 import { useReadAloud } from '@/features/visits/hooks';
@@ -73,10 +73,34 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 
   const go = (href: string) => router.push(href as Href);
   const data = q.data;
-  if (q.loading) return <Screen>{null}</Screen>;
+  const refreshAction = (
+    <Button
+      kind="quiet"
+      icon="refresh"
+      iconOnly
+      label="Refresh from CCWIS"
+      busy={refreshing}
+      onPress={() => void refresh()}
+    />
+  );
+  const header = embedded ? null : (
+    <Stack.Screen
+      options={{
+        header: ({ back, navigation, options, route }) => (
+          <NavigationHeader
+            title={options.title ?? route.name}
+            onBack={back ? navigation.goBack : undefined}
+            right={data ? refreshAction : undefined}
+          />
+        ),
+      }}
+    />
+  );
+  if (q.loading) return <Screen>{header}</Screen>;
   if (!data) {
     return (
       <Screen>
+        {header}
         <EmptyState icon="briefcase-remove-outline" title="This case is not on this device">
           It may have been removed after CCWIS reassigned, closed, sealed or restricted it.
         </EmptyState>
@@ -107,7 +131,8 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
   };
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen scrollKey={`case:${embedded ? 'briefcase' : 'screen'}:${kind}:${id}`} refreshing={refreshing} onRefresh={() => void refresh()}>
+      {header}
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
       {stored.removalPending ? (
         <Banner tone="warning" title="Leaving this device">
@@ -116,7 +141,10 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
       ) : null}
 
       <Card accent={colors.primary}>
-        <Text variant="title" accessibilityRole="header">{c.caseLabel}</Text>
+        <View style={styles.caseHeading}>
+          <Text variant="title" accessibilityRole="header" style={styles.flex}>{c.caseLabel}</Text>
+          {embedded ? refreshAction : null}
+        </View>
         <Text muted>{`${c.caseNumber} · ${caseTypeLabel(kind)}`}</Text>
         <View style={styles.badges}>
           <Badge label={c.statusLabel} tone="info" />
@@ -207,7 +235,6 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
               : `Copy on this device from ${agoText(stored.refreshedAt, now)} (${dateTimeText(stored.refreshedAt, tz)}). Offline copy until ${dateText(stored.expiresAt, tz)}.`}
           </Text>
         </View>
-        <Button kind="quiet" icon="refresh" label={refreshing ? 'Refreshing…' : 'Refresh from CCWIS'} busy={refreshing} onPress={() => void refresh()} />
       </FormSection>
 
       <Section title={`People (${c.people.length})`}>
@@ -349,6 +376,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 }
 
 const styles = StyleSheet.create({
+  caseHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.xs },
   fresh: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },
   flex: { flex: 1 },

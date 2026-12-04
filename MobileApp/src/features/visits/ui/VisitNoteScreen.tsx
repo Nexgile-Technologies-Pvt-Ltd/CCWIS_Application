@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { CaseKind } from '@/core/api/types';
 import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
@@ -54,6 +54,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
   const { dictation, state: dictationState } = useDictation();
   const { reader, state: readState } = useReadAloud();
   const layout = useLayout();
+  const { fontScale } = useWindowDimensions();
 
   const title = state.heading === 'new' ? TEXT.headingNew : state.heading === 'edit' ? TEXT.headingEdit : TEXT.headingView;
   useEffect(() => {
@@ -96,10 +97,36 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
     );
   }
 
+  const editingSavedNote = state.heading === 'edit';
+  const separateActions = editingSavedNote || !state.editable;
+  const details = state.editable ? <EditForm form={form} state={state} people={people} tz={ctx.timeZone} now={ctx.clock.now()} /> : null;
+  const speechAction = [styles.speechAction, { flexBasis: 140 * fontScale }];
+  const readAloud = (
+    <ReadAloudButton
+      reader={reader}
+      state={readState}
+      readKey={`note:${id}`}
+      what="this note"
+      prominent={!state.editable}
+      block
+      style={state.editable ? speechAction : undefined}
+      text={() =>
+        noteSpeechText(
+          {
+            draft: state.draft!,
+            contactNumber: state.record?.contactNumber ?? null,
+            author: state.server?.author.name ?? null,
+            addenda: state.server?.addenda ?? [],
+          },
+          { codes: state.codes, name: (pid) => people.find((p) => p.personId === pid)?.name ?? TEXT.unknownPerson, timeZone: ctx.timeZone },
+        )
+      }
+    />
+  );
   const body = (
     <View style={styles.column}>
       <StatusBanner state={state} tz={ctx.timeZone} form={form} onOpenConflict={onOpenConflict} />
-      {state.editable ? <EditForm form={form} state={state} people={people} tz={ctx.timeZone} now={ctx.clock.now()} /> : null}
+      {!editingSavedNote ? details : null}
       <FormSection title={state.editable ? 'Visit notes' : FIELD_LABELS.notes}>
         {state.editable ? (
           <Field
@@ -108,52 +135,42 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
             hint='Start a line with "- " for a list.'
             value={state.inputs.notes}
             multiline
-            style={styles.notes}
+            style={[styles.notes, editingSavedNote && styles.editNotes]}
             onChangeText={(t) => form.setNotesText(t)}
             error={firstError(state, 'notes')}
           />
         ) : (
           <Text selectable={false}>{richNoteToText(state.draft.notes) || '—'}</Text>
         )}
-        <View style={styles.row}>
+        <View style={[styles.noteActions, separateActions && styles.separatedActions]}>
           {state.editable ? (
-            <DictationButton
-              dictation={dictation}
-              state={dictationState}
-              field="notes"
-              label={FIELD_LABELS.notes}
-              onHeard={(t) => form.appendToNotes(t)}
+            <View style={styles.row}>
+              <DictationButton
+                dictation={dictation}
+                state={dictationState}
+                field="notes"
+                label={FIELD_LABELS.notes}
+                block
+                style={speechAction}
+                onHeard={(t) => form.appendToNotes(t)}
+              />
+              {readAloud}
+            </View>
+          ) : readAloud}
+          {onOpen && state.caseId ? (
+            <NoteLinks
+              ctx={ctx}
+              contactId={id}
+              kind={state.kind}
+              caseId={state.caseId}
+              label={state.draft.occurredAt ? `Visit note, ${formatDate(Date.parse(state.draft.occurredAt), ctx.timeZone)}` : 'Visit note'}
+              fill={separateActions}
+              onOpen={onOpen}
             />
           ) : null}
-          <ReadAloudButton
-            reader={reader}
-            state={readState}
-            readKey={`note:${id}`}
-            what="this note"
-            text={() =>
-              noteSpeechText(
-                {
-                  draft: state.draft!,
-                  contactNumber: state.record?.contactNumber ?? null,
-                  author: state.server?.author.name ?? null,
-                  addenda: state.server?.addenda ?? [],
-                },
-                { codes: state.codes, name: (pid) => people.find((p) => p.personId === pid)?.name ?? TEXT.unknownPerson, timeZone: ctx.timeZone },
-              )
-            }
-          />
         </View>
-        {onOpen && state.caseId ? (
-          <NoteLinks
-            ctx={ctx}
-            contactId={id}
-            kind={state.kind}
-            caseId={state.caseId}
-            label={state.draft.occurredAt ? `Visit note, ${formatDate(Date.parse(state.draft.occurredAt), ctx.timeZone)}` : 'Visit note'}
-            onOpen={onOpen}
-          />
-        ) : null}
       </FormSection>
+      {editingSavedNote ? details : null}
       {state.editable ? (
         <SubmitBar form={form} state={state} onDiscarded={onDiscarded} onOpen={onOpen} />
       ) : (
@@ -167,9 +184,10 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
 
   // Submitting (or starting a correction) swaps the form for the note: show its status at the top.
   const topKey = state.editable ? 'form' : 'note';
+  const scrollKey = `visit:${id}`;
   if (layout.split && state.caseData) {
     return (
-      <Screen topKey={topKey}>
+      <Screen scrollKey={scrollKey} topKey={topKey}>
         <View style={styles.split}>
           <View style={styles.side}>
             <CaseContext state={state} people={people} />
@@ -179,7 +197,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
       </Screen>
     );
   }
-  return <Screen topKey={topKey}>{body}</Screen>;
+  return <Screen scrollKey={scrollKey} topKey={topKey}>{body}</Screen>;
 }
 
 // ----- status ------------------------------------------------------------------------------------------
@@ -439,6 +457,7 @@ function SubmitBar({
 }) {
   const [confirm, setConfirm] = useState(false);
   const isNew = state.heading === 'new';
+  const submit = <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />;
   return (
     <Section>
       {state.problems.length ? (
@@ -454,9 +473,7 @@ function SubmitBar({
           {state.problems.join('\n')}
         </Banner>
       ) : null}
-      <Card>
-        <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />
-      </Card>
+      {isNew ? <Card>{submit}</Card> : submit}
       {isNew && !confirm ? <Button kind="quiet" icon="delete-outline" label={TEXT.discard} onPress={() => setConfirm(true)} /> : null}
       {isNew && confirm ? (
         <ConfirmationCard
@@ -549,7 +566,7 @@ function AfterSubmit({
       {state.correction === 'correction' ? (
         <>
           {state.editableUntil ? <Text muted>{TEXT.correctUntil(state.editableUntil)}</Text> : null}
-          <Button kind="secondary" icon="pencil-outline" label={TEXT.correct} onPress={() => void form.beginCorrection()} />
+          <Button kind="secondary" icon="pencil-outline" label={TEXT.correct} block onPress={() => void form.beginCorrection()} />
         </>
       ) : null}
       {state.correction === 'addendum' ? (
@@ -571,6 +588,7 @@ function AfterSubmit({
             state={dictationState}
             field="addendum"
             label={TEXT.addendumLabel}
+            block
             onHeard={(t) => setText((cur) => (cur && !/\s$/.test(cur) ? `${cur} ${t}` : `${cur}${t}`))}
           />
           {state.problems.length ? <Banner tone="error" title={TEXT.submitProblem}>{state.problems.join('\n')}</Banner> : null}
@@ -578,6 +596,7 @@ function AfterSubmit({
           <Button
             label={TEXT.submitAddendum}
             icon="send"
+            block
             busy={state.busy}
             disabled={!text.trim()}
             onPress={async () => {
@@ -628,8 +647,12 @@ const styles = StyleSheet.create({
   side: { width: 300, gap: space.md },
   main: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm },
+  speechAction: { flexGrow: 1, flexShrink: 1 },
+  noteActions: { gap: space.lg },
+  separatedActions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, paddingTop: space.md, gap: space.sm },
   pad: { padding: space.sm },
   half: { flexGrow: 1, flexBasis: 120 },
   notes: { minHeight: 160 },
+  editNotes: { minHeight: 192 },
   person: { paddingVertical: space.xs },
 });

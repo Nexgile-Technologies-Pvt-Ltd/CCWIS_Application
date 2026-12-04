@@ -62,7 +62,7 @@ export default function MoreScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollKey="tab:more">
       <Card>
         <Text variant="heading">{s.account.displayName}</Text>
         <Text muted>{s.account.agencyName}</Text>

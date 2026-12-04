@@ -18,22 +18,27 @@ export function SyncStatusBar({ topInset }: { topInset: number }) {
   const session = useSessionController();
   const router = useRouter();
   const v = barView(status, state.needsSignIn);
+  const signInRequired = v.action === 'sign-in';
+  const signingIn = signInRequired && state.busy;
+  const title = signingIn ? 'Signing in…' : v.label;
   const extra = [status?.lowBandwidth ? 'Low bandwidth' : null, status?.clockWarning ? 'Check the device clock' : null].filter(Boolean).join(' · ');
-  const label = [v.label, v.detail, extra].filter(Boolean).join('. ');
+  const label = [title, v.detail, extra].filter(Boolean).join('. ');
   return (
     <View style={{ backgroundColor: v.bg, paddingTop: topInset }}>
       <StatusBar style={v.fg === colors.white ? 'light' : 'dark'} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={v.action === 'sign-in' ? 'Opens the sign-in page' : 'Opens the sync center'}
+        accessibilityHint={signInRequired ? 'Opens the sign-in page' : 'Opens the sync center'}
         accessibilityLiveRegion="polite"
-        onPress={() => (v.action === 'sign-in' ? void session.signIn() : router.navigate(routes.syncCenter() as never))}
+        accessibilityState={signingIn ? { busy: true, disabled: true } : undefined}
+        disabled={signingIn}
+        onPress={() => (signInRequired ? void session.signIn() : router.navigate(routes.syncCenter() as never))}
         style={styles.bar}
       >
         <Icon name={v.icon} size={20} color={v.fg} />
         <Text variant="label" color={v.fg} style={styles.label} numberOfLines={1}>
-          {v.label}
+          {title}
         </Text>
         {v.detail || extra ? (
           <Text variant="caption" color={v.fg} numberOfLines={1} style={styles.detail}>
@@ -42,6 +47,11 @@ export function SyncStatusBar({ topInset }: { topInset: number }) {
         ) : null}
         <Icon name="chevron-right" size={20} color={v.fg} />
       </Pressable>
+      {signInRequired && state.message ? (
+        <Text variant="small" color={v.fg} accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.signInMessage}>
+          {state.message}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -50,4 +60,5 @@ const styles = StyleSheet.create({
   bar: { minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
   label: { flexShrink: 1 },
   detail: { flex: 1, textAlign: 'right' },
+  signInMessage: { paddingHorizontal: space.lg, paddingBottom: space.sm },
 });

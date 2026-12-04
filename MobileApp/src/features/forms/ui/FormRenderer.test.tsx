@@ -132,4 +132,13 @@ describe('the form renderer (MOB-FORM-01)', () => {
     await setup({ readOnly: true, answers: { decision: 'safe-with-plan', planSummary: 'SYN plan' } });
     expect(screen.queryByLabelText(/^Dictate into/)).toBeNull();
   });
+
+  it('removes an existing assessment signature and keeps the other answers', async () => {
+    const definition = placeholderForm({ key: 'shelter-care-authorization', title: 'Shelter Care', group: 'placement-education', cps: true, inHome: true });
+    const changes = await setup({ definition, answers: { workerName: 'Jordan Ellis', caseworkerSignature: 'data:image/png;base64,iVBORw0KGgo=' } });
+
+    expect(screen.getByRole('button', { name: 'Sign again' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove signature' }));
+    expect(changes.at(-1)).toEqual({ workerName: 'Jordan Ellis' });
+  });
 });
