@@ -38,9 +38,19 @@ tags:
 # Touch the outline to place a mark (MOB-BODY-02).
 - tapOn:
     id: "body-canvas"
-- extendedWaitUntil:
-    visible: "Add or change details"
-    timeout: 15000
+# The outline fills most of the screen and the details button is below it. The swipe starts under
+# the outline (at 90% of the height) so it scrolls the page instead of panning the drawing or
+# dragging the mark.
+- retry:
+    maxRetries: 2
+    commands:
+      - swipe:
+          start: "50%, 90%"
+          end: "50%, 35%"
+          duration: 800
+      - extendedWaitUntil:
+          visible: "Add or change details"
+          timeout: 8000
 - takeScreenshot: 03-mark-placed
 - tapOn: "Add or change details"
 - extendedWaitUntil:
