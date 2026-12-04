@@ -30,6 +30,8 @@ export function PinPad({ value, onChange, length = 6, disabled }: { value: strin
               key={i}
               accessibilityRole="button"
               accessibilityLabel={k === 'del' ? 'Delete last digit' : k}
+              // A stable handle for device tests (maestro/): the digit alone also matches other text.
+              testID={`pin-key-${k}`}
               disabled={disabled}
               onPress={() => press(k)}
               style={({ pressed }) => [styles.key, styles.keyFace, pressed ? styles.keyPressed : null]}

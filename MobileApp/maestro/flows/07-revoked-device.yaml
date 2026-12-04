@@ -6,7 +6,7 @@ name: 07-revoked-device
 tags:
   - security
 ---
-- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/start.yaml
 - runScript:
     file: ../scripts/fake.js
     env:

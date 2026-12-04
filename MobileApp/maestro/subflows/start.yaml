@@ -1,0 +1,9 @@
+# The start of every flow after the first: CCWIS online and the device active again (a failed flow
+# may have left them changed), then the app opened to My Day.
+appId: org.example.ccwisfield
+---
+- runScript:
+    file: ../scripts/fake.js
+    env:
+      ACTION: reset
+- runFlow: open-app.yaml

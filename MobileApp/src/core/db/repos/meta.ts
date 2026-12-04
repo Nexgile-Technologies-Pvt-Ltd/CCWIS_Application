@@ -16,7 +16,9 @@ export type MetaKey =
   | 'last_online_auth_at'
   | 'minimum_app_version'
   | 'low_bandwidth'
-  | 'device_status';
+  | 'device_status'
+  /** When POST /mobile/devices last went through (session.ts registers again until it has). */
+  | 'device_registered_at';
 
 export async function getMeta(db: Sql, key: MetaKey): Promise<string | null> {
   const row = await db.get<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key]);

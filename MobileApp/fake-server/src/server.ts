@@ -137,6 +137,7 @@ export class FakeServer {
     const correlationId = CORRELATION_RE.test(req.headers['x-correlation-id'] ?? '') ? req.headers['x-correlation-id']! : randomUuid();
     const path = req.url.pathname;
     try {
+      if (path === '/__fake/devices' && req.method === 'GET') return await this.waitForDevices(req);
       if (path.startsWith('/__fake')) return this.withChange(this.admin(req, path.slice('/__fake'.length)));
       const sw = this.state.switches;
       if (sw.offline) return { status: 0, drop: true };
@@ -490,6 +491,26 @@ export class FakeServer {
   }
 
   // ----- test switches (API contract §12) ---------------------------------------------------------------
+
+  /**
+   * GET /__fake/devices?user=worker1&status=active&waitMs=8000: the user's devices with that status,
+   * answered as soon as there is one or after waitMs (at most 10 s). The app registers the device in
+   * the background, so a device test waits here for it instead of failing at once.
+   */
+  private async waitForDevices(req: FakeRequest): Promise<FakeResponse> {
+    const q = req.url.searchParams;
+    const until = Date.now() + Math.min(Math.max(Number(q.get('waitMs')) || 0, 0), 10_000);
+    const matching = () =>
+      Object.values(this.state.devices)
+        .map((d) => ({ deviceId: d.deviceId, platform: d.platform, status: d.status, user: this.state.users.find((u) => u.id === d.userId)?.username ?? null }))
+        .filter((d) => (!q.get('user') || d.user === q.get('user')) && (!q.get('status') || d.status === q.get('status')));
+    for (;;) {
+      const found = matching();
+      if (found.length || Date.now() >= until) return json(200, { devices: found });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+
 
   private admin(req: FakeRequest, sub: string): FakeResponse {
     const body = req.body.length ? (JSON.parse(text(req.body)) as Record<string, unknown>) : {};

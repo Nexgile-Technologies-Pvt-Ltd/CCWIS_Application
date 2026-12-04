@@ -141,9 +141,11 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
     </View>
   );
 
+  // Submitting (or starting a correction) swaps the form for the note: show its status at the top.
+  const topKey = state.editable ? 'form' : 'note';
   if (layout.split && state.caseData) {
     return (
-      <Screen wide>
+      <Screen wide topKey={topKey}>
         <View style={styles.split}>
           <View style={styles.side}>
             <CaseContext state={state} people={people} />
@@ -153,7 +155,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
       </Screen>
     );
   }
-  return <Screen>{body}</Screen>;
+  return <Screen topKey={topKey}>{body}</Screen>;
 }
 
 // ----- status ------------------------------------------------------------------------------------------

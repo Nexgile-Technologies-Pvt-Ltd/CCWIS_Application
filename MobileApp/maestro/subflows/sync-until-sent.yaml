@@ -1,10 +1,11 @@
 # The Sync tab: Sync now, then wait until nothing is waiting to send (MOB-SYNC-01..05).
 appId: org.example.ccwisfield
 ---
-- tapOn: "Sync"
-- extendedWaitUntil:
-    visible: "Sync now"
-    timeout: 15000
+- runFlow:
+    file: open-tab.yaml
+    env:
+      TAB: Sync
+      SHOWS: "Last sync.*"
 - tapOn: "Sync now"
 - extendedWaitUntil:
     visible: "Waiting to send \\(0\\)"

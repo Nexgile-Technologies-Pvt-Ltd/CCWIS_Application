@@ -6,7 +6,7 @@ name: 04-photo-upload
 tags:
   - media
 ---
-- runFlow: ../subflows/open-app.yaml
+- runFlow: ../subflows/start.yaml
 - runScript:
     file: ../scripts/fake.js
     env:
@@ -15,12 +15,10 @@ tags:
     file: ../subflows/open-case.yaml
     env:
       CASE: SVC-2026-7303
-- scrollUntilVisible:
-    element:
-      text: "Photos and files"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Photos and files"
 - tapOn: "Photos and files"
 - extendedWaitUntil:
     visible: "Take a photo"
@@ -31,14 +29,22 @@ tags:
       platform: Android
     commands:
       - tapOn: "Take a photo"
+      # The shutter is enabled once the camera has started (a few seconds on the emulator).
       - extendedWaitUntil:
-          visible: "Take photo"
+          visible:
+            text: "Take photo"
+            enabled: true
           timeout: 30000
       - takeScreenshot: 04-camera
-      - tapOn: "Take photo"
-      - extendedWaitUntil:
-          visible: "The photo you took"
-          timeout: 30000
+      - retry:
+          maxRetries: 2
+          commands:
+            - tapOn:
+                text: "Take photo"
+                enabled: true
+            - extendedWaitUntil:
+                visible: "The photo you took"
+                timeout: 20000
       - tapOn:
           id: "field-Title"
       - inputText: "Bedroom"
@@ -61,12 +67,10 @@ tags:
       - hideKeyboard
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
+# The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).
 - extendedWaitUntil:
-    visible: "Saved in this app. It sends when CCWIS is reachable."
+    visible: "Bedroom"
     timeout: 30000
-- extendedWaitUntil:
-    visible: ".*Bedroom.*"
-    timeout: 10000
 - takeScreenshot: 04-saved-in-app
 - runFlow: ../subflows/open-app.yaml
 - runFlow: ../subflows/sync-until-sent.yaml

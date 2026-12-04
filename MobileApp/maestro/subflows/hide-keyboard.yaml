@@ -1,0 +1,18 @@
+# Closes the on-screen keyboard. Android: Maestro's hideKeyboard. On iOS that could not close the
+# number pad (it has no return key) or, on some screens, the text keyboard, so the flow taps the
+# screen's left margin instead: a tap outside the field closes the keyboard, as it does for a worker.
+appId: org.example.ccwisfield
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "2%,30%"
+      - waitForAnimationToEnd:
+          timeout: 3000

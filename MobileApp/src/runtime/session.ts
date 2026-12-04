@@ -135,6 +135,10 @@ const initial: SessionState = {
 /** Sign-in refused because CCWIS does not let this device in (revoked, or still flagged for wipe). */
 export const DEVICE_NOT_ALLOWED = 'This device is not allowed to use CCWIS. Contact the service desk.';
 
+/** The Keychain or Keystore did not answer when the app started. */
+export const SECURE_STORAGE_UNAVAILABLE =
+  "CCWIS Field could not open this device's secure storage. Try again. If it keeps happening, restart the device or contact the service desk.";
+
 export class SessionController {
   private state: SessionState = initial;
   private readonly listeners = new Set<(s: SessionState) => void>();
@@ -148,6 +152,7 @@ export class SessionController {
   private pendingBootstrap: BootstrapResponse | null = null;
   private lastActivity = 0;
   private backgroundedAt: number | null = null;
+  private starting = false;
   private inactivityTimer: unknown = null;
   private refreshing: Promise<boolean> | null = null;
 
@@ -205,13 +210,23 @@ export class SessionController {
 
   async start(): Promise<void> {
     // Once per process: a remount of the UI (or a second provider) must not lock an open session.
-    if (this.state.phase !== 'starting') return;
-    const account = await this.readAccount();
-    if (!account || !(await this.keys.hasKey())) {
-      this.set({ phase: 'signed-out', account: null });
-      return;
+    if (this.state.phase !== 'starting' || this.starting) return;
+    this.starting = true;
+    try {
+      const account = await this.readAccount();
+      if (!account || !(await this.keys.hasKey())) {
+        this.set({ phase: 'signed-out', account: null, message: null });
+        return;
+      }
+      await this.toLocked(account);
+    } catch {
+      // The Keychain or Keystore did not answer. iOS keeps it closed while the phone is locked, and the
+      // OS can start the app then for background sync. Stay in 'starting' and try again when the app
+      // comes to the foreground or the worker taps Try again; the message replaces the splash screen.
+      this.set({ message: SECURE_STORAGE_UNAVAILABLE });
+    } finally {
+      this.starting = false;
     }
-    await this.toLocked(account);
   }
 
   private async toLocked(account: Account, message: string | null = null): Promise<void> {
@@ -340,10 +355,27 @@ export class SessionController {
    * push token. Needs the store open (it may run behind the lock screen). Returns false when offline.
    */
   async reRegisterDevice(): Promise<boolean> {
+    return this.registerDevice();
+  }
+
+  /** At unlock: a device that could not register at sign-in (offline) tries again. */
+  private async registerIfNeeded(): Promise<void> {
+    const open = this.open;
+    if (!open) return;
+    const done = await meta.getMeta(open.db, 'device_registered_at').catch(() => 'unknown');
+    if (!done) await this.registerDevice();
+  }
+
+  /**
+   * POST /mobile/devices. CCWIS can stop or erase only a device it knows (MOB-SEC-03), so success is
+   * remembered in the store, and a device that is not registered yet tries again at each unlock.
+   */
+  private async registerDevice(): Promise<boolean> {
     const open = this.open;
     if (!open) return false;
     try {
       await open.api.registerDevice(await this.deps.registration(open.ctx.deviceId));
+      await meta.setMeta(open.db, 'device_registered_at', new Date(this.clock.now()).toISOString());
       return true;
     } catch {
       return false;
@@ -391,6 +423,7 @@ export class SessionController {
         this.scheduleInactivityCheck();
         this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null });
         this.open.engine.setForeground(true);
+        void this.registerIfNeeded();
         return;
       }
       await this.closeStore();
@@ -489,16 +522,17 @@ export class SessionController {
     this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null, needsSignIn: false });
     await this.deps.onUnlocked?.(this.open);
 
-    // Register the device and load the briefcase on first use; afterwards a normal sync.
+    // Register the device and load the briefcase on first use; afterwards a normal sync. A device
+    // that could not register then (offline right after sign-in) registers at a later unlock.
     if (opts.firstSync) {
+      await this.registerDevice();
       try {
-        await api.registerDevice(await this.deps.registration(deviceId));
         await refreshBriefcase(db, api, new Date(this.clock.now()).toISOString());
         await this.deps.onPulled?.(db).catch(() => undefined);
       } catch {
         // Offline right after sign-in: the next sync loads it.
       }
-    }
+    } else void this.registerIfNeeded();
     engine.trigger('sign-in');
   }
 
@@ -531,7 +565,12 @@ export class SessionController {
     if (this.dataKey) await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, t.refreshToken);
   }
 
-  /** One refresh at a time; a success also renews the offline window (MOB-AUTH-04). */
+  /**
+   * One refresh at a time; a success also renews the offline window (MOB-AUTH-04). False when the
+   * worker must sign in again. When the identity provider does not answer (no network, timeout) it
+   * throws an unreachable TransportError instead: the request fails as offline and the engine tries
+   * again later, so a dropped connection never asks the worker to sign in.
+   */
   private refreshAccess(): Promise<boolean> {
     if (this.refreshing) return this.refreshing;
     this.refreshing = (async () => {
@@ -539,7 +578,12 @@ export class SessionController {
         if (!this.dataKey) return false;
         const rt = await this.keys.openSecret(this.dataKey, KEYS.refreshToken);
         if (!rt) return false;
-        const t = await this.deps.oidc.refresh(rt);
+        let t: OidcTokens | null;
+        try {
+          t = await this.deps.oidc.refresh(rt);
+        } catch {
+          throw new TransportError('network', null, null, '', 'Token refresh: no answer from the identity provider');
+        }
         if (!t) {
           await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, null);
           this.accessToken = null;
@@ -548,7 +592,8 @@ export class SessionController {
         await this.adoptTokens({ ...t, refreshToken: t.refreshToken ?? rt });
         await this.renewWindow(this.open?.settings ?? DEFAULT_SETTINGS);
         return true;
-      } catch {
+      } catch (e) {
+        if (e instanceof TransportError) throw e;
         return false;
       } finally {
         this.refreshing = null;
@@ -578,6 +623,10 @@ export class SessionController {
       return;
     }
     if (state !== 'active') return;
+    if (this.state.phase === 'starting') {
+      void this.start();
+      return;
+    }
     const away = this.backgroundedAt === null ? 0 : this.now() - this.backgroundedAt;
     this.backgroundedAt = null;
     if (this.state.phase !== 'unlocked' || !this.open) {

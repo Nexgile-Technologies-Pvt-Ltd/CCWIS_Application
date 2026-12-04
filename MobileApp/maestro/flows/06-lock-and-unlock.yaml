@@ -5,11 +5,12 @@ name: 06-lock-and-unlock
 tags:
   - auth
 ---
-- runFlow: ../subflows/open-app.yaml
-- tapOn: "More"
-- extendedWaitUntil:
-    visible: "Lock now"
-    timeout: 15000
+- runFlow: ../subflows/start.yaml
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: More
+      SHOWS: Lock now
 - takeScreenshot: 06-more
 - tapOn: "Lock now"
 - extendedWaitUntil:

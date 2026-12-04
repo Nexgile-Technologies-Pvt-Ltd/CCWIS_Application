@@ -4,75 +4,58 @@
 appId: org.example.ccwisfield
 ---
 - extendedWaitUntil:
-    visible: "Start visit"
+    visible: "Contact purpose.*"
     timeout: 30000
+# The purposes list is long: scroll to each field before using it.
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Choose contact type"
 - tapOn: "Choose contact type"
-- scrollUntilVisible:
-    element:
-      text: "Home visit"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Home visit"
 - tapOn: "Home visit"
-- scrollUntilVisible:
-    element:
-      text: "Choose contact location"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Choose contact location"
 - tapOn: "Choose contact location"
-- scrollUntilVisible:
-    element:
-      text: "Family home"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Family home"
 - tapOn: "Family home"
-- scrollUntilVisible:
-    element:
-      text: "Start visit"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Start visit"
 - tapOn: "Start visit"
 - tapOn: "End visit"
-- scrollUntilVisible:
-    element:
-      text: "Mia Calder.*"
-      childOf:
-        id: "visit-participants"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+# Involved persons: each row reads "name, Role: ..." (CheckRow with a detail).
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Mia Calder, Role.*"
+- tapOn: "Mia Calder, Role.*"
+# Who the note is about: the rows under that question read the name alone.
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Who is the subject of the contact.*"
 - tapOn:
-    text: "Mia Calder.*"
-    childOf:
-      id: "visit-participants"
-- scrollUntilVisible:
-    element:
-      text: "Mia Calder.*"
-      childOf:
-        id: "visit-subjects"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
-- tapOn:
-    text: "Mia Calder.*"
-    childOf:
-      id: "visit-subjects"
-- scrollUntilVisible:
-    element:
-      text: "Completed"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+    text: "Mia Calder"
+    below: "Who is the subject of the contact.*"
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      TEXT: "Completed"
 - tapOn: "Completed"
-- scrollUntilVisible:
-    element:
-      id: "field-Notes"
-    direction: DOWN
-    timeout: 20000
-    centerElement: true
+- runFlow:
+    file: scroll-to-field.yaml
+    env:
+      ID: "field-Notes"
 - tapOn:
     id: "field-Notes"
 - inputText: ${NOTES}
