@@ -73,9 +73,12 @@ tags:
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
 # The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).
+# Saved in the app only once the file is listed ("Files (1)"): the title "Bedroom" shows in the form
+# before the photo has been converted and stored, and reopening the app then would lose it.
 - extendedWaitUntil:
-    visible: "Bedroom"
-    timeout: 30000
+    visible: 'Files \([1-9][0-9]*\)'
+    timeout: 60000
+- assertVisible: "Bedroom"
 - takeScreenshot: 04-saved-in-app
 - runFlow: ../subflows/open-app.yaml
 - runFlow: ../subflows/sync-until-sent.yaml
