@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ErrorDetail, FormResponse } from '@/core/shared';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, FormSection, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, FormSection, KeyValue, LoadingState, makeStyles, Screen, Section, space, Text } from '@/ui';
 import { dateTimeText } from '@/screens/format';
 import {
   CONFLICT_MESSAGE,
@@ -41,6 +41,7 @@ export function AssessmentScreen({
   id: string;
   onSign: (request: AssessmentSignatureRequest) => void;
 }) {
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const q = useLiveQuery(({ ctx }) => openAssessment(ctx, kind, caseId, id), ['assessment', 'outbox', 'case_record', 'form_definition', 'ref_data'], [kind, caseId, id]);
@@ -239,8 +240,8 @@ export function AssessmentScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   summary: { gap: space.md, backgroundColor: colors.infoLight, borderColor: colors.infoBorder },
   metadata: { borderTopColor: colors.infoBorder, borderTopWidth: 1, paddingTop: space.md, gap: space.xs },
   actions: { gap: space.sm },
-});
+}));

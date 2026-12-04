@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { radius, space, type } from '../theme';
-import { toneColors, type Tone } from './Badge';
+import { useToneColors, type Tone } from './Badge';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -19,7 +19,7 @@ const minIconHeight = 26;
 /** An inline message. Errors and warnings are announced to screen readers. */
 export function Banner({ tone = 'info', title, children, action, icon }: { tone?: Tone; title?: string; children?: ReactNode; action?: ReactNode; icon?: IconName }) {
   const { fontScale } = useWindowDimensions();
-  const t = toneColors(tone);
+  const t = useToneColors()[tone];
   const lineHeight = type.small.lineHeight * Math.min(fontScale, 2);
   const iconHeight = Math.max(minIconHeight, lineHeight);
   return (

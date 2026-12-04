@@ -1,6 +1,6 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import type { CaseCard, DueItem } from '@/services/briefcase';
-import { Badge, Card, colors, elevation, Icon, layoutFor, radius, space, Text, type IconName } from '@/ui';
+import { Badge, Card, elevation, Icon, type IconName, layoutFor, makeStyles, radius, space, Text, useColors } from '@/ui';
 import { agoText, caseTypeLabel, dateText, dueText, plural } from '../format';
 
 /** Small pieces shared by My Day, Cases and the case summary. */
@@ -20,6 +20,8 @@ export function StatTile({
   tone?: 'error' | 'warning';
   summary?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width, height, fontScale } = useWindowDimensions();
   const { gutter, isTablet } = layoutFor(width, height);
   const minWidth = Math.min(132 * fontScale, width - 2 * gutter);
@@ -62,6 +64,7 @@ export function StatTile({
 }
 
 export function StatGrid({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
   return <View style={styles.grid}>{children}</View>;
 }
 
@@ -85,6 +88,8 @@ export function DueLine({
   /** C19 (MOB-GEO-02): how far the task's home is from the worker, when known ("2.4 mi away"). */
   distance?: string | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const icon: IconName = item.kind === 'response' ? 'timer-outline' : item.kind === 'monthly-visit' ? 'home-account' : 'calendar-clock';
   const when = item.dueAt ? dueText(item.dueAt, now, timeZone) : null;
   const tone = dueTone(item);
@@ -145,6 +150,8 @@ export function CaseRow({
   onPress: () => void;
   selected?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const accent = c.due?.overdue ? colors.error : c.alertCount > 0 ? colors.warning : undefined;
   const due = c.due ? `${c.due.label}${c.due.dueAt ? `, ${dueText(c.due.dueAt, now, timeZone).short}` : ''}` : 'Nothing due';
   const offline = `On this device · refreshed ${agoText(c.refreshedAt, now)} · offline copy until ${dateText(c.expiresAt, timeZone)}`;
@@ -181,7 +188,7 @@ export function CaseRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: {
     flexGrow: 1,
@@ -209,4 +216,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
   selected: { borderColor: colors.primary, borderWidth: 2 },
-});
+}));

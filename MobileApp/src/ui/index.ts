@@ -1,11 +1,12 @@
 export * from './theme';
-export { navigationTheme } from './navigation';
+export { APPEARANCE_PREFERENCES, useAppearancePreference, type AppearancePreference } from './appearance';
+export { navigationThemes } from './navigation';
 export { NavigationHeader } from './components/NavigationHeader';
 export { Text } from './components/Text';
 export { Icon, type IconName } from './components/Icon';
 export { Button } from './components/Button';
 export { Card } from './components/Card';
-export { Badge, toneColors, type Tone } from './components/Badge';
+export { Badge, useToneColors, type Tone } from './components/Badge';
 export { Banner } from './components/Banner';
 export { Screen, Section } from './components/Screen';
 export { ListRow, ListGroup } from './components/ListRow';

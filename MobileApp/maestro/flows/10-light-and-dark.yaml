@@ -1,0 +1,108 @@
+# The app follows the phone's appearance, light or dark, and changes while it is open (app.json
+# userInterfaceStyle "automatic"; src/ui/theme.ts). The device test script turns the emulator or
+# simulator dark and back on request (ci/follow-appearance.sh). Each step checks the screen still
+# works; the screenshots show the main screens in both appearances.
+appId: org.example.ccwisfield
+name: 10-light-and-dark
+tags:
+  - appearance
+# The flows after this one, and a later run on the same device, start light again.
+onFlowComplete:
+  - runScript:
+      file: ../scripts/stand-in.js
+      env:
+        ACTION: appearance
+        APPEARANCE: light
+---
+- runFlow: ../subflows/start.yaml
+- takeScreenshot: 10-my-day-light
+# Dark while the app is open: no restart.
+- runScript:
+    file: ../scripts/stand-in.js
+    env:
+      ACTION: appearance
+      APPEARANCE: dark
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "My Day"
+- takeScreenshot: 10-my-day-dark
+- runFlow:
+    file: ../subflows/open-case.yaml
+    env:
+      CASE: CPS-2026-4101
+- takeScreenshot: 10-case-dark
+- runFlow: ../subflows/back.yaml
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: Sync
+      SHOWS: "Last sync.*"
+- takeScreenshot: 10-sync-dark
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: More
+      SHOWS: Lock now
+- takeScreenshot: 10-more-dark
+# Started while the phone is dark: the lock screen and My Day open dark.
+- launchApp:
+    permissions:
+      all: allow
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: ../subflows/system-dialog.yaml
+      - extendedWaitUntil:
+          visible: "Locked|My Day"
+          timeout: 60000
+- takeScreenshot: 10-start-dark
+- runFlow:
+    when:
+      visible: "Locked"
+    file: ../subflows/enter-pin.yaml
+- extendedWaitUntil:
+    visible: "My Day"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 10-my-day-dark-after-start
+# Back to light while the app is open.
+- runScript:
+    file: ../scripts/stand-in.js
+    env:
+      ACTION: appearance
+      APPEARANCE: light
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "My Day"
+- takeScreenshot: 10-my-day-light-again
+# The Theme setting in More: Dark while the phone is light, kept when the app starts again, then the
+# phone's setting again.
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: More
+      SHOWS: Lock now
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Dark"
+- tapOn: "Dark"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 10-theme-dark
+- runFlow: ../subflows/open-app.yaml
+- takeScreenshot: 10-theme-dark-after-start
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: More
+      SHOWS: Lock now
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: 'System preference \(default\)'
+- tapOn: 'System preference \(default\)'
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 10-theme-system

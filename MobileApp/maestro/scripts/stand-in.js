@@ -11,6 +11,9 @@
 //   expect-audit              Fails unless CCWIS recorded COMMAND (for example contact.record) after mark.
 //   expect-device             Fails unless CCWIS_USER has a registered device with DEVICE_STATUS
 //                             within about 30 seconds (the app registers it in the background).
+//   appearance                Turns the phone light or dark (APPEARANCE) while the app stays open:
+//                             the device test script (ci/follow-appearance.sh) sets it on the
+//                             emulator or simulator; this waits until it has.
 
 var base = (typeof SERVER_URL !== 'undefined' && SERVER_URL ? SERVER_URL : 'http://localhost:4400') + '/__stand-in';
 
@@ -29,6 +32,7 @@ var ENV = {
   CCWIS_USER: typeof CCWIS_USER !== 'undefined' ? CCWIS_USER : '',
   DEVICE_STATUS: typeof DEVICE_STATUS !== 'undefined' ? DEVICE_STATUS : '',
   COMMAND: typeof COMMAND !== 'undefined' ? COMMAND : '',
+  APPEARANCE: typeof APPEARANCE !== 'undefined' ? APPEARANCE : '',
 };
 
 function arg(name, fallback) {
@@ -69,6 +73,14 @@ if (action === 'offline' || action === 'online') {
     call('POST', '/devices/' + encodeURIComponent(d.deviceId) + '/status', { status: status });
   });
   console.log('Set ' + devices.length + ' device(s) of ' + user + ' to ' + status);
+} else if (action === 'appearance') {
+  var want = arg('APPEARANCE');
+  if (want !== 'light' && want !== 'dark') throw new Error('APPEARANCE must be light or dark, not ' + want);
+  call('POST', '/switches', { appearance: want });
+  var applied;
+  for (var i = 0; i < 3 && applied !== want; i++) applied = call('GET', '/switches?appearanceApplied=' + want + '&waitMs=10000').appearanceApplied;
+  if (applied !== want) throw new Error('The phone was not set to ' + want + ' within 30 seconds (ci/follow-appearance.sh applied ' + applied + ')');
+  console.log('The phone is ' + want);
 } else if (action === 'mark') {
   output.mark = new Date(Date.now() - 1000).toISOString();
   console.log('Mark ' + output.mark);

@@ -32,6 +32,10 @@ LOGCAT=$!
 # rate keep the encoder from taking CPU from the emulator.
 adb emu screenrecord start --time-limit 3600 --size 540x1200 --fps 8 "$OUT/android-run.webm" || true
 
+# A flow can turn the emulator light or dark while the app is open (flow 10).
+maestro/ci/follow-appearance.sh android > "$OUT/appearance.txt" 2>&1 &
+APPEARANCE=$!
+
 # Ends the flows in time for the summary and the artifact if something hangs (job limit 120 minutes).
 timeout --signal=INT --kill-after=2m 85m maestro test maestro/ \
   --format junit --output "$OUT/report.xml" \
@@ -42,6 +46,6 @@ STATUS=$?
 
 adb emu screenrecord stop || true
 sleep 3
-kill "$LOGCAT" "$MONITOR" 2>/dev/null || true
+kill "$LOGCAT" "$MONITOR" "$APPEARANCE" 2>/dev/null || true
 [ "$STATUS" = 124 ] && echo "::error title=Android::The flows did not finish in 85 minutes"
 exit $STATUS

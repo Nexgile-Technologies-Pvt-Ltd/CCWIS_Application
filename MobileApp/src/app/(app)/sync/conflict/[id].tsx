@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as brief from '@/core/db/repos/briefcase';
 import * as conflictRepo from '@/core/db/repos/conflicts';
@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { resolveConflict } from '@/services/contacts';
 import { labels } from '@/services/summary';
 import { personName } from '@/screens/format';
-import { Banner, Button, Card, colors, EmptyState, LoadingState, MIN_TOUCH, radius, Screen, space, Text } from '@/ui';
+import { Banner, Button, Card, EmptyState, LoadingState, makeStyles, MIN_TOUCH, radius, Screen, space, Text, useColors } from '@/ui';
 
 /**
  * Side-by-side choice for a visit note changed on both sides (MOB-SYNC-05; Project Documentation
@@ -17,6 +17,8 @@ import { Banner, Button, Card, colors, EmptyState, LoadingState, MIN_TOUCH, radi
  * rule decides where the worker may choose. The choice is audited and the merged note is sent.
  */
 export default function ConflictRoute() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const s = useAppSession();
   const router = useRouter();
@@ -115,7 +117,7 @@ export default function ConflictRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   option: {
     flexGrow: 1,
@@ -128,4 +130,4 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   optionOn: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primaryLight },
-});
+}));

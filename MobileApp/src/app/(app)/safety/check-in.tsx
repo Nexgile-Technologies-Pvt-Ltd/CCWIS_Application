@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import { formatTime } from '@/core/util/time';
@@ -7,7 +7,7 @@ import { routes } from '@/features/routes';
 import { checkIn, checkInCases, safetyDevice, safetyRepo, SAFETY_PLACEHOLDERS, validateExpectedMinutes } from '@/features/safety';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { durationText } from '@/screens/safety/parts';
-import { Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text, Toggle } from '@/ui';
+import { Banner, Button, Card, EmptyState, Field, FormSection, Icon, KeyValue, ListGroup, ListRow, LoadingState, makeStyles, radius, Screen, Section, space, Text, Toggle, useColors } from '@/ui';
 
 /** Quick choices for the expected length; the worker can type any whole number of minutes. */
 const QUICK_MINUTES = [30, 60, 90, 120] as const;
@@ -20,6 +20,8 @@ const asKind = (v: string | undefined): CaseKind | null => (v === 'cps' || v ===
  * works with no connection.
  */
 export default function CheckInScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const params = useLocalSearchParams<{ kind?: string; caseId?: string }>();
@@ -160,9 +162,9 @@ export default function CheckInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   durationButton: { flexBasis: '45%', flexGrow: 1 },
   endTime: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.infoLight, borderRadius: radius.md, padding: space.md },
   flex: { flex: 1 },
-});
+}));

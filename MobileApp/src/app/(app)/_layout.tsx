@@ -1,8 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useSegments } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SyncStatusBar } from '@/screens/shell/SyncStatusBar';
-import { colors, NavigationHeader } from '@/ui';
+import { makeStyles, NavigationHeader, useColors } from '@/ui';
 import { ScrollRestorationProvider } from '@/ui/components/RestorableScrollView';
 
 /**
@@ -10,6 +10,8 @@ import { ScrollRestorationProvider } from '@/ui/components/RestorableScrollView'
  * so the screens below it get a top inset of zero.
  */
 export default function AppLayout() {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const drawingSignature = segments.at(-1) === 'draw-signature';
@@ -41,4 +43,4 @@ export default function AppLayout() {
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1, backgroundColor: colors.background } });
+const useStyles = makeStyles((colors) => ({ fill: { flex: 1, backgroundColor: colors.background } }));

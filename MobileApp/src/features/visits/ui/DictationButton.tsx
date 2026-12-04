@@ -1,6 +1,6 @@
 import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { reportActivity } from '@/runtime/activity';
-import { Button, colors, space, Text } from '@/ui';
+import { Button, space, Text, useColors } from '@/ui';
 import { DICTATION_MESSAGES, type Dictation, type DictationState } from '../speech/dictation';
 
 /**
@@ -27,6 +27,7 @@ export function DictationButton({
   block?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const colors = useColors();
   const listening = state.status !== 'idle' && state.field === field;
   const mine = state.field === field || state.field === null;
   return (

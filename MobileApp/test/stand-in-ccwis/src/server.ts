@@ -145,6 +145,7 @@ export class StandInServer {
     const path = req.url.pathname;
     try {
       if (path === '/__stand-in/devices' && req.method === 'GET') return await this.waitForDevices(req);
+      if (path === '/__stand-in/switches' && req.method === 'GET' && req.url.searchParams.has('waitMs')) return await this.waitForSwitches(req);
       if (path.startsWith('/__stand-in')) return this.withChange(this.admin(req, path.slice('/__stand-in'.length)));
       const sw = this.state.switches;
       if (sw.offline) return { status: 0, drop: true };
@@ -564,6 +565,22 @@ export class StandInServer {
     for (;;) {
       const found = matching();
       if (found.length || Date.now() >= until) return json(200, { devices: found });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+
+  /**
+   * GET /__stand-in/switches?appearanceApplied=dark&waitMs=8000: the switches, answered as soon as each
+   * named switch has the value given, or after waitMs (at most 10 s). The device test scripts change
+   * the phone's appearance from outside the app and report it here (maestro/ci/follow-appearance.sh).
+   */
+  private async waitForSwitches(req: StandInRequest): Promise<StandInResponse> {
+    const q = req.url.searchParams;
+    const until = Date.now() + Math.min(Math.max(Number(q.get('waitMs')) || 0, 0), 10_000);
+    const wanted = [...q.entries()].filter(([k]) => k !== 'waitMs');
+    for (;;) {
+      const sw = this.state.switches as unknown as Record<string, unknown>;
+      if (wanted.every(([k, v]) => String(sw[k]) === v) || Date.now() >= until) return json(200, this.state.switches);
       await new Promise((r) => setTimeout(r, 250));
     }
   }

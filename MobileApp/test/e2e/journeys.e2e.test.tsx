@@ -1,4 +1,5 @@
 import '../screens/mocks';
+import { StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { StandInServer } from '../stand-in-ccwis/src/server';
@@ -15,6 +16,8 @@ import * as visits from '../../src/services/contacts';
 import { ORIGIN } from '../device';
 import { phone } from '../phone';
 import { holder, openApp, settle, size } from '../screens/harness';
+import { appearancePreference } from '../../src/ui/appearance';
+import { darkColors, lightColors } from '../../src/ui/tokens';
 import { caseOnDevice, recordVisit } from './flows';
 
 /**
@@ -363,6 +366,33 @@ describe('More: lock and sign out (MOB-AUTH-03, -05, MOB-SEC-02)', () => {
     await waitFor(() => expect(p.session.getState().phase).toBe('signed-out'));
     expect(await screen.findByText('You signed out. The CCWIS data on this device was erased.')).toBeTruthy();
     expect(p.session.session()).toBeNull();
+  });
+
+  it('offers a Theme: the phone setting by default, or Light or Dark for the whole app', async () => {
+    await signedInAs();
+    await openApp('/more');
+    const checked = (label: string) => screen.getByLabelText(label).props.accessibilityState?.checked;
+    const headingColour = () => StyleSheet.flatten(screen.getByText('Theme').props.style).color;
+    expect(await screen.findByLabelText('System preference (default)')).toBeTruthy();
+    expect(checked('System preference (default)')).toBe(true);
+    expect(headingColour()).toBe(lightColors.text);
+
+    await fireEvent.press(screen.getByLabelText('Dark'));
+    await settle();
+    expect(checked('Dark')).toBe(true);
+    expect(checked('System preference (default)')).toBe(false);
+    expect(appearancePreference()).toBe('dark');
+    expect(headingColour()).toBe(darkColors.text);
+    expect(screen.queryByText(/could not keep it/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Light'));
+    await settle();
+    expect(checked('Light')).toBe(true);
+    expect(headingColour()).toBe(lightColors.text);
+
+    await fireEvent.press(screen.getByLabelText('System preference (default)'));
+    await settle();
+    expect(appearancePreference()).toBe('system');
   });
 });
 

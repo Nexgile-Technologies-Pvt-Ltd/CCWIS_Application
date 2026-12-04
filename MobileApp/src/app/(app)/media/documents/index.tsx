@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import { formatDate } from '@/core/util/time';
@@ -19,7 +19,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { documentTypeLabel, formatSize } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, EmptyState, Icon, LoadingState, radius, Screen, Section, Text, Toggle, space } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, Icon, LoadingState, makeStyles, radius, Screen, Section, space, Text, Toggle, useColors } from '@/ui';
 
 interface Row {
   id: string;
@@ -38,6 +38,8 @@ interface Row {
  * and they open in the app's own viewer. Kept documents leave the device with the case (MOB-BRF-05).
  */
 export default function CaseDocumentsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ kind?: string; caseId?: string }>();
   const kind: CaseKind | null = params.kind === 'cps' || params.kind === 'service' ? params.kind : null;
   const caseId = params.caseId ? String(params.caseId) : null;
@@ -199,10 +201,10 @@ export default function CaseDocumentsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { gap: space.sm },
   document: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.sm },
   icon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-});
+}));

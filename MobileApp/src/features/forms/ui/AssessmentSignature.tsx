@@ -1,8 +1,8 @@
 import { createContext, type Dispatch, type SetStateAction } from 'react';
-import { StyleSheet } from 'react-native';
+import {  } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, space } from '@/ui';
+import { makeStyles, space } from '@/ui';
 import { SignaturePad } from './SignaturePad';
 
 export interface AssessmentSignatureRequest {
@@ -17,6 +17,7 @@ export const AssessmentSignatureContext = createContext<{
 }>({ request: null, setRequest: () => {} });
 
 export function AssessmentSignatureScreen({ label, onCancel, onDone }: AssessmentSignatureRequest & { onCancel: () => void }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar hidden />
@@ -25,6 +26,6 @@ export function AssessmentSignatureScreen({ label, onCancel, onDone }: Assessmen
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, padding: space.md, backgroundColor: colors.background },
-});
+}));

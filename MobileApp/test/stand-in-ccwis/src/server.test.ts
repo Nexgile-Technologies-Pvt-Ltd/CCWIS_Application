@@ -130,4 +130,18 @@ describe('stand-in CCWIS', () => {
     expect((await own.json()).message).toBe('You cannot approve something you submitted.');
     expect((await decide({ decision: 'return', note: 'Add the school contact.' })).status).toBe(200);
   });
+
+  it('answers a switches read when a switch the device test script sets arrives, or after waitMs', async () => {
+    const s = new StandInServer();
+    const post = (body: object) => s.fetch(`${O}/__stand-in/switches`, { method: 'POST', body: JSON.stringify(body) });
+    await post({ appearance: 'dark' });
+    const started = Date.now();
+    const waiting = s.fetch(`${O}/__stand-in/switches?appearanceApplied=dark&waitMs=5000`).then((r) => r.json());
+    setTimeout(() => void post({ appearanceApplied: 'dark' }), 300);
+    expect(await waiting).toMatchObject({ appearance: 'dark', appearanceApplied: 'dark' });
+    expect(Date.now() - started).toBeLessThan(4000);
+    const late = Date.now();
+    expect(await (await s.fetch(`${O}/__stand-in/switches?appearanceApplied=light&waitMs=600`)).json()).toMatchObject({ appearanceApplied: 'dark' });
+    expect(Date.now() - late).toBeGreaterThanOrEqual(500);
+  });
 });

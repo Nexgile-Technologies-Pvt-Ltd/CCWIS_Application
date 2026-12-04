@@ -7,7 +7,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { myDay } from '@/services/briefcase';
 import { CaseSummary } from '@/screens/case/CaseSummary';
 import { CaseRow } from '@/screens/shell/parts';
-import { Banner, Button, Card, colors, EmptyState, Field, LoadingState, Screen, Section, space, Text, useLayout } from '@/ui';
+import { Banner, Button, Card, EmptyState, Field, LoadingState, makeStyles, Screen, Section, space, Text, useLayout } from '@/ui';
 
 /**
  * The briefcase (MOB-BRF-01, -02, -05; MOB-CASE-02): every case on the device with its offline copy,
@@ -15,6 +15,7 @@ import { Banner, Button, Card, colors, EmptyState, Field, LoadingState, Screen, 
  * beside the list.
  */
 export default function CasesScreen() {
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const layout = useLayout();
@@ -96,7 +97,7 @@ export default function CasesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   filters: { gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 180 },
@@ -105,4 +106,4 @@ const styles = StyleSheet.create({
   listPane: { paddingHorizontal: space.md },
   right: { flex: 1 },
   placeholder: { padding: space.lg },
-});
+}));

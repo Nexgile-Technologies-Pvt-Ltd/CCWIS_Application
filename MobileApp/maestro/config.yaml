@@ -15,3 +15,4 @@ executionOrder:
     - 07-revoked-device
     - 08-wiped-device
     - 09-homes-by-distance
+    - 10-light-and-dark

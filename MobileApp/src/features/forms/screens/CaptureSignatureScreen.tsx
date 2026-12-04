@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as brief from '@/core/db/repos/briefcase';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Banner, Button, Card, colors, EmptyState, Field, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Banner, Button, Card, EmptyState, Field, KeyValue, LoadingState, Screen, Section, space, Text, useColors } from '@/ui';
 import { captureSignature, listEnvelopes } from '../signatures/service';
 import { CheckRow, SingleChoice } from '../ui/Choice';
 import { SignatureImage, SignaturePad } from '../ui/SignaturePad';
@@ -14,6 +14,7 @@ import { SignatureImage, SignaturePad } from '../ui/SignaturePad';
  * e-sign section (apps/web/src/app/features/esign/esign-section.component.html). Works offline.
  */
 export function CaptureSignatureScreen({ caseId, envelopeId, signerId }: { caseId: string; envelopeId: string; signerId: string }) {
+  const colors = useColors();
   const s = useAppSession();
   const router = useRouter();
   const q = useLiveQuery(

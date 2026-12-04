@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { fromZonedWallClock, zonedParts } from '@/core/util/time';
 import { isVisible, type ErrorDetail, type FieldDefinition, type FieldValue, type FormDefinition, type FormResponse, type SectionDefinition } from '@/core/shared';
-import { Button, Card, colors, DateTimeField, Field, FormSection, KeyValue, radius, space, Text } from '@/ui';
+import { Button, Card, DateTimeField, Field, FormSection, KeyValue, makeStyles, radius, space, Text, useColors } from '@/ui';
 import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
 import type { Dictation, DictationState } from '@/features/visits/speech/dictation';
@@ -97,6 +97,7 @@ function Input({
   /** Where the answer is kept, for dictation (MOB-VIS-05). */
   path?: AnswerPath;
 }) {
+  const styles = useStyles();
   const ro = props.readOnly || !!field.readOnly;
   const dictate = useContext(DictateContext);
   const tz = props.timeZone;
@@ -252,6 +253,8 @@ function SignatureField({
   readOnly: boolean;
   onSign: RendererProps['onSign'];
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const applySignature = useRef<typeof set | null>(null);
   useLayoutEffect(() => {
     applySignature.current = readOnly ? null : set;
@@ -307,6 +310,8 @@ function rowsOf(value: FieldValue | undefined): Row[] {
 
 /** A grid: one card per row; rows the worker adds, or rows generated from other answers (`rowsFrom`). */
 function Grid({ field, value, set, error, props }: { field: FieldDefinition; value: FieldValue | undefined; set: (v: FieldValue | undefined) => void; error: string | null; props: RendererProps }) {
+  const colors = useColors();
+  const styles = useStyles();
   const columns = field.columns ?? [];
   let rows = rowsOf(value);
   const from = field.rowsFrom;
@@ -376,6 +381,8 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
 
 /** A required-documents checklist: each document ticked received (uploads happen in CCWIS on the web). */
 function Checklist({ field, value, set, error, props }: { field: FieldDefinition; value: FieldValue | undefined; set: (v: FieldValue | undefined) => void; error: string | null; props: RendererProps }) {
+  const colors = useColors();
+  const styles = useStyles();
   const rows = rowsOf(value);
   return (
     <View style={styles.block}>
@@ -412,6 +419,8 @@ function Checklist({ field, value, set, error, props }: { field: FieldDefinition
 
 /** A section repeated once per person (engine-forms repeat.ts): a person picker, then the section's fields. */
 function RepeatSection({ section, props }: { section: SectionDefinition; props: RendererProps }) {
+  const colors = useColors();
+  const styles = useStyles();
   const repeat = section.repeat!;
   const key = repeat.personKey ?? 'person';
   const rows = rowsOf(props.answers[section.key]);
@@ -475,6 +484,7 @@ function omit(answers: FormResponse, key: string): FormResponse {
 }
 
 export function FormRenderer(props: RendererProps) {
+  const styles = useStyles();
   const { definition, answers, onChange } = props;
   const { dictation, state: dictationState } = useDictation();
   // Dictated words arrive after this render: append to the latest answers, never to a copy.
@@ -527,7 +537,7 @@ export function FormRenderer(props: RendererProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   form: { gap: space.lg },
   dictated: { gap: space.sm },
   block: { gap: space.sm },
@@ -536,4 +546,4 @@ const styles = StyleSheet.create({
   table: { gap: space.xxs, paddingTop: space.xs },
   rowCard: { gap: space.md, backgroundColor: colors.background },
   multiline: { minHeight: 120 },
-});
+}));

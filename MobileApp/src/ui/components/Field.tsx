@@ -1,6 +1,6 @@
 import { useState, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, MIN_TOUCH, radius, space, type as typo } from '../theme';
+import { TextInput, View, type TextInputProps } from 'react-native';
+import { type as typo, makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Text } from './Text';
 import { reportActivity } from '@/runtime/activity';
 
@@ -14,6 +14,8 @@ export interface FieldProps extends TextInputProps {
 
 /** A labelled text input; the error is tied to the field for screen readers. */
 export function Field({ label, hint, error, required, multiline, style, ref, onChangeText, onFocus, onBlur, ...rest }: FieldProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [focused, setFocused] = useState(false);
   // Offset the thicker outline so focusing does not move the text inside the field.
   const outlineInset = error || focused ? 1 : 0;
@@ -75,7 +77,7 @@ export function Field({ label, hint, error, required, multiline, style, ref, onC
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.xs },
   input: {
     ...typo.body,
@@ -85,4 +87,4 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   multiline: { minHeight: MIN_TOUCH * 2, textAlignVertical: 'top' },
-});
+}));

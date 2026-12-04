@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, elevation, space } from '../theme';
+import { Pressable, View } from 'react-native';
+import { elevation, makeStyles, space, useColors } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -15,6 +15,8 @@ const keys = [
  * Each key has a spoken label; the dots announce how many digits are entered, never which.
  */
 export function PinPad({ value, onChange, length = 6, disabled }: { value: string; onChange: (v: string) => void; length?: number; disabled?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const press = (d: string) => {
     if (disabled) return;
     if (d === 'del') onChange(value.slice(0, -1));
@@ -54,7 +56,7 @@ export function PinPad({ value, onChange, length = 6, disabled }: { value: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { alignItems: 'center', gap: space.xl },
   dots: { flexDirection: 'row', gap: space.md },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.primary },
@@ -63,8 +65,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md },
   column: { flex: 1, minWidth: 0 },
   key: { minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: 'transparent' },
-  keyFace: { backgroundColor: colors.surface, borderColor: '#dce2ea', ...elevation.card },
+  keyFace: { backgroundColor: colors.surface, borderColor: colors.keyBorder, ...elevation.card },
   digit: { fontSize: 26, lineHeight: 34, letterSpacing: -0.3 },
   keyQuiet: { backgroundColor: 'transparent' },
   keyPressed: { backgroundColor: colors.primaryLight },
-});
+}));

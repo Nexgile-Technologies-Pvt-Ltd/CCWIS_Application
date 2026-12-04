@@ -1,6 +1,6 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Badge, Field, Icon, MIN_TOUCH, Text, colors, radius, space } from '@/ui';
+import { Badge, Field, Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
 import type { Shape } from '../annotations';
 import type { AttachmentView } from '../api';
 import type { FieldProblem } from '../rules';
@@ -10,6 +10,8 @@ import { useVaultImage } from './hooks';
 
 /** A file's compressed preview (MOB-ATT-08), or its kind's icon when it has none (video, audio, documents). */
 export function Thumb({ view, size = 64 }: { view: AttachmentView; size?: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   const a = view.attachment;
   const img = useVaultImage(a.previewPath ? a.id : null, 'preview');
   const box = { width: size, height: size, borderRadius: radius.md };
@@ -27,6 +29,8 @@ export function StatusBadge({ view }: { view: AttachmentView }) {
 
 /** One file in a list: preview, title, kind and status. */
 export function FileRow({ view, onPress, last }: { view: AttachmentView; onPress: () => void; last?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const a = view.attachment;
   const marked = view.annotation && (view.annotation.shapes.length || view.annotation.label || view.annotation.comment);
   return (
@@ -67,6 +71,8 @@ export function ChoiceList<T extends string>({
   onChange: (v: T) => void;
   error?: string | null;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text variant="label">{label}</Text>
@@ -115,6 +121,8 @@ export function DetailsForm({
   fixedCategory?: string | null;
   problems: readonly FieldProblem[];
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const err = (f: FieldProblem['field']) => problems.find((p) => p.field === f)?.message ?? null;
   const other = problems.filter((p) => p.field !== 'title' && p.field !== 'category');
   return (
@@ -156,7 +164,7 @@ export function MarksLayer({ shapes, box, draft }: { shapes: readonly Shape[]; b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   thumbImage: { backgroundColor: colors.borderLight },
   thumbIcon: { backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
@@ -171,4 +179,4 @@ const styles = StyleSheet.create({
   choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
   form: { gap: space.lg },
   fixed: { gap: space.xs },
-});
+}));

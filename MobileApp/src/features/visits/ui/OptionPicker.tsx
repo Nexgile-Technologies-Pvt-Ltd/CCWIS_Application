@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button, colors, MIN_TOUCH, radius, space, Text } from '@/ui';
+import { View } from 'react-native';
+import { Button, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
 import { RadioRow } from './Choice';
 
 /**
@@ -27,6 +27,8 @@ export function OptionPicker({
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.key === value)?.label ?? (value ? value : null);
   return (
@@ -84,7 +86,7 @@ export function OptionPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.xs },
   box: {
     minHeight: MIN_TOUCH,
@@ -99,4 +101,4 @@ const styles = StyleSheet.create({
   boxError: { borderColor: colors.error, borderWidth: 2 },
   value: { flex: 1 },
   list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.md, paddingVertical: space.xs },
-});
+}));

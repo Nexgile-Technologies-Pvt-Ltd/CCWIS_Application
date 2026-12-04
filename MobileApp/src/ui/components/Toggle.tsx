@@ -1,8 +1,9 @@
 import { StyleSheet, Switch, View } from 'react-native';
-import { colors, MIN_TOUCH, space } from '../theme';
+import { fixedColors, MIN_TOUCH, space, useColors } from '../theme';
 import { Text } from './Text';
 
 export function Toggle({ label, detail, value, onChange, disabled }: { label: string; detail?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const colors = useColors();
   return (
     <View style={styles.row}>
       <View style={styles.body}>
@@ -21,7 +22,7 @@ export function Toggle({ label, detail, value, onChange, disabled }: { label: st
         disabled={disabled}
         trackColor={{ true: colors.primary, false: colors.border }}
         ios_backgroundColor={colors.border}
-        thumbColor={colors.white}
+        thumbColor={fixedColors.white}
       />
     </View>
   );

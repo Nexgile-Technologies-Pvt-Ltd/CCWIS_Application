@@ -17,13 +17,14 @@ import { openAppSettings } from '@/platform/launcher';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { durationText, minutesLeftText, PhaseBadge, SendBadge } from '@/screens/safety/parts';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, colors, EmptyState, KeyValue, ListGroup, ListRow, LoadingState, Screen, Section, space, Text } from '@/ui';
+import { Banner, Button, Card, EmptyState, KeyValue, ListGroup, ListRow, LoadingState, Screen, Section, space, Text, useColors } from '@/ui';
 
 /**
  * Visit safety (MOB-SAFE-01..03): the emergency control, the visit in progress with its check-out,
  * and recent visits with whether CCWIS has them. Reads the encrypted store, so it works offline.
  */
 export default function SafetyScreen() {
+  const colors = useColors();
   const s = useAppSession();
   const router = useRouter();
   const params = useLocalSearchParams<{ reminder?: string }>();
@@ -201,6 +202,7 @@ function OpenVisit({
   onCheckOut: () => void;
   onDirections?: () => void;
 }) {
+  const colors = useColors();
   const { check, status } = visit;
   const overdue = status.phase === 'overdue';
   const left = minutesLeftText(status.minutesLeft);

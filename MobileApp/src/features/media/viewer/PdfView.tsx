@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import WebView, { type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
-import { Banner, LoadingState, Text, colors, space } from '@/ui';
+import { Banner, LoadingState, makeStyles, space, Text, useScheme } from '@/ui';
 import { bytesToBase64 } from '../ui/hooks';
 import { allowOnlyTheViewer, parseViewerMessage, pdfViewerHtml } from './html';
 
@@ -19,8 +19,11 @@ const LockedWebView = WebView as unknown as ComponentType<WebViewProps & { ref?:
  * passed in a message, in memory only.
  */
 export function PdfView({ bytes, title }: { bytes: Uint8Array; title: string }) {
+  const styles = useStyles();
   const ref = useRef<WebViewHandle>(null);
-  const html = useMemo(() => pdfViewerHtml(), []);
+  // A new appearance reloads the page with its backdrop; the page then asks for the PDF again ("ready").
+  const scheme = useScheme();
+  const html = useMemo(() => pdfViewerHtml(scheme), [scheme]);
   const [state, setState] = useState<{ phase: 'loading' | 'shown' | 'error'; pages: number; message: string | null }>({
     phase: 'loading',
     pages: 0,
@@ -93,8 +96,8 @@ export function PdfView({ bytes, title }: { bytes: Uint8Array; title: string }) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.background },
   pages: { paddingHorizontal: space.lg, paddingVertical: space.xs },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: space.md },
-});
+}));

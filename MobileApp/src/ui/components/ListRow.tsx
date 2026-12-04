@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, elevation, MIN_TOUCH, radius, space } from '../theme';
+import { elevation, makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -24,6 +24,8 @@ export function ListRow({
   accessibilityLabel?: string;
   last?: boolean;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const lines = (Array.isArray(detail) ? detail : detail ? [detail] : []).filter((x): x is string => !!x);
   const content = (
     <View style={[styles.item, !last ? styles.divider : null]}>
@@ -66,6 +68,7 @@ export function ListRow({
 
 /** A white group of rows. The outer view casts the shadow; the inner one clips rows to the corners. */
 export function ListGroup({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.lift}>
       <View style={styles.group}>{children}</View>
@@ -73,7 +76,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   lift: { borderRadius: radius.xl, backgroundColor: colors.surface, ...elevation.card },
   group: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   item: { minHeight: MIN_TOUCH + 8, justifyContent: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
@@ -83,4 +86,4 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, gap: space.xxs },
   end: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '45%', flexShrink: 1 },
   trailing: { flexShrink: 1, alignItems: 'flex-end' },
-});
+}));

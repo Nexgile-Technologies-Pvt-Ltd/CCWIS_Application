@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { formatDateTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
@@ -10,7 +10,7 @@ import { actionError, annotationStatus, formatDuration, formatSize, kindIcon, ki
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { DetailsForm, MarksLayer, StatusBadge, categoryText } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, LoadingState, Screen, Section, Text, colors, space, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, fixedColors, Icon, KeyValue, LoadingState, makeStyles, Screen, Section, space, Text, useColors, useLayout } from '@/ui';
 
 /**
  * One file (MOB-ATT-01..08): the photo with its marks, its details and where it is on its way to
@@ -18,6 +18,8 @@ import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyVal
  * or failed file can be sent again; a held file can be sent now in low-bandwidth mode.
  */
 export default function AttachmentScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const ctx = useMediaContext();
@@ -109,7 +111,7 @@ export default function AttachmentScreen() {
           {full.uri ? (
             <Image source={{ uri: full.uri }} style={{ width: box.width, height: box.height }} resizeMode="contain" accessibilityLabel={`Photo: ${a.title}`} />
           ) : full.failed ? (
-            <Text color={colors.white} center>The photo could not be opened on this device.</Text>
+            <Text color={fixedColors.white} center>The photo could not be opened on this device.</Text>
           ) : <LoadingState label="Opening the photo…" />}
           {full.uri && ann ? <MarksLayer shapes={ann.shapes} box={box} /> : null}
         </View>
@@ -242,7 +244,7 @@ export default function AttachmentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   gap: { gap: space.sm },
   row: { flexDirection: 'row' },
@@ -251,4 +253,4 @@ const styles = StyleSheet.create({
   photo: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
   preview: { alignSelf: 'center', backgroundColor: colors.surface },
   kindCard: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
-});
+}));

@@ -7,9 +7,9 @@ import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery, useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
 import { prepareConflict } from '@/services/contacts';
 import { listItems, openConflicts, sendHeldNow, type SyncItemView } from '@/services/sync-center';
-import { barView } from '@/screens/shell/bar-view';
+import { barColours, barView } from '@/screens/shell/bar-view';
 import { agoText, plural } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text, Toggle, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, makeStyles, radius, Screen, Section, space, Text, Toggle, type Tone, useColors } from '@/ui';
 
 const TONE: Record<SyncItemView['state'], Tone> = { queued: 'info', sending: 'info', applied: 'success', attention: 'error', superseded: 'neutral' };
 
@@ -19,6 +19,8 @@ const TONE: Record<SyncItemView['state'], Tone> = { queued: 'info', sending: 'in
  * in CCWIS with its CCWIS ID, or needs attention with the reason and the fix.
  */
 export default function SyncCenterScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const s = useAppSession();
   const session = useSessionController();
   const state = useSessionState();
@@ -38,6 +40,7 @@ export default function SyncCenterScreen() {
     [lowBandwidth, showAudit],
   );
   const v = barView(status, state.needsSignIn);
+  const bar = barColours(v.look, colors);
   const tz = s.ctx.timeZone;
   const now = s.clock.now();
   const items = q.data?.items ?? [];
@@ -110,9 +113,9 @@ export default function SyncCenterScreen() {
 
   return (
     <Screen scrollKey={q.data ? 'tab:sync' : undefined} refreshing={busy} onRefresh={() => void syncNow()}>
-      <Card accent={v.bg === colors.error ? colors.error : undefined} style={styles.summary}>
+      <Card accent={v.look === 'attention' ? colors.error : undefined} style={styles.summary}>
         <View style={styles.summaryHead}>
-          <View style={[styles.statusIcon, { backgroundColor: v.bg }]}><Icon name={v.icon} color={v.fg} /></View>
+          <View style={[styles.statusIcon, { backgroundColor: bar.bg }]}><Icon name={v.icon} color={bar.fg} /></View>
           <Text variant="heading" style={styles.flex}>
             {v.label}
           </Text>
@@ -193,7 +196,7 @@ export default function SyncCenterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   summary: { gap: space.md },
   summaryHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.md },
@@ -203,4 +206,4 @@ const styles = StyleSheet.create({
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
-});
+}));

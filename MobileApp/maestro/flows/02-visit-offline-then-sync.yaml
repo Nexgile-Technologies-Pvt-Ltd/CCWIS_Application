@@ -44,20 +44,18 @@ tags:
       TAB: Sync
       SHOWS: "Last sync.*"
 - tapOn: "Sync now"
-# The "Waiting to send" list is below the status card and low-bandwidth switch.
-- retry:
-    maxRetries: 2
-    commands:
-      - runFlow:
-          file: ../subflows/scroll-to.yaml
-          env:
-            TEXT: "Waiting to send \\(1\\)"
+# The list of what is waiting is below the summary; the Sync tab keeps where it was scrolled, so the
+# flow goes back up to Sync now afterwards.
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Waiting to send \\(1\\)"
 - takeScreenshot: 02-waiting-to-send
 - scrollUntilVisible:
     element:
       text: "Sync now"
     direction: UP
-    timeout: 10000
+    timeout: 20000
 # CCWIS is back: Sync now sends the note.
 - runScript:
     file: ../scripts/stand-in.js

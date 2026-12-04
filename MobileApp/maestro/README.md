@@ -18,6 +18,8 @@ the document picker (iOS), app restarts, and what each screen looks like.
 | `06-lock-and-unlock` | Lock now, a wrong PIN counted, unlock (MOB-AUTH-03, MOB-SEC-02) |
 | `07-revoked-device` | The agency stops the device: blocked, sign-in refused, let back in (MOB-SEC-03) |
 | `08-wiped-device` | The agency erases the device: data erased, sign-in asked (MOB-SEC-03) |
+| `09-homes-by-distance` | The homes on the worker's cases on a map, and what is due sorted by distance from the device (MOB-GEO-02, -03) |
+| `10-light-and-dark` | The app turns dark and back with the phone while it is open, starts dark when the phone is dark, and the Theme setting in More (Dark kept after a restart, then System preference); screenshots of the main screens in both |
 
 Each flow after the first starts by reopening the app (`subflows/open-app.yaml`), so a failure does
 not stop the flows after it. Flows that send something also check that CCWIS (the stand-in CCWIS)
@@ -54,6 +56,10 @@ STAND_IN_CCWIS_DATA=/tmp/stand-in-ccwis/state.json npx tsx test/stand-in-ccwis/s
 maestro test maestro/ -e SERVER_URL=http://localhost:4400
 maestro test maestro/flows/01-sign-in.yaml   # one flow
 ```
+
+`10-light-and-dark` asks for the phone's appearance through the stand-in CCWIS; `ci/follow-appearance.sh`
+sets it on the device (`adb shell cmd uimode night yes|no`, `xcrun simctl ui <udid> appearance dark|light`).
+On your computer, run that script next to Maestro (`maestro/ci/follow-appearance.sh android`).
 
 `01-sign-in` clears the app's data first. The app's own defaults point at the CCWIS API, so build
 with `EXPO_PUBLIC_CCWIS_API_URL` and `EXPO_PUBLIC_CCWIS_ISSUER` set to the stand-in: on iOS

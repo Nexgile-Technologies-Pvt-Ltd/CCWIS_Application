@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Keyboard, Platform, RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, space, useLayout } from '../theme';
+import { Keyboard, Platform, RefreshControl, View, type StyleProp, type ViewStyle } from 'react-native';
+import { makeStyles, space, useColors, useLayout } from '../theme';
 import { RestorableScrollView } from './RestorableScrollView';
 import { Text } from './Text';
 
@@ -31,6 +31,8 @@ export function Screen({
   /** A stable key to remember a record or list when its screen is closed and reopened. */
   scrollKey?: string;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
   const layout = useLayout();
   const frame = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useAndroidKeyboardOverlap(frame);
@@ -51,7 +53,17 @@ export function Screen({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
         automaticallyAdjustKeyboardInsets
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={!!refreshing}
+              onRefresh={onRefresh}
+              tintColor={colors.textMuted}
+              colors={[colors.primary]}
+              progressBackgroundColor={colors.surface}
+            />
+          ) : undefined
+        }
       >
         <View style={inner}>{children}</View>
       </RestorableScrollView>
@@ -81,6 +93,7 @@ function useAndroidKeyboardOverlap(frame: RefObject<ComponentRef<typeof View> | 
 }
 
 export function Section({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       {title || action ? (
@@ -102,11 +115,11 @@ function SectionTitle({ children }: { children: string }) {
   return <Text variant="heading" accessibilityRole="header">{children}</Text>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: space.lg, paddingBottom: space.xl, flexGrow: 1 },
   inner: { width: '100%', alignSelf: 'center', gap: space.xl },
   section: { gap: space.md },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
   sectionTitle: { flexShrink: 1 },
-});
+}));

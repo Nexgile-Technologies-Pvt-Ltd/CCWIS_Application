@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Stack, useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ContactState } from '@/core/db/repos/contacts';
@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { recordViewed } from '@/services/audit';
 import { caseEntityType, refreshFromCcwis, removeCase } from '@/services/briefcase';
 import { caseSummary, roleLabel } from '@/services/summary';
-import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, LoadingState, NavigationHeader, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, FormSection, Icon, type IconName, KeyValue, ListGroup, ListRow, LoadingState, makeStyles, NavigationHeader, Screen, Section, space, Text, type Tone, useColors } from '@/ui';
 import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
 import { DueLine } from '../shell/parts';
 import { useReadAloud } from '@/features/visits/hooks';
@@ -31,6 +31,8 @@ const NOTE_STATE: Record<ContactState, { label: string; tone: Tone }> = {
 };
 
 export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string; embedded?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const s = useAppSession();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
@@ -375,7 +377,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   identity: { backgroundColor: colors.infoLight, borderColor: colors.infoBorder },
   caseHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.xs },
@@ -386,7 +388,7 @@ const styles = StyleSheet.create({
   action: { flexGrow: 1, minHeight: 52 },
   alert: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
-});
+}));
 
 /** MOB-VIS-09: the report's intake summary read aloud with the device's text-to-speech. */
 function IntakeReadAloud({ readKey, text }: { readKey: string; text: () => string }) {

@@ -363,6 +363,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 - A small OIDC provider (discovery, authorize and token endpoints with PKCE), so the app's sign-in code is the same as against Keycloak.
 - The end-to-end tests start it as a process with a data file of their own; the other tests run it in process.
 - Test switches simulate no network, a lost response, a version conflict, a refused note and loss of access.
+- For the device tests, a flow asks for the phone's light or dark appearance with the `appearance` switch; `MobileApp/maestro/ci/follow-appearance.sh` sets it on the emulator or simulator and reports it as `appearanceApplied`. `GET /__stand-in/switches?appearanceApplied=dark&waitMs=8000` answers once the named switch has that value, or after `waitMs` (at most 10 s). The app never reads these switches.
 
 ## 13. Existing CCWIS endpoints used online
 

@@ -1,5 +1,5 @@
 import { Text as RNText, type TextProps } from 'react-native';
-import { colors, font, type, type FontWeight } from '../theme';
+import { font, type, useColors, type FontWeight } from '../theme';
 
 type Variant = keyof typeof type;
 
@@ -14,6 +14,7 @@ export interface AppTextProps extends TextProps {
 
 /** Text that follows the system font size (dynamic type); headings are marked for screen readers. */
 export function Text({ variant = 'body', color, muted, weight, center, style, ...rest }: AppTextProps) {
+  const colors = useColors();
   const isHeading = variant === 'title' || variant === 'heading' || variant === 'subheading';
   return (
     <RNText

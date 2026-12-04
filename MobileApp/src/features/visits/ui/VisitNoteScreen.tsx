@@ -5,7 +5,7 @@ import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, LoadingState, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, LoadingState, makeStyles, Screen, Section, space, Text, Toggle, useColors, useLayout } from '@/ui';
 import { CPS_FUTURE_SLACK_MS, richNoteToText } from '@/core/domain/contact-note-rules';
 import { useDictation, useReadAloud, useVisitForm } from '../hooks';
 import {
@@ -50,6 +50,7 @@ export interface VisitNoteScreenProps {
  * Tablet: the case on the left and the form on the right (functional spec §2).
  */
 export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded, onOpen }: VisitNoteScreenProps) {
+  const styles = useStyles();
   const { form, state } = useVisitForm(ctx, id);
   const { dictation, state: dictationState } = useDictation();
   const { reader, state: readState } = useReadAloud();
@@ -281,6 +282,8 @@ function EditForm({
   tz: string;
   now: number;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const d = state.draft!;
   const kind = state.kind as CaseKind;
   const req = (f: string) => isRequired(f, state.required);
@@ -550,6 +553,8 @@ function AfterSubmit({
   dictation: Dictation;
   dictationState: DictationState;
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [text, setText] = useState('');
   const [done, setDone] = useState(false);
   return (
@@ -614,6 +619,7 @@ function AfterSubmit({
 // ----- the case beside the form on tablets -----------------------------------------------------------------
 
 function CaseContext({ state, people }: { state: VisitFormState; people: readonly PersonOption[] }) {
+  const styles = useStyles();
   const c = state.caseData!;
   return (
     <Section title={c.caseLabel}>
@@ -639,7 +645,7 @@ function CaseContext({ state, people }: { state: VisitFormState; people: readonl
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   column: { gap: space.lg },
   split: { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' },
   side: { width: 300, gap: space.md },
@@ -652,4 +658,4 @@ const styles = StyleSheet.create({
   notes: { minHeight: 160 },
   editNotes: { minHeight: 192 },
   person: { paddingVertical: space.xs },
-});
+}));

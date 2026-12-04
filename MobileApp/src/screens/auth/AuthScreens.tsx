@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { validPin } from '@/core/security/keys';
 import { formatDateTime } from '@/core/util/time';
 import { biometricCapability } from '@/platform/device';
 import { useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import type { SessionState } from '@/runtime/session';
-import { Banner, Button, colors, elevation, Icon, LoadingState, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Banner, Button, elevation, Icon, LoadingState, makeStyles, PinPad, radius, space, Text, Toggle, useColors, useLayout } from '@/ui';
 
 /**
  * Sign-in, first PIN and unlock (MOB-AUTH-01..06; Project Documentation §8.1). One component per
@@ -37,6 +37,8 @@ export function AuthGate() {
 }
 
 function AuthFrame({ children, pin = false }: { children: React.ReactNode; pin?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   const layout = useLayout();
   return (
     <SafeAreaView style={[styles.safe, pin && styles.pinBackground]}>
@@ -45,7 +47,7 @@ function AuthFrame({ children, pin = false }: { children: React.ReactNode; pin?:
           <View style={[styles.inner, !pin && styles.signInCard]}>
             <View style={styles.brand}>
               <View style={[styles.mark, pin && styles.pinMark]}>
-                <Icon name="shield-account" size={34} color={colors.white} style={pin ? styles.pinMarkGlyph : undefined} />
+                <Icon name="shield-account" size={34} color={pin ? colors.onPrimary : colors.onBrand} style={pin ? styles.pinMarkGlyph : undefined} />
               </View>
               <Text variant="title" style={pin && styles.pinBrandTitle}>CCWIS Field</Text>
             </View>
@@ -93,6 +95,7 @@ export function SignInScreen({ expired }: { expired?: boolean }) {
 }
 
 export function SetPinScreen() {
+  const styles = useStyles();
   const state = useSessionState();
   const session = useSessionController();
   const [first, setFirst] = useState('');
@@ -159,6 +162,8 @@ export function SetPinScreen() {
 }
 
 export function UnlockScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const state = useSessionState();
   const session = useSessionController();
   const [pin, setPin] = useState('');
@@ -226,19 +231,19 @@ export function UnlockScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
   inner: { width: '100%', alignSelf: 'center', gap: space.lg },
   signInCard: { maxWidth: 440, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.xl, padding: space.lg },
   brand: { alignItems: 'center', gap: space.md, marginBottom: space.lg },
-  mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
+  mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
   // Preserve the PIN layout's original colours and type without changing the other screens.
-  pinBackground: { backgroundColor: '#f2f4f7' },
+  pinBackground: { backgroundColor: colors.lockBackground },
   pinMark: { backgroundColor: colors.primary, borderRadius: 16 },
   pinMarkGlyph: { includeFontPadding: false },
   pinBrandTitle: { fontSize: 26, lineHeight: 34, letterSpacing: -0.3 },
   pinHeading: { fontSize: 20, lineHeight: 28, letterSpacing: -0.2 },
   pinStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 24 },
-});
+}));
