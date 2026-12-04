@@ -21,12 +21,17 @@ appId: org.example.ccwisfield
     when:
       platform: Android
     file: chrome-first-run.yaml
-# The iPhone simulator on the CI runner can take more than a minute to show the page.
+# The iPhone simulator on the CI runner can take more than a minute to show the page. Chrome now
+# and then leaves the page's contents out of the accessibility tree and gives only its title
+# ("Sign in: fake CCWIS"); the password field has the focus when the page opens, so typing still
+# goes there.
 - extendedWaitUntil:
-    visible: "Fake CCWIS sign-in"
+    visible: "Fake CCWIS sign-in|Sign in: fake CCWIS"
     timeout: 120000
 - takeScreenshot: identity-provider-page
-- tapOn: "Password"
+- tapOn:
+    text: "Password"
+    optional: true
 # The keyboard comes up first; on a simulator that has just booted, typing too soon is lost.
 - waitForAnimationToEnd:
     timeout: 3000

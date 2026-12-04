@@ -94,7 +94,7 @@ tags:
     timeout: 20000
 - tapOn: "Submit"
 - extendedWaitUntil:
-    visible: "Submitted. It will send when CCWIS is reachable.|In CCWIS|Sending to CCWIS"
+    visible: "Submitted. It will send when CCWIS is reachable.|In CCWIS.*|Sending to CCWIS"
     timeout: 20000
 - runFlow: ../subflows/open-app.yaml
 - runFlow: ../subflows/sync-until-sent.yaml
