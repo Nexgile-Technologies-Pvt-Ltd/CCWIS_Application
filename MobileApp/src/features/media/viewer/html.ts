@@ -69,33 +69,30 @@ const SCRIPT = String.raw`
       };
       var doc = await task.promise;
       post({ type: 'opened', pages: doc.numPages });
-      var width = Math.max(200, Math.min(document.documentElement.clientWidth || window.innerWidth, 1400) - 16);
       var ratio = Math.min(window.devicePixelRatio || 1, 2);
       var slots = [];
       for (var n = 1; n <= doc.numPages; n++) {
         var page = await doc.getPage(n);
         var base = page.getViewport({ scale: 1 });
-        var scale = width / base.width;
         var slot = document.createElement('div');
         slot.className = 'page';
-        slot.style.width = Math.floor(base.width * scale) + 'px';
-        slot.style.height = Math.floor(base.height * scale) + 'px';
+        slot.style.aspectRatio = base.width + ' / ' + base.height;
         slot.setAttribute('role', 'img');
         slot.setAttribute('aria-label', 'Page ' + n + ' of ' + doc.numPages);
         host.appendChild(slot);
-        slots.push({ slot: slot, page: page, scale: scale, done: false });
+        slots.push({ slot: slot, page: page, pageWidth: base.width, done: false });
       }
       var pending = 0;
       function draw(s) {
         if (s.done) return Promise.resolve();
         s.done = true;
         pending++;
-        var vp = s.page.getViewport({ scale: s.scale * ratio });
+        // Keep the bitmap bounded while the page follows the display width.
+        var renderWidth = Math.max(200, Math.min(s.slot.clientWidth, 1384));
+        var vp = s.page.getViewport({ scale: renderWidth * ratio / s.pageWidth });
         var canvas = document.createElement('canvas');
         canvas.width = Math.floor(vp.width);
         canvas.height = Math.floor(vp.height);
-        canvas.style.width = s.slot.style.width;
-        canvas.style.height = s.slot.style.height;
         s.slot.appendChild(canvas);
         return s.page.render({ canvas: canvas, viewport: vp }).promise.then(function () {
           s.page.cleanup();
@@ -140,9 +137,9 @@ export function pdfViewerHtml(): string {
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>
 html, body { margin: 0; background: #f0f0f0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#pages { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; }
-.page { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
-canvas { display: block; }
+#pages { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.page { position: relative; width: 100%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 </style></head>
 <body><div id="pages" role="document" aria-label="PDF"></div>
 <script>

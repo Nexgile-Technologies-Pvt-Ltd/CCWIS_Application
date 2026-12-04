@@ -20,6 +20,7 @@ import {
 import { MESSAGES } from '../assessments/rules';
 import { SingleChoice } from '../ui/Choice';
 import { FormRenderer } from '../ui/FormRenderer';
+import type { AssessmentSignatureRequest } from '../ui/AssessmentSignature';
 import { assessmentBadge } from './status';
 
 const SAVE_DELAY_MS = 400;
@@ -29,7 +30,17 @@ const SAVE_DELAY_MS = 400;
  * (debounced while typing); "Save as a draft in CCWIS" and "Submit for approval" queue the command for
  * the sync engine, so both work offline. CCWIS's form engine checks the answers here and again at sync.
  */
-export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId: string; id: string }) {
+export function AssessmentScreen({
+  kind,
+  caseId,
+  id,
+  onSign,
+}: {
+  kind: CaseKind;
+  caseId: string;
+  id: string;
+  onSign: (request: AssessmentSignatureRequest) => void;
+}) {
   const s = useAppSession();
   const router = useRouter();
   const q = useLiveQuery(({ ctx }) => openAssessment(ctx, kind, caseId, id), ['assessment', 'outbox', 'case_record', 'form_definition', 'ref_data'], [kind, caseId, id]);
@@ -169,6 +180,7 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
         definition={data.definition}
         answers={answers}
         onChange={(next) => change(next)}
+        onSign={onSign}
         readOnly={!editable}
         errors={fieldErrors}
         options={data.options}

@@ -6,7 +6,7 @@ import { formatDateTime } from '@/core/util/time';
 import { biometricCapability } from '@/platform/device';
 import { useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import type { SessionState } from '@/runtime/session';
-import { Banner, Button, colors, elevation, Icon, MAX_READABLE_WIDTH, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Banner, Button, colors, elevation, Icon, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
 
 /**
  * Sign-in, first PIN and unlock (MOB-AUTH-01..06; Project Documentation §8.1). One component per
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
-  inner: { width: '100%', maxWidth: Math.min(MAX_READABLE_WIDTH, 440), alignSelf: 'center', gap: space.lg },
+  inner: { width: '100%', alignSelf: 'center', gap: space.lg },
   brand: { alignItems: 'center', gap: space.md, marginBottom: space.lg },
   status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 24 },
   mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...elevation.raised },

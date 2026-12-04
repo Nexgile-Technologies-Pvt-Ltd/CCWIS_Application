@@ -1,6 +1,6 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { CaseCard, DueItem } from '@/services/briefcase';
-import { Badge, Card, colors, elevation, Icon, layoutFor, MAX_READABLE_WIDTH, radius, space, Text, type IconName } from '@/ui';
+import { Badge, Card, colors, elevation, Icon, layoutFor, radius, space, Text, type IconName } from '@/ui';
 import { agoText, caseTypeLabel, dateText, dueText, plural } from '../format';
 
 /** Small pieces shared by My Day, Cases and the case summary. */
@@ -22,7 +22,7 @@ export function StatTile({
 }) {
   const { width, height, fontScale } = useWindowDimensions();
   const { gutter, isTablet } = layoutFor(width, height);
-  const minWidth = Math.min(132 * fontScale, Math.min(width, MAX_READABLE_WIDTH) - 2 * gutter);
+  const minWidth = Math.min(132 * fontScale, width - 2 * gutter);
   const color = tone === 'error' ? colors.errorDark : tone === 'warning' ? colors.warningDark : colors.primaryDark;
   const tint = tone === 'error' ? colors.errorLight : tone === 'warning' ? colors.warningLight : colors.primaryLight;
   const tileIcon = (

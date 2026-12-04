@@ -10,7 +10,7 @@ import { actionError, annotationStatus, formatDuration, formatSize, kindIcon, ki
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { DetailsForm, MarksLayer, StatusBadge, categoryText } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, MAX_READABLE_WIDTH, Screen, Section, Text, colors, space, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Screen, Section, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * One file (MOB-ATT-01..08): the photo with its marks, its details and where it is on its way to
@@ -58,7 +58,7 @@ export default function AttachmentScreen() {
   const categories = q.data?.categories ?? [];
   const editable = a.state === 'captured' || (a.state === 'attention' && !a.documentId);
   const tz = ctx.timeZone;
-  const frameW = Math.min(layout.width - 2 * layout.gutter, MAX_READABLE_WIDTH);
+  const frameW = layout.width - 2 * layout.gutter;
   const box = fitBox({ width: mf?.width ?? null, height: mf?.height ?? null }, { width: frameW, height: layout.height * 0.6 });
   const ann = view.annotation;
   const annState = annotationStatus(mf);

@@ -221,14 +221,14 @@ export default function CameraScreen() {
 
   // ----- review: title and category, then save or retake ----------------------------------------------
   if (taken) {
-    const maxW = Math.min(layout.width - 2 * layout.gutter, 720);
+    const frameWidth = layout.width - 2 * layout.gutter;
     return (
       <Screen>
         <Stack.Screen options={{ title: taken.kind === 'photo' ? 'Check the photo' : 'Check the video' }} />
         {taken.kind === 'photo' ? (
           <Image
             source={{ uri: taken.picture.uri }}
-            style={{ width: maxW, height: Math.min(maxW * (taken.picture.height / Math.max(1, taken.picture.width)), layout.height * 0.5), alignSelf: 'center' }}
+            style={{ width: '100%', height: Math.min(frameWidth * (taken.picture.height / Math.max(1, taken.picture.width)), layout.height * 0.5) }}
             resizeMode="contain"
             accessibilityLabel="The photo you took"
           />

@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { fromZonedWallClock, zonedParts } from '@/core/util/time';
 import { isVisible, type ErrorDetail, type FieldDefinition, type FieldValue, type FormDefinition, type FormResponse, type SectionDefinition } from '@/core/shared';
-import { Button, Card, colors, DateTimeField, Field, FormSection, KeyValue, radius, Screen, space, Text } from '@/ui';
+import { Button, Card, colors, DateTimeField, Field, FormSection, KeyValue, radius, space, Text } from '@/ui';
+import type { AssessmentSignatureRequest } from './AssessmentSignature';
 import { CheckRow, MultiChoice, SingleChoice, type Option } from './Choice';
-import { SignatureImage, SignaturePad } from './SignaturePad';
+import { SignatureImage } from './SignaturePad';
 
 /**
  * Renders a CCWIS form definition (packages/engine-forms types) for the device: the same sections,
@@ -20,6 +21,7 @@ export interface RendererProps {
   definition: FormDefinition;
   answers: FormResponse;
   onChange: (next: FormResponse) => void;
+  onSign: (request: AssessmentSignatureRequest) => void;
   readOnly: boolean;
   errors: readonly ErrorDetail[];
   /** Option lists by code table or people list (`case.persons`, `case.children`), with labels. */
@@ -79,7 +81,6 @@ function Input({
 }) {
   const ro = props.readOnly || !!field.readOnly;
   const tz = props.timeZone;
-  const [signing, setSigning] = useState(false);
 
   if (field.fillFrom && scope) {
     const person = scope[field.fillFrom.column];
@@ -163,40 +164,7 @@ function Input({
         />
       );
     case 'signature':
-      return (
-        <View style={styles.block}>
-          <Text variant="label">
-            {field.label}
-            {field.required ? <Text color={colors.error}> *</Text> : null}
-          </Text>
-          {error ? (
-            <Text variant="small" color={colors.error}>
-              {error}
-            </Text>
-          ) : null}
-          {typeof value === 'string' && value ? <SignatureImage uri={value} label={field.label} /> : <Text muted>Not signed</Text>}
-          {!ro ? (
-            <View style={styles.row}>
-              <Button kind="secondary" icon="draw" label={value ? 'Sign again' : 'Sign'} onPress={() => setSigning(true)} />
-              {value ? <Button kind="quiet" label="Remove signature" onPress={() => set(undefined)} /> : null}
-            </View>
-          ) : null}
-          <Modal visible={signing} animationType="slide" onRequestClose={() => setSigning(false)}>
-            <Screen>
-              <FormSection title="Draw signature">
-                <SignaturePad
-                  label={field.label}
-                  onCancel={() => setSigning(false)}
-                  onDone={(url) => {
-                    setSigning(false);
-                    set(url);
-                  }}
-                />
-              </FormSection>
-            </Screen>
-          </Modal>
-        </View>
-      );
+      return <SignatureField field={field} value={value} set={set} error={error} readOnly={ro} onSign={props.onSign} />;
     case 'grid':
       return <Grid field={field} value={value} set={set} error={error} props={props} />;
     case 'checklist':
@@ -237,6 +205,50 @@ function Input({
 }
 
 /** A number typed as text: kept as typed until it is a number. */
+function SignatureField({
+  field,
+  value,
+  set,
+  error,
+  readOnly,
+  onSign,
+}: {
+  field: FieldDefinition;
+  value: FieldValue | undefined;
+  set: (value: FieldValue | undefined) => void;
+  error: string | null;
+  readOnly: boolean;
+  onSign: RendererProps['onSign'];
+}) {
+  const applySignature = useRef<typeof set | null>(null);
+  useLayoutEffect(() => {
+    applySignature.current = readOnly ? null : set;
+    return () => { applySignature.current = null; };
+  }, [readOnly, set]);
+
+  return (
+    <View style={styles.block}>
+      <Text variant="label">
+        {field.label}
+        {field.required ? <Text color={colors.error}> *</Text> : null}
+      </Text>
+      {error ? <Text variant="small" color={colors.error}>{error}</Text> : null}
+      {typeof value === 'string' && value ? <SignatureImage uri={value} label={field.label} /> : <Text muted>Not signed</Text>}
+      {!readOnly ? (
+        <View style={styles.row}>
+          <Button
+            kind="secondary"
+            icon="draw"
+            label={value ? 'Sign again' : 'Sign'}
+            onPress={() => onSign({ label: field.label, onDone: (signature) => applySignature.current?.(signature) })}
+          />
+          {value ? <Button kind="quiet" label="Remove signature" onPress={() => set(undefined)} /> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function NumberField({ label, required, error, initial, onChange }: { label: string; required?: boolean; error: string | null; initial: string; onChange: (n: number | null) => void }) {
   const [text, setText] = useState(initial);
   return (

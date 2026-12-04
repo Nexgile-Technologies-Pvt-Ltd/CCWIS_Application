@@ -73,12 +73,14 @@ export default function MyDayScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
         <View style={styles.head}>
-          <View style={styles.flex}>
+          <View style={styles.heading}>
             <Text variant="title">My Day</Text>
             <Text muted>{`${s.account.displayName} · ${formatDate(data?.now ?? s.clock.now(), tz)}`}</Text>
           </View>
-          <Button kind="secondary" icon="map-marker-outline" label="Map" onPress={() => go(routes.map())} />
-          <Button kind="secondary" icon="magnify" label="Search" onPress={() => go(routes.search())} />
+          <View style={styles.headActions}>
+            <Button kind="secondary" icon="map-outline" label="Map" iconOnly onPress={() => go(routes.map())} />
+            <Button kind="secondary" icon="magnify" label="Search" iconOnly onPress={() => go(routes.search())} />
+          </View>
         </View>
         {note ? <Banner tone="warning">{note}</Banner> : null}
         {q.error ? <Banner tone="error">{`Could not read the cases on this device. ${q.error.message}`}</Banner> : null}
@@ -218,7 +220,8 @@ export default function MyDayScreen() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
-  flex: { flexGrow: 1, flexBasis: 164 },
+  heading: { flexGrow: 1, flexBasis: 128, maxWidth: '100%' },
+  headActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, maxWidth: '100%' },
   order: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   orderButton: { flexGrow: 1, flexBasis: '45%' },
   withinButton: { flexGrow: 1, flexBasis: '22%' },

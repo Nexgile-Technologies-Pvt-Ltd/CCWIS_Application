@@ -5,15 +5,14 @@ import { Text } from './Text';
 
 export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'quiet';
 
-export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
+export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
   kind?: ButtonKind;
-  icon?: IconName;
   busy?: boolean;
   block?: boolean;
   style?: StyleProp<ViewStyle>;
   hint?: string;
-}
+} & ({ iconOnly: true; icon: IconName } | { iconOnly?: false; icon?: IconName });
 
 /**
  * Primary: navy fill. Secondary: white with a slate outline (3.77:1) and navy text. Danger: red
@@ -26,10 +25,10 @@ const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pres
   quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
 };
 
-export function Button({ label, kind = 'primary', icon, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
+export function Button({ label, kind = 'primary', icon, iconOnly, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
   const p = palette[kind];
   const off = disabled || busy;
-  const leading = busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={20} /> : null;
+  const leading = busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={iconOnly ? 24 : 20} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,16 +41,19 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
         styles.base,
         { backgroundColor: pressed ? p.pressed : p.bg, borderColor: pressed ? p.pressedBorder : p.border, opacity: off ? 0.55 : 1 },
         block ? styles.block : null,
+        iconOnly ? styles.iconOnly : null,
         style,
       ]}
       {...rest}
     >
-      <View style={styles.row}>
-        {leading ? <View style={styles.leading}>{leading}</View> : null}
-        <Text variant="label" color={p.fg} center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
-          {label}
-        </Text>
-      </View>
+      {iconOnly ? leading : (
+        <View style={styles.row}>
+          {leading ? <View style={styles.leading}>{leading}</View> : null}
+          <Text variant="label" color={p.fg} center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
+            {label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -68,6 +70,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   block: { alignSelf: 'stretch' },
+  iconOnly: { minWidth: MIN_TOUCH, paddingHorizontal: 0 },
   row: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1 },

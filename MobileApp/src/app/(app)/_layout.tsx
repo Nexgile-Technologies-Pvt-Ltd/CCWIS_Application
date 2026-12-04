@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SyncStatusBar } from '@/screens/shell/SyncStatusBar';
 import { colors, NavigationHeader } from '@/ui';
@@ -10,10 +10,12 @@ import { colors, NavigationHeader } from '@/ui';
  */
 export default function AppLayout() {
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
+  const drawingSignature = segments.at(-1) === 'draw-signature';
   return (
     <View style={styles.fill}>
-      <SyncStatusBar topInset={insets.top} />
-      <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
+      {drawingSignature ? null : <SyncStatusBar topInset={insets.top} />}
+      <SafeAreaInsetsContext.Provider value={drawingSignature ? insets : { ...insets, top: 0 }}>
         <Stack
           screenOptions={{
             headerTransparent: false,
@@ -26,6 +28,7 @@ export default function AppLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="case/[kind]/[id]" options={{ title: 'Case' }} />
           <Stack.Screen name="person/[id]" options={{ title: 'Person' }} />
+          <Stack.Screen name="forms/assessments/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ title: 'Search' }} />
           <Stack.Screen name="map" options={{ title: 'Homes on a map' }} />
           <Stack.Screen name="sync/conflict/[id]" options={{ title: 'Choose a version' }} />

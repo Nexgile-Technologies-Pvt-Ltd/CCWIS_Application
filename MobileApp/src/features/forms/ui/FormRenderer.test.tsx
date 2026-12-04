@@ -18,6 +18,7 @@ async function setup(over: Partial<RendererProps> = {}) {
     definition: SAFETY_ASSESSMENT,
     answers: {},
     onChange: (a) => changes.push(a),
+    onSign: jest.fn(),
     readOnly: false,
     errors: [],
     options: OPTIONS,

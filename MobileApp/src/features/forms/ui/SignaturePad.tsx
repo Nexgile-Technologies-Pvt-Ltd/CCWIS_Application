@@ -16,10 +16,12 @@ export function SignaturePad({
   label,
   onDone,
   onCancel,
+  fill = false,
 }: {
   label: string;
   onDone: (dataUrl: string) => void;
   onCancel?: () => void;
+  fill?: boolean;
 }) {
   // The last stroke grows while the finger is down.
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -46,17 +48,22 @@ export function SignaturePad({
   const empty = strokes.length === 0;
 
   return (
-    <View style={styles.wrap}>
-      <Text variant="label">{label}</Text>
+    <View style={[styles.wrap, fill && styles.fill]}>
+      {fill ? (
+        <View style={styles.heading}>
+          <Text variant="heading">Draw signature</Text>
+          <Text variant="label" muted style={styles.headingLabel}>{label}</Text>
+        </View>
+      ) : <Text variant="label">{label}</Text>}
       <View
-        style={styles.pad}
+        style={[styles.pad, fill ? styles.fill : styles.compactPad]}
         onLayout={onLayout}
         accessible
         accessibilityLabel={`${label}. Signature pad. Draw the signature with a finger.`}
         accessibilityHint={empty ? 'Nothing drawn yet' : 'A signature is drawn'}
         {...responder.panHandlers}
       >
-        <Svg width="100%" height="100%">
+        <Svg width="100%" height="100%" pointerEvents="none">
           {strokes.map((s, i) => (
             <Path key={i} d={pathOf(s)} stroke={colors.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           ))}
@@ -87,8 +94,11 @@ export function SignatureImage({ uri, label }: { uri: string; label: string }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.sm },
+  fill: { flex: 1 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md },
+  headingLabel: { flexShrink: 1 },
+  compactPad: { height: 200 },
   pad: {
-    height: 200,
     borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.md,

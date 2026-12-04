@@ -11,7 +11,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { PdfView } from '@/features/media/viewer/PdfView';
 import { useLiveQuery } from '@/runtime/SessionProvider';
 import { recordViewed } from '@/services/audit';
-import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, MAX_READABLE_WIDTH, Screen, Text, colors, space, useLayout } from '@/ui';
+import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Screen, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * A kept CCWIS document in the app's own viewer (MOB-BRF-03): a PDF is drawn by the locked-down
@@ -76,7 +76,7 @@ export default function KeptDocumentScreen() {
 
   const mine = bytes?.id === doc.documentId ? bytes : null;
   const category = q.data?.categories.find((c) => c.key === doc.categoryKey)?.label ?? categoryText(doc.categoryKey);
-  const frameW = Math.min(layout.width - 2 * layout.gutter, MAX_READABLE_WIDTH);
+  const frameW = layout.width - 2 * layout.gutter;
 
   const remove = async () => {
     setBusy(true);

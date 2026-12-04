@@ -38,7 +38,7 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
         icon={a.status === 'attention' ? 'alert-circle-outline' : 'clipboard-text-outline'}
         title={a.label}
         detail={[`Updated ${dateText(a.updatedAt, data.tz)}`, a.result ? `Result: ${a.result}` : null, a.status === 'returned' && a.decisionNote ? `Supervisor: ${a.decisionNote}` : null]}
-        trailing={<Badge label={badge.label} tone={badge.tone} />}
+        footer={<Badge label={badge.label} tone={badge.tone} />}
         accessibilityLabel={`${a.label}, ${badge.label}`}
         onPress={() => router.push(routes.assessment(kind, caseId, a.id) as Href)}
         last={i === all.length - 1}

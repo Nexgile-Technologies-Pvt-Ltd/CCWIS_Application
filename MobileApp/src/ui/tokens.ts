@@ -97,7 +97,6 @@ export const type = {
 
 /** Breakpoints: phones in one column; tablets (≥ 768 dp wide) show list and detail side by side. */
 export const BREAKPOINT_TABLET = 768;
-export const MAX_READABLE_WIDTH = 720;
 
 export interface Layout {
   width: number;

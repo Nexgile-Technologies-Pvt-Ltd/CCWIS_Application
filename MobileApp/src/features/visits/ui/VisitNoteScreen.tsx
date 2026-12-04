@@ -169,7 +169,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
   const topKey = state.editable ? 'form' : 'note';
   if (layout.split && state.caseData) {
     return (
-      <Screen wide topKey={topKey}>
+      <Screen topKey={topKey}>
         <View style={styles.split}>
           <View style={styles.side}>
             <CaseContext state={state} people={people} />
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   column: { gap: space.lg },
   split: { flexDirection: 'row', gap: space.xl, alignItems: 'flex-start' },
   side: { width: 300, gap: space.md },
-  main: { flex: 1, maxWidth: 720 },
+  main: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm },
   pad: { padding: space.sm },
   half: { flexGrow: 1, flexBasis: 120 },

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Keyboard, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, MAX_READABLE_WIDTH, space, useLayout } from '../theme';
+import { colors, space, useLayout } from '../theme';
 import { Text } from './Text';
 
 /**
- * A scrolling screen body. Content keeps a readable width on tablets and in landscape, and the
- * system font size can grow without clipping (everything scrolls). The field being typed in stays
+ * A scrolling screen body that fills its available width. The system font size can grow without
+ * clipping (everything scrolls). The field being typed in stays
  * above the on-screen keyboard: iOS insets the scroll view; on Android, where the app draws edge to
  * edge and the window no longer resizes, the body shrinks by the part the keyboard covers.
  * When `topKey` changes, the screen scrolls back to the top, so a result shown there (such as
@@ -15,7 +15,6 @@ export function Screen({
   children,
   refreshing,
   onRefresh,
-  wide,
   style,
   scroll = true,
   topKey,
@@ -23,8 +22,6 @@ export function Screen({
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** Use the full width (split views, tables). */
-  wide?: boolean;
   style?: StyleProp<ViewStyle>;
   scroll?: boolean;
   /** Scrolls back to the top when this value changes. */
@@ -40,7 +37,7 @@ export function Screen({
     shownKey.current = topKey;
     scroller.current?.scrollTo({ y: 0, animated: true });
   }, [topKey]);
-  const inner = [styles.inner, { paddingHorizontal: layout.gutter }, !wide ? { maxWidth: MAX_READABLE_WIDTH } : null, style];
+  const inner = [styles.inner, { paddingHorizontal: layout.gutter }, style];
   if (!scroll)
     return (
       <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
