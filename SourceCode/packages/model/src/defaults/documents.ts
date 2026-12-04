@@ -40,6 +40,18 @@ export const DOCUMENT_INDEX_FIELDS: DecisionTable = {
       when: [{ eq: category }],
       then: { field: 'document-type', label: 'Document type', type: 'code', required: false, codeTable },
     })),
+    // CCWIS Field mobile app (technical documentation §11.2): an injury photo names its marker, a
+    // body diagram's PDF its diagram (ids the device made; mobile.body_marker, mobile.body_diagram).
+    ...(
+      [
+        ['body-diagram-id', 'Body diagram'],
+        ['marker-id', 'Body diagram marker'],
+      ] as const
+    ).map(([field, label]) => ({
+      id: `injury-media-${field}`,
+      when: [{ eq: 'injury-media' }],
+      then: { field, label, type: 'text', required: false, codeTable: null },
+    })),
     {
       id: 'received-from',
       when: [{ any: true }],

@@ -11,6 +11,8 @@ import { SessionController } from './modules/platform/internal/session.controlle
 import { IS_PUBLIC } from './modules/platform/platform.api.js';
 import { SearchController } from './modules/search/internal/search.controller.js';
 import { InboxController } from './modules/notify/internal/inbox.controller.js';
+import { MobileController } from './modules/mobile/internal/mobile.controller.js';
+import { SafetyController } from './modules/mobile/internal/safety-views.js';
 import { UserDirectoryController } from './modules/authz/internal/user-directory.js';
 import { UserStatusController } from './modules/authz/internal/user-status.js';
 import { UserContactController } from './modules/authz/internal/user-contact.js';
@@ -158,6 +160,8 @@ const CONTROLLERS = [
   LegalHoldsController,
   SearchController,
   InboxController,
+  MobileController,
+  SafetyController,
   UserDirectoryController,
   UserStatusController,
   UserContactController,

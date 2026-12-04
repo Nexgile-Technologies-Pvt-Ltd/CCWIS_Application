@@ -124,15 +124,30 @@ export class InvestigationContactsService {
       await this.timers.satisfy(tx, id, 'face-to-face');
   }
 
-  async record(actor: ActorContext, id: string, input: ContactInput, capabilities: readonly string[]) {
+  /**
+   * Records a contact. The mobile app passes the id it made on the device (technical documentation
+   * C4), so a note sent again after a lost response can never become a second note.
+   */
+  async record(
+    actor: ActorContext,
+    id: string,
+    input: ContactInput,
+    capabilities: readonly string[],
+    clientId?: string,
+  ) {
     let contactId = '';
     const done = await this.cases.work(actor, id, capabilities, async (tx, row) => {
+      if (clientId) {
+        const [taken] = await tx.db.select({ id: contact.id }).from(contact).where(eq(contact.id, clientId));
+        if (taken) throw new ValidationError('A contact with this id already exists.', []);
+      }
       await this.validate(tx, row, input);
       const edit = await hoursFor(tx, this.defs, 'contact-edit-window');
       const columns = InvestigationContactsService.columns(input);
       const [created] = await tx.db
         .insert(contact)
         .values({
+          ...(clientId ? { id: clientId } : {}),
           ...columns,
           agencyId: actor.agencyId,
           investigationId: id,

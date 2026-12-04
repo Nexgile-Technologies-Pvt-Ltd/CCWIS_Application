@@ -177,6 +177,18 @@ export const NOTIFY_TEMPLATES: DecisionTable = {
       'Overdue in your area: {{title}}',
       '{{title}} was due {{dueDate}} and is still open. Assigned to {{ownerName}}.',
     ),
+    // CCWIS Field mobile app, worker safety (C14; MOB-SAFE-01, MOB-SAFE-02): {{title}} is the worker,
+    // {{time}} the visit's expected end or when the emergency was raised, in the agency's time zone.
+    template(
+      'safety-overdue',
+      'Overdue visit check-out: {{title}}',
+      '{{title}} has not checked out of a visit on {{recordLabel}} that was due to end at {{time}}.',
+    ),
+    template(
+      'safety-emergency',
+      'Emergency: {{title}}',
+      '{{title}} used the emergency control in CCWIS Field at {{time}}{{called}}.',
+    ),
     {
       id: 'digest',
       when: [{ eq: 'digest' }],
@@ -206,6 +218,8 @@ export const NOTIFY_TYPE_SETTINGS: DecisionTable = {
     typeRow('approval-request', true, 'off'),
     typeRow('timer-overdue', true, 'immediate'),
     typeRow('timer-escalation', true, 'immediate'),
+    typeRow('safety-overdue', true, 'immediate'),
+    typeRow('safety-emergency', true, 'immediate'),
     { id: 'other', when: [ANY], then: { mandatory: false, email: 'off' } },
   ],
 };
@@ -303,6 +317,8 @@ export const NOTIFY_CODE_TABLES: readonly CodeTableDefault[] = [
       { key: 'timer-due-soon', label: 'Due soon' },
       { key: 'timer-overdue', label: 'Overdue' },
       { key: 'timer-escalation', label: 'Overdue in your area' },
+      { key: 'safety-overdue', label: 'Overdue visit check-out' },
+      { key: 'safety-emergency', label: 'Emergency' },
     ],
   },
   {

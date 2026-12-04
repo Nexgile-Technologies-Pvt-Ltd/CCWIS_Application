@@ -37,3 +37,9 @@ export interface Prerequisite {
   /** Increment 154: shown on the checklist, never required (CJAMS item without an asterisk). */
   readonly optional?: boolean;
 }
+
+/**
+ * CCWIS Field mobile app (technical documentation §5.1, §6.3, C4): CPS cases for the briefcase and
+ * contact notes from the device, implementing FieldCaseSource (common/field-work.ts).
+ */
+export const INVESTIGATION_FIELD = Symbol('INVESTIGATION_FIELD');

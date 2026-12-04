@@ -11,7 +11,7 @@ import { DbNotifier } from './internal/notifier.js';
 import { NotifyConfig } from './internal/notify-config.js';
 import { NotifyJobs } from './internal/notify-jobs.js';
 import { RecipientResolver } from './internal/recipients.js';
-import { NOTIFIER } from './notify.api.js';
+import { INBOX_READER, NOTIFIER } from './notify.api.js';
 
 /**
  * Module `notify` (increment 162; engineering-standard §1): notification subscriptions on core
@@ -28,7 +28,9 @@ import { NOTIFIER } from './notify.api.js';
     EventDispatcher,
     NotifyJobs,
     InboxService,
+    // CCWIS Field mobile app: the inbox for the briefcase.
+    { provide: INBOX_READER, useExisting: InboxService },
   ],
-  exports: [NOTIFIER],
+  exports: [NOTIFIER, INBOX_READER],
 })
 export class NotifyModule {}

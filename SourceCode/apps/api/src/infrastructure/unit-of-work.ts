@@ -15,6 +15,22 @@ export interface ActorContext {
   readonly correlationId: string;
   /** Increment 134 (F2): the user's data scopes, home unit and the unit tree; absent for the system. */
   readonly access?: ActorAccess | undefined;
+  /** Mobile sync: the device command this operation runs for; absent for every other caller. */
+  readonly device?: DeviceCommand | undefined;
+}
+
+/**
+ * A command from the CCWIS Field mobile app (technical documentation §6.4). Each audit entry of the
+ * operation carries the device, the command and the capture time (MOB-SEC-08), and `inTransaction`
+ * writes the ledger row in the same transaction as the change, once, before it commits.
+ */
+export interface DeviceCommand {
+  readonly deviceId: string;
+  /** Null for device reads (the briefcase download), which are not commands. */
+  readonly commandId: string | null;
+  /** When the worker captured the item, as the device's clock read it. */
+  readonly capturedAt: Date | null;
+  readonly inTransaction?: (tx: Tx) => Promise<void>;
 }
 
 export interface AuditEntry {
@@ -60,6 +76,8 @@ export type EventSubscriber = (tx: Tx, event: PublishedEvent) => Promise<void>;
  */
 export class UnitOfWork {
   private readonly subscribers: EventSubscriber[] = [];
+  /** Device commands whose ledger row has committed (one per command, whatever the service does). */
+  private readonly ledgered = new WeakSet<DeviceCommand>();
 
   constructor(
     private readonly pool: pg.Pool,
@@ -90,7 +108,12 @@ export class UnitOfWork {
       const result = await work(tx);
       for (const { entityId, recordType } of changed.values())
         await tx.publish({ name: RECORD_CHANGED, aggregateId: entityId, payload: { recordType } });
+      // Mobile sync: the ledger row commits with the change or not at all (technical documentation §6.4).
+      const device = actor.device;
+      const ledger = device?.inTransaction && !this.ledgered.has(device) ? device : undefined;
+      if (ledger) await ledger.inTransaction!(tx);
       await client.query('COMMIT');
+      if (ledger) this.ledgered.add(ledger);
       return result;
     } catch (err) {
       await client.query('ROLLBACK');
@@ -122,6 +145,13 @@ export class UnitOfWork {
           actorId: actor.userId,
           correlationId: actor.correlationId,
           occurredAt: now,
+          ...(actor.device
+            ? {
+                deviceId: actor.device.deviceId,
+                commandId: actor.device.commandId,
+                capturedAt: actor.device.capturedAt,
+              }
+            : {}),
           ...entry,
         });
       },

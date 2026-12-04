@@ -28,7 +28,7 @@ const RelationshipBody = z.object({
   type: code,
   isCaregiver: z.boolean().optional(),
 });
-const ContactEditBody = z.object({ narrative: text(20000).min(1) });
+export const ContactEditBody = z.object({ narrative: text(20000).min(1) });
 const SummaryBody = z.object({
   answers: z.record(z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(z.string())])),
 });

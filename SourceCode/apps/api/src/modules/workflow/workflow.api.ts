@@ -2,7 +2,7 @@ import { type AccessLevel, eventName } from '@ccwis/contracts';
 import type { FormDefinition } from '@ccwis/engine-forms';
 import type { DecisionResult, DecisionTable, Scalar } from '@ccwis/engine-rules';
 import type { Actor, WorkflowDefinition } from '@ccwis/engine-workflow';
-import type { Tx } from '../../infrastructure/unit-of-work.js';
+import type { ActorContext, Tx } from '../../infrastructure/unit-of-work.js';
 
 /**
  * Public contract of the `workflow` module (engineering-standard §6.1; ADR-0004/0005; D1-1).
@@ -240,6 +240,32 @@ export interface ApprovalHistoryRow {
   readonly version?: number;
 }
 export const APPROVAL_QUEUE = Symbol('APPROVAL_QUEUE');
+
+/** A pending approval as the approval inbox lists it (GET /work/approvals). */
+export interface PendingApprovalItem {
+  readonly id: string;
+  readonly version: number;
+  readonly kind: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly submittedAt: string;
+  readonly dueAt: string | null;
+  readonly ownSubmission: boolean;
+  readonly link: string;
+  readonly submittedByName: string;
+  readonly within: { readonly hours: number; readonly reason: string; readonly by: string } | null;
+  readonly subjectType: string;
+  readonly subjectId: string;
+}
+
+/**
+ * The user's approval inbox for the CCWIS Field mobile app (MOB-APR): the same items, filters and
+ * links as GET /work/approvals. `granted` is every permission key the user holds.
+ */
+export interface ApprovalInbox {
+  pending(actor: ActorContext, granted?: readonly string[]): Promise<readonly PendingApprovalItem[]>;
+}
+export const APPROVAL_INBOX = Symbol('APPROVAL_INBOX');
 
 export interface TimerStart {
   readonly recordType: string;

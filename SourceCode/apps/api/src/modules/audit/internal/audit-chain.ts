@@ -24,8 +24,27 @@ export function canonical(value: unknown): string {
   return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`).join(',')}}`;
 }
 
+/**
+ * Columns added to audit.audit_event after rows were sealed (migration 0223, mobile sync: device,
+ * command and capture time). A null value is left out of the hashed content, so a row sealed before
+ * the columns existed hashes as it did then; a value, once written, is covered like any other column.
+ */
+const ADDED_COLUMNS = new Set(['deviceId', 'commandId', 'capturedAt']);
+
+/** The content a row's hash covers. */
+export function chainContent(row: unknown): unknown {
+  if (row === null || typeof row !== 'object' || Array.isArray(row) || row instanceof Date) return row;
+  return Object.fromEntries(
+    Object.entries(row as Record<string, unknown>).filter(([k, v]) => !(v === null && ADDED_COLUMNS.has(k))),
+  );
+}
+
 export const chainHash = (prev: string, row: unknown): string =>
-  createHash('sha256').update(prev).update('\n').update(canonical(row)).digest('hex');
+  createHash('sha256')
+    .update(prev)
+    .update('\n')
+    .update(canonical(chainContent(row)))
+    .digest('hex');
 
 const TABLES = { 'audit.audit_event': auditEvent, 'audit.row_change': rowChange } as const;
 type ChainTable = keyof typeof TABLES;

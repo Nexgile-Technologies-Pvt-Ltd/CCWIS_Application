@@ -5,6 +5,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, type JWK, SignJWT } from
 import pg from 'pg';
 import type request from 'supertest';
 import { AppModule } from '../src/app.module.js';
+import { applyRequestLimits } from '../src/bootstrap.js';
 import { APP_CONFIG, type AppConfig, loadAppConfig } from '../src/infrastructure/app-config.js';
 import { OidcTokenVerifier } from '../src/modules/platform/internal/oidc-token-verifier.js';
 import { TOKEN_VERIFIER } from '../src/modules/platform/platform.api.js';
@@ -82,6 +83,7 @@ export async function startTenant(
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   app.setGlobalPrefix('api/v1', { exclude: ['health'] });
+  applyRequestLimits(app);
   await app.init();
   if (options.productDefaults) {
     const loader = app.get<ProductDefaultsLoader>(PRODUCT_DEFAULTS_LOADER);

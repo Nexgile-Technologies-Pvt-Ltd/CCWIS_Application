@@ -1,5 +1,5 @@
 import { type AccessLevel, eventName } from '@ccwis/contracts';
-import type { Tx } from '../../infrastructure/unit-of-work.js';
+import type { ActorContext, Tx } from '../../infrastructure/unit-of-work.js';
 import { type PersonMergeHandler, repointHandler } from '../../common/person-repoint.js';
 
 /** Public contract of the `documents` module (engineering-standard §6.6; data model `document`). */
@@ -73,6 +73,48 @@ export interface UploadTicket {
   readonly uploadUrl: string;
   readonly expiresInSeconds: number;
 }
+
+/** The body of an upload request (POST /documents/upload-requests), checked by the caller. */
+export interface UploadRequest {
+  readonly categoryKey: string;
+  readonly subjectType: string;
+  readonly subjectId: string;
+  readonly title: string;
+  readonly contentType: (typeof ALLOWED_CONTENT_TYPES)[number];
+  readonly sizeBytes: number;
+  readonly indexFields?: Record<string, unknown> | undefined;
+}
+
+/** A completed first upload (the version's hash, true size and scan verdict). */
+export interface CompletedUpload {
+  readonly id: string;
+  readonly versionNumber: number;
+  readonly sha256: string;
+  readonly sizeBytes: number;
+  readonly scanStatus: string;
+}
+
+/**
+ * Uploads from the CCWIS Field mobile app (technical documentation §6.6, §9 and C7). The same rules
+ * as the web's upload request and completion, plus what an offline device needs: the document id
+ * is the one the device made (a resent request never makes a second document); a fresh URL for an
+ * upload that has not completed; and completion checked against the SHA-256 the device declared, so
+ * a completion sent again after a lost response counts as done when the stored hash is the same.
+ */
+export interface FieldDocuments {
+  requestUpload(
+    actor: ActorContext,
+    permissions: Permissions,
+    input: UploadRequest,
+    documentId: string,
+  ): Promise<UploadTicket>;
+  freshUploadUrl(
+    actor: ActorContext,
+    documentId: string,
+  ): Promise<{ uploadUrl: string; expiresInSeconds: number }>;
+  complete(actor: ActorContext, documentId: string, expectedSha256: string): Promise<CompletedUpload>;
+}
+export const FIELD_DOCUMENTS = Symbol('FIELD_DOCUMENTS');
 
 export const DOCUMENT_EVENTS = {
   uploadRequested: eventName('documents', 'Document', 'UploadRequested'),

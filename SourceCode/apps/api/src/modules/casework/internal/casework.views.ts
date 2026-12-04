@@ -135,11 +135,16 @@ export class CaseworkViews {
     });
   }
 
-  view(actor: ActorContext, id: string, caps: readonly string[]) {
+  /**
+   * The case page. `recordView: false` is for the mobile briefcase, which downloads the case without
+   * anyone viewing it: the device sends record.viewed when the worker opens it (technical
+   * documentation C11), and the mobile module audits the download itself.
+   */
+  view(actor: ActorContext, id: string, caps: readonly string[], options: { recordView?: boolean } = {}) {
     return this.uow.run(actor, async (tx) => {
       const gate = { investigations: this.investigations, intake: this.intake };
       const row = await readableCase(tx, gate, actor, id, caps);
-      await this.recordViews.viewed(tx, 'casework.service-case', id); // increment 136
+      if (options.recordView !== false) await this.recordViews.viewed(tx, 'casework.service-case', id); // increment 136
       const definition = await this.defs.workflowAt(tx, row.workflowKey, row.workflowVersion);
       const config = await caseConfig(tx, this.defs, row.caseType);
       const people = await members(tx, id, caps.includes(SEALED_READ));

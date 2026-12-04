@@ -46,6 +46,9 @@ import { FindingFormsController, FindingFormsService } from './internal/finding-
 import { InvestigationViews } from './internal/investigation.views.js';
 import { SearchIndexModule } from '../search/search-index.module.js';
 import { InvestigationSearchIndexer } from './internal/investigation-search-indexer.js';
+import { CpsFieldAssessments } from './internal/field-assessments.js';
+import { CpsFieldWork } from './internal/field-work.js';
+import { INVESTIGATION_FIELD } from './investigation.api.js';
 
 /** Module `investigation`: CPS investigation case, stages 3–12. Binds itself into intake's port. */
 @Module({
@@ -110,6 +113,10 @@ import { InvestigationSearchIndexer } from './internal/investigation-search-inde
     AllegationAppealService,
     InvestigationViews,
     CaseworkLinkService,
+    // CCWIS Field mobile app (technical documentation §6.3, C4, C16).
+    CpsFieldAssessments,
+    { provide: INVESTIGATION_FIELD, useClass: CpsFieldWork },
   ],
+  exports: [INVESTIGATION_FIELD],
 })
 export class InvestigationModule {}

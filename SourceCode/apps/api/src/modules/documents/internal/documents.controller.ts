@@ -1,25 +1,18 @@
-import { ConcurrencyConflictError, ForbiddenError, NotFoundError } from '@ccwis/contracts';
-import { document, documentCategory, documentVersion } from '@ccwis/db';
+import { ConcurrencyConflictError, ForbiddenError } from '@ccwis/contracts';
+import { document, documentCategory } from '@ccwis/db';
 import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { and, asc, desc, eq, isNull } from 'drizzle-orm';
-import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { parseBody } from '../../../common/zod-body.js';
-import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
+import { type ActorContext, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { PERMISSIONS, RequirePermission } from '../../authz/authz.api.js';
 import { CurrentActor, CurrentPrincipal, type Principal } from '../../platform/platform.api.js';
-import {
-  ALLOWED_CONTENT_TYPES,
-  DOCUMENT_EVENTS,
-  MAX_UPLOAD_BYTES,
-  type UploadTicket,
-} from '../documents.api.js';
+import { ALLOWED_CONTENT_TYPES, MAX_UPLOAD_BYTES, type UploadTicket } from '../documents.api.js';
 import { OBJECT_STORE, type ObjectStore } from './object-store.js';
 import { DocumentPipeline } from './document-pipeline.js';
+import { DocumentUploads, URL_TTL_SECONDS } from './document-uploads.js';
 import { canUseCategory, SubjectAccessService } from './subject-access.js';
-import { CODE_TABLE_READER, type CodeTableReader } from '../../config/config.api.js';
 import { assertCategory, DocumentAccess, toView } from './document-access.js';
-import { IndexFieldService } from './index-fields.js';
 import { holdView, LegalHoldService } from './legal-holds.js';
 
 const UploadBody = z.object({
@@ -32,7 +25,7 @@ const UploadBody = z.object({
   /** Increment 161: the category's index fields (`documents.index-fields`). */
   indexFields: z.record(z.string(), z.unknown()).optional(),
 });
-export const URL_TTL_SECONDS = 300;
+export { URL_TTL_SECONDS } from './document-uploads.js';
 
 @Controller('documents')
 export class DocumentsController {
@@ -40,11 +33,10 @@ export class DocumentsController {
     private readonly uow: UnitOfWork,
     @Inject(OBJECT_STORE) private readonly store: ObjectStore,
     private readonly pipeline: DocumentPipeline,
-    @Inject(CODE_TABLE_READER) private readonly codes: CodeTableReader,
     private readonly subjects: SubjectAccessService,
     private readonly access: DocumentAccess,
-    private readonly index: IndexFieldService,
     private readonly holds: LegalHoldService,
+    private readonly uploads: DocumentUploads,
   ) {}
 
   /** After the browser's upload: hash, size check and virus scan; the file is fixed from then on. */
@@ -151,62 +143,7 @@ export class DocumentsController {
   ): Promise<UploadTicket> {
     const input = parseBody(UploadBody, body);
     assertCategory(principal, input.categoryKey, 'use');
-    return this.uow.run(actor, async (tx) => {
-      await this.subjects.assertCanRead(tx, input.subjectType, input.subjectId, principal.permissions);
-      // Increment 269 (GAP1-22): the record may refuse a file for now.
-      await this.subjects.assertCanAttach(tx, input.subjectType, input.subjectId);
-      const category = await this.category(tx, input.categoryKey);
-      const index = await this.index.clean(tx, input.categoryKey, input.indexFields, principal.permissions);
-      const objectKey = `${actor.agencyId}/${randomUUID()}`;
-      const [row] = await tx.db
-        .insert(document)
-        .values({
-          agencyId: actor.agencyId,
-          categoryId: category.id,
-          subjectType: input.subjectType,
-          subjectId: input.subjectId,
-          title: input.title,
-          contentType: input.contentType,
-          sizeBytes: input.sizeBytes,
-          objectKey,
-          source: 'uploaded',
-          indexFields: index.values,
-          aboutPersonIds: index.personIds,
-          createdBy: actor.userId,
-          updatedBy: actor.userId,
-        })
-        .returning();
-      if (!row) throw new Error('Insert returned nothing');
-      // Increment 161: the first upload is version 1.
-      await tx.db.insert(documentVersion).values({
-        agencyId: actor.agencyId,
-        documentId: row.id,
-        number: 1,
-        contentType: input.contentType,
-        sizeBytes: input.sizeBytes,
-        objectKey,
-        createdBy: actor.userId,
-        updatedBy: actor.userId,
-      });
-      await tx.audit({
-        action: 'document.upload-requested',
-        entityType: 'documents.document',
-        entityId: row.id,
-        after: { ...row, objectKey: undefined },
-      });
-      await tx.publish({
-        name: DOCUMENT_EVENTS.uploadRequested,
-        aggregateId: row.id,
-        payload: { categoryKey: input.categoryKey },
-      });
-      const uploadUrl = await this.store.presignUpload(
-        row.objectKey,
-        row.contentType,
-        input.sizeBytes,
-        URL_TTL_SECONDS,
-      );
-      return { document: toView(row, category.key), uploadUrl, expiresInSeconds: URL_TTL_SECONDS };
-    });
+    return this.uploads.request(actor, principal.permissions, input);
   }
 
   @Get(':id/download')
@@ -229,31 +166,5 @@ export class DocumentsController {
         expiresInSeconds: URL_TTL_SECONDS,
       };
     });
-  }
-
-  /**
-   * The category row; a category the agency configured in the `document-category` code table
-   * (increment 69) gets its row on first use.
-   */
-  private async category(tx: Tx, key: string) {
-    const [category] = await tx.db
-      .select()
-      .from(documentCategory)
-      .where(and(eq(documentCategory.key, key), isNull(documentCategory.deletedAt)));
-    if (category) return category;
-    const configured = (await this.codes.values(tx, 'document-category')).find((v) => v.key === key);
-    if (!configured) throw new NotFoundError(`Document category "${key}" is not configured`);
-    const [created] = await tx.db
-      .insert(documentCategory)
-      .values({
-        agencyId: tx.actor.agencyId,
-        key,
-        label: configured.label,
-        retentionClass: 'case',
-        createdBy: tx.actor.userId,
-        updatedBy: tx.actor.userId,
-      })
-      .returning();
-    return created!;
   }
 }

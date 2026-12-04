@@ -188,13 +188,18 @@ export class InvestigationViews {
     };
   }
 
-  view(actor: ActorContext, id: string, caps: readonly string[]) {
+  /**
+   * The case page. `recordView: false` is for the mobile briefcase, which downloads the case without
+   * anyone viewing it: the device sends record.viewed when the worker opens it (technical
+   * documentation C11), and the mobile module audits the download itself.
+   */
+  view(actor: ActorContext, id: string, caps: readonly string[], options: { recordView?: boolean } = {}) {
     return this.uow.run(actor, async (tx) => {
       const row = await loadInvestigation(tx, id);
       assertCanSee(row, actor, caps);
       if ((await this.intake.restricted(tx, [row.reportId])).size && !canSeeRestricted(row, actor, caps))
         throw new ForbiddenError('This case is restricted.');
-      await this.recordViews.viewed(tx, 'investigation.case', id); // increment 136: record views
+      if (options.recordView !== false) await this.recordViews.viewed(tx, 'investigation.case', id); // increment 136: record views
       const definition = await this.defs.workflowAt(tx, row.workflowKey, row.workflowVersion);
       const people = await participants(tx, id);
       const summaries = await this.persons.summaries(

@@ -48,6 +48,18 @@ const AppConfigSchema = z.object({
   // Increment 71 (D-6): encrypts vendor tax ids; Secrets Manager when deployed.
   VENDOR_TIN_KEY: z.string().min(32).optional(),
   /**
+   * CCWIS Field mobile app (technical documentation §7): encrypts the copy of a refused device
+   * command kept in the sync exception queue; Secrets Manager when deployed. Not set, the queue
+   * records the refusal without the copy (the device keeps the item).
+   */
+  MOBILE_EXCEPTION_KEY: z.string().min(32).optional(),
+  /**
+   * CCWIS Field mobile app, worker safety (C14; MOB-SAFE-01): how often each API instance looks for
+   * visits past their expected end with no check-out, to alert the supervisor. 0 turns it off (an
+   * instance that should not run it). Every instance may run it: each visit is alerted once.
+   */
+  MOBILE_SAFETY_SWEEP_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+  /**
    * Address lookup (platform/address-lookup): the Geoapify key (Secrets Manager when deployed). Not
    * set, the forms show no address search and addresses are typed as before.
    */

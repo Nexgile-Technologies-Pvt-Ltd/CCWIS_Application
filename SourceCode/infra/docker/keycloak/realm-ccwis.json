@@ -304,6 +304,35 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "ccwis-mobile",
+      "name": "CCWIS Field mobile app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "ccwisfield://auth/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "ccwisfield://auth/callback"
+      },
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "ccwis-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ccwis-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ]
 }

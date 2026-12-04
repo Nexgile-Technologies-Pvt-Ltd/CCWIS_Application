@@ -124,7 +124,7 @@ export class CpsAssessmentsService implements OnModuleInit {
       );
       if (status === 'submitted') await assertNoneWaiting(tx, caseId, input.type, children);
       const documentIds = await this.attached(tx, caseId, input.type, input.documentIds, draft);
-      const id = uuidv7();
+      const id = input.id ?? uuidv7();
       const formResponseId = await this.save(tx, form, id, answers);
       const result = draft ? null : await assessmentResult(tx, this.defs, entry, form.definition, answers);
       await tx.db.insert(assessment).values({

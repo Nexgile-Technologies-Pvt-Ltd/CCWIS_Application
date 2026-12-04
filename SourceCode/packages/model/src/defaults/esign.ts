@@ -69,6 +69,9 @@ export const ESIGN_CODE_TABLES: readonly CodeTableDefault[] = [
       { key: 'person-photo', label: 'Person photos' },
       // Increment 238 (part B13): a purchase authorization's invoices and receipts.
       { key: 'purchase-invoices', label: 'Purchase Authorization/Invoice/Receipts' },
+      // CCWIS Field mobile app (technical documentation §11.2, §11.6; C7, C8): injury photos and body
+      // diagram PDFs, restricted: no product role holds the category until decision D12 is made.
+      { key: 'injury-media', label: 'Injury photos and body diagrams' },
     ],
   },
   {

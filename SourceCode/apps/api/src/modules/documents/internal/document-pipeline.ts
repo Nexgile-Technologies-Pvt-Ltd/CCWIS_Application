@@ -28,17 +28,30 @@ export class DocumentPipeline {
     private readonly holds: LegalHoldService,
   ) {}
 
-  /** The first upload (increment 68): completes version 1. */
-  complete(actor: ActorContext, id: string) {
-    return this.completeVersion(actor, id, 1);
+  /**
+   * The first upload (increment 68): completes version 1. The mobile app passes the SHA-256 it
+   * computed when the file was captured (technical documentation §6.6): a different stored file is
+   * refused before anything is recorded, and a completion sent again after a lost response returns
+   * the completed version when its hash is that one, instead of "already complete".
+   */
+  complete(actor: ActorContext, id: string, expectedSha256?: string) {
+    return this.completeVersion(actor, id, 1, expectedSha256);
   }
 
-  completeVersion(actor: ActorContext, id: string, number: number) {
+  completeVersion(actor: ActorContext, id: string, number: number, expectedSha256?: string) {
     return this.uow.run(actor, async (tx) => {
       const row = await this.load(tx, id);
       const v = await this.version(tx, id, number);
       if (v.createdBy !== actor.userId)
         throw new ForbiddenError('Only the person who uploaded the document completes it.');
+      if (v.completedAt && expectedSha256 && v.sha256 === expectedSha256.toLowerCase())
+        return {
+          id,
+          versionNumber: number,
+          sha256: v.sha256,
+          sizeBytes: v.sizeBytes ?? 0,
+          scanStatus: v.scanStatus,
+        };
       if (v.completedAt) throw new ConcurrencyConflictError('This upload is already complete.');
       // A hold placed while the new version was being uploaded stops it (increment 161).
       if (number > 1) await this.holds.assertNotHeld(tx, row, 'add a version to');
@@ -48,6 +61,17 @@ export class DocumentPipeline {
         throw new ValidationError(
           'The uploaded file is not the size that was declared. Upload it again.',
           [],
+        );
+      if (expectedSha256 && hashed.sha256 !== expectedSha256.toLowerCase())
+        throw new ValidationError(
+          'The uploaded file is not the one captured on the device. Upload it again.',
+          [
+            {
+              field: 'sha256',
+              code: 'HASH_MISMATCH',
+              message: 'The uploaded file differs from the one captured.',
+            },
+          ],
         );
       const stream = await this.store.read(v.objectKey);
       const verdict = stream ? await this.scanner.scan(stream) : 'failed';

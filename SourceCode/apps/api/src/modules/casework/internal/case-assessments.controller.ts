@@ -137,3 +137,6 @@ export class CaseAssessmentsController {
     );
   }
 }
+
+/** The same bodies for the CCWIS Field mobile app's assessment commands (field-assessments.ts). */
+export { AssessmentBody, ReviseBody, SendBody };

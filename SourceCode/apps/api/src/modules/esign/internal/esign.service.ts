@@ -374,7 +374,8 @@ export class EsignService implements OnModuleInit {
     return planTransition(definition, env.status, action, { userId: actor.userId, roles: caps }).to;
   }
 
-  private async setting(tx: Tx, setting: string): Promise<string> {
+  /** An esign.settings value (also read by the mobile app's envelopes, field-signatures.ts). */
+  async setting(tx: Tx, setting: string): Promise<string> {
     return String((await this.defs.decide(tx, SETTINGS, { setting })).outputs[0]?.['value'] ?? '');
   }
 

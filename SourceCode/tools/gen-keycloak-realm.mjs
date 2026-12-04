@@ -73,6 +73,29 @@ const systemClient = (clientId, name) => ({
   protocolMappers: [audienceMapper],
 });
 
+/**
+ * The CCWIS Field mobile app (technical documentation §8.1, C9): a native public client, Authorization
+ * Code with PKCE (S256), no secret, redirecting to the app's own URL scheme (`ccwisfield`, app.json).
+ * Its tokens carry the ccwis-api audience like the web's. The app asks for offline_access so queued
+ * work syncs after an offline period (the realm's offline session limits are decision D3).
+ */
+const nativeClient = (clientId, name, redirectUri) => ({
+  clientId,
+  name,
+  enabled: true,
+  publicClient: true,
+  standardFlowEnabled: true,
+  directAccessGrantsEnabled: false,
+  implicitFlowEnabled: false,
+  redirectUris: [redirectUri],
+  attributes: {
+    'pkce.code.challenge.method': 'S256',
+    'post.logout.redirect.uris': redirectUri,
+  },
+  protocol: 'openid-connect',
+  protocolMappers: [audienceMapper],
+});
+
 const realm = {
   realm: 'ccwis',
   displayName: 'CCWIS (development, synthetic data only)',
@@ -107,6 +130,7 @@ const realm = {
     publicClient('ccwis-web', 'CCWIS staff application', 4200),
     publicClient('ccwis-portal', 'CCWIS public portal', 4300),
     systemClient('ccwis-provider-interface', 'Provider interface (provider product and licensing)'),
+    nativeClient('ccwis-mobile', 'CCWIS Field mobile app', 'ccwisfield://auth/callback'),
   ],
 };
 

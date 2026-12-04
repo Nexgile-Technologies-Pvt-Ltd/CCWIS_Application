@@ -25,6 +25,7 @@ import {
   GAP_STEP_GUARD,
   REMOVAL_LISTENER_BINDING,
   SERVICE_CASES,
+  CASEWORK_FIELD,
   GAP_STEP_GATE,
   ADOPTION_SUBSIDY_GATE,
   GUARDIANSHIP_ACTIVATION,
@@ -159,6 +160,8 @@ import {
 // Increment 242 (B4): the removal form's Disability Details band.
 import { RemovalDisabilities } from './internal/removal-disabilities.js';
 import { RemovalDisabilitiesController } from './internal/removal-disabilities.controller.js';
+import { ServiceFieldAssessments } from './internal/field-assessments.js';
+import { ServiceCaseFieldWork } from './internal/field-work.js';
 
 /** Module `casework`: ongoing service cases and service plans (request for services, wave B). */
 @Module({
@@ -309,6 +312,9 @@ import { RemovalDisabilitiesController } from './internal/removal-disabilities.c
     CaseFacts,
     CaseCounty,
     { provide: SERVICE_CASES, useExisting: CaseFacts },
+    // CCWIS Field mobile app (technical documentation §6.3, C4, C16).
+    ServiceFieldAssessments,
+    { provide: CASEWORK_FIELD, useClass: ServiceCaseFieldWork },
     AfcarsSource,
     { provide: CASEWORK_AFCARS_SOURCE, useExisting: AfcarsSource },
     InvestigationLink,
@@ -351,6 +357,7 @@ import { RemovalDisabilitiesController } from './internal/removal-disabilities.c
   ],
   exports: [
     SERVICE_CASES,
+    CASEWORK_FIELD,
     CASEWORK_AFCARS_SOURCE,
     CASEWORK_INVESTIGATION_BINDING,
     CASEWORK_ICPC_BINDING,

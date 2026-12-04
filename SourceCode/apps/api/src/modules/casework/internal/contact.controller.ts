@@ -1,15 +1,13 @@
-import { Body, Controller, Get, Headers, Inject, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
-import { contactNoteExtras, contactNoteSettings } from '../../../common/contact-note.js';
+import { contactNoteExtras } from '../../../common/contact-note.js';
 import { parseBody, parseIfMatch } from '../../../common/zod-body.js';
 import { type ActorContext, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { capabilitiesOf, RequirePermission } from '../../authz/authz.api.js';
 import { CurrentActor, CurrentPrincipal, type Principal } from '../../platform/platform.api.js';
-import { DEFINITION_READER, type DefinitionReader } from '../../workflow/workflow.api.js';
-import { assertCanRead, loadCase, members } from './casework.store.js';
+import { assertCanRead, loadCase } from './casework.store.js';
 import { CaseContactNotes } from './contact-notes.js';
 import { ContactService } from './contact.service.js';
-import { activeRemovals } from './removal.store.js';
 
 const code = z.string().regex(/^[a-z][a-z0-9-]*$/);
 const text = (max: number) => z.string().trim().max(max);
@@ -39,6 +37,8 @@ const ContactBody = z
   });
 const ReviseBody = z.object({ narrative: text(20000).min(1) });
 const PinBody = z.object({ pinned: z.boolean() });
+/** The same bodies, for the CCWIS Field mobile app's commands (field-work.ts). */
+export { ContactBody, ReviseBody };
 
 /**
  * Contacts on a service case and the monthly caseworker visits (increment 18). Increment 150 (CJAMS
@@ -50,7 +50,6 @@ export class ContactController {
     private readonly uow: UnitOfWork,
     private readonly contacts: ContactService,
     private readonly notes: CaseContactNotes,
-    @Inject(DEFINITION_READER) private readonly defs: DefinitionReader,
   ) {}
 
   @Get()
@@ -63,23 +62,7 @@ export class ContactController {
     return this.uow.run(a, async (tx) => {
       const row = await loadCase(tx, id);
       await assertCanRead(tx, row, a, capabilitiesOf(p.permissions));
-      let inCare = (await activeRemovals(tx, id))
-        .filter((r) => r.status !== 'submitted')
-        .map((r) => r.childPersonId);
-      // Increment 189 (ADP-41, FD 07 ¶176): an adoption case visits every child on it monthly.
-      const standard = await this.defs.decide(tx, 'casework.visit-standard', { caseType: row.caseType });
-      if (standard.outputs[0]?.['children'] === 'all')
-        inCare = [
-          ...new Set([
-            ...inCare,
-            ...(await members(tx, id)).filter((m) => m.roles.includes('child')).map((m) => m.personId),
-          ]),
-        ];
-      return {
-        contacts: await this.contacts.list(tx, id),
-        visits: await this.contacts.monthlyVisits(tx, id, inCare),
-        settings: await contactNoteSettings(tx, this.defs),
-      };
+      return this.contacts.caseContacts(tx, row);
     });
   }
 
