@@ -62,7 +62,7 @@ export default function PersonRoute() {
           <Card accent={colors.warning}>
             {p.alerts.map((a, i) => (
               <View key={i} style={styles.alert}>
-                <Icon name="medical-bag" color={colors.ink} />
+                <Icon name="medical-bag" color={colors.warningDark} size={20} />
                 <View style={styles.flex}>
                   <Text variant="label">{a.label}</Text>
                   {a.detail ? <Text variant="small">{a.detail}</Text> : null}
@@ -127,5 +127,5 @@ const styles = StyleSheet.create({
   profile: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomColor: colors.divider, borderBottomWidth: 1, paddingBottom: space.md },
   flex: { flex: 1 },
-  alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
+  alert: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.xs },
 });

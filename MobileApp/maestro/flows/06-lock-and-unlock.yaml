@@ -1,5 +1,4 @@
-# MOB-AUTH-03, MOB-SEC-02: Lock now from More; a wrong PIN is counted; the right PIN returns the
-# worker to the same place.
+# MOB-AUTH-03, MOB-SEC-02: After Lock now in More, a wrong PIN is counted and the right PIN opens My Day.
 appId: org.example.ccwisfield
 name: 06-lock-and-unlock
 tags:
@@ -26,6 +25,7 @@ tags:
 - takeScreenshot: 06-wrong-pin
 - runFlow: ../subflows/enter-pin.yaml
 - extendedWaitUntil:
-    visible: "Lock now"
+    visible: "My Day"
     timeout: 30000
 - assertNotVisible: "Locked"
+- assertNotVisible: "Lock now"

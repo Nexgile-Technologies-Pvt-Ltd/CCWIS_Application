@@ -158,7 +158,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
           <Card accent={colors.warning}>
             {c.warnings.map((w, i) => (
               <View key={`w${i}`} style={styles.alert}>
-                <Icon name="alert-outline" color={colors.warningDark} />
+                <Icon name="alert-outline" color={colors.warningDark} size={20} />
                 <View style={styles.flex}>
                   <Text variant="label">{w.label}</Text>
                   {w.detail ? <Text variant="small">{w.detail}</Text> : null}
@@ -167,7 +167,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
             ))}
             {personAlerts.map((a, i) => (
               <View key={`p${i}`} style={styles.alert}>
-                <Icon name="medical-bag" color={colors.warningDark} />
+                <Icon name="medical-bag" color={colors.warningDark} size={20} />
                 <View style={styles.flex}>
                   <Text variant="label">{`${a.who}: ${a.label}`}</Text>
                   {a.detail ? <Text variant="small">{a.detail}</Text> : null}
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   primaryAction: { width: '100%' },
   action: { flexGrow: 1, minHeight: 52 },
-  alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
+  alert: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
 });
 

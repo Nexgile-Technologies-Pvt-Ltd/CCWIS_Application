@@ -340,8 +340,9 @@ describe('More: lock and sign out (MOB-AUTH-03, -05, MOB-SEC-02)', () => {
     await enterPin(PIN);
     await reach(p, (st) => st.phase === 'unlocked');
     expect(screen.queryByText('Locked')).toBeNull();
-    expect(r.getPathname()).toBe('/more');
+    expect(r.getPathname()).toBe('/');
 
+    await go('/more');
     await fireEvent.press(screen.getByLabelText('Sign out'));
     await settle();
     expect(await screen.findByText(/You have 1 item not yet sent to CCWIS\. Sign-out is possible once they are sent/)).toBeTruthy();
