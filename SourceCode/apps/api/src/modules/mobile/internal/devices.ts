@@ -1,10 +1,11 @@
 import { DomainError, NotFoundError, ValidationError } from '@ccwis/contracts';
 import { device } from '@ccwis/db';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertVersion } from '../../../common/zod-body.js';
 import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
+import { USER_DIRECTORY, type UserDirectory } from '../../authz/authz.api.js';
 import { DEVICE_RECORD } from '../mobile.api.js';
 
 export type DeviceStatus = 'active' | 'revoked' | 'wipe';
@@ -71,7 +72,10 @@ const view = (r: typeof device.$inferSelect) => ({
  */
 @Injectable()
 export class DeviceRegistry {
-  constructor(private readonly uow: UnitOfWork) {}
+  constructor(
+    private readonly uow: UnitOfWork,
+    @Inject(USER_DIRECTORY) private readonly users: UserDirectory,
+  ) {}
 
   register(actor: ActorContext, input: DeviceRegistrationInput) {
     return this.uow.run(actor, async (tx) => {
@@ -150,7 +154,12 @@ export class DeviceRegistry {
   list(actor: ActorContext) {
     return this.uow.run(actor, async (tx) => {
       const rows = await tx.db.select().from(device).orderBy(desc(device.lastContactAt)).limit(500);
-      return { devices: rows.map(view) };
+      // C12: the web screen names each device's worker.
+      const names = await this.users.names(
+        tx,
+        rows.map((r) => r.userId),
+      );
+      return { devices: rows.map((r) => ({ ...view(r), workerName: names[r.userId] ?? null })) };
     });
   }
 

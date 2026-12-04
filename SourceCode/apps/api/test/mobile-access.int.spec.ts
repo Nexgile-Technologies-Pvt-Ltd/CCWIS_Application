@@ -257,7 +257,10 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
       .get('/api/v1/mobile/admin/devices')
       .set(await as('admin'))
       .expect(200);
-    expect(list.body.devices.map((d: { deviceId: string }) => d.deviceId)).toContain(device);
+    expect(list.body.devices.find((d: { deviceId: string }) => d.deviceId === device)).toMatchObject({
+      workerName: expect.any(String),
+      status: 'active',
+    });
     const revoked = await api()
       .post(`/api/v1/mobile/admin/devices/${device}/revoke`)
       .set(await as('admin'))

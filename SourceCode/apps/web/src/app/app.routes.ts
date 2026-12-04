@@ -60,6 +60,13 @@ export const routes: Routes = withUnsavedGuard([
           ),
       },
       {
+        // C12 (CCWIS Field): mobile devices.
+        path: 'admin/mobile-devices',
+        title: 'Mobile devices | CCWIS',
+        loadComponent: () =>
+          import('./features/admin/mobile/mobile-devices.component').then((m) => m.MobileDevicesComponent),
+      },
+      {
         path: 'admin/change-packages',
         title: 'Configuration changes | CCWIS',
         loadComponent: () =>
@@ -373,6 +380,13 @@ export const routes: Routes = withUnsavedGuard([
         path: 'work/workload',
         title: 'My Team | CCWIS',
         loadComponent: () => import('./features/work/workload.component').then((m) => m.WorkloadComponent),
+      },
+      {
+        // C12 (CCWIS Field): the sync exception queue.
+        path: 'work/sync-exceptions',
+        title: 'Mobile sync exceptions | CCWIS',
+        loadComponent: () =>
+          import('./features/admin/mobile/sync-exceptions.component').then((m) => m.SyncExceptionsComponent),
       },
       {
         path: 'work/workload/:userId',
