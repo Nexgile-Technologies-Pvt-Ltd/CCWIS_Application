@@ -28,6 +28,8 @@ appId: org.example.ccwisfield
       # screen, so a tap there opened a tab (iPhone run on ce16595, "Home visit"). Slow drags (no
       # fling) move the page up until the item starts above the bar. Each check is a match when the
       # item is clear (quick), so a scroll that needs no drag takes no longer.
+      # Maestro's "above" compares top edges, so an item can pass with its middle on the bar; to tap an
+      # item of an open list, scroll to one further down (subflows/fill-visit.yaml).
       - evalScript: ${output.underTabBar = false}
       - runFlow:
           when:

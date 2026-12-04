@@ -72,11 +72,10 @@ tags:
             TEXT: "Choose a file"
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
-      # Online, the app stores the picked photo and sends it at once. On the iPhone that work started
-      # only once the flow stopped reading the screen: the run on 2908ea6 stored it 3 s after the last
-      # screen check, the run on ed54f91 75 s after the pick and 7 s after its 60 s wait for "Files (1)"
-      # gave up. So the flow waits on the stand-in CCWIS for the upload, without reading the screen,
-      # and then checks the screen.
+      # Online, the app stores the picked photo and sends it at once, but on the CI simulator that has
+      # taken from 13 s (run on 8b3e9b5) to 75 s (run on ed54f91, where the 60 s wait for "Files (1)"
+      # gave up 7 s before the upload). So the flow waits on the stand-in CCWIS for the upload, without
+      # reading the screen meanwhile, and the log says how long it took; then it checks the screen.
       - runScript:
           file: ../scripts/stand-in.js
           env:
