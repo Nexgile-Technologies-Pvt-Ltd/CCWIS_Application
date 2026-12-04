@@ -6,7 +6,7 @@ import { appendDictated } from '@/features/visits/speech/append';
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useAppSession, useSyncStatus } from '@/runtime/SessionProvider';
 import { dateTimeText } from '@/screens/format';
-import { Badge, Banner, Button, Card, EmptyState, Field, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, Field, FormSection, KeyValue, LoadingState, Screen, space, Text } from '@/ui';
 import { canDecideApprovals, decide, decisionState, openItem, type DecideResult, type InboxItem } from '../approvals/service';
 import { urgencyBadge } from './ApprovalsScreen';
 
@@ -40,7 +40,7 @@ export function ApprovalScreen({ id }: { id: string }) {
     };
   }, [s, id]);
 
-  if (item === undefined) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (item === undefined) return <Screen><LoadingState /></Screen>;
   if (done)
     return (
       <Screen>
@@ -79,12 +79,12 @@ export function ApprovalScreen({ id }: { id: string }) {
 
   return (
     <Screen>
-      <View style={styles.head}>
-        <Text variant="title">{item.title}</Text>
-        {u ? <Badge label={u.label} tone={u.tone} /> : null}
-      </View>
       <Card>
-        <Text>{item.summary}</Text>
+        <View style={styles.head}>
+          <Text variant="title">{item.title}</Text>
+          {u ? <Badge label={u.label} tone={u.tone} /> : null}
+          <Text>{item.summary}</Text>
+        </View>
         {item.submittedByName ? <KeyValue label="Submitted by" value={item.submittedByName} /> : null}
         <KeyValue label="Submitted" value={dateTimeText(item.submittedAt, s.ctx.timeZone)} />
         {item.within ? <KeyValue label="Why it is urgent" value={item.within.reason} /> : null}
@@ -96,47 +96,46 @@ export function ApprovalScreen({ id }: { id: string }) {
           {failure.correlationId ? `Reference ${failure.correlationId}` : undefined}
         </Banner>
       ) : null}
-      <Section title="Your decision">
-        <Card>
-          <Field
-            label="Note to the worker"
-            hint="Needed to return it: say what needs to change."
-            value={note}
-            onChangeText={setNote}
-            error={noteError}
-            multiline
-            maxLength={2000}
-            style={styles.note}
-            textAlignVertical="top"
+      <FormSection title="Your decision">
+        <Field
+          label="Note to the worker"
+          hint="Needed to return it: say what needs to change."
+          value={note}
+          onChangeText={setNote}
+          error={noteError}
+          multiline
+          maxLength={2000}
+          style={styles.note}
+          textAlignVertical="top"
+        />
+        <DictationButton
+          dictation={dictation}
+          state={dictationState}
+          field="approval-note"
+          label="Note to the worker"
+          onHeard={(t) => setNote((cur) => appendDictated(cur, t).slice(0, 2000))}
+        />
+        {!state.approve.enabled && state.approve.reason ? <Text variant="small" muted>{state.approve.reason}</Text> : null}
+        <View style={styles.actions}>
+          <Button icon="check" label="Approve" block busy={busy === 'approve'} disabled={!state.approve.enabled || busy !== null} hint={state.approve.reason ?? undefined} onPress={() => void run('approve')} />
+          <Button
+            kind="secondary"
+            icon="undo"
+            label="Return to the worker"
+            block
+            busy={busy === 'return'}
+            disabled={!state.return.enabled || busy !== null}
+            hint={state.return.reason ?? undefined}
+            onPress={() => void run('return')}
           />
-          <DictationButton
-            dictation={dictation}
-            state={dictationState}
-            field="approval-note"
-            label="Note to the worker"
-            onHeard={(t) => setNote((cur) => appendDictated(cur, t).slice(0, 2000))}
-          />
-          {!state.approve.enabled && state.approve.reason ? <Text variant="small" muted>{state.approve.reason}</Text> : null}
-          <View style={styles.actions}>
-            <Button icon="check" label="Approve" busy={busy === 'approve'} disabled={!state.approve.enabled || busy !== null} hint={state.approve.reason ?? undefined} onPress={() => void run('approve')} />
-            <Button
-              kind="secondary"
-              icon="undo"
-              label="Return to the worker"
-              busy={busy === 'return'}
-              disabled={!state.return.enabled || busy !== null}
-              hint={state.return.reason ?? undefined}
-              onPress={() => void run('return')}
-            />
-          </View>
-        </Card>
-      </Section>
+        </View>
+      </FormSection>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.sm, paddingTop: space.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  note: { minHeight: 96 },
+  head: { gap: space.sm, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.md },
+  actions: { gap: space.sm },
+  note: { minHeight: 120 },
 });

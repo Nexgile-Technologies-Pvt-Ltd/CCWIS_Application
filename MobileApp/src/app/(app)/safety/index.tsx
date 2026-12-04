@@ -17,7 +17,7 @@ import { openAppSettings } from '@/platform/launcher';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { durationText, minutesLeftText, PhaseBadge, SendBadge } from '@/screens/safety/parts';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, colors, EmptyState, KeyValue, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, KeyValue, ListGroup, ListRow, LoadingState, Screen, Section, space, Text } from '@/ui';
 
 /**
  * Visit safety (MOB-SAFE-01..03): the emergency control, the visit in progress with its check-out,
@@ -135,6 +135,7 @@ export default function SafetyScreen() {
       ) : null}
 
       <Section title="Visit in progress">
+        {q.loading ? <LoadingState /> : null}
         {data && !open ? (
           <>
             <EmptyState icon="map-marker-check-outline" title="No visit in progress" compact>

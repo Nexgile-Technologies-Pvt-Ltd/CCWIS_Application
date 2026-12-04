@@ -3,7 +3,7 @@ import { colors, MIN_TOUCH, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'quiet';
+export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'quiet' | 'on-brand';
 
 export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
@@ -15,8 +15,7 @@ export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
 } & ({ iconOnly: true; icon: IconName } | { iconOnly?: false; icon?: IconName });
 
 /**
- * Primary: navy fill. Secondary: white with a slate outline (3.77:1) and navy text. Danger: red
- * fill or outline. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
+ * Primary actions are filled. Secondary actions use an outline. Use on-brand on a dark navy surface.
  */
 const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> = {
   primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark, pressedBorder: colors.primaryDark },
@@ -24,6 +23,7 @@ const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pres
   danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: colors.errorDark, pressedBorder: colors.errorDark },
   'danger-outline': { bg: colors.surface, fg: colors.error, border: colors.error, pressed: colors.errorLight, pressedBorder: colors.errorDark },
   quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
+  'on-brand': { bg: colors.primaryDark, fg: colors.white, border: colors.onBrandBorder, pressed: colors.primary, pressedBorder: colors.onBrandMuted },
 };
 
 export function Button({ label, kind = 'primary', icon, iconOnly, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

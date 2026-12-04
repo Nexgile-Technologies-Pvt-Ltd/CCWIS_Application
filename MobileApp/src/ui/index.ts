@@ -14,6 +14,7 @@ export { FormSection } from './components/FormSection';
 export { ConfirmationCard } from './components/ConfirmationCard';
 export { DateTimeField } from './components/DateTimeField';
 export { EmptyState } from './components/EmptyState';
+export { LoadingState } from './components/LoadingState';
 export { KeyValue } from './components/KeyValue';
 export { PinPad } from './components/PinPad';
 export { Toggle } from './components/Toggle';

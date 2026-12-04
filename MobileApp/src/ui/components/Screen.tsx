@@ -99,7 +99,7 @@ export function Section({ title, children, action }: { title?: string; children:
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <Text variant="subheading" accessibilityRole="header">{children}</Text>;
+  return <Text variant="heading" accessibilityRole="header">{children}</Text>;
 }
 
 const styles = StyleSheet.create({

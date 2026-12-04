@@ -39,8 +39,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: space.md,
     borderWidth: 1,
-    borderLeftWidth: 4,
-    borderRadius: radius.md,
+    borderLeftWidth: 3,
+    borderRadius: radius.lg,
   },
   body: { flex: 1, gap: space.xs },
 });

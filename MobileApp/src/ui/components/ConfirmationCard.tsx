@@ -49,7 +49,7 @@ export function ConfirmationCard({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: space.lg },
+  card: { gap: space.lg, borderColor: colors.errorBorder },
   message: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   icon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.errorLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xs },

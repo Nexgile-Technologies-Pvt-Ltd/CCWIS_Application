@@ -11,7 +11,7 @@ import { AUDIO_RECORDING_ENABLED } from '@/features/media/ui/flags';
 import { captureTarget, detailsProblems, formatDuration, parseTarget } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, Card, EmptyState, Icon, Screen, Text, colors, space } from '@/ui';
+import { Banner, Button, Card, EmptyState, Icon, LoadingState, Screen, Text, colors, radius, space } from '@/ui';
 
 /**
  * Interview audio (MOB-VIS-08): records into the app's cache, then seals the recording in the vault
@@ -76,6 +76,7 @@ function Recorder() {
       </Screen>
     );
   }
+  if (allowed === null) return <Screen><Stack.Screen options={{ title: 'Record audio' }} /><LoadingState /></Screen>;
 
   const start = async () => {
     setError(null);
@@ -137,8 +138,10 @@ function Recorder() {
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Card>
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <Icon name={rec.isRecording ? 'record-circle' : 'microphone-outline'} size={48} color={rec.isRecording ? '#d83933' : colors.primary} />
-          <Text variant="title">{formatDuration(done ? done.durationMs : rec.durationMillis)}</Text>
+          <View style={[styles.statusIcon, rec.isRecording && styles.recordingIcon]}>
+            <Icon name={rec.isRecording ? 'record-circle' : 'microphone-outline'} size={30} color={rec.isRecording ? colors.error : colors.primary} />
+          </View>
+          <Text variant="metric" style={styles.timer}>{formatDuration(done ? done.durationMs : rec.durationMillis)}</Text>
           <Text muted>{rec.isRecording ? 'Recording' : done ? 'Recorded' : 'Ready'}</Text>
         </View>
       </Card>
@@ -164,5 +167,8 @@ function Recorder() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
+  statusIcon: { width: 60, height: 60, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
+  recordingIcon: { backgroundColor: colors.errorLight },
+  timer: { fontVariant: ['tabular-nums'] },
   stack: { gap: space.md },
 });

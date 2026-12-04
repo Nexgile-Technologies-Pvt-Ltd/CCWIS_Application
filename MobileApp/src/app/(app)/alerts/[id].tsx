@@ -6,7 +6,7 @@ import { alertTarget, assignmentDetails, listAlerts, markAlertRead } from '@/fea
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { dateTimeText, dueText } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
 
 /**
  * One alert (MOB-NOTE-01..03). For a case on the device it shows what MA6 asks for a new assignment:
@@ -49,7 +49,7 @@ export default function AlertScreen() {
       </Screen>
     );
   }
-  if (!alert || !q.data) return <Screen>{q.error ? <Banner tone="error">{q.error.message}</Banner> : null}</Screen>;
+  if (!alert || !q.data) return <Screen>{q.error ? <Banner tone="error">{q.error.message}</Banner> : <LoadingState />}</Screen>;
 
   const { target, details, now } = q.data;
   const timer = details?.responseTimer ?? null;

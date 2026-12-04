@@ -11,7 +11,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { PdfView } from '@/features/media/viewer/PdfView';
 import { useLiveQuery } from '@/runtime/SessionProvider';
 import { recordViewed } from '@/services/audit';
-import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Screen, Text, colors, space, useLayout } from '@/ui';
+import { Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, LoadingState, Screen, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * A kept CCWIS document in the app's own viewer (MOB-BRF-03): a PDF is drawn by the locked-down
@@ -72,7 +72,12 @@ export default function KeptDocumentScreen() {
       </Screen>
     );
   }
-  if (!doc) return <Screen><Stack.Screen options={{ title: 'Document' }} /></Screen>;
+  if (!doc) return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Document' }} />
+      {q.error ? <Banner tone="error">This document could not be opened on this device.</Banner> : <LoadingState label="Opening the document…" />}
+    </Screen>
+  );
 
   const mine = bytes?.id === doc.documentId ? bytes : null;
   const category = q.data?.categories.find((c) => c.key === doc.categoryKey)?.label ?? categoryText(doc.categoryKey);
@@ -124,7 +129,7 @@ export default function KeptDocumentScreen() {
           <PdfView bytes={mine.data} title={doc.title} />
         ) : (
           <View style={styles.fill}>
-            {mine?.failed ? <Banner tone="error">This document could not be opened on this device.</Banner> : <Text muted>Opening the document</Text>}
+            {mine?.failed ? <Banner tone="error">This document could not be opened on this device.</Banner> : <LoadingState label="Opening the document…" />}
           </View>
         )}
         <View style={styles.footer}>{removeControl}</View>
@@ -156,11 +161,9 @@ export default function KeptDocumentScreen() {
               }}
               accessibilityLabel={`Photo: ${doc.title}`}
             />
-          ) : (
-            <Text muted center>
-              {mine?.failed ? 'The photo could not be opened on this device.' : 'Opening the photo'}
-            </Text>
-          )}
+          ) : mine?.failed ? (
+            <Text color={colors.white} center>The photo could not be opened on this device.</Text>
+          ) : <LoadingState label="Opening the photo…" />}
         </ScrollView>
         <Text variant="heading">{doc.title}</Text>
         {error ? <Banner tone="error">{error}</Banner> : null}

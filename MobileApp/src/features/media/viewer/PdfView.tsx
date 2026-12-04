@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import WebView, { type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
-import { Banner, Text, colors, space } from '@/ui';
+import { Banner, LoadingState, Text, colors, space } from '@/ui';
 import { bytesToBase64 } from '../ui/hooks';
 import { allowOnlyTheViewer, parseViewerMessage, pdfViewerHtml } from './html';
 
@@ -86,8 +86,7 @@ export function PdfView({ bytes, title }: { bytes: Uint8Array; title: string }) 
       />
       {state.phase === 'loading' ? (
         <View style={styles.overlay} pointerEvents="none">
-          <ActivityIndicator color={colors.primary} />
-          <Text muted>Opening the document</Text>
+          <LoadingState label="Opening the document…" />
         </View>
       ) : null}
     </View>
@@ -97,5 +96,5 @@ export function PdfView({ bytes, title }: { bytes: Uint8Array; title: string }) 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   pages: { paddingHorizontal: space.lg, paddingVertical: space.xs },
-  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: space.md },
 });

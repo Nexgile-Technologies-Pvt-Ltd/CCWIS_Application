@@ -9,7 +9,7 @@ import { prepareConflict } from '@/services/contacts';
 import { listItems, openConflicts, sendHeldNow, type SyncItemView } from '@/services/sync-center';
 import { barView } from '@/screens/shell/bar-view';
 import { agoText, plural } from '@/screens/format';
-import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text, Toggle, type Tone } from '@/ui';
 
 const TONE: Record<SyncItemView['state'], Tone> = { queued: 'info', sending: 'info', applied: 'success', attention: 'error', superseded: 'neutral' };
 
@@ -110,9 +110,9 @@ export default function SyncCenterScreen() {
 
   return (
     <Screen scrollKey={q.data ? 'tab:sync' : undefined} refreshing={busy} onRefresh={() => void syncNow()}>
-      <Card accent={v.bg === colors.error ? colors.error : undefined}>
-        <View style={styles.itemHead}>
-          <Icon name={v.icon} color={colors.primary} />
+      <Card accent={v.bg === colors.error ? colors.error : undefined} style={styles.summary}>
+        <View style={styles.summaryHead}>
+          <View style={[styles.statusIcon, { backgroundColor: v.bg }]}><Icon name={v.icon} color={v.fg} /></View>
           <Text variant="heading" style={styles.flex}>
             {v.label}
           </Text>
@@ -124,8 +124,8 @@ export default function SyncCenterScreen() {
           <KeyValue label="Next try" value={formatDateTime(Date.parse(status.nextAttemptAt), tz)} />
         ) : null}
         {status?.counts.oldestUnsentAt ? <KeyValue label="Oldest unsent" value={formatDateTime(Date.parse(status.counts.oldestUnsentAt), tz)} /> : null}
-        <Button label={busy ? 'Syncing…' : 'Sync now'} icon="sync" busy={busy} onPress={() => void syncNow()} />
-        {v.action === 'sign-in' ? <Button kind="secondary" label="Sign in" icon="login" onPress={() => void session.signIn()} /> : null}
+        <Button label={busy ? 'Syncing…' : 'Sync now'} icon="sync" busy={busy} block onPress={() => void syncNow()} />
+        {v.action === 'sign-in' ? <Button kind="secondary" label="Sign in" icon="login" block onPress={() => void session.signIn()} /> : null}
       </Card>
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
       {status?.clockWarning ? (
@@ -167,29 +167,37 @@ export default function SyncCenterScreen() {
         </Section>
       ) : null}
 
-      <Section title={`Needs attention (${attention.length})`}>
-        {attention.length === 0 ? (
-          <EmptyState icon="check-circle-outline" title="Nothing needs your attention." compact />
-        ) : (
-          <Card style={styles.list}>{attention.map(row)}</Card>
-        )}
-      </Section>
+      {q.loading ? <LoadingState /> : (
+        <>
+          <Section title={`Needs attention (${attention.length})`}>
+            {attention.length === 0 ? (
+              <EmptyState icon="check-circle-outline" title="Nothing needs your attention." compact />
+            ) : (
+              <Card style={styles.list}>{attention.map(row)}</Card>
+            )}
+          </Section>
 
-      <Section title={`Waiting to send (${waiting.length})`}>
-        {waiting.length === 0 ? <EmptyState icon="tray-arrow-up" title="Everything has been sent." compact /> : <Card style={styles.list}>{waiting.map(row)}</Card>}
-      </Section>
+          <Section title={`Waiting to send (${waiting.length})`}>
+            {waiting.length === 0 ? <EmptyState icon="tray-arrow-up" title="Everything has been sent." compact /> : <Card style={styles.list}>{waiting.map(row)}</Card>}
+          </Section>
 
-      <Section title="Sent to CCWIS">
-        {done.length === 0 ? <EmptyState icon="cloud-check-outline" title="Nothing sent yet" compact /> : <Card style={styles.list}>{done.map(row)}</Card>}
-      </Section>
-      <Toggle label="Show audit events" detail="Record views and screen actions sent to the CCWIS audit trail." value={showAudit} onChange={setShowAudit} />
-      <View style={{ height: space.xl }} />
+          <Section title="Sent to CCWIS">
+            {done.length === 0 ? <EmptyState icon="cloud-check-outline" title="Nothing sent yet" compact /> : <Card style={styles.list}>{done.map(row)}</Card>}
+          </Section>
+        </>
+      )}
+      <Card>
+        <Toggle label="Show audit events" detail="Record views and screen actions sent to the CCWIS audit trail." value={showAudit} onChange={setShowAudit} />
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  summary: { gap: space.md },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.md },
+  statusIcon: { width: 44, height: 44, borderRadius: radius.lg, justifyContent: 'center', alignItems: 'center' },
   list: { padding: 0 },
   item: { padding: space.lg, gap: space.xxs },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

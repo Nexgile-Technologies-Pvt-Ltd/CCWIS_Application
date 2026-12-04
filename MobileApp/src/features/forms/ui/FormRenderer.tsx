@@ -529,7 +529,7 @@ export function FormRenderer(props: RendererProps) {
 
 const styles = StyleSheet.create({
   form: { gap: space.lg },
-  dictated: { gap: space.xs },
+  dictated: { gap: space.sm },
   block: { gap: space.sm },
   signatureActions: { gap: space.sm },
   guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },

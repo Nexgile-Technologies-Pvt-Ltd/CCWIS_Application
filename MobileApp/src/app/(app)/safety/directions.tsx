@@ -4,7 +4,7 @@ import * as brief from '@/core/db/repos/briefcase';
 import type { CaseKind } from '@/core/api/types';
 import { openDirections, safetyDevice } from '@/features/safety';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Banner, Button, Card, Field, Screen, Text } from '@/ui';
+import { Banner, Button, Card, Field, LoadingState, Screen, Text } from '@/ui';
 
 const asKind = (v: string | undefined): CaseKind | null => (v === 'cps' || v === 'service' ? v : null);
 
@@ -51,6 +51,7 @@ export default function DirectionsScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Directions' }} />
+      {kind && caseId && q.loading ? <LoadingState /> : null}
       {q.data === null && !q.loading ? <Banner tone="warning">This case is not on this device. You can still type an address.</Banner> : null}
       {c ? (
         <Card>

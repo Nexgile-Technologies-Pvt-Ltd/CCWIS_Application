@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { resolveConflict } from '@/services/contacts';
 import { labels } from '@/services/summary';
 import { personName } from '@/screens/format';
-import { Banner, Button, Card, colors, EmptyState, MIN_TOUCH, radius, Screen, space, Text } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, LoadingState, MIN_TOUCH, radius, Screen, space, Text } from '@/ui';
 
 /**
  * Side-by-side choice for a visit note changed on both sides (MOB-SYNC-05; Project Documentation
@@ -45,7 +45,7 @@ export default function ConflictRoute() {
   );
 
   const data = q.data;
-  if (q.loading) return <Screen>{null}</Screen>;
+  if (q.loading) return <Screen><LoadingState /></Screen>;
   if (!data || data.k.state !== 'open') {
     return (
       <Screen>

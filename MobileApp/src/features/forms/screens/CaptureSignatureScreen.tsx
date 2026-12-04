@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as brief from '@/core/db/repos/briefcase';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Banner, Button, Card, colors, EmptyState, Field, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, Field, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
 import { captureSignature, listEnvelopes } from '../signatures/service';
 import { CheckRow, SingleChoice } from '../ui/Choice';
 import { SignatureImage, SignaturePad } from '../ui/SignaturePad';
@@ -35,7 +35,7 @@ export function CaptureSignatureScreen({ caseId, envelopeId, signerId }: { caseI
   const [saved, setSaved] = useState(false);
 
   const data = q.data;
-  if (!data) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data) return <Screen><LoadingState /></Screen>;
   const e = data.envelope;
   const signer = e?.signers.find((x) => x.signerId === signerId);
   if (!e || !signer) return <Screen><EmptyState icon="draw-pen" title="This signature is not on the device" /></Screen>;

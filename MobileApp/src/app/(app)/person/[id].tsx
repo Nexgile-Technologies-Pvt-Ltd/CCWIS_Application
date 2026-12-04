@@ -8,7 +8,7 @@ import { PERSON_ENTITY_TYPE } from '@/services/briefcase';
 import { personSummary, roleLabel } from '@/services/summary';
 import { PersonAvatar, PersonPhotoNote } from '@/features/media/ui/person';
 import { birthAndAge, personName } from '@/screens/format';
-import { Badge, Banner, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, Screen, Section, space, Text } from '@/ui';
 
 /**
  * Person summary, read-only offline (MOB-SUM-02, -04): name, date of birth and age, roles on the
@@ -29,7 +29,7 @@ export default function PersonRoute() {
   }, [s, id, kind, caseId]);
 
   const data = q.data;
-  if (q.loading) return <Screen>{null}</Screen>;
+  if (q.loading) return <Screen><LoadingState /></Screen>;
   if (!data) {
     return (
       <Screen>
@@ -43,7 +43,7 @@ export default function PersonRoute() {
   return (
     <Screen scrollKey={`person:${id}`}>
       <Stack.Screen options={{ title: name }} />
-      <Card>
+      <Card style={styles.profile}>
         <View style={styles.head}>
           <PersonAvatar personId={p.personId} photoDocumentId={p.photoDocumentId} name={name} size={72} />
           <View style={styles.flex}>
@@ -119,13 +119,13 @@ export default function PersonRoute() {
           ))}
         </ListGroup>
       </Section>
-      <View style={{ height: space.xl }} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  profile: { gap: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomColor: colors.divider, borderBottomWidth: 1, paddingBottom: space.md },
   flex: { flex: 1 },
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
 });

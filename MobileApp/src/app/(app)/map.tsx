@@ -9,7 +9,7 @@ import { routes } from '@/features/routes';
 import { hereOnce } from '@/platform/location';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { personName } from '@/screens/format';
-import { Badge, Banner, Button, Card, EmptyState, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, LoadingState, radius, Screen, Section, space, Text } from '@/ui';
 
 /** Pins the map draws at most (CCWIS takes 50). */
 const MAX_PINS = 50;
@@ -103,6 +103,7 @@ export default function MapScreen() {
   return (
     <Screen>
       {q.error ? <Banner tone="error">{`Could not read the cases on this device. ${q.error.message}`}</Banner> : null}
+      {q.loading ? <LoadingState /> : null}
       {q.data && homes.length === 0 ? (
         <EmptyState icon="map-marker-off-outline" title="No homes to show yet">
           CCWIS sends where a home is once your agency turns address locations on. Confidential addresses never show on a map.
@@ -112,7 +113,7 @@ export default function MapScreen() {
         <>
           <Section title="Map">
             {map.kind === 'shown' ? (
-              <View>
+              <View style={styles.mapCard}>
                 <Image
                   source={{ uri: map.uri }}
                   style={[styles.map, { aspectRatio: map.width / map.height }]}
@@ -129,7 +130,7 @@ export default function MapScreen() {
             ) : map.kind === 'unavailable' ? (
               <Banner tone="info">{map.text}</Banner>
             ) : (
-              <Text muted>Drawing the map…</Text>
+              <LoadingState label="Drawing the map…" />
             )}
           </Section>
           <Section
@@ -151,7 +152,7 @@ export default function MapScreen() {
                 <View style={styles.head}>
                   <Badge label={h.label} tone="info" />
                   <View style={styles.flex}>
-                    <Text variant="label">{h.line}</Text>
+                    <Text variant="subheading">{h.line}</Text>
                     <Text variant="small" muted>
                       {[h.names.join(', '), miles !== null ? `${milesText(miles)} away` : null].filter(Boolean).join(' · ')}
                     </Text>
@@ -200,7 +201,8 @@ export function homesOf(cases: readonly brief.StoredCase[]): Home[] {
 }
 
 const styles = StyleSheet.create({
-  map: { width: '100%', borderRadius: 12 },
+  map: { width: '100%', borderRadius: radius.lg },
+  mapCard: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.xl, padding: space.sm, gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   flex: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },

@@ -10,7 +10,7 @@ import { hereOnce } from '@/platform/location';
 import { myDay } from '@/services/briefcase';
 import { CaseRow, DueLine, StatGrid, StatTile } from '@/screens/shell/parts';
 import { plural } from '@/screens/format';
-import { Badge, Banner, Button, EmptyState, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, colors, EmptyState, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text } from '@/ui';
 
 /**
  * My Day (MOB-CASE-01, -02, -04): the worker's own figures, what is due across their cases
@@ -74,16 +74,17 @@ export default function MyDayScreen() {
     <Screen scrollKey={data ? 'tab:my-day' : undefined} refreshing={refreshing} onRefresh={() => void refresh()}>
         <View style={styles.head}>
           <View style={styles.heading}>
-            <Text variant="title">My Day</Text>
-            <Text muted>{`${s.account.displayName} · ${formatDate(data?.now ?? s.clock.now(), tz)}`}</Text>
+            <Text variant="title" color={colors.white}>My Day</Text>
+            <Text variant="small" color={colors.onBrandMuted}>{`${s.account.displayName} · ${formatDate(data?.now ?? s.clock.now(), tz)}`}</Text>
           </View>
           <View style={styles.headActions}>
-            <Button kind="secondary" icon="map-outline" label="Map" iconOnly onPress={() => go(routes.map())} />
-            <Button kind="secondary" icon="magnify" label="Search" iconOnly onPress={() => go(routes.search())} />
+            <Button kind="on-brand" icon="map-outline" label="Map" iconOnly onPress={() => go(routes.map())} />
+            <Button kind="on-brand" icon="magnify" label="Search" iconOnly onPress={() => go(routes.search())} />
           </View>
         </View>
         {note ? <Banner tone="warning">{note}</Banner> : null}
         {q.error ? <Banner tone="error">{`Could not read the cases on this device. ${q.error.message}`}</Banner> : null}
+        {q.loading ? <LoadingState /> : null}
 
         {f ? (
           <Section title="My figures">
@@ -220,8 +221,8 @@ export default function MyDayScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
-  heading: { flexGrow: 1, flexBasis: 128, maxWidth: '100%' },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, backgroundColor: colors.primaryDeep, borderRadius: radius.xl, padding: space.lg },
+  heading: { flexGrow: 1, flexBasis: 128, maxWidth: '100%', gap: space.xs },
   headActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, maxWidth: '100%' },
   order: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   orderButton: { flexGrow: 1, flexBasis: '45%' },

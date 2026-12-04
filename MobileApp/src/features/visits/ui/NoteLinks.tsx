@@ -45,7 +45,6 @@ export function NoteLinks({
   kind,
   caseId,
   label,
-  fill = false,
   onOpen,
 }: {
   ctx: ServiceContext;
@@ -54,20 +53,18 @@ export function NoteLinks({
   caseId: string;
   /** The heading of the file list, for example "Visit note, Dec 3, 2026". */
   label: string;
-  /** Fill the width with evenly sized actions, wrapping them on smaller screens. */
-  fill?: boolean;
   onOpen(href: string): void;
 }) {
   const extras = useNoteExtras(ctx, contactId);
   const { fontScale } = useWindowDimensions();
   if (!extras) return null;
   const files = extras.files === 0 ? 'Photos and files' : `Photos and files (${extras.files})`;
-  const actionStyle = fill ? [styles.action, { flexBasis: (extras.files ? 184 : 160) * fontScale }] : undefined;
+  const actionStyle = [styles.action, { flexBasis: (extras.files ? 184 : 160) * fontScale }];
   return (
     <View style={styles.row}>
       <Button
         kind="secondary"
-        icon={fill ? 'paperclip' : 'camera-outline'}
+        icon="paperclip"
         label={files}
         style={actionStyle}
         hint="Take photos or video, scan paper or attach files to this note"

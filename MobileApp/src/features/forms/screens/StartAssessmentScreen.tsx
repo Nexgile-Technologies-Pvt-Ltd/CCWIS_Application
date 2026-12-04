@@ -5,7 +5,7 @@ import * as brief from '@/core/db/repos/briefcase';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { personName } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, ListGroup, ListRow, Screen, Section, Text } from '@/ui';
+import { Banner, Button, Card, EmptyState, ListGroup, ListRow, LoadingState, Screen, Section, Text } from '@/ui';
 import { agencyNow, assessmentChildren } from '../assessments/rules';
 import { startAssessment, startableOn } from '../assessments/service';
 
@@ -28,7 +28,7 @@ export function StartAssessmentScreen({ kind, caseId }: { kind: CaseKind; caseId
   );
   const data = q.data;
   if (data === null) return <Screen><EmptyState icon="briefcase-remove-outline" title="This case is not on the device" /></Screen>;
-  if (!data) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data) return <Screen><LoadingState /></Screen>;
 
   const start = async (template: string, childPersonId: string | null) => {
     setBusy(true);
@@ -46,7 +46,6 @@ export function StartAssessmentScreen({ kind, caseId }: { kind: CaseKind; caseId
 
   return (
     <Screen>
-      <Text variant="title">Start an assessment</Text>
       {error ? <Banner tone="error">{error}</Banner> : null}
       {!chosen ? (
         <Section title="Choose the assessment">

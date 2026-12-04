@@ -30,18 +30,18 @@ export function NavigationHeader({ title, onBack, right }: { title: string; onBa
 }
 
 const styles = StyleSheet.create({
-  surface: { backgroundColor: colors.surface, borderBottomColor: colors.divider, borderBottomWidth: StyleSheet.hairlineWidth },
+  surface: { backgroundColor: colors.surface, borderBottomColor: colors.divider, borderBottomWidth: 1 },
   row: {
     minHeight: MIN_TOUCH + space.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs,
-    paddingStart: space.xs,
+    gap: space.sm,
+    paddingStart: space.sm,
     paddingEnd: space.lg,
     paddingVertical: space.xs,
   },
   withoutBack: { paddingStart: space.lg },
-  back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
+  back: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
   pressed: { backgroundColor: colors.primaryLight },
   title: { flex: 1 },
 });

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { SearchHit } from '@/core/api/types';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { addCase, searchCcwis, searchOnDevice } from '@/services/briefcase';
 import { caseTypeLabel } from '@/screens/format';
-import { Badge, Banner, Button, EmptyState, Field, ListGroup, ListRow, Screen, Section, space } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, Field, ListGroup, ListRow, LoadingState, Screen, Section, space } from '@/ui';
 
 const HIT_LABEL: Record<SearchHit['type'], string> = {
   person: 'Person',
@@ -64,7 +64,7 @@ export default function SearchRoute() {
             : 'Adding a case needs a connection to CCWIS. You can still search the cases already on this device.'}
         </Banner>
       ) : null}
-      <View style={{ gap: space.sm }}>
+      <Card style={styles.search}>
         <Field
           label="Name or case number"
           value={text}
@@ -76,20 +76,20 @@ export default function SearchRoute() {
           hint="Cases on this device show as you type. Search CCWIS needs a connection."
         />
         <Button
-          kind="secondary"
           icon="cloud-search-outline"
           label={online ? 'Search CCWIS' : 'Search CCWIS (offline)'}
           disabled={!online || text.trim().length < 2}
           busy={busy}
+          block
           onPress={() => void runRemote()}
         />
-      </View>
+      </Card>
       {message ? <Banner tone="error">{message}</Banner> : null}
 
       <Section title={`On this device (${results.length})`}>
         {text.trim().length < 2 ? (
           <EmptyState icon="magnify" title="Type at least 2 letters or digits" compact />
-        ) : results.length === 0 ? (
+        ) : local.loading ? <LoadingState /> : results.length === 0 ? (
           <EmptyState icon="briefcase-search-outline" title="No matching cases on this device" compact />
         ) : (
           <ListGroup>
@@ -146,3 +146,5 @@ export default function SearchRoute() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ search: { gap: space.md } });

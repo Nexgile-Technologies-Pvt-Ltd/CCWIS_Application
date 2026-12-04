@@ -16,10 +16,10 @@ export function FormSection({ title, children, compact = false }: { title: strin
 }
 
 const styles = StyleSheet.create({
-  section: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  section: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   heading: {
     backgroundColor: colors.surfaceMuted,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: colors.divider,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,

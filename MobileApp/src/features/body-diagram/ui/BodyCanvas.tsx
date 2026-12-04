@@ -273,7 +273,7 @@ function ZoomButton({ icon, label, text, onPress }: { icon: 'plus' | 'minus' | '
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  wrap: { width: '100%', backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   drawing: { alignItems: 'center', paddingVertical: space.sm },
   canvas: { overflow: 'hidden' },
   mark: {

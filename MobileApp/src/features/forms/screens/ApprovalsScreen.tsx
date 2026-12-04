@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { routes } from '@/features/routes';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { dateTimeText } from '@/screens/format';
-import { Badge, Banner, EmptyState, ListGroup, ListRow, Screen, Text } from '@/ui';
+import { Badge, Banner, EmptyState, ListGroup, ListRow, LoadingState, Screen } from '@/ui';
 import { APPROVAL_MESSAGES, canDecideApprovals, listInbox, type InboxItem } from '../approvals/service';
 
 export function urgencyBadge(item: InboxItem): { label: string; tone: 'error' | 'warning' } | null {
@@ -17,11 +17,10 @@ export function ApprovalsScreen() {
   const status = useSyncStatus();
   const q = useLiveQuery(async ({ ctx }) => ({ items: await listInbox(ctx), permitted: await canDecideApprovals(ctx), tz: ctx.timeZone }), ['approval_item'], []);
   const data = q.data;
-  if (!data) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data) return <Screen><LoadingState /></Screen>;
   const online = status?.reachability === 'online';
   return (
     <Screen>
-      <Text variant="title">Approvals</Text>
       {!online ? <Banner tone="info">{APPROVAL_MESSAGES.offline}</Banner> : null}
       {!data.permitted && data.items.length === 0 ? (
         <EmptyState icon="account-check-outline" title="No approvals">

@@ -100,9 +100,9 @@ const styles = StyleSheet.create({
   headingLabel: { flexShrink: 1 },
   compactPad: { height: 200 },
   pad: {
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },

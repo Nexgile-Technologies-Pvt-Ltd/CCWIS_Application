@@ -28,6 +28,31 @@ async function setUp() {
 
 const TITLES = /^(Safety plan, signed|School attendance letter|Home exterior|Court order|Medical release \(being checked\))$/;
 
+it('shows the shared loader until the case documents arrive', async () => {
+  const { c, p } = await setUp();
+  const api = p.session.session()!.api;
+  const request = api.request.bind(api);
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => { finish = () => resolve(); });
+  const spy = jest.spyOn(api, 'request').mockImplementation(async (method, path, opts) => {
+    if (path.startsWith('/documents?')) await pending;
+    return request(method, path, opts);
+  });
+
+  try {
+    await openApp(`/media/documents?kind=cps&caseId=${c.id}`);
+    expect(await screen.findByRole('progressbar', { name: 'Loading…' })).toBeTruthy();
+    expect(screen.queryByText('No documents kept on this device')).toBeNull();
+
+    finish();
+    expect(await screen.findByText('Safety plan, signed')).toBeTruthy();
+    expect(screen.queryByRole('progressbar', { name: 'Loading…' })).toBeNull();
+  } finally {
+    finish();
+    spy.mockRestore();
+  }
+});
+
 it('lists the case documents in CCWIS and keeps one in the vault for offline use', async () => {
   const { c } = await setUp();
   const r = await openApp(`/media/documents?kind=cps&caseId=${c.id}`);

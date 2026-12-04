@@ -164,13 +164,13 @@ export function CheckRow({ label, value, onChange, error, readOnly }: { label: s
 
 const styles = StyleSheet.create({
   wrap: { gap: space.xs },
-  options: { gap: space.xxs },
+  options: { gap: space.xxs, backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs },
   row: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.md,
   },

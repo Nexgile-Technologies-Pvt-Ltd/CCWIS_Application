@@ -5,7 +5,7 @@ import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, LoadingState, MIN_TOUCH, radius, Screen, space, Text, Toggle, useLayout } from '@/ui';
 import { RestorableScrollView } from '@/ui/components/RestorableScrollView';
 import { areaLabel, markerDescription, markerTitle } from '../describe';
 import { contactSubjectType, VIEW_LABELS, type BodyMarker, type BodyView } from '../model';
@@ -75,7 +75,7 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
     return (placed && getOutline(placed.outline)) || currentOutline(v.diagram.ageBand, view);
   }, [v, marks, view]);
 
-  if (q.data === undefined) return <View style={styles.fill}>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : null}</View>;
+  if (q.data === undefined) return <Screen>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : <LoadingState />}</Screen>;
   if (!v || !outline)
     return (
       <View style={styles.fill}>
@@ -121,7 +121,7 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
   const canvasHeight = side ? Math.max(280, layout.height - 200) : Math.max(260, Math.min(layout.height * 0.46, 640));
 
   const header = (
-    <View style={styles.header}>
+    <Card style={styles.header}>
       <View style={styles.flex}>
         <Text variant="subheading" numberOfLines={2}>
           {v.childName}
@@ -131,7 +131,7 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
       <View>
         <Badge label={v.status.label} tone={v.status.tone} />
       </View>
-    </View>
+    </Card>
   );
 
   const canvas = (
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   split: { flexDirection: 'row', gap: space.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  canvasColumn: { gap: space.sm },
+  canvasColumn: { gap: space.md },
   details: { gap: space.md },
   scroll: { paddingTop: space.md, paddingBottom: space.xxl, gap: space.md },
   section: { gap: space.sm },

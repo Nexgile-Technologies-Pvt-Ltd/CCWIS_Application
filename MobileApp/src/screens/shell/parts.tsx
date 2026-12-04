@@ -26,12 +26,12 @@ export function StatTile({
   const color = tone === 'error' ? colors.errorDark : tone === 'warning' ? colors.warningDark : colors.primaryDark;
   const tint = tone === 'error' ? colors.errorLight : tone === 'warning' ? colors.warningLight : colors.primaryLight;
   const tileIcon = (
-    <View style={[styles.tileIcon, summary ? styles.summaryIcon : { backgroundColor: tint }]}>
-      <Icon name={icon} size={20} color={summary ? colors.white : color} />
+    <View style={[styles.tileIcon, { backgroundColor: tint }]}>
+      <Icon name={icon} size={20} color={color} />
     </View>
   );
   const count = (
-    <Text variant="metric" color={summary ? colors.white : colors.ink} numberOfLines={1} adjustsFontSizeToFit style={styles.tileValue}>
+    <Text variant="metric" color={colors.primaryDeep} numberOfLines={1} adjustsFontSizeToFit style={styles.tileValue}>
       {String(value)}
     </Text>
   );
@@ -44,7 +44,7 @@ export function StatTile({
       {summary ? (
         <View style={styles.tileHeader}>
           {tileIcon}
-          <Text variant="subheading" color={colors.white} style={styles.flex}>{label}</Text>
+          <Text variant="subheading" color={colors.primaryDeep} style={styles.flex}>{label}</Text>
           {count}
         </View>
       ) : (
@@ -196,15 +196,14 @@ const styles = StyleSheet.create({
   tileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   tileIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   tileValue: { flexShrink: 1, fontVariant: ['tabular-nums'] },
-  summaryTile: { flexBasis: '100%', backgroundColor: colors.primary, borderColor: colors.primary, padding: space.lg },
-  summaryIcon: { backgroundColor: 'rgba(255,255,255,0.16)' },
+  summaryTile: { flexBasis: '100%', backgroundColor: colors.infoLight, borderColor: colors.infoBorder, padding: space.lg },
   due: { gap: space.sm, paddingVertical: space.xs },
   dueCard: { gap: space.md },
   dueIcon: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   dueBody: { flex: 1, gap: space.xs },
   dueHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   dueDetails: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
-  dueFooter: { backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: space.sm },
+  dueFooter: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: space.md },
   deadline: { flexBasis: 142, flexGrow: 1, gap: space.xxs },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },

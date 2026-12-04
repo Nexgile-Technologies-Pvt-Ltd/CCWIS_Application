@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions, useMicrophonePermissions, type CameraCapturedPicture } from 'expo-camera';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLiveQuery, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
 import { documentCategories, MediaInputError } from '@/features/media/api';
 import { pickFile, savePhoto, saveVideo, type CaptureResult } from '@/features/media/device/capture';
@@ -11,7 +12,7 @@ import { DEFAULT_CATEGORY, MAX_UPLOAD_BYTES, type FieldProblem } from '@/feature
 import { captureTarget, detailsProblems, formatDuration, parseCapture } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, EmptyState, Icon, Screen, Text, colors, elevation, radius, space, useLayout } from '@/ui';
+import { Banner, Button, EmptyState, Icon, LoadingState, Screen, Text, colors, elevation, radius, space, useLayout } from '@/ui';
 
 type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number | null };
 const RecordedVideoPreview = lazy(() => import('@/features/media/ui/RecordedVideoPreview'));
@@ -196,7 +197,7 @@ export default function CameraScreen() {
   };
 
   // ----- permission (camera; microphone for video sound) ----------------------------------------------
-  if (!camPerm) return <Screen><Stack.Screen options={{ title: screenTitle }} /></Screen>;
+  if (!camPerm) return <Screen><Stack.Screen options={{ title: screenTitle }} /><LoadingState label="Starting camera…" /></Screen>;
   if (!camPerm.granted) {
     return (
       <Screen>
@@ -228,7 +229,7 @@ export default function CameraScreen() {
         {taken.kind === 'photo' ? (
           <Image
             source={{ uri: taken.picture.uri }}
-            style={{ width: '100%', height: Math.min(frameWidth * (taken.picture.height / Math.max(1, taken.picture.width)), layout.height * 0.5) }}
+            style={[styles.photoReview, { height: Math.min(frameWidth * (taken.picture.height / Math.max(1, taken.picture.width)), layout.height * 0.5) }]}
             resizeMode="contain"
             accessibilityLabel="The photo you took"
           />
@@ -237,7 +238,7 @@ export default function CameraScreen() {
             {requireOptionalNativeModule('ExpoVideo') ? (
               <View style={[styles.videoFrame, { height: Math.min(320, layout.height * 0.45) }]}>
                 {phase === 'unlocked' && focused && !busy ? (
-                  <Suspense fallback={<Text color={colors.white} center>Loading preview…</Text>}>
+                  <Suspense fallback={<View style={styles.videoLoading}><LoadingState label="Loading video preview…" /></View>}>
                     <RecordedVideoPreview uri={taken.uri} onDuration={setVideoDuration} />
                   </Suspense>
                 ) : null}
@@ -322,16 +323,18 @@ export default function CameraScreen() {
           <View style={[StyleSheet.absoluteFill, styles.cameraStatus]} pointerEvents={cameraFailed ? 'box-none' : 'none'}>
             {cameraFailed ? (
               <View style={styles.cameraError} accessibilityLiveRegion="polite">
-                <View style={styles.cameraErrorIcon}>
-                  <Icon name="alert-outline" color={colors.warningDark} size={18} />
+                <View style={styles.errorHeading}>
+                  <View style={styles.cameraErrorIcon}>
+                    <Icon name="alert-outline" color={colors.warningDark} size={18} />
+                  </View>
+                  <Text variant="subheading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.flex}>
+                    Camera couldn’t start
+                  </Text>
                 </View>
-                <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.flex}>
-                  Camera couldn’t start
-                </Text>
                 <Button
                   kind="secondary"
                   label="Try again"
-                  style={styles.retry}
+                  block
                   onPress={() => {
                     setCameraFailed(false);
                     setCameraAttempt((attempt) => attempt + 1);
@@ -339,10 +342,7 @@ export default function CameraScreen() {
                 />
               </View>
             ) : (
-              <View style={styles.starting} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={colors.white} />
-                <Text color={colors.white}>Starting camera…</Text>
-              </View>
+              <LoadingState label="Starting camera…" />
             )}
           </View>
         ) : null}
@@ -353,37 +353,39 @@ export default function CameraScreen() {
           </View>
         ) : null}
       </View>
-      <View style={styles.controls}>
-        <Pressable
-          onPress={() => {
-            setReady(false);
-            setCameraFailed(false);
-            setFacing((f) => (f === 'back' ? 'front' : 'back'));
-          }}
-          disabled={!!recording}
-          accessibilityRole="button"
-          accessibilityLabel={facing === 'back' ? 'Use the front camera' : 'Use the back camera'}
-          style={[styles.side, recording && styles.dim]}
-        >
-          <Icon name="camera-flip-outline" size={28} color={colors.white} />
-        </Pressable>
-        <Pressable
-          onPress={() => void (video ? record() : shoot())}
-          disabled={!viewfinderActive || !ready}
-          accessibilityRole="button"
-          accessibilityLabel={video ? (recording ? 'Stop recording' : 'Start recording') : 'Take photo'}
-          accessibilityState={{ disabled: !viewfinderActive || !ready }}
-          style={({ pressed }) => [styles.shutter, pressed ? styles.shutterPressed : null, !ready ? styles.dim : null]}
-        >
-          <View style={[styles.shutterInner, video ? styles.recordInner : null, recording ? styles.stopInner : null]} />
-        </Pressable>
-        <View style={styles.side} />
-      </View>
-      {video ? (
-        <Text color={colors.white} center style={styles.hint}>
-          {micOff ? 'Recording without sound. Recording stops at 25 MB.' : 'Recording stops at 25 MB.'}
-        </Text>
-      ) : null}
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.controlsSafe}>
+        <View style={styles.controls}>
+          <Pressable
+            onPress={() => {
+              setReady(false);
+              setCameraFailed(false);
+              setFacing((f) => (f === 'back' ? 'front' : 'back'));
+            }}
+            disabled={!!recording}
+            accessibilityRole="button"
+            accessibilityLabel={facing === 'back' ? 'Use the front camera' : 'Use the back camera'}
+            style={[styles.side, styles.flip, recording && styles.dim]}
+          >
+            <Icon name="camera-flip-outline" size={28} color={colors.white} />
+          </Pressable>
+          <Pressable
+            onPress={() => void (video ? record() : shoot())}
+            disabled={!viewfinderActive || !ready}
+            accessibilityRole="button"
+            accessibilityLabel={video ? (recording ? 'Stop recording' : 'Start recording') : 'Take photo'}
+            accessibilityState={{ disabled: !viewfinderActive || !ready }}
+            style={({ pressed }) => [styles.shutter, pressed ? styles.shutterPressed : null, !ready ? styles.dim : null]}
+          >
+            <View style={[styles.shutterInner, video ? styles.recordInner : null, recording ? styles.stopInner : null]} />
+          </Pressable>
+          <View style={styles.side} />
+        </View>
+        {video ? (
+          <Text color={colors.white} center style={styles.hint}>
+            {micOff ? 'Recording without sound. Recording stops at 25 MB.' : 'Recording stops at 25 MB.'}
+          </Text>
+        ) : null}
+      </SafeAreaView>
     </View>
   );
 }
@@ -394,40 +396,37 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm },
   prompt: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, backgroundColor: colors.primaryDark },
   errorBar: { padding: space.sm, backgroundColor: '#000' },
+  controlsSafe: { backgroundColor: colors.ink },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: space.xl,
     paddingVertical: space.lg,
-    backgroundColor: '#000',
   },
   side: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  flip: { borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.12)' },
   shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   shutterPressed: { opacity: 0.7 },
   dim: { opacity: 0.4 },
   shutterInner: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.white },
   recordInner: { backgroundColor: '#d83933' },
   stopInner: { width: 30, height: 30, borderRadius: 4 },
-  hint: { paddingBottom: space.lg, backgroundColor: '#000' },
+  hint: { paddingHorizontal: space.lg, paddingBottom: space.lg },
   cameraStatus: { alignItems: 'center', justifyContent: 'center', padding: space.lg },
   cameraError: {
     width: '100%',
     maxWidth: 440,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: space.sm,
-    paddingStart: space.md,
-    borderRadius: radius.lg,
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.borderLight,
     backgroundColor: colors.surface,
     ...elevation.raised,
   },
+  errorHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   cameraErrorIcon: { width: 30, height: 30, borderRadius: radius.md, backgroundColor: colors.warningLight, alignItems: 'center', justifyContent: 'center' },
-  retry: { paddingHorizontal: space.sm },
-  starting: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   recording: {
     position: 'absolute',
     alignSelf: 'center',
@@ -442,7 +441,9 @@ const styles = StyleSheet.create({
   },
   recordDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff6058' },
   timer: { fontVariant: ['tabular-nums'] },
-  videoCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  photoReview: { width: '100%', backgroundColor: colors.ink, borderRadius: radius.xl },
+  videoCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   videoFrame: { backgroundColor: '#000' },
+  videoLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.md },
   videoDetails: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
 });

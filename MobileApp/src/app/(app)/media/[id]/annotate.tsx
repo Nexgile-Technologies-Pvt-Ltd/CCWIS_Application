@@ -12,7 +12,7 @@ import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useLiveQuery } from '@/runtime/SessionProvider';
-import { Banner, Button, EmptyState, Field, Icon, MIN_TOUCH, Screen, Text, colors, radius, space, type IconName } from '@/ui';
+import { Banner, Button, EmptyState, Field, Icon, LoadingState, MIN_TOUCH, Screen, Text, colors, radius, space, type IconName } from '@/ui';
 
 const COLOUR_NAMES: Record<Colour, string> = { '#d83933': 'Red', '#ffbe2e': 'Yellow', '#00bde3': 'Blue', '#ffffff': 'White', '#1b1b1b': 'Black' };
 const TOOLS: { key: Tool; label: string; icon: IconName }[] = [
@@ -34,7 +34,12 @@ const WIDTHS: { key: keyof typeof LINE_WIDTHS; label: string }[] = [
 export default function AnnotateScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useLiveQuery(async (s) => (id ? getAttachmentView(s.db, id) : null), ['attachment', 'annotation'], [id]);
-  if (q.data === undefined) return <Screen><Stack.Screen options={{ title: 'Marks' }} /></Screen>;
+  if (q.data === undefined) return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Marks' }} />
+      {q.error ? <Banner tone="error">The photo could not be opened on this device.</Banner> : <LoadingState />}
+    </Screen>
+  );
   if (!q.data || q.data.attachment.kind !== 'photo') {
     return (
       <Screen>
@@ -207,7 +212,7 @@ function Editor({ view }: { view: AttachmentView }) {
             </View>
           </View>
         ) : (
-          <Text color={colors.white}>{photo.failed ? 'The photo could not be opened on this device.' : 'Opening the photo'}</Text>
+          photo.failed ? <Text color={colors.white}>The photo could not be opened on this device.</Text> : <LoadingState label="Opening the photo…" />
         )}
       </View>
 

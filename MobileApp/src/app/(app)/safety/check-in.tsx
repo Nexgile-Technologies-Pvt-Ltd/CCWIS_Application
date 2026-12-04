@@ -7,7 +7,7 @@ import { routes } from '@/features/routes';
 import { checkIn, checkInCases, safetyDevice, safetyRepo, SAFETY_PLACEHOLDERS, validateExpectedMinutes } from '@/features/safety';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { durationText } from '@/screens/safety/parts';
-import { Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, Field, FormSection, Icon, KeyValue, ListGroup, ListRow, LoadingState, radius, Screen, Section, space, Text, Toggle } from '@/ui';
 
 /** Quick choices for the expected length; the worker can type any whole number of minutes. */
 const QUICK_MINUTES = [30, 60, 90, 120] as const;
@@ -82,7 +82,7 @@ export default function CheckInScreen() {
       <Stack.Screen options={{ title: 'Check in' }} />
       {q.error ? <Banner tone="error">{`Could not read the cases on this device. ${q.error.message}`}</Banner> : null}
 
-      {!selected ? (
+      {q.loading ? <LoadingState /> : !selected ? (
         <Section title="Which case are you visiting?">
           {q.data && q.data.cases.length === 0 ? (
             <EmptyState icon="briefcase-outline" title="No cases on this device">
@@ -135,7 +135,7 @@ export default function CheckInScreen() {
             {endAt ? (
               <View style={styles.endTime}>
                 <Icon name="clock-outline" color={colors.primary} size={20} />
-                <Text variant="label">{`Expected end: ${formatTime(endAt, s.ctx.timeZone)}`}</Text>
+                <Text variant="label" color={colors.primaryDark} style={styles.flex}>{`Expected end: ${formatTime(endAt, s.ctx.timeZone)}`}</Text>
               </View>
             ) : null}
           </FormSection>
@@ -163,5 +163,6 @@ export default function CheckInScreen() {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   durationButton: { flexBasis: '45%', flexGrow: 1 },
-  endTime: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  endTime: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.infoLight, borderRadius: radius.md, padding: space.md },
+  flex: { flex: 1 },
 });

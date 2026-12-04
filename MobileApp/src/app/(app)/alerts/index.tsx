@@ -6,7 +6,7 @@ import { listAlerts, markAllAlertsRead, type Alert } from '@/features/notificati
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { dateTimeText, plural } from '@/screens/format';
-import { Badge, Banner, Button, colors, EmptyState, Icon, ListGroup, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, colors, EmptyState, Icon, ListGroup, LoadingState, Screen, Section, space, Text } from '@/ui';
 
 /**
  * Alerts (MOB-NOTE-01): the worker's CCWIS notifications as of the last sync, newest first, with
@@ -35,6 +35,7 @@ export default function AlertsScreen() {
       <Stack.Screen options={{ title: 'Alerts' }} />
       {note ? <Banner tone="warning">{note}</Banner> : null}
       {q.error ? <Banner tone="error">{`Could not read the alerts on this device. ${q.error.message}`}</Banner> : null}
+      {q.loading ? <LoadingState /> : null}
       {q.data && alerts.length === 0 ? (
         <EmptyState icon="bell-outline" title="No alerts">
           Alerts from CCWIS appear here each time the app syncs.
@@ -73,7 +74,7 @@ function AlertRow({ alert, now, timeZone, last, onPress }: { alert: Alert; now: 
         .filter(Boolean)
         .join(', ')}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, !last ? styles.divider : null, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.row, !last ? styles.divider : null, !alert.read && styles.unread, pressed ? styles.pressed : null]}
     >
       <View style={[styles.dot, { backgroundColor: alert.read ? 'transparent' : colors.primary }]} />
       <View style={styles.body}>
@@ -99,6 +100,7 @@ function AlertRow({ alert, now, timeZone, last, onPress }: { alert: Alert; now: 
 const styles = StyleSheet.create({
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  unread: { backgroundColor: colors.surfaceMuted },
   pressed: { backgroundColor: colors.primaryLight },
   dot: { width: 10, height: 10, borderRadius: 5 },
   body: { flex: 1, gap: space.xxs },

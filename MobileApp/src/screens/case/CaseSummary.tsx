@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { recordViewed } from '@/services/audit';
 import { caseEntityType, refreshFromCcwis, removeCase } from '@/services/briefcase';
 import { caseSummary, roleLabel } from '@/services/summary';
-import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, NavigationHeader, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, LoadingState, NavigationHeader, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
 import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
 import { DueLine } from '../shell/parts';
 import { useReadAloud } from '@/features/visits/hooks';
@@ -96,7 +96,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
       }}
     />
   );
-  if (q.loading) return <Screen>{header}</Screen>;
+  if (q.loading) return <Screen>{header}<LoadingState /></Screen>;
   if (!data) {
     return (
       <Screen>
@@ -140,7 +140,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
         </Banner>
       ) : null}
 
-      <Card accent={colors.primary}>
+      <Card style={styles.identity}>
         <View style={styles.caseHeading}>
           <Text variant="title" accessibilityRole="header" style={styles.flex}>{c.caseLabel}</Text>
           {embedded ? refreshAction : null}
@@ -376,6 +376,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 }
 
 const styles = StyleSheet.create({
+  identity: { backgroundColor: colors.infoLight, borderColor: colors.infoBorder },
   caseHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.xs },
   fresh: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },

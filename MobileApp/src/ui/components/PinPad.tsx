@@ -36,7 +36,7 @@ export function PinPad({ value, onChange, length = 6, disabled }: { value: strin
               onPress={() => press(k)}
               style={({ pressed }) => [styles.key, k === 'del' ? styles.keyQuiet : styles.keyFace, pressed ? styles.keyPressed : null]}
             >
-              {k === 'del' ? <Icon name="backspace-outline" size={26} color={colors.primary} /> : <Text variant="title" weight="500">{k}</Text>}
+              {k === 'del' ? <Icon name="backspace-outline" size={24} color={colors.primary} /> : <Text variant="metric" weight="500">{k}</Text>}
             </Pressable>
           ),
         )}
@@ -48,11 +48,11 @@ export function PinPad({ value, onChange, length = 6, disabled }: { value: strin
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: space.xl },
   dots: { flexDirection: 'row', gap: space.md },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.primary },
+  dot: { width: 12, height: 12, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.primary },
   dotOn: { backgroundColor: colors.primary },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', width: 3 * 76 + 2 * space.md, gap: space.md },
-  key: { width: 76, height: 64, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg },
-  keyFace: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, ...elevation.card },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', maxWidth: 280, gap: space.sm, justifyContent: 'center' },
+  key: { width: '30%', minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg },
+  keyFace: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.borderLight, ...elevation.card },
   keyQuiet: { backgroundColor: 'transparent' },
   keyPressed: { backgroundColor: colors.primaryLight },
 });

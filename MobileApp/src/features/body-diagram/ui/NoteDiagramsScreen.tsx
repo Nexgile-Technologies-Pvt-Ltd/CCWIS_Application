@@ -3,7 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, EmptyState, ListGroup, ListRow, Screen, Section, Text } from '@/ui';
+import { Badge, Banner, EmptyState, ListGroup, ListRow, LoadingState, Screen, Section, Text } from '@/ui';
 import { startDiagram } from '../service';
 import { noteDiagramsView } from '../view-model';
 import { errorText } from './messages';
@@ -35,7 +35,7 @@ export function NoteDiagramsScreen({ contactId }: { contactId: string }) {
     }
   };
 
-  if (!v) return <Screen>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : null}</Screen>;
+  if (!v) return <Screen>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : <LoadingState />}</Screen>;
   if (!v.access.read)
     return (
       <Screen>

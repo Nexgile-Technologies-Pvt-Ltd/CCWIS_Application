@@ -6,7 +6,7 @@ import { menuLinks } from '@/features/registry';
 import { biometricCapability, appVersion } from '@/platform/device';
 import { useAppSession, useLiveQuery, useSessionController, useSessionState, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Badge, Banner, Button, Card, ConfirmationCard, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, Icon, KeyValue, ListGroup, ListRow, radius, Screen, Section, space, Text, Toggle, type IconName } from '@/ui';
 
 const SIGN_OUT_DETAILS = 'Signing out erases all CCWIS data from this device. It is only possible when all your work has been sent.';
 
@@ -63,16 +63,21 @@ export default function MoreScreen() {
 
   return (
     <Screen scrollKey="tab:more">
-      <Card>
-        <Text variant="heading">{s.account.displayName}</Text>
-        <Text muted>{s.account.agencyName}</Text>
+      <Card style={styles.profile}>
+        <View style={styles.profileHead}>
+          <View style={styles.profileIcon}><Icon name="account-outline" color={colors.primary} size={25} /></View>
+          <View style={styles.profileName}>
+            <Text variant="heading">{s.account.displayName}</Text>
+            <Text variant="small" muted>{s.account.agencyName}</Text>
+          </View>
+        </View>
         {state.offlineWindowEnd ? (
           <KeyValue label="Offline until" value={formatDateTime(state.offlineWindowEnd, s.ctx.timeZone)} />
         ) : null}
         <Text variant="small" muted>
           Each online sign-in or sync renews the time you can work offline.
         </Text>
-        <Button kind="secondary" icon="lock-outline" label="Lock now" onPress={() => void session.lock()} />
+        <Button kind="secondary" icon="lock-outline" label="Lock now" block onPress={() => void session.lock()} />
       </Card>
 
       {links.length > 0 ? (
@@ -147,11 +152,14 @@ export default function MoreScreen() {
           {status?.blocked === 'update-required' ? <Banner tone="warning">Update the app to send your work.</Banner> : null}
         </Card>
       </Section>
-      <View style={{ height: space.xl }} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  profile: { gap: space.md },
+  profileHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomColor: colors.divider, borderBottomWidth: 1, paddingBottom: space.md },
+  profileIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primaryLight },
+  profileName: { flex: 1, gap: space.xxs },
   count: { minWidth: space.xl, minHeight: space.xl, justifyContent: 'center', paddingHorizontal: space.xs },
 });

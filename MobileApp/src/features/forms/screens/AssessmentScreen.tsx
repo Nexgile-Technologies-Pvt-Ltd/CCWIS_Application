@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ErrorDetail, FormResponse } from '@/core/shared';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, FormSection, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, FormSection, KeyValue, LoadingState, Screen, Section, space, Text } from '@/ui';
 import { dateTimeText } from '@/screens/format';
 import {
   CONFLICT_MESSAGE,
@@ -87,7 +87,7 @@ export function AssessmentScreen({
       </Screen>
     );
   }
-  if (!data || !answers) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data || !answers) return <Screen><LoadingState /></Screen>;
 
   const { record, editable } = data;
   const badge = assessmentBadge(data.status, record.serverVersion === null);
@@ -240,7 +240,7 @@ export function AssessmentScreen({
 }
 
 const styles = StyleSheet.create({
-  summary: { gap: space.md },
-  metadata: { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, gap: space.xs },
+  summary: { gap: space.md, backgroundColor: colors.infoLight, borderColor: colors.infoBorder },
+  metadata: { borderTopColor: colors.infoBorder, borderTopWidth: 1, paddingTop: space.md, gap: space.xs },
   actions: { gap: space.sm },
 });

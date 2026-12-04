@@ -19,7 +19,7 @@ import { categoryText } from '@/features/media/ui/parts';
 import { documentTypeLabel, formatSize } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, EmptyState, Screen, Section, Text, Toggle, space } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, Icon, LoadingState, radius, Screen, Section, Text, Toggle, space } from '@/ui';
 
 interface Row {
   id: string;
@@ -108,6 +108,8 @@ export default function CaseDocumentsScreen() {
       ]
     : (data?.kept ?? []).map((k) => ({ id: k.documentId, title: k.title, categoryKey: k.categoryKey, contentType: k.contentType, createdAt: k.createdAt, scanStatus: 'clean', remote: null }));
 
+  const loadingRows = rows.length === 0 && (local.loading || (!offline && !showRemote && !remote.error));
+  const listTitle = showRemote ? `In CCWIS (${rows.length})` : `On this device (${rows.length})`;
   const toggle = async (row: Row, on: boolean) => {
     setBusy((b) => ({ ...b, [row.id]: true }));
     setRowError(({ [row.id]: _gone, ...rest }) => rest);
@@ -127,7 +129,7 @@ export default function CaseDocumentsScreen() {
     : undefined;
 
   return (
-    <Screen scrollKey={scrollKey} refreshing={remote.loading} onRefresh={offline ? undefined : () => void load()}>
+    <Screen scrollKey={scrollKey} refreshing={remote.loading && !loadingRows} onRefresh={offline ? undefined : () => void load()}>
       <Stack.Screen options={{ title: 'Documents' }} />
       <Text muted>Keep the documents you need for visits. They stay encrypted inside this app and leave the device with the case.</Text>
       {offline ? <Banner tone="warning">Offline: showing the documents kept on this device.</Banner> : null}
@@ -139,8 +141,8 @@ export default function CaseDocumentsScreen() {
         </Text>
       ) : null}
 
-      <Section title={showRemote ? `In CCWIS (${rows.length})` : `On this device (${rows.length})`}>
-        {rows.length === 0 ? (
+      <Section title={loadingRows ? undefined : listTitle}>
+        {loadingRows ? <LoadingState /> : rows.length === 0 ? (
           <EmptyState icon="file-document-multiple-outline" title={showRemote ? 'No documents on this case' : 'No documents kept on this device'}>
             {showRemote ? 'Documents added to the case in CCWIS show here.' : 'Online, turn on "Keep on this device" for the documents you need.'}
           </EmptyState>
@@ -155,10 +157,15 @@ export default function CaseDocumentsScreen() {
             return (
               <Card key={row.id}>
                 <View style={styles.row}>
-                  <Text variant="label">{row.title}</Text>
-                  <Text variant="small" muted>
-                    {detail}
-                  </Text>
+                  <View style={styles.document}>
+                    <View style={styles.icon}>
+                      <Icon name="file-document-outline" color={colors.primary} size={20} />
+                    </View>
+                    <View style={styles.name}>
+                      <Text variant="subheading">{row.title}</Text>
+                      <Text variant="small" muted>{detail}</Text>
+                    </View>
+                  </View>
                   {mine ? (
                     <View style={styles.actions}>
                       <Badge label="Sent from this device" tone="info" />
@@ -193,6 +200,9 @@ export default function CaseDocumentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { gap: space.xs },
+  row: { gap: space.sm },
+  document: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.sm },
+  icon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  name: { flex: 1, gap: space.xxs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
 });

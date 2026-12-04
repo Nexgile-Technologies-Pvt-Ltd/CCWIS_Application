@@ -50,6 +50,7 @@ export function Field({ label, hint, error, required, multiline, style, ref, onC
           multiline && styles.multiline,
           {
             borderColor: error ? colors.error : focused ? colors.primary : colors.border,
+            backgroundColor: focused || error ? colors.surface : colors.surfaceMuted,
             borderWidth: 1 + outlineInset,
             paddingHorizontal: space.md - outlineInset,
             paddingVertical: (multiline ? space.md : space.sm) - outlineInset,
@@ -80,8 +81,7 @@ const styles = StyleSheet.create({
     ...typo.body,
     includeFontPadding: false,
     minHeight: MIN_TOUCH,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+    borderRadius: radius.md,
     color: colors.text,
   },
   multiline: { minHeight: MIN_TOUCH * 2, textAlignVertical: 'top' },

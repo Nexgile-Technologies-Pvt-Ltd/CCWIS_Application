@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CaseKind } from '@/core/api/types';
 import type { ServiceContext } from '@/services/context';
-import { Banner, Screen, Text } from '@/ui';
+import { Banner, LoadingState, Screen } from '@/ui';
 import { VisitForm } from '../visit-form';
 
 export interface NewVisitScreenProps {
@@ -48,7 +48,7 @@ export function NewVisitScreen({ ctx, kind, caseId, onCreated }: NewVisitScreenP
           {problem}
         </Banner>
       ) : (
-        <Text muted>Starting the note…</Text>
+        <LoadingState label="Starting the note…" />
       )}
     </Screen>
   );

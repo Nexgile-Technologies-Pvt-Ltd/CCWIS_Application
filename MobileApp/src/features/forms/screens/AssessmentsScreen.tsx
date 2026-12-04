@@ -3,7 +3,7 @@ import type { CaseKind } from '@/core/api/types';
 import * as brief from '@/core/db/repos/briefcase';
 import { routes } from '@/features/routes';
 import { useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, EmptyState, ListGroup, ListRow, Screen, Section, Text } from '@/ui';
+import { Badge, Banner, Button, Card, EmptyState, ListGroup, ListRow, LoadingState, Screen, Section, Text } from '@/ui';
 import { dateText } from '@/screens/format';
 import { listCaseAssessments, startableOn, type AssessmentListItem } from '../assessments/service';
 import { assessmentBadge } from './status';
@@ -26,7 +26,7 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
   const data = q.data;
   if (q.error) return <Screen><Banner tone="error">{`Could not read the assessments on this device. ${q.error.message}`}</Banner></Screen>;
   if (data === null) return <Screen><EmptyState icon="briefcase-remove-outline" title="This case is not on the device" /></Screen>;
-  if (!data) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data) return <Screen><LoadingState /></Screen>;
 
   const open = data.items.filter((a) => IN_PROGRESS.has(a.status));
   const done = data.items.filter((a) => !IN_PROGRESS.has(a.status));
@@ -48,15 +48,17 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
 
   return (
     <Screen scrollKey={`assessments:${kind}:${caseId}`}>
-      <Text variant="title">Assessments</Text>
-      <Text muted>{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
-      <Button
-        icon="plus"
-        label="Start an assessment"
-        disabled={data.startable.length === 0}
-        hint={data.startable.length === 0 ? 'No assessment can be started on this case.' : undefined}
-        onPress={() => router.push(routes.startAssessment(kind, caseId) as Href)}
-      />
+      <Card>
+        <Text variant="subheading">{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
+        <Button
+          icon="plus"
+          label="Start an assessment"
+          block
+          disabled={data.startable.length === 0}
+          hint={data.startable.length === 0 ? 'No assessment can be started on this case.' : undefined}
+          onPress={() => router.push(routes.startAssessment(kind, caseId) as Href)}
+        />
+      </Card>
       <Section title={`In progress (${open.length})`}>
         {open.length ? <ListGroup>{open.map(row)}</ListGroup> : <EmptyState icon="clipboard-text-outline" title="No assessment is in progress" compact />}
       </Section>

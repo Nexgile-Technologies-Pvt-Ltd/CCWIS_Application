@@ -1,8 +1,8 @@
 import { useEvent } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Button, Text, colors, space } from '@/ui';
+import { StyleSheet, View } from 'react-native';
+import { Button, LoadingState, Text, colors, space } from '@/ui';
 
 /** Reviews the camera's private temporary file without creating another copy. */
 export default function RecordedVideoPreview({ uri, onDuration }: { uri: string; onDuration: (uri: string, durationMs: number) => void }) {
@@ -37,10 +37,7 @@ export default function RecordedVideoPreview({ uri, onDuration }: { uri: string;
           {status === 'readyToPlay' ? (
             <Button label="Play video" icon="play" onPress={() => player.play()} />
           ) : (
-            <View style={styles.loading} accessibilityLiveRegion="polite" pointerEvents="none">
-              <ActivityIndicator color={colors.white} />
-              <Text color={colors.white}>Loading video preview…</Text>
-            </View>
+            <LoadingState label="Loading video preview…" />
           )}
         </View>
       ) : null}
@@ -52,5 +49,4 @@ const styles = StyleSheet.create({
   video: { flex: 1 },
   message: { padding: space.lg },
   waiting: { alignItems: 'center', justifyContent: 'center', padding: space.lg },
-  loading: { alignItems: 'center', gap: space.sm },
 });

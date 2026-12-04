@@ -34,7 +34,7 @@ export function ListRow({
           </View>
         ) : null}
         <View style={styles.body}>
-          <Text variant="label">{title}</Text>
+          <Text weight="600">{title}</Text>
           {lines.map((l, i) => (
             <Text key={i} variant="small" muted>
               {l}
@@ -44,7 +44,7 @@ export function ListRow({
         {trailing != null || onPress ? (
           <View style={styles.end}>
             {trailing != null ? <View style={styles.trailing}>{trailing}</View> : null}
-            {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
+            {onPress ? <Icon name="chevron-right" size={18} color={colors.textMuted} /> : null}
           </View>
         ) : null}
       </View>
@@ -74,13 +74,13 @@ export function ListGroup({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  lift: { borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation.card },
-  group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  lift: { borderRadius: radius.xl, backgroundColor: colors.surface, ...elevation.card },
+  group: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   item: { minHeight: MIN_TOUCH + 8, justifyContent: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  iconTile: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: space.xxs },
+  iconTile: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, minWidth: 0, gap: space.xxs },
   end: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '45%', flexShrink: 1 },
   trailing: { flexShrink: 1, alignItems: 'flex-end' },
 });

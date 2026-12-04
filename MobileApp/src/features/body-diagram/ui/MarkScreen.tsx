@@ -7,7 +7,7 @@ import type { Dictation, DictationState } from '@/features/visits/speech/dictati
 import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useScreenProtection } from '@/platform/privacy';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, Field, FormSection, Icon, KeyValue, LoadingState, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
 import { VIEW_LABELS, type BodyMarker } from '../model';
 import { formatTime } from '../pdf';
@@ -43,7 +43,7 @@ export function MarkScreen({ diagramId, markerId }: { diagramId: string; markerI
     if (needsSync) void syncMarkerPhotos(s.ctx, markerId).catch(() => undefined);
   }, [needsSync, s.ctx, markerId]);
 
-  if (v === undefined) return <Screen>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : null}</Screen>;
+  if (v === undefined) return <Screen>{q.error ? <Banner tone="error">{errorText(q.error)}</Banner> : <LoadingState />}</Screen>;
   if (v === null)
     return (
       <Screen>
@@ -479,13 +479,13 @@ function Photos({
 }
 
 const styles = StyleSheet.create({
-  dictated: { gap: space.xs },
+  dictated: { gap: space.sm },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   flex: { flex: 1 },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   measurement: { flexBasis: 108, flexGrow: 1 },
   multiline: { minHeight: 96, paddingTop: space.sm },
-  choices: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
-  choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  choices: { backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs, gap: space.xxs },
+  choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md },
   selectedChoice: { backgroundColor: colors.primaryLight },
 });

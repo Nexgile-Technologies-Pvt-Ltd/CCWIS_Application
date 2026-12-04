@@ -10,7 +10,7 @@ import { actionError, annotationStatus, formatDuration, formatSize, kindIcon, ki
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { DetailsForm, MarksLayer, StatusBadge, categoryText } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Screen, Section, Text, colors, space, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, LoadingState, Screen, Section, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * One file (MOB-ATT-01..08): the photo with its marks, its details and where it is on its way to
@@ -52,7 +52,12 @@ export default function AttachmentScreen() {
       </Screen>
     );
   }
-  if (!view || !a) return <Screen><Stack.Screen options={{ title: 'File' }} /></Screen>;
+  if (!view || !a) return (
+    <Screen>
+      <Stack.Screen options={{ title: 'File' }} />
+      {q.error ? <Banner tone="error">The file details could not be opened on this device.</Banner> : <LoadingState />}
+    </Screen>
+  );
 
   const mf = view.file;
   const categories = q.data?.categories ?? [];
@@ -103,11 +108,9 @@ export default function AttachmentScreen() {
         <View style={[styles.photo, { width: box.width, height: box.height }]}>
           {full.uri ? (
             <Image source={{ uri: full.uri }} style={{ width: box.width, height: box.height }} resizeMode="contain" accessibilityLabel={`Photo: ${a.title}`} />
-          ) : (
-            <Text muted center>
-              {full.failed ? 'The photo could not be opened on this device.' : 'Opening the photo'}
-            </Text>
-          )}
+          ) : full.failed ? (
+            <Text color={colors.white} center>The photo could not be opened on this device.</Text>
+          ) : <LoadingState label="Opening the photo…" />}
           {full.uri && ann ? <MarksLayer shapes={ann.shapes} box={box} /> : null}
         </View>
       ) : preview.uri ? (
@@ -131,12 +134,12 @@ export default function AttachmentScreen() {
         </Card>
       )}
 
-      <View style={styles.head}>
+      <Card style={styles.head}>
         <Text variant="heading" style={styles.flex}>
           {a.title}
         </Text>
         <StatusBadge view={view} />
-      </View>
+      </Card>
 
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Banner

@@ -106,11 +106,11 @@ export function FieldGroup({
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs, paddingHorizontal: space.sm },
+  row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: radius.md },
   selected: { backgroundColor: colors.primaryLight },
   disabled: { opacity: 0.6 },
   body: { flex: 1, gap: space.xxs },
   group: { gap: space.xs },
-  options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, overflow: 'hidden', paddingVertical: space.xs },
+  options: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs, gap: space.xxs },
   optionsError: { borderColor: colors.error, borderWidth: 2 },
 });

@@ -7,7 +7,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { myDay } from '@/services/briefcase';
 import { CaseSummary } from '@/screens/case/CaseSummary';
 import { CaseRow } from '@/screens/shell/parts';
-import { Banner, Button, colors, EmptyState, Field, Screen, Section, space, Text, useLayout } from '@/ui';
+import { Banner, Button, Card, colors, EmptyState, Field, LoadingState, Screen, Section, space, Text, useLayout } from '@/ui';
 
 /**
  * The briefcase (MOB-BRF-01, -02, -05; MOB-CASE-02): every case on the device with its offline copy,
@@ -39,15 +39,17 @@ export default function CasesScreen() {
 
   const list = (
     <Screen scrollKey={data ? 'tab:cases' : undefined} style={layout.split ? styles.listPane : undefined}>
-      <View style={styles.head}>
-        <Text variant="small" muted style={styles.flex}>
-          {status?.reachability === 'online'
-            ? 'While you are online, your assigned open cases stay on this device automatically.'
-            : 'Offline: you are working from the copies on this device.'}
-        </Text>
-        <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search({ add: true }) as Href)} />
-      </View>
-      <Field label="Filter cases on this device" value={filter} onChangeText={setFilter} autoCorrect={false} placeholder="Name or case number" />
+      <Card style={styles.filters}>
+        <View style={styles.head}>
+          <Text variant="small" muted style={styles.flex}>
+            {status?.reachability === 'online'
+              ? 'While you are online, your assigned open cases stay on this device automatically.'
+              : 'Offline: you are working from the copies on this device.'}
+          </Text>
+          <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search({ add: true }) as Href)} />
+        </View>
+        <Field label="Filter cases on this device" value={filter} onChangeText={setFilter} autoCorrect={false} placeholder="Name or case number" />
+      </Card>
       {data && data.day.cases.length > limit.caseWarnCount ? (
         <Banner tone="warning">{`${data.day.cases.length} cases are on this device, above the agency's limit of ${limit.caseWarnCount}.`}</Banner>
       ) : null}
@@ -56,8 +58,8 @@ export default function CasesScreen() {
           {`Files on this device: ${mb(data.bytes)} of ${mb(limit.maxFilesBytes)} · notes kept for ${limit.historyDays} days`}
         </Text>
       ) : null}
-      <Section title={`On this device (${cases.length})`}>
-        {data && cases.length === 0 ? (
+      <Section title={q.loading ? 'On this device' : `On this device (${cases.length})`}>
+        {q.loading ? <LoadingState /> : data && cases.length === 0 ? (
           <EmptyState icon="briefcase-outline" title={f ? 'No case matches' : 'No cases on this device yet'} />
         ) : (
           cases.map((c) => (
@@ -83,9 +85,11 @@ export default function CasesScreen() {
         {selected ? (
           <CaseSummary key={`${selected.kind}:${selected.id}`} kind={selected.kind} id={selected.id} embedded />
         ) : (
-          <EmptyState icon="gesture-tap" title="Choose a case">
-            The case summary opens here.
-          </EmptyState>
+          <View style={styles.placeholder}>
+            <EmptyState icon="gesture-tap" title="Choose a case">
+              The case summary opens here.
+            </EmptyState>
+          </View>
         )}
       </View>
     </View>
@@ -93,10 +97,12 @@ export default function CasesScreen() {
 }
 
 const styles = StyleSheet.create({
+  filters: { gap: space.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 180 },
   split: { flex: 1, flexDirection: 'row' },
   left: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.borderLight },
   listPane: { paddingHorizontal: space.md },
   right: { flex: 1 },
+  placeholder: { padding: space.lg },
 });

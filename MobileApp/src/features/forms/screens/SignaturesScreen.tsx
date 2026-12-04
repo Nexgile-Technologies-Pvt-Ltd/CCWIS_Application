@@ -3,7 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import * as brief from '@/core/db/repos/briefcase';
 import { routes } from '@/features/routes';
 import { useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Card, EmptyState, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
+import { Badge, Card, EmptyState, ListGroup, ListRow, LoadingState, Screen, Section, space, Text } from '@/ui';
 import { listEnvelopes } from '../signatures/service';
 import { signerBadge } from './status';
 
@@ -20,11 +20,12 @@ export function SignaturesScreen({ caseId }: { caseId: string }) {
   );
   const data = q.data;
   if (data === null) return <Screen><EmptyState icon="briefcase-remove-outline" title="This case is not on the device" /></Screen>;
-  if (!data) return <Screen><Text muted>Loading…</Text></Screen>;
+  if (!data) return <Screen><LoadingState /></Screen>;
   return (
     <Screen>
-      <Text variant="title">Signatures</Text>
-      <Text muted>{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
+      <Card>
+        <Text variant="subheading">{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
+      </Card>
       {data.envelopes.length === 0 ? (
         <EmptyState icon="draw-pen" title="Nothing to sign on this case">
           Documents sent for signature in CCWIS appear here.

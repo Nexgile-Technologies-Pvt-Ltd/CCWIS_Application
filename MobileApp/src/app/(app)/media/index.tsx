@@ -11,7 +11,7 @@ import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm, FileRow } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, FormSection, Icon, ListGroup, Screen, Section, Text, colors, space } from '@/ui';
+import { Banner, Button, Card, EmptyState, FormSection, Icon, ListGroup, LoadingState, Screen, Section, Text, colors, space } from '@/ui';
 
 const TABLES = ['attachment', 'media_file', 'annotation', 'outbox', 'ref_data'];
 
@@ -196,7 +196,7 @@ export default function MediaListScreen() {
         </FormSection>
       ) : null}
 
-      {data ? (
+      {q.loading ? <LoadingState /> : data ? (
         <Section title={`Files (${data.own.length})`}>
           {data.own.length === 0 ? (
             <EmptyState icon="image-multiple-outline" title="No files yet">
@@ -227,7 +227,7 @@ export default function MediaListScreen() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  action: { flexGrow: 1, minHeight: 52 },
+  action: { flexGrow: 1, flexBasis: 136, minHeight: 52 },
   privacy: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surfaceMuted },
   privacyText: { flex: 1 },
 });

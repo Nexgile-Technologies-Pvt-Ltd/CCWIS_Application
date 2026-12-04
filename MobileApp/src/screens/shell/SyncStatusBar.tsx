@@ -57,7 +57,7 @@ export function SyncStatusBar({ topInset }: { topInset: number }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
+  bar: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.xs },
   label: { flexShrink: 1 },
   detail: { flex: 1, textAlign: 'right' },
   signInMessage: { paddingHorizontal: space.lg, paddingBottom: space.sm },

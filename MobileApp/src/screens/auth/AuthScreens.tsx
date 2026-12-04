@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { validPin } from '@/core/security/keys';
 import { formatDateTime } from '@/core/util/time';
 import { biometricCapability } from '@/platform/device';
 import { useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import type { SessionState } from '@/runtime/session';
-import { Banner, Button, colors, elevation, Icon, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Banner, Button, colors, elevation, Icon, LoadingState, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
 
 /**
  * Sign-in, first PIN and unlock (MOB-AUTH-01..06; Project Documentation §8.1). One component per
@@ -30,7 +30,7 @@ export function AuthGate() {
     case 'expired':
       return <SignInScreen expired />;
     case 'starting':
-      return <AuthFrame>{null}</AuthFrame>;
+      return <AuthFrame><LoadingState /></AuthFrame>;
     default:
       return <SignInScreen />;
   }
@@ -153,7 +153,7 @@ export function SetPinScreen() {
           onChange={setUseBio}
         />
       ) : null}
-      {state.busy ? <Text center muted>Setting up this device…</Text> : null}
+      {state.busy ? <LoadingState label="Setting up this device…" /> : null}
     </AuthFrame>
   );
 }
@@ -191,11 +191,7 @@ export function UnlockScreen() {
     <AuthFrame>
       <Text variant="heading" center>Locked</Text>
       {state.busy ? (
-        // Checking the PIN and opening the encrypted store take a few seconds: say so, in the same line.
-        <View style={styles.status} accessible accessibilityRole="progressbar" accessibilityLabel="Unlocking" accessibilityLiveRegion="polite">
-          <ActivityIndicator color={colors.primary} />
-          <Text muted>Unlocking…</Text>
-        </View>
+        <LoadingState label="Unlocking…" />
       ) : (
         <Text muted center>{state.account ? `${state.account.displayName}, enter your app PIN.` : 'Enter your app PIN.'}</Text>
       )}
@@ -229,8 +225,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
-  inner: { width: '100%', alignSelf: 'center', gap: space.lg },
+  inner: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: space.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.xl, padding: space.lg },
   brand: { alignItems: 'center', gap: space.md, marginBottom: space.lg },
-  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, minHeight: 24 },
-  mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
+  mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primaryDeep, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
 });

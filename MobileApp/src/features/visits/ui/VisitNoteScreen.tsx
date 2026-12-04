@@ -5,7 +5,7 @@ import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
-import { Badge, Banner, Button, Card, colors, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, LoadingState, Screen, Section, space, Text, Toggle, useLayout } from '@/ui';
 import { CPS_FUTURE_SLACK_MS, richNoteToText } from '@/core/domain/contact-note-rules';
 import { useDictation, useReadAloud, useVisitForm } from '../hooks';
 import {
@@ -83,7 +83,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
   if (state.status === 'loading') {
     return (
       <Screen>
-        <Text muted>Opening the note…</Text>
+        <LoadingState label="Opening the note…" />
       </Screen>
     );
   }
@@ -98,7 +98,6 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
   }
 
   const editingSavedNote = state.heading === 'edit';
-  const separateActions = editingSavedNote || !state.editable;
   const details = state.editable ? <EditForm form={form} state={state} people={people} tz={ctx.timeZone} now={ctx.clock.now()} /> : null;
   const speechAction = [styles.speechAction, { flexBasis: 140 * fontScale }];
   const readAloud = (
@@ -142,7 +141,7 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
         ) : (
           <Text selectable={false}>{richNoteToText(state.draft.notes) || '—'}</Text>
         )}
-        <View style={[styles.noteActions, separateActions && styles.separatedActions]}>
+        <View style={styles.noteActions}>
           {state.editable ? (
             <View style={styles.row}>
               <DictationButton
@@ -164,7 +163,6 @@ export function VisitNoteScreen({ ctx, id, onTitle, onOpenConflict, onDiscarded,
               kind={state.kind}
               caseId={state.caseId}
               label={state.draft.occurredAt ? `Visit note, ${formatDate(Date.parse(state.draft.occurredAt), ctx.timeZone)}` : 'Visit note'}
-              fill={separateActions}
               onOpen={onOpen}
             />
           ) : null}
@@ -397,14 +395,15 @@ function EditForm({
               error={state.tried && !o.name.trim() ? TEXT.otherNameRequired : null}
             />
             <Field label={TEXT.otherRole} value={o.role ?? ''} maxLength={OTHER_ROLE_MAX} onChangeText={(role) => form.updateOther(i, { role })} />
-            <Button kind="quiet" icon="close" label={TEXT.removeOther} accessibilityLabel={`Remove other person ${i + 1}`} onPress={() => form.removeOther(i)} />
+            <Button kind="danger-outline" icon="close" label={TEXT.removeOther} block accessibilityLabel={`Remove other person ${i + 1}`} onPress={() => form.removeOther(i)} />
           </Card>
         ))}
         {firstError(state, 'others') ? <Text color={colors.error}>{firstError(state, 'others')}</Text> : null}
         <Button
-          kind="quiet"
+          kind="secondary"
           icon="account-plus-outline"
           label={TEXT.addOther}
+          block
           accessibilityLabel="Add an other person"
           disabled={d.otherPersons.length >= MAX_OTHER_PERSONS}
           hint={d.otherPersons.length >= MAX_OTHER_PERSONS ? TEXT.othersLimit : 'Someone who took part but is not on the case'}
@@ -457,7 +456,6 @@ function SubmitBar({
 }) {
   const [confirm, setConfirm] = useState(false);
   const isNew = state.heading === 'new';
-  const submit = <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />;
   return (
     <Section>
       {state.problems.length ? (
@@ -473,8 +471,8 @@ function SubmitBar({
           {state.problems.join('\n')}
         </Banner>
       ) : null}
-      {isNew ? <Card>{submit}</Card> : submit}
-      {isNew && !confirm ? <Button kind="quiet" icon="delete-outline" label={TEXT.discard} onPress={() => setConfirm(true)} /> : null}
+      <Button label={TEXT.submit} icon="send" block busy={state.busy} onPress={() => void form.submit()} hint="Makes the note read-only and sends it to CCWIS" />
+      {isNew && !confirm ? <Button kind="danger-outline" icon="delete-outline" label={TEXT.discard} block onPress={() => setConfirm(true)} /> : null}
       {isNew && confirm ? (
         <ConfirmationCard
           title="Delete this draft?"
@@ -648,8 +646,7 @@ const styles = StyleSheet.create({
   main: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm },
   speechAction: { flexGrow: 1, flexShrink: 1 },
-  noteActions: { gap: space.lg },
-  separatedActions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, paddingTop: space.md, gap: space.sm },
+  noteActions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, paddingTop: space.md, gap: space.sm },
   pad: { padding: space.sm },
   half: { flexGrow: 1, flexBasis: 120 },
   notes: { minHeight: 160 },

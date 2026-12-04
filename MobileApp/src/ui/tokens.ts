@@ -1,11 +1,8 @@
 /**
  * Design tokens: the single source of truth for colour, type, spacing, radii and elevation.
  *
- * Colours are a navy and cool-slate palette. Every text and background pair the app draws meets
- * WCAG 2.2 AA (4.5:1 for text, 3:1 for large text and for controls such as input outlines); the
- * measured ratios are noted next to each token. Colour is never the only signal: a badge, banner
- * or row also says its state in words. Touch targets are at least 48 dp (WCAG 2.5.8 and Android
- * guidance; iOS asks 44 pt).
+ * Navy and cool-slate surfaces with separate colours for text, controls and decorative borders.
+ * Status indicators also carry a text label. The shared control target is 48 dp.
  */
 export const colors = {
   // Brand
@@ -13,18 +10,20 @@ export const colors = {
   primaryDark: '#0c2f63', // pressed primary. White on it 13.11:1
   primaryDeep: '#0a1f44', // brand mark. White on it 16.25:1
   primaryLight: '#e8eef8', // selected and pressed tint. Text on it 14.99:1, muted 6.47:1, navy 8.80:1
+  onBrandMuted: '#d7e5f8',
+  onBrandBorder: '#6b87ae',
 
   // Neutrals (cool slate)
   ink: '#0f1a2a',
   text: '#0f1a2a', // 17.48:1 on surface, 15.86:1 on the page
   textMuted: '#4a5567', // 7.54:1 on surface, 6.84:1 on the page, at least 6.47:1 on every tint
   border: '#7a8496', // input and control outlines: 3.77:1 on surface, 3.42:1 on the page (WCAG 1.4.11)
-  borderLight: '#dce2ea', // card and group hairlines (decorative)
-  divider: '#e4e8ee', // separators between rows (decorative)
+  borderLight: '#dbe3ed', // card and group outlines (decorative)
+  divider: '#e2e8f1', // separators between rows (decorative)
   surface: '#ffffff',
-  surfaceMuted: '#f7f9fb', // recessed areas inside a card
-  background: '#f2f4f7', // the page
-  neutralLight: '#e9edf2', // neutral badge. Text on it 14.87:1
+  surfaceMuted: '#f5f8fc', // recessed areas inside a card
+  background: '#f1f5fa',
+  neutralLight: '#e9eef5',
 
   // Status. Each has a colour for icons and edges, a darker shade for text and a tinted background.
   success: '#1a7f50', // icons and edges: 5.01:1 on surface
@@ -49,7 +48,7 @@ export const colors = {
 
 /** A 4-point grid. */
 export const space = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
-export const radius = { sm: 6, md: 8, lg: 12, xl: 16, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, lg: 14, xl: 18, pill: 999 } as const;
 export const MIN_TOUCH = 48;
 
 /**
@@ -84,15 +83,15 @@ export function font(weight: FontWeight): { fontFamily: string; fontWeight: Font
  * Plex digits are all the same width, so counts and times line up without tabular figures.
  */
 export const type = {
-  title: { ...font('600'), fontSize: 26, lineHeight: 34, letterSpacing: -0.3 },
-  heading: { ...font('600'), fontSize: 20, lineHeight: 28, letterSpacing: -0.2 },
-  subheading: { ...font('600'), fontSize: 17, lineHeight: 24, letterSpacing: -0.1 },
+  title: { ...font('600'), fontSize: 28, lineHeight: 37, letterSpacing: -0.55 },
+  heading: { ...font('600'), fontSize: 21, lineHeight: 28, letterSpacing: -0.33 },
+  subheading: { ...font('600'), fontSize: 17, lineHeight: 24, letterSpacing: -0.16 },
   body: { ...font('400'), fontSize: 16, lineHeight: 24, letterSpacing: 0 },
   label: { ...font('600'), fontSize: 15, lineHeight: 20, letterSpacing: 0 },
   small: { ...font('400'), fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   caption: { ...font('400'), fontSize: 13, lineHeight: 18, letterSpacing: 0.1 },
   /** A figure in a summary tile. */
-  metric: { ...font('600'), fontSize: 28, lineHeight: 36, letterSpacing: -0.4 },
+  metric: { ...font('600'), fontSize: 30, lineHeight: 39, letterSpacing: -0.55 },
 };
 
 /** Breakpoints: phones in one column; tablets (≥ 768 dp wide) show list and detail side by side. */
