@@ -1,4 +1,4 @@
-import { FakeServer } from './fake-ccwis/src/server';
+import { StandInServer } from './stand-in-ccwis/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as outbox from '../src/core/db/repos/outbox';
 import { KEYS } from '../src/core/security/keys';
@@ -13,7 +13,7 @@ async function settle(p: ReturnType<typeof phone>) {
 
 describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   it('first use: online sign-in, PIN, briefcase download and device registration', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     expect(p.session.getState().phase).toBe('signed-out');
@@ -31,7 +31,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('reports the work still waiting to the device list after a sync, and sends nothing while it is unchanged (C12)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -65,7 +65,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('locks and unlocks offline with the PIN; sync then refreshes the token', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -84,7 +84,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('locks after inactivity and after time in the background (MOB-AUTH-03)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -109,7 +109,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('stays locked after the offline window until an online sign-in, keeping unsent work (MOB-AUTH-04)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -144,7 +144,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('refuses sign-out and a user change while work is unsent, then erases (MOB-AUTH-05, -06)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const user = { name: 'worker1' };
     const p = phone(server, user);
     await p.session.start();
@@ -189,7 +189,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('crypto-erases after too many wrong PINs (D7 placeholder 10)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -200,7 +200,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('erases when CCWIS sets the wipe flag', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -212,7 +212,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('keeps syncing behind the lock screen, and closes the store when the window ends (MOB-SYNC-07)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -230,7 +230,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('tries again when the Keychain or Keystore does not answer at start, instead of hanging', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();
@@ -255,7 +255,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('registers the device at a later unlock when it could not at sign-in (MOB-SEC-03)', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     let reachable = false;
     let attempts = 0;
     const p = phone(server, { name: 'worker1' }, {
@@ -291,7 +291,7 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
   });
 
   it('asks for a sign-in only when the token is refused, not when the refresh gets no answer', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const p = phone(server, { name: 'worker1' });
     await p.session.start();
     await p.session.signIn();

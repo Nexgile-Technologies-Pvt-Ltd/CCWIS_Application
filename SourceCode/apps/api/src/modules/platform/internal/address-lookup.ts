@@ -1,9 +1,10 @@
 import { CLOCK, type Clock } from '@ccwis/contracts';
-import { Controller, Get, Inject, Injectable, Logger, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Injectable, Logger, Optional, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { parseBody } from '../../../common/zod-body.js';
 import { APP_CONFIG, type AppConfig } from '../../../infrastructure/app-config.js';
 import { PERMISSIONS, RequirePermission } from '../../authz/authz.api.js';
+import { ProviderAllowance } from './address-geocoder.js';
 
 /** One suggested address, split into the parts the address forms hold. */
 export interface AddressSuggestion {
@@ -60,13 +61,16 @@ interface ProviderResult {
 export class AddressLookupService {
   private readonly log = new Logger('AddressLookup');
   private readonly cache = new Map<string, { at: number; suggestions: AddressSuggestion[] }>();
-  private day = '';
-  private used = 0;
+  /** C19: shared with the geocoding and the map, so together they stay under the provider's plan. */
+  private readonly allowance: ProviderAllowance;
 
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(CLOCK) private readonly clock: Clock,
-  ) {}
+    @Optional() allowance?: ProviderAllowance,
+  ) {
+    this.allowance = allowance ?? new ProviderAllowance(config, clock);
+  }
 
   get enabled(): boolean {
     return Boolean(this.config.GEOAPIFY_API_KEY);
@@ -92,14 +96,7 @@ export class AddressLookupService {
 
   /** Counts one provider request against today's allowance (UTC day, per API instance). */
   private allow(): boolean {
-    const today = this.clock.now().toISOString().slice(0, 10);
-    if (today !== this.day) {
-      this.day = today;
-      this.used = 0;
-    }
-    if (this.used >= this.config.ADDRESS_LOOKUP_DAILY_LIMIT) return false;
-    this.used += 1;
-    return true;
+    return this.allowance.take();
   }
 
   private async ask(text: string): Promise<AddressSuggestion[]> {

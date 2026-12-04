@@ -10,11 +10,14 @@ import { NotifyModule } from '../notify/notify.module.js';
 import { PersonModule } from '../person/person.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { WorkflowModule } from '../workflow/workflow.module.js';
+import { BodyDiagramController, BodyDiagramViews } from './internal/body-diagram-views.js';
 import { BodyDiagrams } from './internal/body-diagrams.js';
 import { Briefcase } from './internal/briefcase.js';
 import { CommandRunner } from './internal/commands.js';
 import { DeviceRegistry } from './internal/devices.js';
 import { ExceptionQueue } from './internal/exception-queue.js';
+import { FileCommands } from './internal/file-commands.js';
+import { ExceptionController, ExceptionViews } from './internal/exception-views.js';
 import { MobileConfig } from './internal/mobile-config.js';
 import { MobilePersonMerge } from './internal/mobile-person-merge.js';
 import { MobileController } from './internal/mobile.controller.js';
@@ -43,7 +46,7 @@ import { SafetyWatch } from './internal/safety-watch.js';
     EsignModule,
     PersonModule,
   ],
-  controllers: [MobileController, SafetyController],
+  controllers: [MobileController, SafetyController, ExceptionController, BodyDiagramController],
   providers: [
     MobileConfig,
     DeviceRegistry,
@@ -52,6 +55,9 @@ import { SafetyWatch } from './internal/safety-watch.js';
     CommandRunner,
     WorkerSafety,
     SafetyViews,
+    ExceptionViews,
+    BodyDiagramViews,
+    FileCommands,
     BodyDiagrams,
     MobilePersonMerge,
     SafetyWatch,

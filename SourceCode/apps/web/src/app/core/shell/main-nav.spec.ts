@@ -43,11 +43,17 @@ const MY_CASES_1106 = [['My cases', '/app/my-cases', 'investigation.case.use', '
 /** GAP and adoption release: the adoption case list under Cases. */
 const ADOPTION_CASES = [['Adoption cases', '/app/casework/adoption', 'casework.case.read', 'read']];
 
+/** C12 (CCWIS Field): the sync exception queue under Workload, the devices under Administration. */
+const MOBILE_C12 = [
+  ['Mobile sync exceptions', '/app/work/sync-exceptions', 'workflow.workload.read', 'read'],
+  ['Mobile devices', '/app/admin/mobile-devices', 'mobile.device.manage', 'use'],
+];
+
 describe('grouped main navigation (increment 195)', () => {
   it('keeps every destination with the same permission and level', () => {
     const flat = NAV_GROUPS.flatMap((g) => g.items.map((i) => [i.label, i.link, i.permission, i.level]));
     expect([...flat].sort()).toEqual(
-      [...BEFORE_195, ...INTAKE_224, ...MY_CASES_1106, ...ADOPTION_CASES].sort(),
+      [...BEFORE_195, ...INTAKE_224, ...MY_CASES_1106, ...ADOPTION_CASES, ...MOBILE_C12].sort(),
     );
   });
 
@@ -78,11 +84,14 @@ describe('grouped main navigation (increment 195)', () => {
 
   it('makes a group with two or more destinations a menu', () => {
     const groups = visibleGroups(() => true);
+    // C12: Workload and Administration gain the CCWIS Field screens, so they are menus too.
     expect(groups.filter((g) => g.menu).map((g) => g.id)).toEqual([
       'intake',
       'cases',
       'finance',
       'reporting',
+      'oversight',
+      'admin',
     ]);
   });
 

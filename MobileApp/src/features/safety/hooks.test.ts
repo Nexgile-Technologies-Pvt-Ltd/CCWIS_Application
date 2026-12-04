@@ -1,4 +1,4 @@
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
 import * as brief from '@/core/db/repos/briefcase';
 import type { UnlockedSession } from '@/runtime/session';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
@@ -65,11 +65,11 @@ const asSession = (dev: TestDevice) => ({ ctx: dev.ctx, db: dev.db, engine: dev.
 const pos = (dev: TestDevice, offsetMin = 0): Position => ({ time: dev.clock.now() + offsetMin * MIN, latitude: 39.78, longitude: -89.65, accuracy: 10 });
 
 describe('safety screens and session hooks (MOB-SAFE-01..03, MOB-GEO-01)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
   });

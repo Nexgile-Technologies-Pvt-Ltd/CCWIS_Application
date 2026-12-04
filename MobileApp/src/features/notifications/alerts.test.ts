@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import type { FakePush } from '../../../test/fake-ccwis/src/features/alerts';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import type { StandInPush } from '../../../test/stand-in-ccwis/src/features/alerts';
 import * as brief from '@/core/db/repos/briefcase';
 import { createDevice, ORIGIN, sw, type TestDevice } from '../../../test/device';
 import { alertTarget, assignmentDetails, listAlerts, markAlertRead, markAllAlertsRead, unreadCount } from './alerts';
@@ -11,9 +11,9 @@ import { menuLinks } from '../registry';
 import { routes } from '../routes';
 import type { UnlockedSession } from '@/runtime/session';
 
-async function pushesOf(server: FakeServer): Promise<FakePush[]> {
-  const res = await server.fetch(`${ORIGIN}/__fake/alerts/pushes`);
-  return ((await res.json()) as { pushes: FakePush[] }).pushes;
+async function pushesOf(server: StandInServer): Promise<StandInPush[]> {
+  const res = await server.fetch(`${ORIGIN}/__stand-in/alerts/pushes`);
+  return ((await res.json()) as { pushes: StandInPush[] }).pushes;
 }
 
 async function registerWithToken(dev: TestDevice, token: string) {
@@ -44,12 +44,12 @@ describe('push routing (MOB-NOTE-02, MOB-NOTE-03)', () => {
   });
 });
 
-describe('alerts against the fake CCWIS server', () => {
-  let server: FakeServer;
+describe('alerts against the stand-in CCWIS', () => {
+  let server: StandInServer;
   let dev: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
   });
@@ -137,12 +137,12 @@ describe('alerts against the fake CCWIS server', () => {
 });
 
 describe('opening alerts and pushes (MOB-NOTE-01..03)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
   const session = () => ({ db: dev.db, engine: dev.engine, ctx: dev.ctx }) as unknown as UnlockedSession;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
   });

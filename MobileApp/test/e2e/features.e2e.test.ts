@@ -17,7 +17,7 @@ import { startLiveServer, type LiveServer } from './live-server';
 
 /**
  * Photos and files, kept documents, assessments and approvals, e-signatures, visit safety and alerts
- * end to end over real HTTP: the app's feature services and its sync engine on one side, the fake CCWIS
+ * end to end over real HTTP: the app's feature services and its sync engine on one side, the stand-in CCWIS
  * server process on the other, with uploads to and downloads from its presigned URLs.
  */
 jest.setTimeout(120_000);

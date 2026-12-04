@@ -109,7 +109,7 @@ export default function SyncCenterScreen() {
   );
 
   return (
-    <Screen refreshing={busy} onRefresh={() => void syncNow()}>
+    <Screen scrollKey={q.data ? 'tab:sync' : undefined} refreshing={busy} onRefresh={() => void syncNow()}>
       <Card accent={v.bg === colors.error ? colors.error : undefined}>
         <View style={styles.itemHead}>
           <Icon name={v.icon} color={colors.primary} />
@@ -169,18 +169,18 @@ export default function SyncCenterScreen() {
 
       <Section title={`Needs attention (${attention.length})`}>
         {attention.length === 0 ? (
-          <Text muted>Nothing needs your attention.</Text>
+          <EmptyState icon="check-circle-outline" title="Nothing needs your attention." compact />
         ) : (
           <Card style={styles.list}>{attention.map(row)}</Card>
         )}
       </Section>
 
       <Section title={`Waiting to send (${waiting.length})`}>
-        {waiting.length === 0 ? <Text muted>Everything has been sent.</Text> : <Card style={styles.list}>{waiting.map(row)}</Card>}
+        {waiting.length === 0 ? <EmptyState icon="tray-arrow-up" title="Everything has been sent." compact /> : <Card style={styles.list}>{waiting.map(row)}</Card>}
       </Section>
 
       <Section title="Sent to CCWIS">
-        {done.length === 0 ? <EmptyState icon="cloud-check-outline" title="Nothing sent yet" /> : <Card style={styles.list}>{done.map(row)}</Card>}
+        {done.length === 0 ? <EmptyState icon="cloud-check-outline" title="Nothing sent yet" compact /> : <Card style={styles.list}>{done.map(row)}</Card>}
       </Section>
       <Toggle label="Show audit events" detail="Record views and screen actions sent to the CCWIS audit trail." value={showAudit} onChange={setShowAudit} />
       <View style={{ height: space.xl }} />

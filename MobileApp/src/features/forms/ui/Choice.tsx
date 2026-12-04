@@ -9,7 +9,14 @@ export interface Option {
   readonly disabled?: boolean;
 }
 
-function Row({ label, selected, multi, disabled, onPress }: { label: string; selected: boolean; multi: boolean; disabled?: boolean; onPress: () => void }) {
+function Row({ label, selected, multi, disabled, standalone, onPress }: {
+  label: string;
+  selected: boolean;
+  multi: boolean;
+  disabled?: boolean;
+  standalone?: boolean;
+  onPress: () => void;
+}) {
   const icon = multi ? (selected ? 'checkbox-marked' : 'checkbox-blank-outline') : selected ? 'radiobox-marked' : 'radiobox-blank';
   return (
     <Pressable
@@ -21,10 +28,10 @@ function Row({ label, selected, multi, disabled, onPress }: { label: string; sel
         reportActivity();
         onPress();
       }}
-      style={({ pressed }) => [styles.row, pressed ? { backgroundColor: colors.primaryLight } : null, disabled ? styles.disabled : null]}
+      style={({ pressed }) => [styles.row, standalone && styles.standalone, (pressed || selected) && styles.selected]}
     >
-      <Icon name={icon} color={selected ? colors.primary : colors.textMuted} />
-      <Text style={styles.text}>{label}</Text>
+      <Icon name={icon} color={selected ? colors.primary : colors.textMuted} size={22} />
+      <Text muted={disabled} weight={selected ? '600' : '400'} style={styles.text}>{label}</Text>
     </Pressable>
   );
 }
@@ -71,7 +78,7 @@ export function SingleChoice({
       {readOnly ? (
         <Text>{options.find((o) => o.key === current)?.label ?? (current ?? '—')}</Text>
       ) : (
-        <View style={[styles.box, error ? styles.boxError : null]}>
+        <View style={styles.options}>
           {options.length === 0 ? (
             <Text variant="small" muted style={styles.none}>
               No options are on this device for this question.
@@ -125,7 +132,7 @@ export function MultiChoice({
       {readOnly ? (
         <Text>{options.filter((o) => value.includes(o.key)).map((o) => o.label).join(', ') || '—'}</Text>
       ) : (
-        <View style={[styles.box, error ? styles.boxError : null]}>
+        <View style={styles.options}>
           {options.map((o) => (
             <Row
               key={o.key}
@@ -150,17 +157,25 @@ export function CheckRow({ label, value, onChange, error, readOnly }: { label: s
           {error}
         </Text>
       ) : null}
-      <Row label={label} multi selected={value} disabled={readOnly} onPress={() => onChange(!value)} />
+      <Row label={label} multi selected={value} disabled={readOnly} standalone onPress={() => onChange(!value)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: space.xs },
-  box: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, backgroundColor: colors.surface },
-  boxError: { borderColor: colors.error, borderWidth: 2 },
-  row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  options: { gap: space.xxs },
+  row: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+  },
   text: { flex: 1 },
-  disabled: { opacity: 0.55 },
-  none: { padding: space.md },
+  selected: { backgroundColor: colors.primaryLight },
+  standalone: { backgroundColor: colors.surfaceMuted },
+  none: { paddingVertical: space.sm },
 });

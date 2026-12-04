@@ -107,6 +107,20 @@ export const NOTIFY_SUBSCRIPTIONS: DecisionTable = {
       },
     },
     {
+      // C15 (CCWIS Field mobile app, MOB-NOTE-04): a scheduled hearing's details changed, or it was
+      // continued or cancelled; the case's family worker is told.
+      id: 'hearing-changed',
+      when: [event('court.Hearing.Changed.v1'), ANY],
+      then: {
+        type: 'hearing-changed',
+        audience: 'assignment:family',
+        template: 'hearing-changed',
+        priority: 'high',
+        recordType: 'casework.service-case',
+        recordField: '',
+      },
+    },
+    {
       // Increment 205 (A-19): a follow-up assessment is now due on the case (it is also a due item).
       id: 'assessment-follow-up',
       when: [event('workflow.AssessmentFollowUp.Raised.v1'), ANY],
@@ -180,9 +194,19 @@ export const NOTIFY_TEMPLATES: DecisionTable = {
     // CCWIS Field mobile app, worker safety (C14; MOB-SAFE-01, MOB-SAFE-02): {{title}} is the worker,
     // {{time}} the visit's expected end or when the emergency was raised, in the agency's time zone.
     template(
+      'hearing-changed',
+      'Hearing changed: {{recordLabel}}',
+      'The {{title}} hearing on {{recordLabel}} was {{status}}. Open the case for the details.',
+    ),
+    template(
       'safety-overdue',
       'Overdue visit check-out: {{title}}',
       '{{title}} has not checked out of a visit on {{recordLabel}} that was due to end at {{time}}.',
+    ),
+    template(
+      'sync-conflict',
+      'Sync conflict to review: {{title}}',
+      'A change {{worker}} made to a {{title}} in CCWIS Field conflicted with a newer copy in CCWIS. Your agency asks an administrator to review it; it waits in the mobile exception queue.',
     ),
     template(
       'safety-emergency',
@@ -218,8 +242,10 @@ export const NOTIFY_TYPE_SETTINGS: DecisionTable = {
     typeRow('approval-request', true, 'off'),
     typeRow('timer-overdue', true, 'immediate'),
     typeRow('timer-escalation', true, 'immediate'),
+    typeRow('hearing-changed', false, 'immediate'),
     typeRow('safety-overdue', true, 'immediate'),
     typeRow('safety-emergency', true, 'immediate'),
+    typeRow('sync-conflict', false, 'immediate'),
     { id: 'other', when: [ANY], then: { mandatory: false, email: 'off' } },
   ],
 };
@@ -317,8 +343,10 @@ export const NOTIFY_CODE_TABLES: readonly CodeTableDefault[] = [
       { key: 'timer-due-soon', label: 'Due soon' },
       { key: 'timer-overdue', label: 'Overdue' },
       { key: 'timer-escalation', label: 'Overdue in your area' },
+      { key: 'hearing-changed', label: 'Court hearing changed' },
       { key: 'safety-overdue', label: 'Overdue visit check-out' },
       { key: 'safety-emergency', label: 'Emergency' },
+      { key: 'sync-conflict', label: 'Sync conflict to review' },
     ],
   },
   {

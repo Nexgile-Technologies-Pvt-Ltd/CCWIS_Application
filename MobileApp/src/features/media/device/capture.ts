@@ -1,11 +1,11 @@
 import { CameraView, type CameraCapturedPicture } from 'expo-camera';
 import * as DocumentPicker from 'expo-document-picker';
-import { storeFile, type MediaContext, type OwnerRef } from '../api';
+import { storeFile, uploadLimit, type MediaContext, type OwnerRef } from '../api';
 import { ImageTooLargeError, preparePhoto, type ImageTool } from '../image';
 import { ScanTooLargeError, prepareScan } from '../pdf';
-import { MAX_UPLOAD_BYTES, PICKER_TYPES, kindForType, normaliseType, typeFromName } from '../rules';
+import { PICKER_TYPES, kindForType, normaliseType, tooLargeMessage, typeFromName } from '../rules';
 import { discardFile, readFile, sizeOf, takeFile } from './files';
-import { expoImageTool } from './image-tool';
+import { expoImageTool, videoPreview } from './image-tool';
 
 /**
  * From the camera, scanner, recorder or picker into the vault (MOB-ATT-01, -03, -05; MOB-VIS-08;
@@ -23,19 +23,22 @@ export interface CaptureTarget {
 
 export type CaptureResult = { ok: true; attachmentId: string } | { ok: false; reason: 'cancelled' | 'too-large' | 'unsupported' | 'unavailable'; message: string };
 
-const TOO_LARGE = 'Files can be up to 25 MB.';
-
 /** A photo from CameraView.takePictureAsync (JPEG on iOS and Android). */
 export async function savePhoto(ctx: MediaContext, picture: CameraCapturedPicture, target: CaptureTarget, tool: ImageTool = expoImageTool): Promise<CaptureResult> {
+  const limit = await uploadLimit(ctx.db);
   try {
     const { bytes } = await readFile(picture.uri);
-    const prepared = await preparePhoto(tool, {
-      uri: picture.uri,
-      contentType: picture.format === 'png' ? 'image/png' : 'image/jpeg',
-      bytes,
-      width: picture.width,
-      height: picture.height,
-    });
+    const prepared = await preparePhoto(
+      tool,
+      {
+        uri: picture.uri,
+        contentType: picture.format === 'png' ? 'image/png' : 'image/jpeg',
+        bytes,
+        width: picture.width,
+        height: picture.height,
+      },
+      limit,
+    );
     const r = await storeFile(ctx, {
       ...target,
       kind: 'photo',
@@ -47,32 +50,35 @@ export async function savePhoto(ctx: MediaContext, picture: CameraCapturedPictur
     });
     return { ok: true, ...r };
   } catch (e) {
-    if (e instanceof ImageTooLargeError) return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    if (e instanceof ImageTooLargeError) return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
     throw e;
   } finally {
     discardFile(picture.uri);
   }
 }
 
-/** A video from CameraView.recordAsync, recorded with maxFileSize at the limit (MOB-ATT-01, MOB-ATT-03). */
+/** A video from CameraView.recordAsync, recorded with maxFileSize at the agency's limit (MOB-ATT-01, MOB-ATT-03; C7). */
 export async function saveVideo(ctx: MediaContext, video: { uri: string }, target: CaptureTarget, durationMs: number | null = null): Promise<CaptureResult> {
+  const limit = await uploadLimit(ctx.db);
   const size = sizeOf(video.uri);
-  if (size !== null && size > MAX_UPLOAD_BYTES) {
+  if (size !== null && size > limit) {
     discardFile(video.uri);
-    return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
   }
+  const preview = await videoPreview(video.uri);
   const { bytes } = await takeFile(video.uri);
   const contentType = typeFromName(video.uri) ?? 'video/mp4';
-  const r = await storeFile(ctx, { ...target, kind: 'video', fileName: `video-${stamp()}`, contentType, bytes, facts: { durationMs } });
+  const r = await storeFile(ctx, { ...target, kind: 'video', fileName: `video-${stamp()}`, contentType, bytes, preview, facts: { durationMs } });
   return { ok: true, ...r };
 }
 
 /** Interview audio from expo-audio's recorder (.m4a, AAC). MOB-VIS-08. */
 export async function saveAudio(ctx: MediaContext, recording: { uri: string; durationMs: number | null }, target: CaptureTarget): Promise<CaptureResult> {
+  const limit = await uploadLimit(ctx.db);
   const size = sizeOf(recording.uri);
-  if (size !== null && size > MAX_UPLOAD_BYTES) {
+  if (size !== null && size > limit) {
     discardFile(recording.uri);
-    return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
   }
   const { bytes } = await takeFile(recording.uri);
   const r = await storeFile(ctx, {
@@ -95,9 +101,10 @@ export async function scanPaper(ctx: MediaContext, target: CaptureTarget, tool: 
     return { ok: false, reason: 'unavailable', message: 'This device has no document scanner. Take a photo of the paper instead.' };
   const result = await CameraView.scanDocumentAsync({ requestPdf: true });
   if (!result || !result.pages.length) return { ok: false, reason: 'cancelled', message: '' };
+  const limit = await uploadLimit(ctx.db);
   try {
     const pdf = result.pdfUri ? (await readFile(result.pdfUri)).bytes : null;
-    const prepared = await prepareScan(tool, { pdf, pages: result.pages });
+    const prepared = await prepareScan(tool, { pdf, pages: result.pages }, limit);
     const r = await storeFile(ctx, {
       ...target,
       kind: 'scan',
@@ -109,7 +116,7 @@ export async function scanPaper(ctx: MediaContext, target: CaptureTarget, tool: 
     });
     return { ok: true, ...r };
   } catch (e) {
-    if (e instanceof ScanTooLargeError) return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    if (e instanceof ScanTooLargeError) return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
     throw e;
   } finally {
     discardFile(result.pdfUri);
@@ -122,6 +129,7 @@ export async function pickFile(ctx: MediaContext, target: Omit<CaptureTarget, 't
   const picked = await DocumentPicker.getDocumentAsync({ type: [...PICKER_TYPES], copyToCacheDirectory: true, multiple: false });
   if (picked.canceled || !picked.assets?.length) return { ok: false, reason: 'cancelled', message: '' };
   const asset = picked.assets[0]!;
+  const limit = await uploadLimit(ctx.db);
   try {
     const type = normaliseType(asset.mimeType ?? typeFromName(asset.name) ?? '');
     const kind = kindForType(type);
@@ -129,7 +137,7 @@ export async function pickFile(ctx: MediaContext, target: Omit<CaptureTarget, 't
     const title = target.title?.trim() || asset.name.replace(/\.[A-Za-z0-9]+$/, '').slice(0, 200) || 'File';
     if (kind === 'photo') {
       const { bytes } = await readFile(asset.uri);
-      const prepared = await preparePhoto(tool, { uri: asset.uri, contentType: type, bytes });
+      const prepared = await preparePhoto(tool, { uri: asset.uri, contentType: type, bytes }, limit);
       const r = await storeFile(ctx, {
         ...target,
         title,
@@ -142,13 +150,14 @@ export async function pickFile(ctx: MediaContext, target: Omit<CaptureTarget, 't
       });
       return { ok: true, ...r };
     }
-    if ((asset.size ?? 0) > MAX_UPLOAD_BYTES) return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    if ((asset.size ?? 0) > limit) return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
     const { bytes } = await readFile(asset.uri);
-    if (bytes.byteLength > MAX_UPLOAD_BYTES) return { ok: false, reason: 'too-large', message: TOO_LARGE };
-    const r = await storeFile(ctx, { ...target, title, kind, fileName: asset.name, contentType: type, bytes });
+    if (bytes.byteLength > limit) return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
+    const preview = kind === 'video' ? await videoPreview(asset.uri) : undefined;
+    const r = await storeFile(ctx, { ...target, title, kind, fileName: asset.name, contentType: type, bytes, preview });
     return { ok: true, ...r };
   } catch (e) {
-    if (e instanceof ImageTooLargeError) return { ok: false, reason: 'too-large', message: TOO_LARGE };
+    if (e instanceof ImageTooLargeError) return { ok: false, reason: 'too-large', message: tooLargeMessage(limit) };
     throw e;
   } finally {
     discardFile(asset.uri);

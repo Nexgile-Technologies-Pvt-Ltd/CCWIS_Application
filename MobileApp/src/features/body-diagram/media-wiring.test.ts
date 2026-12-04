@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import { bodyDiagrams } from '../../../test/fake-ccwis/src/features/body-diagram';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import { bodyDiagrams } from '../../../test/stand-in-ccwis/src/features/body-diagram';
 import { createDevice, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import { textToRichNote, type ContactDraft } from '@/core/domain/contact-note-rules';
@@ -49,12 +49,12 @@ function jpeg(seed: number): Uint8Array {
 }
 
 describe('body diagram with the media feature', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
   let unbind: () => void;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server, { engine: { files: mediaFeature.fileStep } });
     const dataKey = nodeCrypto.randomBytes(32);
     unbind = media.bindMedia({ ...dev.ctx, vault: new Vault(memoryFiles(), nodeCrypto, () => dataKey) });

@@ -4,12 +4,13 @@ import { colors, elevation, MIN_TOUCH, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-/** A row in a list: title, detail lines and an optional trailing element; at least 48 dp tall. */
+/** A row in a list with detail lines, a trailing element or a full-width footer. */
 export function ListRow({
   title,
   detail,
   icon,
   trailing,
+  footer,
   onPress,
   accessibilityLabel,
   last,
@@ -18,28 +19,36 @@ export function ListRow({
   detail?: string | (string | null | undefined)[];
   icon?: IconName;
   trailing?: ReactNode;
+  footer?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
   last?: boolean;
 }) {
   const lines = (Array.isArray(detail) ? detail : detail ? [detail] : []).filter((x): x is string => !!x);
   const content = (
-    <View style={[styles.row, !last ? styles.divider : null]}>
-      {icon ? (
-        <View style={styles.iconTile}>
-          <Icon name={icon} color={colors.primary} size={20} />
+    <View style={[styles.item, !last ? styles.divider : null]}>
+      <View style={styles.row}>
+        {icon ? (
+          <View style={styles.iconTile}>
+            <Icon name={icon} color={colors.primary} size={20} />
+          </View>
+        ) : null}
+        <View style={styles.body}>
+          <Text variant="label">{title}</Text>
+          {lines.map((l, i) => (
+            <Text key={i} variant="small" muted>
+              {l}
+            </Text>
+          ))}
         </View>
-      ) : null}
-      <View style={styles.body}>
-        <Text variant="label">{title}</Text>
-        {lines.map((l, i) => (
-          <Text key={i} variant="small" muted>
-            {l}
-          </Text>
-        ))}
+        {trailing != null || onPress ? (
+          <View style={styles.end}>
+            {trailing != null ? <View style={styles.trailing}>{trailing}</View> : null}
+            {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
+          </View>
+        ) : null}
       </View>
-      {trailing}
-      {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
+      {footer}
     </View>
   );
   if (!onPress) return content;
@@ -67,8 +76,11 @@ export function ListGroup({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   lift: { borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation.card },
   group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
-  row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  item: { minHeight: MIN_TOUCH + 8, justifyContent: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   iconTile: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xxs },
+  end: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '45%', flexShrink: 1 },
+  trailing: { flexShrink: 1, alignItems: 'flex-end' },
 });

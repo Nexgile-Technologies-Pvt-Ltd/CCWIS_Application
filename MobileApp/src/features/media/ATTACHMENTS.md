@@ -88,7 +88,7 @@ upload whose document already exists is held by the file step too. Scans and doc
 | Video and audio types, a larger limit | C7 (Gap) | Captured and queued like any file; CCWIS's refusal keeps the file on the device in Needs attention |
 | Resume a large upload from its last part | C7 | A retry sends the whole file again, with a fresh URL |
 | Restricted injury category for body-diagram photos | C7 | The category is a parameter; the body diagram chooses it |
-| Photo annotations beside the original | C20 | `file.annotate` with the proposed `shapes` below; the fake server stores it |
+| Photo annotations beside the original | C20 | `file.annotate` with the proposed `shapes` below; the stand-in CCWIS stores it |
 | Interview audio consent and retention | D23 (Decision) | Not decided; MOB-VIS-08 stays Blocked |
 
 ## Proposed `shapes` for `file.annotate`
@@ -119,7 +119,7 @@ Other features open the media screens only through these links; the screens live
 | `routes.caseDocuments(kind, caseId)` | The case's documents in CCWIS, each with "Keep on this device" (MOB-BRF-03). Offline, only kept documents. |
 | `routes.keptDocument(documentId)` | A kept document in the app's own viewer: PDF pages, a photo, or a Word file's details. "Remove from this device". |
 
-The case summary gets "Photos and files" and "Documents" buttons from `mediaFeature.caseActions`. Photos and previews are decrypted into memory and shown as data URIs; no plain copy is written to the file system. Video and audio have no in-app player (no player module is installed); their details and status are shown.
+The case summary gets "Photos and files" and "Documents" buttons from `mediaFeature.caseActions`. Photos and saved thumbnails are decrypted into memory and shown as data URIs. The camera review plays the temporary video in the app before the worker saves it. New videos get an encrypted thumbnail when the phone can extract a frame. Saved video and audio details show the file status.
 
 ## Kept documents and person photos (`documents.ts`; MOB-BRF-03, MOB-SUM-02)
 

@@ -12,6 +12,6 @@ if [ ! -f "$OUT/report.xml" ] || grep -qE "<(failure|error)\b" "$OUT/report.xml"
     maestro/ci/annotate-log.sh "$PLATFORM Xcode" "$OUT/xcodebuild.log" 60
   fi
   maestro/ci/annotate-log.sh "$PLATFORM Maestro" "$OUT/maestro-debug/maestro.log" 60
-  maestro/ci/annotate-log.sh "$PLATFORM fake CCWIS server" "$OUT/fake-ccwis-server.log" 30
+  maestro/ci/annotate-log.sh "$PLATFORM stand-in CCWIS" "$OUT/stand-in-ccwis.log" 30
 fi
 exit 0

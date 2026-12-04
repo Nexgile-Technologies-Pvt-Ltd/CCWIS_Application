@@ -52,7 +52,7 @@ Read first: `../Documents/Mobile App/PROJECT_DOCUMENTATION.md`, `REQUIREMENTS_TR
 - `src/platform/` thin adapters over Expo modules (SQLCipher, SecureStore, expo-crypto, file system, network, device). Feature code receives these through the session, not by importing Expo modules in services.
 - `src/app/` Expo Router routes. Feature routes live under `src/app/(app)/<feature>/`.
 - `src/ui/` theme and shared components (USWDS colours, touch targets of at least 48 dp, dynamic type, screen-reader labels).
-- `test/fake-ccwis/` a stand-in CCWIS for the automated tests only (API contract §12); the app runs against the CCWIS API (`../SourceCode`, module `mobile`). A feature's stand-in command handlers go in `test/fake-ccwis/src/features/<feature>.ts` with `registerCommand`.
+- `test/stand-in-ccwis/` a stand-in CCWIS for the automated tests only (API contract §12); the app runs against the CCWIS API (`../SourceCode`, module `mobile`). A feature's stand-in command handlers go in `test/stand-in-ccwis/src/features/<feature>.ts` with `registerCommand`.
 
 **Rules**
 

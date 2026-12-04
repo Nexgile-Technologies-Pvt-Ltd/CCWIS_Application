@@ -1,4 +1,4 @@
-import { FakeServer } from './fake-ccwis/src/server';
+import { StandInServer } from './stand-in-ccwis/src/server';
 import { createDatabase, type SqlDriver } from '../src/core/db/driver';
 import { migrate } from '../src/core/db/schema';
 import { createSqlJsDriver } from '../src/core/db/testing/sqljs-driver';
@@ -11,8 +11,8 @@ import { ORIGIN } from './device';
 
 /**
  * A simulated phone for session and screen tests: in-memory keystore and files, a sql.js store that
- * survives lock and unlock (like the SQLCipher file) and refuses a wrong key, and a fake identity
- * provider that signs in as `user.name` on the fake CCWIS server. Timers are collected, never fired.
+ * survives lock and unlock (like the SQLCipher file) and refuses a wrong key, and a test identity
+ * provider that signs in as `user.name` on the stand-in CCWIS. Timers are collected, never fired.
  */
 export function memoryKeyStore(): SecureKeyStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -36,7 +36,7 @@ export function memoryFiles(): FileStore {
 }
 
 /** `extra` adds or replaces session dependencies, e.g. the feature hooks the app wires in src/runtime/app-session.ts. */
-export function phone(server: FakeServer, user: { name: string }, extra: Partial<SessionDeps> = {}) {
+export function phone(server: StandInServer, user: { name: string }, extra: Partial<SessionDeps> = {}) {
   let stored: { key: string; driver: SqlDriver } | null = null;
   let deviceTime = Date.now();
   const oidc: OidcClient = {

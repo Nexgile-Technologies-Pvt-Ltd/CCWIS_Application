@@ -25,8 +25,10 @@ export function requiredPermission(env: Pick<Envelope, 'type' | 'caseRef'>): str
       return env.caseRef ? CASE_USE[env.caseRef.kind] : null;
     case 'esign.sign':
       return 'esign.envelope.use';
+    // C20: file.annotate, marks beside a photo, is a change to a document, as an upload is.
     case 'file.attach':
     case 'file.complete':
+    case 'file.annotate':
       return PERMISSIONS.documentsDocumentUpload;
     default:
       return null;

@@ -63,8 +63,8 @@ export interface CommandResult {
   readonly error?: { code: string; message: string; details: readonly unknown[]; correlationId: string };
 }
 
-/** Commands no CCWIS service runs yet (technical documentation C18, C20). */
-export const NOT_YET = new Set(['file.annotate', 'inspection.save']);
+/** Commands no CCWIS service runs yet (technical documentation C18). */
+export const NOT_YET = new Set(['inspection.save']);
 
 /** Stable JSON for the payload hash (keys sorted at every level). */
 function stable(v: unknown): string {

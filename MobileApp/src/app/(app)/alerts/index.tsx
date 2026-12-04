@@ -31,7 +31,7 @@ export default function AlertsScreen() {
   const unread = alerts.filter((a) => !a.read).length;
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen scrollKey={q.data ? 'alerts' : undefined} refreshing={refreshing} onRefresh={() => void refresh()}>
       <Stack.Screen options={{ title: 'Alerts' }} />
       {note ? <Banner tone="warning">{note}</Banner> : null}
       {q.error ? <Banner tone="error">{`Could not read the alerts on this device. ${q.error.message}`}</Banner> : null}

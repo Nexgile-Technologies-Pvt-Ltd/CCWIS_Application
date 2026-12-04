@@ -34,6 +34,9 @@ export interface CasePersonDetail {
     /** Confidential addresses are marked (MOB-SUM-02). */
     readonly confidential: boolean;
     readonly current: boolean;
+    /** C19 (MOB-GEO-02, MOB-GEO-03): where the address is, when CCWIS knows; never for a confidential one. */
+    readonly latitude?: number | null;
+    readonly longitude?: number | null;
   }[];
   readonly phones?: readonly { readonly number: string; readonly kind: string | null }[];
   /** A person photo, only where the person-photo category is permitted (MOB-SUM-02). */
@@ -226,6 +229,8 @@ export interface MobileSettings {
   readonly offlineWindowHours: number;
   readonly historyDays: number;
   readonly maxFilesBytes: number;
+  /** C7: the largest single file the agency lets the app attach (mobile.settings upload-max-bytes). */
+  readonly uploadMaxBytes: number;
   readonly caseWarnCount: number;
   readonly inactivityLockSeconds: number;
   readonly backgroundLockSeconds: number;
@@ -245,6 +250,7 @@ export const DEFAULT_SETTINGS: MobileSettings = {
   offlineWindowHours: 72,
   historyDays: 90,
   maxFilesBytes: 2147483648,
+  uploadMaxBytes: 26214400,
   caseWarnCount: 100,
   inactivityLockSeconds: 300,
   backgroundLockSeconds: 60,

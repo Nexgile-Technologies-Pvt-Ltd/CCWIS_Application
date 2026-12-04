@@ -51,7 +51,7 @@ export function StartAssessmentScreen({ kind, caseId }: { kind: CaseKind; caseId
       {!chosen ? (
         <Section title="Choose the assessment">
           {data.templates.length === 0 ? (
-            <Text muted>No assessment can be started on this case.</Text>
+            <EmptyState icon="clipboard-outline" title="No assessment can be started on this case" compact />
           ) : (
             <ListGroup>
               {data.templates.map((t, i) => (

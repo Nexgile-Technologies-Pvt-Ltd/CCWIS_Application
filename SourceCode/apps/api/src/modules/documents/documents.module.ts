@@ -14,6 +14,8 @@ import {
 } from './documents.api.js';
 import { DocumentBindings } from './internal/bindings.js';
 import { DocumentAccess } from './internal/document-access.js';
+import { DocumentAnnotations } from './internal/document-annotations.js';
+import { DocumentMultipart } from './internal/document-multipart.js';
 import { DocumentRetention } from './internal/document-retention.js';
 import { DocumentVersionsController } from './internal/document-versions.controller.js';
 import { IndexFieldService } from './internal/index-fields.js';
@@ -62,6 +64,8 @@ export function scannerFor(c: AppConfig) {
     DocumentUploads,
     // CCWIS Field mobile app (technical documentation C7): uploads with the device's document id.
     { provide: FIELD_DOCUMENTS, useClass: FieldDocumentsService },
+    DocumentAnnotations,
+    DocumentMultipart,
     SubjectAccessService,
     { provide: SUBJECT_ACCESS_REGISTRY, useExisting: SubjectAccessService },
     { provide: SUBJECT_ACCESS, useExisting: SubjectAccessService },

@@ -59,7 +59,7 @@ The app lets caseworkers complete home visits with or without a network, and hav
 
 - The iOS and Android app: every screen, the encrypted on-device store, the sync engine, and the device security controls in the 91 requirements.
 - The CCWIS server changes the app needs to connect and sync (section 15.2 shows which are done), made in `SourceCode` with their own integration tests.
-- A stand-in CCWIS (`MobileApp/test/fake-ccwis/`) that follows the mobile API contract with synthetic data, used by the app's automated tests only.
+- A stand-in CCWIS (`MobileApp/test/stand-in-ccwis/`) that follows the mobile API contract with synthetic data, used by the app's automated tests only.
 
 ### Out of scope
 
@@ -182,8 +182,8 @@ Open items: no first-party Expo module exists for these needs.
 
 | Need | Requirement | Status |
 | --- | --- | --- |
-| Speech-to-text | MOB-VIS-05 | Expo SDK 58 has no first-party speech-recognition module (Docs). A third-party module is to be selected and checked |
-| Map of clients' homes | MOB-GEO-03 | No first-party map module was checked; the requirement also waits for address coordinates (C19) |
+| Speech-to-text | MOB-VIS-05 | Expo SDK 58 has no first-party speech-recognition module (Docs). The app uses `expo-speech-recognition` (a community module), on-device where the OS offers it, on every narrative field: the visit note and its addenda, the body diagram's observations, assessment text answers, the approval note and the photo comment |
+| Map of clients' homes | MOB-GEO-03 | No map module: CCWIS draws the map as a picture (`POST /mobile/map`, the address provider's Static Maps API), so no Google or Apple map key or account is needed on the phone; the numbered list of homes works offline |
 
 ### 5.3 Development and test tools (installed)
 
@@ -266,7 +266,7 @@ flowchart TB
 | `src/core/api/` | Transport | Mobile API client and types |
 | `src/core/shared/` | Shared packages | The one entry point for `@ccwis/*` imports |
 | `src/platform/` | Platform adapters | Expo module wrappers |
-| `test/fake-ccwis/` | Tests | Stand-in CCWIS mobile API and identity provider for the automated tests |
+| `test/stand-in-ccwis/` | Tests | Stand-in CCWIS mobile API and identity provider for the automated tests |
 
 `src/core/` imports no React Native or Expo module, so all of its logic runs and is tested in Node.
 
@@ -583,7 +583,7 @@ Targets for agreement, measured on a reference device list the agency approves (
 
 The CCWIS README states: "All data in every non-production environment is synthetic." Development and test devices hold synthetic data only (MOB-SEC-12, Exhibit D TA495).
 
-Connecting the app to a CCWIS environment needs its database migrated to `0225_mobile_body_diagram.sql` (the mobile migrations are `0223`–`0225`), the `ccwis-mobile` login client in its identity provider (C9; the development realm has it, with the `ccwis-api` audience mapper: `infra/docker/keycloak/realm-ccwis.json`), `mobile.app.use` granted to a role, and, for the exception queue's encrypted copies, `MOBILE_EXCEPTION_KEY` in the API's configuration. The overdue-visit sweep runs in each API instance every `MOBILE_SAFETY_SWEEP_SECONDS` (60 by default). The API, the identity provider's issuer and the object store must be reachable at the addresses the phone uses (`MobileApp/README.md`).
+Connecting the app to a CCWIS environment needs its database migrated to `0228_address_coordinates.sql` (the mobile migrations are `0223`–`0225`, `0226` for photo annotations, `0227` for uploads in parts and `0228` for address locations), the `ccwis-mobile` login client in its identity provider (C9; the development realm has it, with the `ccwis-api` audience mapper: `infra/docker/keycloak/realm-ccwis.json`), `mobile.app.use` granted to a role, and, for the exception queue's encrypted copies, `MOBILE_EXCEPTION_KEY` in the API's configuration. The overdue-visit sweep runs in each API instance every `MOBILE_SAFETY_SWEEP_SECONDS` (60 by default). The API, the identity provider's issuer and the object store must be reachable at the addresses the phone uses (`MobileApp/README.md`).
 
 ---
 
@@ -601,26 +601,26 @@ Connecting the app to a CCWIS environment needs its database migrated to `0225_m
 
 | # | Change | App requirements that need it | Status |
 | --- | --- | --- | --- |
-| C1 | Mobile module: ping, bootstrap, briefcase, changes, commands, file URL re-issue, devices, admin | All sync and briefcase requirements; MOB-SEC-03 | Done: `SourceCode/apps/api/src/modules/mobile/`. Device administration is an API (list, revoke, wipe); its web screens are C12 |
+| C1 | Mobile module: ping, bootstrap, briefcase, changes, commands, file URL re-issue, devices, admin | All sync and briefcase requirements; MOB-SEC-03 | Done: `SourceCode/apps/api/src/modules/mobile/`. Device administration is an API (list, revoke, wipe) with its web screen (C12) |
 | C2 | Permissions `mobile.app.use`, `mobile.device.manage` | Every mobile API call | Done: declared by the mobile module; no product role holds them, an agency grants them by role (tech §12.4) |
 | C3 | Sync ledger, device registry, sync exceptions, `mobile.settings` | MOB-SYNC-03, MOB-SYNC-04, MOB-SEC-08 | Done: migration `0223_mobile.sql` (`mobile.device`, `mobile.sync_command`, `mobile.sync_exception`, `mobile.briefcase_case`) and the decision table `mobile.settings` |
 | C4 | Contact services accept a device-made id and capture metadata | MOB-SYNC-02 (no duplicates) | Done: both contact services keep the device's id; the device, command and capture time are on the ledger row and on every audit entry of the command |
 | C5 | Response timer credited at visit time (D4) | MOB-SYNC-06 | Not done: waits for Decision D4 |
 | C6 | Edit window from visit time or sync time (D5) | MOB-VIS-07 | Not done: waits for Decision D5 |
-| C7 | Idempotent uploads, URL re-issue, multipart resume, video and audio, restricted injury category | MOB-ATT-01 to 03, MOB-ATT-06, MOB-VIS-08, MOB-BODY-06 | Part: the upload request keeps the device's document id, a fresh URL for an upload not completed, completion checked against the SHA-256 the device declared; the restricted category `injury-media` with the index fields `marker-id` and `body-diagram-id`, which no product role holds until D12. Not done: multipart resume, video and audio |
-| C8 | Body diagram service, tables, web viewer | MOB-BODY-01 to 12 | Part: `mobile.body_diagram` and `mobile.body_marker` (migration `0225_mobile_body_diagram.sql`) and the `body-diagram.save` command (`body-diagrams.ts`): the injury category, the case's work rule, the note and the child on the case, current injury codes, one correction per diagram. Not done: the read-only web viewer (MOB-BODY-12). The pilot uses the diagram only after D12 |
+| C7 | Idempotent uploads, URL re-issue, multipart resume, video and audio, restricted injury category | MOB-ATT-01 to 03, MOB-ATT-06, MOB-VIS-08, MOB-BODY-06 | Done: the upload request keeps the device's document id, a fresh URL for an upload not completed, completion checked against the SHA-256 the device declared; the restricted category `injury-media` with the index fields `marker-id` and `body-diagram-id`, which no product role holds until D12; the video and audio the app records (`video/mp4`, `video/quicktime`, `audio/mp4`, `FIELD_MEDIA_TYPES`); uploads in parts that resume from the last confirmed part (`document-multipart.ts`, migration `0227_document_multipart.sql`); the size limit the agency sets (`mobile.settings` `upload-max-bytes`, 25 MiB by default) |
+| C8 | Body diagram service, tables, web viewer | MOB-BODY-01 to 12 | Done: `mobile.body_diagram` and `mobile.body_marker` (migration `0225_mobile_body_diagram.sql`) and the `body-diagram.save` command (`body-diagrams.ts`): the injury category, the case's work rule, the note and the child on the case, current injury codes, one correction per diagram; the read-only web viewer in the CPS and service case notes (MOB-BODY-12; `GET /mobile/body-diagrams`, `apps/web/src/app/shared/body-diagram/`, drawn on the app's own outlines) and copying the areas and types into an allegation (MOB-BODY-09). The pilot uses the diagram only after D12 |
 | C9 | Mobile Keycloak client with PKCE and app redirect | MOB-AUTH-01 | Done for development: `ccwis-mobile` in `tools/gen-keycloak-realm.mjs` and `tools/seed-dev.mjs`. Each other environment registers it in its own identity provider |
 | C10 | Push channel (APNs, FCM) | MOB-NOTE-02 to 04 | Not done: the device's push token is stored; no sender |
 | C11 | Offline record views and interface actions in the audit trail | MOB-SUM-06 | Done: `record.viewed` and `ui.event` commands, in the audit trail with the time on the device |
-| C12 | Web screens: device administration, sync exception queue | MOB-SYNC-04 | Not done |
+| C12 | Web screens: device administration, sync exception queue | MOB-SYNC-04 | Done: the exception queue's API for supervisors and device administrators (`exception-views.ts`; [API_CONTRACT.md](API_CONTRACT.md) §14.5) and the web screens "Mobile sync exceptions" (Workload) and "Mobile devices" (Administration) in `apps/web/src/app/features/admin/mobile/` |
 | C13 | Request limits on /mobile/commands | Service protection | Part: at most 25 commands and 1 MB per request. Not done: rate limits |
 | C14 | Safety check-ins, overdue and emergency alerts, location | MOB-SAFE-01 to 03 | Part: `safety.check-in`, `safety.check-out` and `location.track` (`safety.ts`; migration `0224_mobile_safety.sql`); the overdue alert at once for a late check-in, otherwise by a sweep every 60 seconds; the emergency alert; both as mandatory CCWIS notifications (`safety-overdue`, `safety-emergency`); positions only for a visit shared with consent, masked in the row audit; the supervisor's read API `GET /mobile/safety`. Not done: the supervisor's web screen; push (C10). Consent wording, retention and viewers wait for D22 |
-| C15 | Court hearing-change event and notification rule | MOB-NOTE-04 | Not done |
+| C15 | Court hearing-change event and notification rule | MOB-NOTE-04 | Done: the court module publishes `court.Hearing.Changed` when a scheduled hearing's details are saved or it is continued or cancelled (`hearing-changed.ts`); the subscription `hearing-changed` tells the case's family worker in CCWIS and in the app's notification list. The push waits for C10 |
 | C16 | Assessments in the field; create accepts the device's id | MOB-FORM-01, MOB-FORM-02 | Done: `assessment.save` and `assessment.submit` run both case types' assessment services, whose create keeps the device's id; the catalogue, the assessments and the form definitions with their code tables are in the briefcase (`field-assessments.ts` in modules investigation and casework). In-person e-signatures (`esign.sign`, MOB-SIG-01, MOB-SIG-02) run the e-signature service the same way (`field-signatures.ts`, module esign) |
-| C17 | Conflict rules `mobile.conflict-rules` | MOB-SYNC-05 | Part: the decision table `mobile.conflict-rules`, sent at bootstrap. Not done: the administrator alert rule |
+| C17 | Conflict rules `mobile.conflict-rules` | MOB-SYNC-05 | Done: the decision table `mobile.conflict-rules`, sent at bootstrap; a conflict on a record type whose rules give `alert-admin` waits in the exception queue, and each holder of `mobile.device.manage` gets a `sync-conflict` notification |
 | C18 | Licensing inspections and site visits | MOB-FORM-03 | Not done (Decision D24) |
-| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 | Not done |
-| C20 | Photo annotations beside the original | MOB-ATT-07 | Not done |
+| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 | Done: `person.person_address` latitude, longitude and the address text they were found for (migration `0228_address_coordinates.sql`), looked up with the address provider CCWIS already uses for its address lookup, only when `ADDRESS_GEOCODING` is on (the agency's decision, tech §10); confidential addresses are never sent; `POST /mobile/map` draws the map of homes |
+| C20 | Photo annotations beside the original | MOB-ATT-07 | Done: `file.annotate` keeps marks, a label and a comment beside a completed photo, which never changes (`document-annotations.ts`; `documents.document_annotation`, migration `0226_document_annotation.sql`) |
 
 Further server needs found in the CCWIS code:
 
@@ -697,7 +697,7 @@ CCWIS_Application/
     ├── metro.config.js   bundler settings, including the CCWIS shared packages
     ├── jest.config.js    test settings
     ├── src/              app source (section 6.2)
-    └── test/fake-ccwis/  stand-in CCWIS for the automated tests
+    └── test/stand-in-ccwis/  stand-in CCWIS for the automated tests
 ```
 
 The app builds only from a full clone of the repository, because it reads `../SourceCode/packages`.

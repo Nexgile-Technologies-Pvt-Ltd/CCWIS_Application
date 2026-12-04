@@ -8,6 +8,9 @@ import { LINE_WIDTHS, dragToShape, fitBox, type Box, type Colour, type Pt, type 
 import { actionError } from '@/features/media/ui/format';
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { MarksLayer } from '@/features/media/ui/parts';
+import { useDictation } from '@/features/visits/hooks';
+import { appendDictated } from '@/features/visits/speech/append';
+import { DictationButton } from '@/features/visits/ui/DictationButton';
 import { useLiveQuery } from '@/runtime/SessionProvider';
 import { Banner, Button, EmptyState, Field, Icon, MIN_TOUCH, Screen, Text, colors, radius, space, type IconName } from '@/ui';
 
@@ -54,6 +57,8 @@ function Editor({ view }: { view: AttachmentView }) {
   const [shapes, setShapes] = useState<Shape[]>(() => [...(view.annotation?.shapes ?? [])]);
   const [label, setLabel] = useState(view.annotation?.label ?? '');
   const [comment, setComment] = useState(view.annotation?.comment ?? '');
+  // MOB-VIS-05: talk-to-text into the comment.
+  const { dictation, state: dictationState } = useDictation();
   const [tool, setTool] = useState<Tool>('pen');
   const [colour, setColour] = useState<Colour>(MARK_COLOURS[0]);
   const [width, setWidth] = useState<keyof typeof LINE_WIDTHS>('medium');
@@ -141,6 +146,13 @@ function Editor({ view }: { view: AttachmentView }) {
           textAlignVertical="top"
           style={styles.comment}
           error={problem('comment')}
+        />
+        <DictationButton
+          dictation={dictation}
+          state={dictationState}
+          field="annotation-comment"
+          label="Comment"
+          onHeard={(t) => setComment((cur) => appendDictated(cur, t).slice(0, MAX_COMMENT_LENGTH))}
         />
         <Text variant="small" muted>
           The original photo does not change. The marks, label and comment are saved beside it and sent to CCWIS with the photo.

@@ -6,7 +6,7 @@
 | Document | Mobile API Contract |
 | Status | Draft for review. Field-level shapes are proposed by the mobile team and are to be agreed with the CCWIS server team |
 | Basis | Technical documentation §6 (sync protocol), §8 (authentication), §12.1 (server answers); CCWIS code at commit `65fc2c5` |
-| Implemented by | CCWIS API, module `mobile` (`SourceCode/apps/api/src/modules/mobile/`), running the commands through the owning modules' services (section 14); for the app's automated tests, the stand-in in `MobileApp/test/fake-ccwis/` |
+| Implemented by | CCWIS API, module `mobile` (`SourceCode/apps/api/src/modules/mobile/`), running the commands through the owning modules' services (section 14); for the app's automated tests, the stand-in in `MobileApp/test/stand-in-ccwis/` |
 | Companion documents | [Project Documentation](PROJECT_DOCUMENTATION.md); [Requirements Traceability](REQUIREMENTS_TRACEABILITY.md) |
 
 ## 1. What is fixed and what is proposed
@@ -101,6 +101,7 @@ The device records its offset from `serverTime`. Probe timeout: 5 s (Spec, tech 
     "offlineWindowHours": 72,
     "historyDays": 90,
     "maxFilesBytes": 2147483648,
+    "uploadMaxBytes": 26214400,
     "caseWarnCount": 100,
     "inactivityLockSeconds": 300,
     "backgroundLockSeconds": 60,
@@ -124,6 +125,7 @@ The device records its offset from `serverTime`. Probe timeout: 5 s (Spec, tech 
 - `settings` is the decision table `mobile.settings`, with these defaults:
   - **From the specification:** the offline window, history depth, file and case limits (tech §5.3), and the probe, backoff, foreground interval and clock warning (tech §3.2). Batch limits and request timeout come from tech §6.5.
   - **Placeholders:** the two lock times and `lowBandwidthKbps` are not set by the specification. The agency decides them (MOB-AUTH-03).
+  - **`uploadMaxBytes`** (C7, "a size limit the agency sets"): the largest single file the app may attach, 25 MiB unless the agency sets another. The device checks it before storing a file and caps video recording at it; `file.attach` refuses a larger file with `TOO_LARGE`.
 - `device.status` is `active`, `revoked` or `wipe`. On `wipe` the app crypto-erases at once; on `revoked` it locks and stops syncing (Spec, tech §12.1).
 - If the app's version is below `minimumAppVersion`, the app stops sending, keeps its queue and asks for an update (Spec, tech §12.1).
 
@@ -313,10 +315,15 @@ Approval decisions are not commands. Approve or return is an online call to the 
 - `file.attach` returns `{ "documentId": "…", "uploadUrl": "…", "expiresInSeconds": 300 }`. This matches CCWIS's existing upload request, which returns `{ document, uploadUrl, expiresInSeconds }` with a 300-second URL (Code: `apps/api/src/modules/documents/internal/documents.controller.ts:35, 208`).
 - The device sends `PUT <uploadUrl>` with the declared content type and exact size.
 - `POST /mobile/files/:documentId/upload-url` → `{ "uploadUrl": "…", "expiresInSeconds": 300 }`, for an upload that has not completed (Spec, tech §6.1).
-- Accepted types: PDF, JPEG, PNG and DOCX, up to 25 MB (Code: `documents.api.ts:94–101`). Video and audio wait for C7.
+- Accepted types: PDF, JPEG, PNG and DOCX, and from the app also MP4 and MOV video and M4A audio (`video/mp4`, `video/quicktime`, `audio/mp4`; `FIELD_MEDIA_TYPES`, C7), up to the agency's `uploadMaxBytes` (§5; Code: `documents.api.ts`, `mobile/internal/file-commands.ts`).
+- **Upload in parts** (C7; MOB-ATT-06; Spec, tech §6.6 step 4, "Large files … upload in parts through S3 multipart presigning and resume from the last confirmed part"). A file of 8 MiB or more goes in parts (the device's `MULTIPART_FROM_BYTES`):
+  - `POST /mobile/files/:documentId/multipart` → `{ "partBytes": 5242880, "partCount": 3, "uploaded": [1, 2] }`: starts the upload in parts once and names the parts CCWIS already holds, so a broken upload resumes from the last confirmed part. Each part but the last is `partBytes` long.
+  - `POST /mobile/files/:documentId/multipart/urls` with `{ "partNumbers": [3] }` (1 to 20) → `{ "urls": [{ "partNumber": 3, "url": "…" }], "expiresInSeconds": 300 }`; the device sends `PUT <url>` with that part's bytes.
+  - `file.complete` joins the parts, then checks the size and the SHA-256 as for any upload; a missing part is refused with `PARTS_MISSING`, and the device sends it on its next try.
+  - The same rules as `upload-url`: the upload permission, the uploader only, an upload not completed (`422` after completion).
 - The device uses its attachment id as the `file.attach` `recordId`, and CCWIS uses it as the document id (C7, idempotent uploads). `file.complete` and `file.annotate` name that id as `documentId` (Proposed).
 - `file.attach` may carry `indexFields`, the category's index field values that CCWIS's upload request already accepts (Code: `documents.controller.ts:33`; checked by `index-fields.ts`, which refuses unknown fields).
-- `file.annotate` `shapes` (Proposed, C20): marks in fractions of the photo's width and height (`x` and `rx` of its width, `y` and `ry` of its height), each `{ "kind": "path", "points": [[x, y], …] }`, `{ "kind": "arrow", "from": [x, y], "to": [x, y] }` or `{ "kind": "ellipse", "center": [x, y], "rx", "ry" }`, with `colour` and `width` (the line width, a fraction of the photo's width). `label` up to 200 characters and `comment` up to 2,000, or null. The device's schema is `MobileApp/src/features/media/annotations.ts`.
+- `file.annotate` `shapes` (Code, C20: `documents/internal/document-annotations.ts` checks the same schema): marks in fractions of the photo's width and height (`x` and `rx` of its width, `y` and `ry` of its height), each `{ "kind": "path", "points": [[x, y], …] }`, `{ "kind": "arrow", "from": [x, y], "to": [x, y] }` or `{ "kind": "ellipse", "center": [x, y], "rx", "ry" }`, with `colour` and `width` (the line width, a fraction of the photo's width). `label` up to 200 characters and `comment` up to 2,000, or null. The device's schema is `MobileApp/src/features/media/annotations.ts`.
 
 ## 10. Devices
 
@@ -348,7 +355,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 
 ## 12. Stand-in CCWIS for the app's tests
 
-`MobileApp/test/fake-ccwis/` follows sections 4–11 so the app's automated tests run without a server. It is not part of the app and the app is never run against it:
+`MobileApp/test/stand-in-ccwis/` follows sections 4–11 so the app's automated tests run without a server. It is not part of the app and the app is never run against it:
 
 - Synthetic users, cases and people only.
 - The real CCWIS code-table values from `SourceCode/packages/model/src/defaults/contacts.ts` and `cps-ir.code-tables.ts`.
@@ -359,7 +366,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 
 ## 13. Existing CCWIS endpoints used online
 
-Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The stand-in for the app's tests implements both with synthetic files (`MobileApp/test/fake-ccwis/src/features/media-documents.ts`).
+Two features call CCWIS endpoints that already exist, outside the mobile API above. They need a connection and the worker's usual permissions; nothing is queued for them. The stand-in for the app's tests implements both with synthetic files (`MobileApp/test/stand-in-ccwis/src/features/media-documents.ts`).
 
 | Endpoint | Used for | Behaviour the app relies on |
 | --- | --- | --- |
@@ -371,7 +378,7 @@ Two features call CCWIS endpoints that already exist, outside the mobile API abo
 
 ## 14. Implementation in CCWIS
 
-The mobile module (`SourceCode/apps/api/src/modules/mobile/`) implements sections 3–11. Cases, notes, assessments, signatures and documents stay with their modules, which expose the field work through their public contracts (`INVESTIGATION_FIELD`, `CASEWORK_FIELD`, `ESIGN_FIELD`, `FIELD_DOCUMENTS`, `APPROVAL_INBOX`, `INBOX_READER`). The module keeps its own records (devices, the ledger, exceptions, briefcase choices, worker safety) and the child body diagrams, which only the app records and which the case modules check. Its tests are `SourceCode/apps/api/test/mobile.int.spec.ts`, `mobile-access.int.spec.ts`, `mobile-forms.int.spec.ts`, `mobile-safety.int.spec.ts` and `mobile-body-diagram.int.spec.ts` (real PostgreSQL with row-level security).
+The mobile module (`SourceCode/apps/api/src/modules/mobile/`) implements sections 3–11. Cases, notes, assessments, signatures and documents stay with their modules, which expose the field work through their public contracts (`INVESTIGATION_FIELD`, `CASEWORK_FIELD`, `ESIGN_FIELD`, `FIELD_DOCUMENTS`, `APPROVAL_INBOX`, `INBOX_READER`). The module keeps its own records (devices, the ledger, exceptions, briefcase choices, worker safety) and the child body diagrams, which only the app records and which the case modules check. Its tests are `SourceCode/apps/api/test/mobile.int.spec.ts`, `mobile-access.int.spec.ts`, `mobile-forms.int.spec.ts`, `mobile-safety.int.spec.ts`, `mobile-body-diagram.int.spec.ts`, `mobile-people.int.spec.ts` and `mobile-exceptions.int.spec.ts` (real PostgreSQL with row-level security).
 
 ### 14.1 Briefcase and changes (Code)
 
@@ -380,10 +387,13 @@ The mobile module (`SourceCode/apps/api/src/modules/mobile/`) implements section
 - **`version` of a case and of a code table** is a number made from its content (48 bits of the SHA-256 of the record as sent, without `expiresAt`). A case changes in more places than its own row (its notes and their addenda, timers, people and their alerts), and the device only stores the number and sends it back, so `POST /mobile/changes` returns every case whose content differs from what the device holds (Design). A note's `version` is the note's own row version, as `contact.update` needs it for `baseVersion`.
 - **Removal reasons** in `removedCases`: `deleted`, `closed`, `restricted`, `sealed`, `reassigned` and `removed-by-worker`.
 - **Fields CCWIS has no value for** are sent empty rather than made up: `relatedReports[].caseNumber` is null and `people` is empty; `intakeSummary.responseLabel` is null; a service case's `intakeSummary.allegations` is empty and its `pathway` null. A person CCWIS flags as a danger to the worker (`PersonDirectory.dangerToWorker`) comes as a warning with kind `safety` and label "Danger to worker".
+- **People** (MOB-BRF-03, MOB-SUM-02, MOB-SUM-04): each person carries what the case's person cards show online (`CasePersonCardsService`, `CaseworkPersonCardsService`), under their rules: the current address as one `addresses` entry (`line`; `city`, `state` and `postalCode` null; `confidential` as the card marks it; `current` true), the phone numbers (`phones`, each `{ "number", "kind" }`; e-mail addresses are not sent) and `photoDocumentId`. A user who holds `person.sensitive.read` also gets the person's current allergies, medications and conditions as alerts with kind `health` (`PERSON_HEALTH.currentOf`). Each send of a case that carries them is audited as `person.sensitive-viewed` with purpose `mobile-briefcase`; a sync that sends nothing new adds no entry.
+- **Where an address is** (C19; MOB-GEO-02, MOB-GEO-03): each address carries `latitude` and `longitude`, or null. CCWIS looks the current address up with the address provider its address lookup already uses (Geoapify forward geocoding, US, the best match at house or street level; `platform/internal/address-geocoder.ts`), only when the API setting `ADDRESS_GEOCODING` is on, since sending the agency's stored addresses to the provider is the agency's decision. A confidential address is never sent and never has a location. The lookup runs after the answer, in the background (`person-coordinates.ts`), so a case gets its locations with a later sync; coordinates apply while the address reads as it did when looked up, and a changed address is looked up again. The provider's requests share the address lookup's daily allowance (`ADDRESS_LOOKUP_DAILY_LIMIT`).
+- **`POST /mobile/map`** (C19, MOB-GEO-03) with `{ "width", "height", "pins": [{ "latitude", "longitude", "label" }] }` (200 to 1,280 points, 1 to 50 pins, labels of 1 to 3 letters or digits) → `{ "available": true, "contentType": "image/png", "base64": "…", "attribution": "Powered by Geoapify · © OpenStreetMap contributors" }`: a map fitted to the pins, drawn by the provider's Static Maps API so its key stays in CCWIS. `{ "available": false }` when geocoding is off or the provider cannot answer; the app then shows the list only. The pins are the homes the device already holds; nothing is stored.
 - **Assessments** (C16): each case carries `assessmentTemplates`, its assessment catalogue as the case page lists it (`template`, `form`, `perChild`, `noApproval`, `legacy`, `offered`, `dueDays`), and `assessments`, the case's assessments that are not deleted, newest first, with their answers, `status`, `result`, `version`, the template's label and the form key and version the answers were given on (`formVersion` is 0 when the stored answers cannot be read; then `answers` is null).
 - **`forms`** holds the definition of every form the case catalogues list and every form an assessment was given on, at its effective version (`DefinitionReader.form`). `referenceData` adds every code table those forms use (`codeTables`, `@ccwis/engine-forms`) and the template tables `assessment-type` and `inhome-assessment-type`. `POST /mobile/changes` returns a form only when its version differs from the one in `held.forms`. With the product defaults, a caseworker's first briefcase carries 16 form definitions, about 266 KB (measured in `mobile-forms.int.spec.ts`).
 - **Envelopes** (service cases; MOB-SIG-01, MOB-SIG-02): `envelopes` has one row per signer, in signing order, of the case's envelopes out for signature or signed, with the document id, its SHA-256 and the agency's accepted methods (`esign.settings` `methods`). Only the family worker who may capture signatures (`esign.envelope.use`, case not sealed) gets them; for anyone else the list is empty. A draft, executed or voided envelope is not sent.
-- **Approvals** come from the approval inbox (`GET /work/approvals`) for a user who holds `workflow.approval.decide`; **notifications** are the newest 100 of the user's inbox.
+- **Approvals** come from the approval inbox (`GET /work/approvals`) for a user who holds `workflow.approval.decide`; **notifications** are the newest 100 of the user's inbox. A scheduled hearing whose details are saved, or that is continued or cancelled, notifies the case's family worker (`hearing-changed`, C15; event `court.Hearing.Changed`) and reaches the app through this list; a push to the phone waits for C10.
 
 ### 14.2 Commands (Code)
 
@@ -399,16 +409,19 @@ The mobile module (`SourceCode/apps/api/src/modules/mobile/`) implements section
 | `esign.sign` | `recordId` is the signer (the `esign.signature` row) of an envelope of the service case in `caseRef`; the payload is the existing `SignBody`. `EsignService.sign` runs its own checks: signing order, in-person delivery, the agency's methods, the identity check, the attestation, the typed name and the document's SHA-256. `record` carries `envelopeId` and `envelopeStatus` (`signed` after the last signature, when the envelope goes to the case supervisor to execute) |
 | `file.attach` | The documents upload request with `recordId` as the document id; `record` carries `uploadUrl` and `expiresInSeconds`, which a duplicate answer leaves out (the app asks for a fresh URL) |
 | `file.complete` | The documents completion, checked against the SHA-256 declared in `file.attach`: another file is refused with `HASH_MISMATCH` before anything is recorded, and a completion of a file already completed with that hash is `applied` |
+| `file.annotate` | C20: `recordId` is the annotation's id. The documents module checks the photo as any change to a document (its category at "use", its record readable), that its upload is completed and that it is an image (`NOT_UPLOADED`, `NOT_A_PHOTO`); marks that do not follow section 9 are refused. A new save of the same annotation replaces its marks, label and comment and raises its version; only the worker who made it changes it. The photo never changes. `record` carries `version` and `documentId` |
 | `record.viewed` | The audit trail's record view (`<entityType>.viewed`, following `audit.settings`), with the time on the device |
 | `ui.event` | An audit entry `mobile.ui.<event>`, with the time on the device |
 
-- Every other type (`file.annotate`, `inspection.save`) is `rejected` with code `UNSUPPORTED_COMMAND` until its server change is done (PROJECT_DOCUMENTATION §15.2). The device keeps the item in Needs attention; nothing is lost.
-- A command needs the permission its web endpoint needs, at "use": `investigation.case.use` or `casework.case.use` for the contact, assessment and body-diagram commands, `esign.envelope.use` for `esign.sign`, `documents.document.upload` for `file.attach` and `file.complete` (`command-permissions.ts`). Without it the answer is `forbidden` with code `FORBIDDEN` and no `reason`; it is not copied to the exception queue. `POST /mobile/files/:documentId/upload-url` needs `documents.document.upload` too.
+- `inspection.save` is `rejected` with code `UNSUPPORTED_COMMAND` until its server change (C18) is done (PROJECT_DOCUMENTATION §15.2). The device keeps the item in Needs attention; nothing is lost.
+- A command needs the permission its web endpoint needs, at "use": `investigation.case.use` or `casework.case.use` for the contact, assessment and body-diagram commands, `esign.envelope.use` for `esign.sign`, `documents.document.upload` for `file.attach`, `file.complete` and `file.annotate` (`command-permissions.ts`). Without it the answer is `forbidden` with code `FORBIDDEN` and no `reason`; it is not copied to the exception queue. `POST /mobile/files/:documentId/upload-url` needs `documents.document.upload` too.
 - The ledger row is written in the transaction of the change, and every audit entry of the command carries the device id, the command id and `capturedAt` (Spec, tech §6.4). Only applied commands are kept, so a refused command can be corrected and sent again with the same id.
 - `dependsOn` names commands that must be in the ledger first; otherwise `dependency-pending`.
 - A refusal for lost access (`forbidden`, `reason: "access-lost"`) copies the command, encrypted with `MOBILE_EXCEPTION_KEY` (AES-256-GCM), to `mobile.sync_exception` (Spec, tech §7). Without the key the row records the refusal without the copy.
+- A `conflict` on a record type (the command's prefix, such as `contact`) whose `mobile.conflict-rules` give `alert-admin` for any field also goes to `mobile.sync_exception`, with reason `conflict`, and each holder of `mobile.device.manage` gets a `sync-conflict` notification that names no case (C17, MOB-SYNC-05). Rules are matched as the device matches them: the field's own rule first, then the record type's `*` rule. CCWIS cannot tell which fields changed on both sides (only the device holds the copy it changed), so it alerts for the record; the device shows the fields. The same command sent again is not queued or announced twice.
 - More than 25 commands (or `batchMaxCommands` when lower) answers `413`; the request body may be up to 1 MB on this route only (`applyRequestLimits`, `SourceCode/apps/api/src/bootstrap.ts`).
-- Accepted file types are those of the documents module (PDF, JPEG, PNG, DOCX, up to 25 MB); video and audio wait for C7.
+- Accepted file types are those of the documents module (PDF, JPEG, PNG, DOCX) and the video and audio the app records (`video/mp4`, `video/quicktime`, `audio/mp4`), up to `mobile.settings` `upload-max-bytes` (C7); another type is refused with `UNSUPPORTED_TYPE`, a larger file with `TOO_LARGE`. Uploads from the web keep the documents module's types and 25 MB.
+- An upload in parts (§9) runs in the documents module (`document-multipart.ts`): the object store's multipart upload, its id kept on the document's version 1 until completion joins the parts (`documents.document_version.multipart_upload_id`, migration `0227_document_multipart.sql`).
 
 ### 14.3 Server data (PostgreSQL)
 
@@ -420,7 +433,7 @@ New schema `mobile` (migration `SourceCode/db/migrations/0223_mobile.sql`; Drizz
 | | `posture` (passcode set, rooted, attestation; MOB-SEC-04) | Design |
 | `mobile.sync_command` | unique (`agency_id`, `user_id`, `command_id`); `device_id`, `type`, `payload_hash`, `result`, `record_id`, `captured_at` | Spec, tech Figure 13 |
 | | `response` (the answer returned again for a duplicate) | Design |
-| `mobile.sync_exception` | `user_id`, `device_id`, `command_id`, `command_type`, `case_id`, `reason`, `item_encrypted`, `supervisor_action`, `resolved_at`, `resolved_by` | Spec, tech Figure 13 |
+| `mobile.sync_exception` | `user_id`, `device_id`, `command_id`, `command_type`, `case_id`, `reason` (`access-lost`, or `conflict` for C17), `item_encrypted`, `supervisor_action` (section 14.5), `resolved_at`, `resolved_by` | Spec, tech Figure 13 |
 | | `case_kind` (CPS and service cases are different tables) | Design |
 | `mobile.briefcase_case` | `user_id`, `case_kind`, `case_id`, `action` (added, removed) | Design (MOB-BRF-02, section 3) |
 | `mobile.safety_check` (migration `0224_mobile_safety.sql`) | `user_id`, `device_id`, `case_kind`, `case_id`, `supervisor_id` (alerted), `checked_in_at`, `expected_end_at`, `checked_out_at`, `location_consent`, `overdue_alerted_at` | Design (C14; tech Figure 13 lists the device's own check-in table) |
@@ -440,8 +453,11 @@ Existing tables:
 | `audit.audit_event` | New nullable `device_id`, `command_id`, `captured_at`. The tamper-evidence hash leaves these columns out while they are null, so rows sealed before the migration still verify (`audit-chain.ts`) | Spec, tech Figure 13 |
 | `investigation.contact`, `casework.case_contact`, `documents.document`, `investigation.assessment`, `casework.case_assessment` | None: their ids already are UUIDs; the services now take the device's id. The web's create bodies cannot set it (their schemas drop an `id`) | Code |
 | `esign.signature_envelope`, `esign.signature` | None: a signature from the device updates its existing signature row | Code |
+| `person.person_address` | New nullable `latitude`, `longitude`, `geocoded_address` (the address text the coordinates were found for) and `geocoded_at` (migration `0228_address_coordinates.sql`) | Design (C19, MOB-GEO-02, MOB-GEO-03) |
+| `documents.document_version` | New nullable `multipart_upload_id` (migration `0227_document_multipart.sql`): the object store's upload id while a file arrives in parts | Design (C7, MOB-ATT-06) |
+| `documents.document_annotation` (new; migration `0226_document_annotation.sql`) | `document_id`, `shapes` (section 9), `label`, `comment`; the annotation's id is the device's. Forced row-level security, the row audit, no DELETE grant | Design (C20, MOB-ATT-07) |
 
-Product defaults added with them: the notification types `safety-overdue` and `safety-emergency` (`notify.ts`), and the document category `injury-media` with its index fields (`esign.ts`, `documents.ts`).
+Product defaults added with them: the notification types `safety-overdue`, `safety-emergency`, `sync-conflict` and `hearing-changed`, with the subscription that sends `hearing-changed` to the case's family worker (`notify.ts`), and the document category `injury-media` with its index fields (`esign.ts`, `documents.ts`).
 
 `mobile.settings` and `mobile.conflict-rules` are decision tables in the product defaults (`SourceCode/packages/model/src/defaults/mobile.ts`), not tables: an agency changes them by configuration. Product release `2026.11-increment-289-mobile-field-app` brings them to existing tenants; the increment number is to be confirmed by the CCWIS team.
 
@@ -450,3 +466,17 @@ Product defaults added with them: the notification types `safety-overdue` and `s
 - `GET /mobile/safety`, `GET /mobile/safety/visits/:id` and `GET /mobile/safety/emergencies/:id` (`safety-views.ts`) need only a signed-in user; each visit or emergency is read by its worker and by the supervisor it alerts, and by nobody else (404). Until D22 decides the viewers, this follows the specification's recommendation (TA676: the supervisor sees the worker's location).
 - Every read that returns positions is audited as `mobile.safety-location-viewed`.
 - CCWIS's web screen for it is not built; the alerts link to the case.
+
+### 14.5 The sync exception queue (Code)
+
+- `GET /mobile/admin/exceptions` (`?state=open`, the default, or `resolved`, the newest 200), `GET /mobile/admin/exceptions/:id` and `POST /mobile/admin/exceptions/:id/resolve` (`exception-views.ts`; C12, MOB-SYNC-04) need only a signed-in user. A device administrator (`mobile.device.manage`) sees every item; a supervisor sees the items of the cases they supervise now; anyone else gets an empty list or `404`.
+- Each item carries `reason`, `commandType`, `caseKind`, `caseId`, `recordType`, the worker (`userId`, `workerName`), `deviceId`, `queuedAt`, `readable`, `supervisorAction`, `resolvedAt` and `resolvedByName`.
+- The queued copy is case content: only the case's supervisor gets it (`item`: `type`, `recordId`, `capturedAt`, `payload`, decrypted with `MOBILE_EXCEPTION_KEY`), and each read is audited as `mobile.exception-viewed`. A device administrator sees the facts only.
+- `resolve` takes `{ "action": "reassigned" | "recorded" | "filed" | "reviewed", "note": "…" }`: the supervisor gave the case back to the worker, had the case's new worker record it, or filed it as a document (Spec, tech §7), or an administrator reviewed a conflict (C17). An item is resolved once (`422 INVALID_TRANSITION` after that); the entry is audited as `mobile.exception-resolved` with the note. The device is not told; it keeps the item until its worker deals with it.
+- The CCWIS web app shows the queue under Workload, "Mobile sync exceptions" (`/app/work/sync-exceptions`, for `workflow.workload.read` or `mobile.device.manage`), and the devices under Administration, "Mobile devices" (`/app/admin/mobile-devices`, `mobile.device.manage`): each device's worker, model, app version, status, items waiting and last contact, with Revoke and Wipe after a confirmation (C12; `GET /mobile/admin/devices` names each device's worker in `workerName`).
+
+### 14.6 Body diagrams in the CCWIS web app (Code)
+
+- `GET /mobile/body-diagrams?caseKind=cps|service&caseId=…[&contactId=…]` (`body-diagram-views.ts`; MOB-BODY-12) lists a case's diagrams, newest first, each with its markers (outline id and version, view, position as fractions of the outline, region, types, size, colour, pattern, count, what was seen, the child's statement, the caregiver's explanation, when and by whom, photo ids), `previousId` and `replacedBy` for a correction. It needs the restricted category `injury-media` at "read" (otherwise `403`) and a readable case; who holds the category is D12. Each diagram returned is audited as `mobile.body-diagram-viewed`.
+- The web app draws them read-only in a contact note's Notes dialog, on the CPS and the service case (`apps/web/src/app/shared/body-diagram/`), on the same outline and version each marker was placed on. The outlines are the app's own, written for the web by `MobileApp/scripts/export-web-outlines.ts` (`apps/web/src/app/shared/body-diagram/generated/body-outlines.ts`); the app's test `web-outlines.test.ts` fails while the two differ.
+- MOB-BODY-09: on the CPS case's Maltreatment allegation tab, "Add the injuries from the body diagram" adds the regions and types of the allegation's child's current diagrams to the allegation's Area of Injuries and Injury Characteristics (the same code tables, `injury-area` and `injury-characteristic`); the worker reviews them and saves the allegation as usual. The app never changes an allegation.

@@ -66,13 +66,13 @@ contact, assessment, e-signature and documents services, body diagrams, visit ch
 overdue and emergency alerts, the permission each command needs, the ledger, the exception queue
 and revoked devices.
 
-The app's tests run against a stand-in CCWIS in `test/fake-ccwis/`, so they need no server. It is
+The app's tests run against a stand-in CCWIS in `test/stand-in-ccwis/`, so they need no server. It is
 used by the tests only and is not part of the app:
 
 - The end-to-end tests in `test/e2e/` start it as its own process on a free port with its own data
   file, and talk to it over HTTP: sign-in through OIDC pages with PKCE, the session wired as in
   `src/runtime/app-session.ts`, uploads and downloads through signed URLs, and server restarts. Its
-  test switches (`/__fake`) simulate no network, lost responses, server errors, clock skew, a smaller
+  test switches (`/__stand-in`) simulate no network, lost responses, server errors, clock skew, a smaller
   batch limit, revoked and wiped devices.
 - `journeys.e2e.test.tsx` presses through the real screens (sign-in and PIN, a visit from the Cases tab
   to CCWIS, Needs attention, choosing a version, low-bandwidth mode, search, a person, lock and
@@ -86,7 +86,7 @@ the screens look on a device.
 The device tests in [`maestro/`](maestro/README.md) cover part of that on an Android emulator and an
 iPhone simulator in GitHub Actions: the release build, browser sign-in, the PIN pad, the encrypted
 store across restarts, the emulator camera, the iOS document picker, sync after reconnect, and revoked
-and wiped devices, against the stand-in CCWIS (`test/fake-ccwis/`). They run on a push to `main` and
+and wiped devices, against the stand-in CCWIS (`test/stand-in-ccwis/`). They run on a push to `main` and
 on demand, and keep screenshots and a recording.
 
 The screen tests in `test/screens/` render the real routes. They run on a small phone (320 x 568),
@@ -106,4 +106,4 @@ landscape (1366 x 1024).
 | `src/ui/` | Design tokens (IBM Plex Sans, colours, spacing) and shared components |
 | `plugins/` | Config plugins (iOS backup exclusion) |
 | `maestro/` | Device tests (Maestro flows) and the CI scripts that build and run them |
-| `test/fake-ccwis/` | The stand-in CCWIS for the automated tests and the device tests |
+| `test/stand-in-ccwis/` | The stand-in CCWIS for the automated tests and the device tests |

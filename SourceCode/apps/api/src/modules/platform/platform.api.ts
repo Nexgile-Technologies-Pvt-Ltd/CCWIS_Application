@@ -107,6 +107,32 @@ export interface OrgUnitReader {
 export const ORG_UNITS = Symbol('ORG_UNITS');
 
 /**
+ * C19 (CCWIS Field mobile app, MOB-GEO-02, MOB-GEO-03): where an address is, and a picture of a map
+ * with numbered pins, from the address provider the address lookup already uses (its key stays on
+ * the server). Off unless ADDRESS_GEOCODING is set: the agency decides to send addresses to the
+ * provider. Callers never send a confidential address.
+ */
+export interface AddressGeocoder {
+  readonly enabled: boolean;
+  /** The best match in the US, or null when the provider finds no house or street for it. */
+  geocode(address: GeocodeAddress): Promise<{ latitude: number; longitude: number } | null>;
+  /** A PNG map fitted to the pins (at most 50), each labelled with its text (1 to 3 characters). */
+  staticMap(pins: readonly MapPin[], width: number, height: number): Promise<Buffer>;
+}
+export interface GeocodeAddress {
+  readonly line1: string;
+  readonly city: string;
+  readonly state: string | null;
+  readonly postalCode: string | null;
+}
+export interface MapPin {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly label: string;
+}
+export const ADDRESS_GEOCODER = Symbol('ADDRESS_GEOCODER');
+
+/**
  * A unit's name (the user's team) and the area above it, by name. `county` is the unit at the
  * agency's anchor level (increment 133; the county by default, a circuit or district elsewhere).
  */

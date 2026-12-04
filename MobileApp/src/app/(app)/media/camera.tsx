@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions, useMicrophonePermissions, type CameraCapturedPicture } from 'expo-camera';
-import { useLiveQuery } from '@/runtime/SessionProvider';
+import { useLiveQuery, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
 import { documentCategories, MediaInputError } from '@/features/media/api';
 import { pickFile, savePhoto, saveVideo, type CaptureResult } from '@/features/media/device/capture';
 import { discardFile } from '@/features/media/device/files';
@@ -10,9 +11,10 @@ import { DEFAULT_CATEGORY, MAX_UPLOAD_BYTES, type FieldProblem } from '@/feature
 import { captureTarget, detailsProblems, formatDuration, parseCapture } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, EmptyState, Icon, Screen, Text, colors, radius, space, useLayout } from '@/ui';
+import { Banner, Button, EmptyState, Icon, Screen, Text, colors, elevation, radius, space, useLayout } from '@/ui';
 
-type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number };
+type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number | null };
+const RecordedVideoPreview = lazy(() => import('@/features/media/ui/RecordedVideoPreview'));
 
 /**
  * Takes a photo or video inside the app (MOB-ATT-01). The camera writes to the app's cache only;
@@ -26,12 +28,18 @@ export default function CameraScreen() {
   const router = useRouter();
   const ctx = useMediaContext();
   const layout = useLayout();
+  const { phase } = useSessionState();
+  const focused = useIsFocused();
+  const session = useOptionalAppSession();
   const [camPerm, askCam] = useCameraPermissions();
   const [micPerm, askMic] = useMicrophonePermissions();
 
   const cam = useRef<CameraView>(null);
   const pending = useRef<string | null>(null);
+  const mounted = useRef(false);
   const [ready, setReady] = useState(false);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
+  const [cameraFailed, setCameraFailed] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [recording, setRecording] = useState<{ startedAt: number } | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -46,11 +54,32 @@ export default function CameraScreen() {
   const categories = cats.data ?? [];
   const chosen = category ?? (categories.some((c) => c.key === DEFAULT_CATEGORY) ? DEFAULT_CATEGORY : (categories[0]?.key ?? null));
   const video = p?.mode === 'video';
+  const androidVideo = video && Platform.OS === 'android';
+  const viewfinderActive = !!p && !!camPerm?.granted && focused && phase === 'unlocked' && !taken;
+  const attachCamera = useCallback((instance: CameraView | null) => {
+    cam.current = instance;
+    if (instance) {
+      setReady(false);
+      setCameraFailed(false);
+    }
+  }, []);
+  const setVideoDuration = useCallback((uri: string, durationMs: number) => {
+    setTaken((clip) => (clip?.kind === 'video' && clip.uri === uri && clip.durationMs !== durationMs ? { ...clip, durationMs } : clip));
+  }, []);
+
+  useEffect(() => {
+    if (!viewfinderActive || ready || cameraFailed) return;
+    const timer = setTimeout(() => setCameraFailed(true), 8000);
+    return () => clearTimeout(timer);
+  }, [viewfinderActive, ready, cameraFailed, cameraAttempt, facing]);
 
   // A photo or video not saved is deleted from the cache when the screen closes.
   useEffect(() => {
-    const ref = pending;
-    return () => discardFile(ref.current);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      discardFile(pending.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -73,7 +102,12 @@ export default function CameraScreen() {
   const target = (t: string) => captureTarget(p.target, { category: chosen ?? '', title: t });
 
   const keep = (t: Taken | null) => {
-    pending.current = t ? (t.kind === 'photo' ? t.picture.uri : t.uri) : null;
+    const uri = t ? (t.kind === 'photo' ? t.picture.uri : t.uri) : null;
+    if (!mounted.current) {
+      discardFile(uri);
+      return;
+    }
+    pending.current = uri;
     setTaken(t);
   };
 
@@ -99,9 +133,9 @@ export default function CameraScreen() {
     setElapsed(0);
     setRecording({ startedAt });
     try {
-      // Stops by itself at the upload limit (MOB-ATT-03).
-      const r = await cam.current.recordAsync({ maxFileSize: MAX_UPLOAD_BYTES });
-      if (r?.uri) keep({ kind: 'video', uri: r.uri, durationMs: Date.now() - startedAt });
+      // Stops by itself at the agency's upload limit (MOB-ATT-03; C7 upload-max-bytes).
+      const r = await cam.current.recordAsync({ maxFileSize: session?.settings.uploadMaxBytes ?? MAX_UPLOAD_BYTES });
+      if (r?.uri) keep({ kind: 'video', uri: r.uri, durationMs: null });
     } catch {
       setError('The camera could not record. Try again.');
     } finally {
@@ -187,22 +221,32 @@ export default function CameraScreen() {
 
   // ----- review: title and category, then save or retake ----------------------------------------------
   if (taken) {
-    const maxW = Math.min(layout.width - 2 * layout.gutter, 720);
-    const pic = taken.kind === 'photo' ? taken.picture : null;
+    const frameWidth = layout.width - 2 * layout.gutter;
     return (
       <Screen>
         <Stack.Screen options={{ title: taken.kind === 'photo' ? 'Check the photo' : 'Check the video' }} />
-        {pic ? (
+        {taken.kind === 'photo' ? (
           <Image
-            source={{ uri: pic.uri }}
-            style={{ width: maxW, height: Math.min(maxW * (pic.height / Math.max(1, pic.width)), layout.height * 0.5), alignSelf: 'center' }}
+            source={{ uri: taken.picture.uri }}
+            style={{ width: '100%', height: Math.min(frameWidth * (taken.picture.height / Math.max(1, taken.picture.width)), layout.height * 0.5) }}
             resizeMode="contain"
             accessibilityLabel="The photo you took"
           />
         ) : (
           <View style={styles.videoCard}>
-            <Icon name="video-outline" size={40} color={colors.primary} />
-            <Text>{`Video, ${taken.kind === 'video' ? formatDuration(taken.durationMs) : ''}`}</Text>
+            {requireOptionalNativeModule('ExpoVideo') ? (
+              <View style={[styles.videoFrame, { height: Math.min(320, layout.height * 0.45) }]}>
+                {phase === 'unlocked' && focused && !busy ? (
+                  <Suspense fallback={<Text color={colors.white} center>Loading preview…</Text>}>
+                    <RecordedVideoPreview uri={taken.uri} onDuration={setVideoDuration} />
+                  </Suspense>
+                ) : null}
+              </View>
+            ) : null}
+            <View style={styles.videoDetails}>
+              <Icon name="video-outline" color={colors.primary} />
+              <Text variant="label">{taken.durationMs === null ? 'Video' : `Video · ${formatDuration(taken.durationMs)}`}</Text>
+            </View>
           </View>
         )}
         {error ? <Banner tone="error">{error}</Banner> : null}
@@ -249,46 +293,93 @@ export default function CameraScreen() {
           <Banner tone="error">{error}</Banner>
         </View>
       ) : null}
-      <CameraView
-        ref={cam}
-        style={styles.fill}
-        facing={facing}
-        mode={video ? 'video' : 'picture'}
-        mute={!!micOff}
-        videoQuality="720p"
-        onCameraReady={() => setReady(true)}
-        onMountError={() => setError('The camera could not start. Close this screen and try again.')}
-        accessibilityLabel="Camera viewfinder"
-      />
+      <View style={styles.fill}>
+        {viewfinderActive ? (
+          <CameraView
+            key={cameraAttempt}
+            ref={attachCamera}
+            style={styles.fill}
+            facing={facing}
+            mode={video ? 'video' : 'picture'}
+            mute={!!micOff}
+            videoQuality="720p"
+            // Match the preview to the recording and avoid the stream configuration the rear camera rejects.
+            ratio={androidVideo ? '16:9' : undefined}
+            pictureSize={androidVideo ? '1280x720' : undefined}
+            videoStabilizationMode={androidVideo ? 'off' : undefined}
+            onCameraReady={() => {
+              setReady(true);
+              setCameraFailed(false);
+            }}
+            onMountError={() => {
+              setReady(false);
+              setCameraFailed(true);
+            }}
+            accessibilityLabel="Camera viewfinder"
+          />
+        ) : null}
+        {viewfinderActive && !ready ? (
+          <View style={[StyleSheet.absoluteFill, styles.cameraStatus]} pointerEvents={cameraFailed ? 'box-none' : 'none'}>
+            {cameraFailed ? (
+              <View style={styles.cameraError} accessibilityLiveRegion="polite">
+                <View style={styles.cameraErrorIcon}>
+                  <Icon name="alert-outline" color={colors.warningDark} size={18} />
+                </View>
+                <Text variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.flex}>
+                  Camera couldn’t start
+                </Text>
+                <Button
+                  kind="secondary"
+                  label="Try again"
+                  style={styles.retry}
+                  onPress={() => {
+                    setCameraFailed(false);
+                    setCameraAttempt((attempt) => attempt + 1);
+                  }}
+                />
+              </View>
+            ) : (
+              <View style={styles.starting} accessibilityLiveRegion="polite">
+                <ActivityIndicator color={colors.white} />
+                <Text color={colors.white}>Starting camera…</Text>
+              </View>
+            )}
+          </View>
+        ) : null}
+        {recording ? (
+          <View pointerEvents="none" style={styles.recording}>
+            <View style={styles.recordDot} />
+            <Text color={colors.white} weight="700" style={styles.timer}>{formatDuration(elapsed)}</Text>
+          </View>
+        ) : null}
+      </View>
       <View style={styles.controls}>
         <Pressable
-          onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
+          onPress={() => {
+            setReady(false);
+            setCameraFailed(false);
+            setFacing((f) => (f === 'back' ? 'front' : 'back'));
+          }}
           disabled={!!recording}
           accessibilityRole="button"
           accessibilityLabel={facing === 'back' ? 'Use the front camera' : 'Use the back camera'}
-          style={styles.side}
+          style={[styles.side, recording && styles.dim]}
         >
           <Icon name="camera-flip-outline" size={28} color={colors.white} />
         </Pressable>
         <Pressable
           onPress={() => void (video ? record() : shoot())}
-          disabled={!ready}
+          disabled={!viewfinderActive || !ready}
           accessibilityRole="button"
           accessibilityLabel={video ? (recording ? 'Stop recording' : 'Start recording') : 'Take photo'}
-          accessibilityState={{ disabled: !ready }}
+          accessibilityState={{ disabled: !viewfinderActive || !ready }}
           style={({ pressed }) => [styles.shutter, pressed ? styles.shutterPressed : null, !ready ? styles.dim : null]}
         >
           <View style={[styles.shutterInner, video ? styles.recordInner : null, recording ? styles.stopInner : null]} />
         </Pressable>
-        <View style={styles.side} accessibilityLiveRegion="polite">
-          {recording ? (
-            <Text color={colors.white} weight="700">
-              {formatDuration(elapsed)}
-            </Text>
-          ) : null}
-        </View>
+        <View style={styles.side} />
       </View>
-      {video && !recording ? (
+      {video ? (
         <Text color={colors.white} center style={styles.hint}>
           {micOff ? 'Recording without sound. Recording stops at 25 MB.' : 'Recording stops at 25 MB.'}
         </Text>
@@ -319,5 +410,39 @@ const styles = StyleSheet.create({
   recordInner: { backgroundColor: '#d83933' },
   stopInner: { width: 30, height: 30, borderRadius: 4 },
   hint: { paddingBottom: space.lg, backgroundColor: '#000' },
-  videoCard: { alignItems: 'center', gap: space.sm, padding: space.xl, backgroundColor: colors.surface, borderRadius: radius.lg },
+  cameraStatus: { alignItems: 'center', justifyContent: 'center', padding: space.lg },
+  cameraError: {
+    width: '100%',
+    maxWidth: 440,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    padding: space.sm,
+    paddingStart: space.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    backgroundColor: colors.surface,
+    ...elevation.raised,
+  },
+  cameraErrorIcon: { width: 30, height: 30, borderRadius: radius.md, backgroundColor: colors.warningLight, alignItems: 'center', justifyContent: 'center' },
+  retry: { paddingHorizontal: space.sm },
+  starting: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  recording: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    paddingVertical: space.xs,
+    paddingHorizontal: space.md,
+    borderRadius: radius.lg,
+  },
+  recordDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff6058' },
+  timer: { fontVariant: ['tabular-nums'] },
+  videoCard: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  videoFrame: { backgroundColor: '#000' },
+  videoDetails: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md },
 });

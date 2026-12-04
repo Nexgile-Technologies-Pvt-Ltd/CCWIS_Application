@@ -8,7 +8,7 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: mark
 - runFlow:
@@ -65,7 +65,7 @@ tags:
           id: "field-Title"
       - inputText: "Bedroom"
       - runFlow: ../subflows/hide-keyboard.yaml
-      # The file's category list sits between the title and the button.
+      # Below the category list on a phone: scrolled into view first.
       - runFlow:
           file: ../subflows/scroll-to.yaml
           env:
@@ -88,7 +88,7 @@ tags:
 - runFlow: ../subflows/sync-until-sent.yaml
 - takeScreenshot: 04-sent
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-audit
       COMMAND: file.complete

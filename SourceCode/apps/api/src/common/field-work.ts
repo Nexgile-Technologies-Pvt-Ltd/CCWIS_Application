@@ -29,6 +29,82 @@ export interface FieldPerson {
     readonly county: string | null;
   } | null;
   readonly alerts?: readonly FieldWarning[];
+  /** MOB-BRF-03, MOB-SUM-02: the person card's current address (one line) and phones. */
+  readonly addresses?: readonly FieldAddress[];
+  readonly phones?: readonly { readonly number: string; readonly kind: string | null }[];
+  /** A person photo, only for a user the person-photo category allows (the person card's rule). */
+  readonly photoDocumentId?: string | null;
+}
+
+export interface FieldAddress {
+  /** The address on one line, as the person card shows it. */
+  readonly line: string;
+  readonly city: string | null;
+  readonly state: string | null;
+  readonly postalCode: string | null;
+  readonly confidential: boolean;
+  readonly current: boolean;
+  /** C19 (MOB-GEO-02, MOB-GEO-03): where the address is, when known; never for a confidential one. */
+  readonly latitude?: number | null;
+  readonly longitude?: number | null;
+}
+
+/** The person card facts the phone shows (the person module's PersonCardFacts, by shape). */
+export interface FieldCard {
+  readonly personId: string;
+  readonly photoDocumentId: string | null;
+  readonly phones: readonly { readonly type: string | null; readonly value: string }[];
+  readonly address: string | null;
+  readonly addressConfidential: boolean;
+}
+
+/**
+ * A person's contact details for the phone, from the case's person card (MOB-BRF-03, MOB-SUM-02):
+ * the current address, already left out when it is confidential and the user may not see it, the
+ * phones and the photo the person-photo category allows.
+ */
+export function fieldContactDetails(
+  card: FieldCard | undefined,
+  at?: { readonly latitude: number; readonly longitude: number },
+): Pick<FieldPerson, 'addresses' | 'phones' | 'photoDocumentId'> {
+  if (!card) return { addresses: [], phones: [], photoDocumentId: null };
+  return {
+    addresses: card.address
+      ? [
+          {
+            line: card.address,
+            city: null,
+            state: null,
+            postalCode: null,
+            confidential: card.addressConfidential,
+            current: true,
+            latitude: card.addressConfidential ? null : (at?.latitude ?? null),
+            longitude: card.addressConfidential ? null : (at?.longitude ?? null),
+          },
+        ]
+      : [],
+    phones: card.phones.map((p) => ({ number: p.value, kind: p.type })),
+    photoDocumentId: card.photoDocumentId,
+  };
+}
+
+/** MOB-SUM-04: the health records a person's alerts show on the phone (health-record-type keys). */
+export const HEALTH_ALERT_TYPES = ['allergy', 'medication', 'condition'] as const;
+/** The kind of a health alert; the briefcase audits each case that carries one (person.sensitive-viewed). */
+export const HEALTH_ALERT_KIND = 'health';
+
+/** A person's current health records as alerts: the record type's label and its description. */
+export function healthAlerts(
+  personId: string,
+  records: readonly { readonly type: string; readonly description: string }[] | undefined,
+  labels: Readonly<Record<string, string>>,
+): FieldWarning[] {
+  return (records ?? []).map((r) => ({
+    kind: HEALTH_ALERT_KIND,
+    label: labels[r.type] ?? r.type,
+    detail: r.description,
+    personId,
+  }));
 }
 
 export interface FieldWarning {

@@ -122,9 +122,12 @@ export default function CaseDocumentsScreen() {
   };
 
   const open = (href: string) => router.push(href as Href);
+  const scrollKey = data && (showRemote || offline || remote.error)
+    ? `documents:${kind}:${caseId}:${showRemote ? 'online' : 'kept'}`
+    : undefined;
 
   return (
-    <Screen refreshing={remote.loading} onRefresh={offline ? undefined : () => void load()}>
+    <Screen scrollKey={scrollKey} refreshing={remote.loading} onRefresh={offline ? undefined : () => void load()}>
       <Stack.Screen options={{ title: 'Documents' }} />
       <Text muted>Keep the documents you need for visits. They stay encrypted inside this app and leave the device with the case.</Text>
       {offline ? <Banner tone="warning">Offline: showing the documents kept on this device.</Banner> : null}

@@ -46,6 +46,7 @@ export class CaseContactsComponent {
     const c = this.case();
     return {
       basePath: `investigation/cases/${c.id}`,
+      caseRef: { kind: 'cps', id: c.id },
       documentSubject: 'investigation.contact',
       source: 'cps',
       people: c.participants.map((p) => ({

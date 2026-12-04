@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Stack, useRouter, type Href } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ContactState } from '@/core/db/repos/contacts';
 import { caseActions } from '@/features/registry';
@@ -9,7 +9,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { recordViewed } from '@/services/audit';
 import { caseEntityType, refreshFromCcwis, removeCase } from '@/services/briefcase';
 import { caseSummary, roleLabel } from '@/services/summary';
-import { Badge, Banner, Button, Card, colors, EmptyState, Icon, KeyValue, ListGroup, ListRow, Screen, Section, space, Text, type Tone } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, FormSection, Icon, KeyValue, ListGroup, ListRow, NavigationHeader, Screen, Section, space, Text, type IconName, type Tone } from '@/ui';
 import { agoText, birthAndAge, caseTypeLabel, dateText, dateTimeText, personName, plural } from '../format';
 import { DueLine } from '../shell/parts';
 import { useReadAloud } from '@/features/visits/hooks';
@@ -33,6 +33,7 @@ const NOTE_STATE: Record<ContactState, { label: string; tone: Tone }> = {
 export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string; embedded?: boolean }) {
   const s = useAppSession();
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const status = useSyncStatus();
   const [refreshing, setRefreshing] = useState(false);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -72,10 +73,34 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 
   const go = (href: string) => router.push(href as Href);
   const data = q.data;
-  if (q.loading) return <Screen>{null}</Screen>;
+  const refreshAction = (
+    <Button
+      kind="quiet"
+      icon="refresh"
+      iconOnly
+      label="Refresh from CCWIS"
+      busy={refreshing}
+      onPress={() => void refresh()}
+    />
+  );
+  const header = embedded ? null : (
+    <Stack.Screen
+      options={{
+        header: ({ back, navigation, options, route }) => (
+          <NavigationHeader
+            title={options.title ?? route.name}
+            onBack={back ? navigation.goBack : undefined}
+            right={data ? refreshAction : undefined}
+          />
+        ),
+      }}
+    />
+  );
+  if (q.loading) return <Screen>{header}</Screen>;
   if (!data) {
     return (
       <Screen>
+        {header}
         <EmptyState icon="briefcase-remove-outline" title="This case is not on this device">
           It may have been removed after CCWIS reassigned, closed, sealed or restricted it.
         </EmptyState>
@@ -88,6 +113,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
   const tz = s.ctx.timeZone;
   const actions = caseActions(stored);
   const personAlerts = c.people.flatMap((p) => (p.alerts ?? []).map((a) => ({ ...a, who: personName(p) })));
+  const visitsThisMonth = (c.visits ?? []).filter((v) => v.visitedThisMonth);
   const removalText: Record<string, string> = {
     reassigned: 'CCWIS reassigned this case.',
     closed: 'CCWIS closed this case.',
@@ -105,7 +131,8 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
   };
 
   return (
-    <Screen refreshing={refreshing} onRefresh={() => void refresh()}>
+    <Screen scrollKey={`case:${embedded ? 'briefcase' : 'screen'}:${kind}:${id}`} refreshing={refreshing} onRefresh={() => void refresh()}>
+      {header}
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
       {stored.removalPending ? (
         <Banner tone="warning" title="Leaving this device">
@@ -113,61 +140,25 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
         </Banner>
       ) : null}
 
-      <Card>
-        <Text variant="heading">{c.caseLabel}</Text>
+      <Card accent={colors.primary}>
+        <View style={styles.caseHeading}>
+          <Text variant="title" accessibilityRole="header" style={styles.flex}>{c.caseLabel}</Text>
+          {embedded ? refreshAction : null}
+        </View>
         <Text muted>{`${c.caseNumber} · ${caseTypeLabel(kind)}`}</Text>
         <View style={styles.badges}>
           <Badge label={c.statusLabel} tone="info" />
           {c.pathway ? <Badge label={`Pathway: ${c.pathway}`} /> : null}
           {data.unsent ? <Badge label={`${data.unsent} unsent`} tone="info" /> : null}
         </View>
-        <KeyValue label="Worker" value={c.worker?.name ?? 'Unassigned'} />
-        <KeyValue
-          label="Supervisor"
-          value={c.supervisor ? `${c.supervisor.name}${c.supervisor.phone ? ` · ${c.supervisor.phone}${c.supervisor.phoneExtension ? ` ext. ${c.supervisor.phoneExtension}` : ''}` : ''}` : 'None'}
-        />
-        <KeyValue label={kind === 'cps' ? 'Opened' : 'Case start'} value={dateText(c.startedAt, tz)} />
-        {c.reportReceivedAt ? <KeyValue label="Report received" value={dateTimeText(c.reportReceivedAt, tz)} /> : null}
-        {c.nextDue ? <KeyValue label={c.nextDue.label} value={dateTimeText(c.nextDue.dueAt, tz)} /> : null}
-        <View style={styles.fresh} accessible accessibilityLiveRegion="polite">
-          <Icon name={checkedAt ? 'cloud-check-outline' : 'cellphone-check'} size={18} color={colors.textMuted} />
-          <Text variant="small" muted style={styles.flex}>
-            {checkedAt
-              ? `Current CCWIS data, checked ${dateTimeText(new Date(checkedAt).toISOString(), tz)}. Offline copy until ${dateText(stored.expiresAt, tz)}.`
-              : `Copy on this device from ${agoText(stored.refreshedAt, now)} (${dateTimeText(stored.refreshedAt, tz)}). Offline copy until ${dateText(stored.expiresAt, tz)}.`}
-          </Text>
-        </View>
-        <Button kind="quiet" icon="refresh" label={refreshing ? 'Refreshing…' : 'Refresh from CCWIS'} busy={refreshing} onPress={() => void refresh()} />
       </Card>
-
-      {actions.length > 0 ? (
-        <View style={styles.actions}>
-          {actions.map((a) => (
-            <Button key={a.key} label={a.label} icon={a.icon as never} kind={a.order !== undefined && a.order < 10 ? 'primary' : 'secondary'} onPress={() => go(a.href)} />
-          ))}
-        </View>
-      ) : null}
-
-      <Section title="Due">
-        <Card>
-          {data.due.length === 0 ? <Text muted>Nothing is due on this case.</Text> : data.due.map((d) => <DueLine key={d.key} item={d} now={now} timeZone={tz} />)}
-          {(c.visits ?? []).filter((v) => v.visitedThisMonth).map((v) => {
-            const p = c.people.find((x) => x.personId === v.personId);
-            return (
-              <Text key={v.personId} variant="small" muted>
-                {`${p ? personName(p) : 'Child'}: visited this month${v.inResidenceThisMonth ? ' (in residence)' : ''}`}
-              </Text>
-            );
-          })}
-        </Card>
-      </Section>
 
       {c.warnings.length + personAlerts.length > 0 ? (
         <Section title="Warnings and alerts">
           <Card accent={colors.warning}>
             {c.warnings.map((w, i) => (
               <View key={`w${i}`} style={styles.alert}>
-                <Icon name="alert-outline" color={colors.ink} />
+                <Icon name="alert-outline" color={colors.warningDark} />
                 <View style={styles.flex}>
                   <Text variant="label">{w.label}</Text>
                   {w.detail ? <Text variant="small">{w.detail}</Text> : null}
@@ -176,7 +167,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
             ))}
             {personAlerts.map((a, i) => (
               <View key={`p${i}`} style={styles.alert}>
-                <Icon name="medical-bag" color={colors.ink} />
+                <Icon name="medical-bag" color={colors.warningDark} />
                 <View style={styles.flex}>
                   <Text variant="label">{`${a.who}: ${a.label}`}</Text>
                   {a.detail ? <Text variant="small">{a.detail}</Text> : null}
@@ -187,25 +178,88 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
         </Section>
       ) : null}
 
+      {actions.length > 0 ? (
+        <Section title="Case actions">
+          <View style={styles.actions}>
+            {actions.map((a) => {
+              const primary = a.key === 'visits.record' || (a.order !== undefined && a.order < 10);
+              return (
+                <Button
+                  key={a.key}
+                  label={a.label}
+                  icon={a.icon as IconName}
+                  kind={primary ? 'primary' : 'secondary'}
+                  style={primary ? styles.primaryAction : [styles.action, { flexBasis: 168 * fontScale }]}
+                  onPress={() => go(a.href)}
+                />
+              );
+            })}
+          </View>
+        </Section>
+      ) : null}
+
+      <Section title="Due">
+        {data.due.length === 0 ? (
+          <EmptyState icon="calendar-check-outline" title="Nothing is due on this case" compact />
+        ) : (
+          <Card>{data.due.map((d) => <DueLine key={d.key} item={d} now={now} timeZone={tz} />)}</Card>
+        )}
+        {visitsThisMonth.length > 0 ? (
+          <Card>
+            {visitsThisMonth.map((v) => {
+              const p = c.people.find((x) => x.personId === v.personId);
+              return (
+                <Text key={v.personId} variant="small" muted>
+                  {`${p ? personName(p) : 'Child'}: visited this month${v.inResidenceThisMonth ? ' (in residence)' : ''}`}
+                </Text>
+              );
+            })}
+          </Card>
+        ) : null}
+      </Section>
+
+      <FormSection title="Case details" compact>
+        <KeyValue label="Worker" value={c.worker?.name ?? 'Unassigned'} />
+        <KeyValue
+          label="Supervisor"
+          // Keep the phone number and extension together when the name wraps.
+          value={c.supervisor ? `${c.supervisor.name}${c.supervisor.phone ? ` · ${c.supervisor.phone.replace(/ /g, '\u00A0')}${c.supervisor.phoneExtension ? `\u00A0ext.\u00A0${c.supervisor.phoneExtension}` : ''}` : ''}` : 'None'}
+        />
+        <KeyValue label={kind === 'cps' ? 'Opened' : 'Case start'} value={dateText(c.startedAt, tz)} />
+        {c.reportReceivedAt ? <KeyValue label="Report received" value={dateTimeText(c.reportReceivedAt, tz)} /> : null}
+        <View style={styles.fresh} accessible accessibilityLiveRegion="polite">
+          <Icon name={checkedAt ? 'cloud-check-outline' : 'cellphone-check'} size={18} color={colors.textMuted} />
+          <Text variant="small" muted style={styles.flex}>
+            {checkedAt
+              ? `Current CCWIS data, checked ${dateTimeText(new Date(checkedAt).toISOString(), tz)}. Offline copy until ${dateText(stored.expiresAt, tz)}.`
+              : `Copy on this device from ${agoText(stored.refreshedAt, now)} (${dateTimeText(stored.refreshedAt, tz)}). Offline copy until ${dateText(stored.expiresAt, tz)}.`}
+          </Text>
+        </View>
+      </FormSection>
+
       <Section title={`People (${c.people.length})`}>
-        <ListGroup>
-          {c.people.map((p, i) => (
-            <ListRow
-              key={p.personId}
-              icon={p.photoDocumentId ? 'account-box' : 'account'}
-              title={personName(p)}
-              detail={[
-                p.roles.map((r) => roleLabel(labels, kind, r)).join(', '),
-                birthAndAge(p.person?.birthDate, now, tz),
-                p.addresses?.some((a) => a.confidential) ? 'Confidential address' : null,
-                p.alerts?.length ? plural(p.alerts.length, 'alert') : null,
-              ]}
-              trailing={p.photoDocumentId ? <PersonAvatar personId={p.personId} photoDocumentId={p.photoDocumentId} name={personName(p)} size={40} /> : null}
-              onPress={() => go(routes.person(p.personId, { kind, caseId: id }))}
-              last={i === c.people.length - 1}
-            />
-          ))}
-        </ListGroup>
+        {c.people.length === 0 ? (
+          <EmptyState icon="account-multiple-outline" title="No people on this case on this device" compact />
+        ) : (
+          <ListGroup>
+            {c.people.map((p, i) => (
+              <ListRow
+                key={p.personId}
+                icon={p.photoDocumentId ? 'account-box' : 'account'}
+                title={personName(p)}
+                detail={[
+                  p.roles.map((r) => roleLabel(labels, kind, r)).join(', '),
+                  birthAndAge(p.person?.birthDate, now, tz),
+                  p.addresses?.some((a) => a.confidential) ? 'Confidential address' : null,
+                  p.alerts?.length ? plural(p.alerts.length, 'alert') : null,
+                ]}
+                trailing={p.photoDocumentId ? <PersonAvatar personId={p.personId} photoDocumentId={p.photoDocumentId} name={personName(p)} size={40} /> : null}
+                onPress={() => go(routes.person(p.personId, { kind, caseId: id }))}
+                last={i === c.people.length - 1}
+              />
+            ))}
+          </ListGroup>
+        )}
       </Section>
 
       {kind === 'cps' && c.intakeSummary ? (
@@ -252,9 +306,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 
       <Section title={`Contact notes (${data.notes.length})`}>
         {data.notes.length === 0 ? (
-          <Card>
-            <Text muted>No contact notes on this device.</Text>
-          </Card>
+          <EmptyState icon="note-text-outline" title="No contact notes on this device" compact />
         ) : (
           <ListGroup>
             {data.notes.map((n, i) => {
@@ -324,10 +376,13 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
 }
 
 const styles = StyleSheet.create({
+  caseHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginVertical: space.xs },
   fresh: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  primaryAction: { width: '100%' },
+  action: { flexGrow: 1, minHeight: 52 },
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
 });

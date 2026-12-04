@@ -3,32 +3,33 @@ import { colors, MIN_TOUCH, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'quiet';
+export type ButtonKind = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'quiet';
 
-export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> {
+export type ButtonProps = Omit<PressableProps, 'style' | 'children'> & {
   label: string;
   kind?: ButtonKind;
-  icon?: IconName;
   busy?: boolean;
   block?: boolean;
   style?: StyleProp<ViewStyle>;
   hint?: string;
-}
+} & ({ iconOnly: true; icon: IconName } | { iconOnly?: false; icon?: IconName });
 
 /**
  * Primary: navy fill. Secondary: white with a slate outline (3.77:1) and navy text. Danger: red
- * fill. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
+ * fill or outline. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
  */
 const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> = {
   primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark, pressedBorder: colors.primaryDark },
   secondary: { bg: colors.surface, fg: colors.primary, border: colors.border, pressed: colors.primaryLight, pressedBorder: colors.primary },
   danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: colors.errorDark, pressedBorder: colors.errorDark },
+  'danger-outline': { bg: colors.surface, fg: colors.error, border: colors.error, pressed: colors.errorLight, pressedBorder: colors.errorDark },
   quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
 };
 
-export function Button({ label, kind = 'primary', icon, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
+export function Button({ label, kind = 'primary', icon, iconOnly, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
   const p = palette[kind];
   const off = disabled || busy;
+  const leading = busy ? <ActivityIndicator size="small" color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={iconOnly ? 24 : 20} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,16 +42,19 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
         styles.base,
         { backgroundColor: pressed ? p.pressed : p.bg, borderColor: pressed ? p.pressedBorder : p.border, opacity: off ? 0.55 : 1 },
         block ? styles.block : null,
+        iconOnly ? styles.iconOnly : null,
         style,
       ]}
       {...rest}
     >
-      <View style={styles.row}>
-        {busy ? <ActivityIndicator color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={20} /> : null}
-        <Text variant="label" color={p.fg} numberOfLines={2} center style={styles.label}>
-          {label}
-        </Text>
-      </View>
+      {iconOnly ? leading : (
+        <View style={styles.row}>
+          {leading ? <View style={styles.leading}>{leading}</View> : null}
+          <Text variant="label" color={p.fg} center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.label}>
+            {label}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -58,14 +62,17 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
 const styles = StyleSheet.create({
   base: {
     minHeight: MIN_TOUCH,
-    paddingHorizontal: space.lg,
+    maxWidth: '100%',
+    paddingHorizontal: space.md,
     paddingVertical: space.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   block: { alignSelf: 'stretch' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  label: { letterSpacing: 0.1, flexShrink: 1 },
+  iconOnly: { minWidth: MIN_TOUCH, paddingHorizontal: 0 },
+  row: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  label: { flexShrink: 1 },
 });

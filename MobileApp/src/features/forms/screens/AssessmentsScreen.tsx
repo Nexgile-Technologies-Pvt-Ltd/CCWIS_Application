@@ -38,7 +38,7 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
         icon={a.status === 'attention' ? 'alert-circle-outline' : 'clipboard-text-outline'}
         title={a.label}
         detail={[`Updated ${dateText(a.updatedAt, data.tz)}`, a.result ? `Result: ${a.result}` : null, a.status === 'returned' && a.decisionNote ? `Supervisor: ${a.decisionNote}` : null]}
-        trailing={<Badge label={badge.label} tone={badge.tone} />}
+        footer={<Badge label={badge.label} tone={badge.tone} />}
         accessibilityLabel={`${a.label}, ${badge.label}`}
         onPress={() => router.push(routes.assessment(kind, caseId, a.id) as Href)}
         last={i === all.length - 1}
@@ -47,7 +47,7 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
   };
 
   return (
-    <Screen>
+    <Screen scrollKey={`assessments:${kind}:${caseId}`}>
       <Text variant="title">Assessments</Text>
       <Text muted>{`${data.c.caseNumber} · ${data.c.caseLabel}`}</Text>
       <Button
@@ -58,10 +58,10 @@ export function AssessmentsScreen({ kind, caseId }: { kind: CaseKind; caseId: st
         onPress={() => router.push(routes.startAssessment(kind, caseId) as Href)}
       />
       <Section title={`In progress (${open.length})`}>
-        {open.length ? <ListGroup>{open.map(row)}</ListGroup> : <Text muted>No assessment is in progress.</Text>}
+        {open.length ? <ListGroup>{open.map(row)}</ListGroup> : <EmptyState icon="clipboard-text-outline" title="No assessment is in progress" compact />}
       </Section>
       <Section title={`Sent and decided (${done.length})`}>
-        {done.length ? <ListGroup>{done.map(row)}</ListGroup> : <Text muted>None yet.</Text>}
+        {done.length ? <ListGroup>{done.map(row)}</ListGroup> : <EmptyState icon="clipboard-check-outline" title="No sent or decided assessments" compact />}
       </Section>
     </Screen>
   );

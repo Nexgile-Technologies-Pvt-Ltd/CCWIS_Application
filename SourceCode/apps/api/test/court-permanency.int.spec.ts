@@ -77,7 +77,8 @@ describe.skipIf(!url)('Court-driven permanency', () => {
         intake: ROLE_GRANTS['intake']!,
         casesup: ROLE_GRANTS['casesup']!,
         caseworker: ROLE_GRANTS['caseworker']!,
-        director: ROLE_GRANTS['director']!,
+        // The director supervises the service case here; C15's test has them record a hearing change.
+        director: [...ROLE_GRANTS['director']!, ['court.record.use', 'use']],
         admin: ADMIN_GRANTS,
       },
       {
@@ -234,6 +235,44 @@ describe.skipIf(!url)('Court-driven permanency', () => {
     });
     await continueOne();
     expect(await count()).toBe(3);
+  });
+
+  it('C15: a hearing the supervisor cancels tells the family worker; their own change does not', async () => {
+    const changed = async () =>
+      (
+        await api()
+          .get('/api/v1/notifications?state=all')
+          .set(await cw())
+          .expect(200)
+      ).body.items.filter((n: { type: string }) => n.type === 'hearing-changed');
+    const cancel = async (who: string) =>
+      api()
+        .post(`/api/v1/court/hearings/${await hearing('review', 4)}/outcome`)
+        .set(await as(who))
+        .send({ status: 'cancelled', note: 'SYN: the court cancelled the review.' })
+        .expect((r) => expect(r.status, JSON.stringify(r.body)).toBe(201));
+    // The case's own supervisor (only they or the family worker record court information).
+    const supervisorId = (
+      await api()
+        .get(`/api/v1/casework/cases/${s['case']}`)
+        .set(await cw())
+        .expect(200)
+    ).body.supervisor.id as string;
+    const supervisor = Object.keys(t.users).find((u) => t.users[u]!.id === supervisorId)!;
+    const before = (await changed()).length;
+    await cancel('caseworker');
+    expect(await changed()).toHaveLength(before);
+    await cancel(supervisor);
+    const after = await changed();
+    expect(after).toHaveLength(before + 1);
+    expect(after[0]).toMatchObject({
+      priority: 'high',
+      recordId: s['case'],
+      subject: expect.stringMatching(/^Hearing changed: /),
+      body: expect.stringMatching(
+        /^The Review hearing on .+ was cancelled\. Open the case for the details\.$/,
+      ),
+    });
   });
 
   it('Q12-2 and Q12-1: the review is a configured form; a court order with another goal prompts a new plan', async () => {

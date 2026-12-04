@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { reportActivity } from '@/runtime/activity';
 import { Button, colors, space, Text } from '@/ui';
 import { DICTATION_MESSAGES, type Dictation, type DictationState } from '../speech/dictation';
@@ -15,6 +15,8 @@ export function DictationButton({
   label,
   onHeard,
   disabled,
+  block = false,
+  style,
 }: {
   dictation: Dictation;
   state: DictationState;
@@ -22,13 +24,16 @@ export function DictationButton({
   label: string;
   onHeard: (text: string) => void;
   disabled?: boolean;
+  block?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const listening = state.status !== 'idle' && state.field === field;
   const mine = state.field === field || state.field === null;
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <Button
         kind={listening ? 'danger' : 'secondary'}
+        block={block}
         icon={listening ? 'microphone-off' : 'microphone'}
         label={listening ? 'Stop' : 'Dictate'}
         accessibilityLabel={listening ? `Stop dictation into ${label}` : `Dictate into ${label}`}
@@ -54,10 +59,10 @@ export function DictationButton({
         </Text>
       ) : null}
       {mine && state.offerDownload && Platform.OS === 'android' ? (
-        <Button kind="quiet" icon="download" label={DICTATION_MESSAGES.downloadOffer} onPress={() => void dictation.downloadOffline()} />
+        <Button kind="quiet" icon="download" label={DICTATION_MESSAGES.downloadOffer} block={block} onPress={() => void dictation.downloadOffline()} />
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ wrap: { gap: space.xs, alignItems: 'flex-start' } });
+const styles = StyleSheet.create({ wrap: { maxWidth: '100%', gap: space.xs, alignItems: 'flex-start' } });

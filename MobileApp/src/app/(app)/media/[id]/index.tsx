@@ -10,7 +10,7 @@ import { actionError, annotationStatus, formatDuration, formatSize, kindIcon, ki
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { DetailsForm, MarksLayer, StatusBadge, categoryText } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, EmptyState, Icon, KeyValue, MAX_READABLE_WIDTH, Screen, Section, Text, colors, space, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, Icon, KeyValue, Screen, Section, Text, colors, space, useLayout } from '@/ui';
 
 /**
  * One file (MOB-ATT-01..08): the photo with its marks, its details and where it is on its way to
@@ -58,7 +58,7 @@ export default function AttachmentScreen() {
   const categories = q.data?.categories ?? [];
   const editable = a.state === 'captured' || (a.state === 'attention' && !a.documentId);
   const tz = ctx.timeZone;
-  const frameW = Math.min(layout.width - 2 * layout.gutter, MAX_READABLE_WIDTH);
+  const frameW = layout.width - 2 * layout.gutter;
   const box = fitBox({ width: mf?.width ?? null, height: mf?.height ?? null }, { width: frameW, height: layout.height * 0.6 });
   const ann = view.annotation;
   const annState = annotationStatus(mf);
@@ -96,7 +96,7 @@ export default function AttachmentScreen() {
     });
 
   return (
-    <Screen>
+    <Screen scrollKey={`attachment:${id}`}>
       <Stack.Screen options={{ title: kindLabel(a.kind) }} />
 
       {isImage ? (
@@ -113,9 +113,14 @@ export default function AttachmentScreen() {
       ) : preview.uri ? (
         <Image
           source={{ uri: preview.uri }}
-          style={[styles.preview, { width: Math.min(frameW, 320), height: Math.min(frameW, 320) * 1.3 }]}
+          style={[
+            styles.preview,
+            a.kind === 'video'
+              ? { width: frameW, height: Math.min(frameW * 0.75, layout.height * 0.5) }
+              : { width: Math.min(frameW, 320), height: Math.min(frameW, 320) * 1.3 },
+          ]}
           resizeMode="contain"
-          accessibilityLabel={`First page of ${a.title}`}
+          accessibilityLabel={a.kind === 'video' ? `Video preview: ${a.title}` : `First page of ${a.title}`}
         />
       ) : (
         <Card>
@@ -215,13 +220,16 @@ export default function AttachmentScreen() {
       {editable ? (
         <Section>
           {confirmDiscard ? (
-            <Banner tone="warning" title="Discard this file?">
-              <Text variant="small">It is deleted from this device. CCWIS never received it.</Text>
-              <View style={styles.actions}>
-                <Button kind="danger" label="Discard" icon="delete-outline" busy={busy} onPress={() => void discard()} />
-                <Button kind="quiet" label="Keep it" onPress={() => setConfirmDiscard(false)} disabled={busy} />
-              </View>
-            </Banner>
+            <ConfirmationCard
+              title="Discard this file?"
+              description="It is deleted from this device. CCWIS never received it."
+              cancelLabel="Keep it"
+              confirmLabel="Discard"
+              busy={busy}
+              cancelDisabled={busy}
+              onCancel={() => setConfirmDiscard(false)}
+              onConfirm={() => void discard()}
+            />
           ) : (
             <Button kind="quiet" icon="delete-outline" label="Discard this file" onPress={() => setConfirmDiscard(true)} />
           )}

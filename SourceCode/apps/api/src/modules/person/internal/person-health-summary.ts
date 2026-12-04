@@ -44,4 +44,33 @@ export class PersonHealthSummaryService implements PersonHealthReader {
     });
     return rows;
   }
+
+  async currentOf(
+    tx: Tx,
+    personIds: readonly string[],
+    types: readonly string[],
+  ): Promise<Map<string, PersonHealthRecord[]>> {
+    const out = new Map<string, PersonHealthRecord[]>();
+    if (!personIds.length || !types.length) return out;
+    const rows = await tx.db
+      .select({
+        personId: healthRecord.personId,
+        type: healthRecord.type,
+        description: healthRecord.description,
+        provider: healthRecord.provider,
+        fromOn: healthRecord.fromOn,
+      })
+      .from(healthRecord)
+      .where(
+        and(
+          inArray(healthRecord.personId, [...personIds]),
+          inArray(healthRecord.type, [...types]),
+          isNull(healthRecord.toOn),
+          isNull(healthRecord.deletedAt),
+        ),
+      )
+      .orderBy(asc(healthRecord.fromOn), asc(healthRecord.createdAt));
+    for (const { personId, ...record } of rows) out.set(personId, [...(out.get(personId) ?? []), record]);
+    return out;
+  }
 }

@@ -62,7 +62,7 @@ export function NoteDiagramsScreen({ contactId }: { contactId: string }) {
 
       <Section title={`Diagrams on this note (${v.diagrams.length})`}>
         {v.diagrams.length === 0 ? (
-          <Text muted>No diagram yet.</Text>
+          <EmptyState icon="human-handsup" title="No diagram yet" compact />
         ) : (
           <ListGroup>
             {v.diagrams.map((r, i) => (
@@ -87,7 +87,11 @@ export function NoteDiagramsScreen({ contactId }: { contactId: string }) {
             Choose a child who is on the case.
           </Text>
           {free.length === 0 ? (
-            <Text muted>{v.children.length === 0 ? 'No people on this case are on this device.' : 'Every person on the case has a diagram on this note.'}</Text>
+            <EmptyState
+              icon="account-multiple-outline"
+              title={v.children.length === 0 ? 'No people on this case are on this device' : 'Every person on the case has a diagram on this note'}
+              compact
+            />
           ) : (
             <ListGroup>
               {free.map((c, i) => (

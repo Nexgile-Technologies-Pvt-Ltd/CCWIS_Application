@@ -56,7 +56,7 @@ export default function AlertScreen() {
   const timerDue = timer ? dueText(timer.dueAt, now, tz) : null;
 
   return (
-    <Screen>
+    <Screen scrollKey={`alert:${id}`}>
       <Stack.Screen options={{ title: alert.typeLabel || 'Alert' }} />
       <Card accent={alert.priority === 'urgent' ? colors.error : alert.priority === 'high' ? colors.warning : undefined}>
         <Text variant="heading">{alert.subject}</Text>

@@ -1485,6 +1485,27 @@
       "when": 1796376303335,
       "tag": "0225_mobile_body_diagram",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796383743788,
+      "tag": "0226_document_annotation",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1796389147073,
+      "tag": "0227_document_multipart",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796390389804,
+      "tag": "0228_address_coordinates",
+      "breakpoints": true
     }
   ]
 }

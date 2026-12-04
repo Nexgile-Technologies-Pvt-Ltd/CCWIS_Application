@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { routes } from '@/features/routes';
 import { documentCategories, listCaseAttachments, listOwnerAttachments, sendNow, MediaInputError, type AttachmentView } from '@/features/media/api';
@@ -11,7 +11,7 @@ import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm, FileRow } from '@/features/media/ui/parts';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, ListGroup, Screen, Section, Text, space } from '@/ui';
+import { Banner, Button, Card, EmptyState, FormSection, Icon, ListGroup, Screen, Section, Text, colors, space } from '@/ui';
 
 const TABLES = ['attachment', 'media_file', 'annotation', 'outbox', 'ref_data'];
 
@@ -24,6 +24,8 @@ export default function MediaListScreen() {
   const params = useLocalSearchParams();
   const target = parseTarget(params);
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
+  const actionStyle = [styles.action, { flexBasis: 168 * fontScale }];
   const ctx = useMediaContext();
   const status = useSyncStatus();
   const low = status?.lowBandwidth ?? false;
@@ -116,9 +118,14 @@ export default function MediaListScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollKey={q.data ? `files:${key}` : undefined}>
       <Stack.Screen options={{ title: heading }} />
-      <Text muted>Files stay encrypted inside this app. They never go to the photo library or shared storage.</Text>
+      <Card style={styles.privacy}>
+        <Icon name="lock-outline" color={colors.primary} />
+        <Text variant="small" muted style={styles.privacyText}>
+          Files stay encrypted inside this app. They never go to the photo library or shared storage.
+        </Text>
+      </Card>
 
       {note ? <Banner tone={note.tone}>{note.text}</Banner> : null}
       {q.error ? <Banner tone="error">{`Could not read the files on this device. ${q.error.message}`}</Banner> : null}
@@ -142,6 +149,7 @@ export default function MediaListScreen() {
           <Button
             icon="camera-outline"
             label="Take a photo"
+            style={actionStyle}
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'photo' }))}
             disabled={busy}
           />
@@ -149,45 +157,43 @@ export default function MediaListScreen() {
             kind="secondary"
             icon="video-outline"
             label="Record a video"
+            style={actionStyle}
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'video' }))}
             disabled={busy}
           />
-          <Button kind="secondary" icon="file-document-outline" label="Scan paper" onPress={() => openPanel('scan')} disabled={busy} />
-          <Button kind="secondary" icon="paperclip" label="Attach a file" onPress={() => openPanel('file')} disabled={busy} />
+          <Button kind="secondary" icon="file-document-outline" label="Scan paper" style={actionStyle} onPress={() => openPanel('scan')} disabled={busy} />
+          <Button kind="secondary" icon="paperclip" label="Attach a file" style={actionStyle} onPress={() => openPanel('file')} disabled={busy} />
           {AUDIO_RECORDING_ENABLED ? (
-            <Button kind="secondary" icon="microphone-outline" label="Record audio" onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
+            <Button kind="secondary" icon="microphone-outline" label="Record audio" style={actionStyle} onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
           ) : null}
         </View>
       </Section>
 
       {panel ? (
-        <Card>
-          <View style={styles.panel}>
-            <Text variant="subheading">{panel === 'scan' ? 'Scan paper to PDF' : 'Attach a file'}</Text>
-            <Text muted>
-              {panel === 'scan'
-                ? 'The scanner finds the page edges. Add each page, then save.'
-                : 'Photos, PDF and Word files up to 25 MB. Leave the title empty to use the file name.'}
-            </Text>
-            <DetailsForm
-              title={title}
-              onTitle={setTitle}
-              category={chosen}
-              onCategory={setCategory}
-              categories={categories}
-              problems={problems}
+        <FormSection title={panel === 'scan' ? 'Scan paper to PDF' : 'Attach a file'}>
+          <Text muted>
+            {panel === 'scan'
+              ? 'The scanner finds the page edges. Add each page, then save.'
+              : 'Photos, PDF and Word files up to 25 MB. Leave the title empty to use the file name.'}
+          </Text>
+          <DetailsForm
+            title={title}
+            onTitle={setTitle}
+            category={chosen}
+            onCategory={setCategory}
+            categories={categories}
+            problems={problems}
+          />
+          <View style={styles.actions}>
+            <Button
+              icon={panel === 'scan' ? 'scanner' : 'folder-open-outline'}
+              label={panel === 'scan' ? 'Start scanning' : 'Choose a file'}
+              busy={busy}
+              onPress={() => void run()}
             />
-            <View style={styles.actions}>
-              <Button
-                icon={panel === 'scan' ? 'scanner' : 'folder-open-outline'}
-                label={panel === 'scan' ? 'Start scanning' : 'Choose a file'}
-                busy={busy}
-                onPress={() => void run()}
-              />
-              <Button kind="quiet" label="Cancel" onPress={() => setPanel(null)} disabled={busy} />
-            </View>
+            <Button kind="quiet" label="Cancel" onPress={() => setPanel(null)} disabled={busy} />
           </View>
-        </Card>
+        </FormSection>
       ) : null}
 
       {data ? (
@@ -221,5 +227,7 @@ export default function MediaListScreen() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  panel: { gap: space.md },
+  action: { flexGrow: 1, minHeight: 52 },
+  privacy: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surfaceMuted },
+  privacyText: { flex: 1 },
 });

@@ -4,12 +4,13 @@ import { codeTables, type FormDefinition } from '@ccwis/engine-forms';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
-import type {
-  FieldCase,
-  FieldCaseKind,
-  FieldCaseSource,
-  FieldContactNote,
-  FieldRemovalReason,
+import {
+  type FieldCase,
+  type FieldCaseKind,
+  type FieldCaseSource,
+  type FieldContactNote,
+  type FieldRemovalReason,
+  HEALTH_ALERT_KIND,
 } from '../../../common/field-work.js';
 import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { capabilitiesOf } from '../../authz/authz.api.js';
@@ -334,12 +335,24 @@ export class Briefcase {
     });
   }
 
-  /** Each case sent to the device is audited as downloaded (who, which device, when). */
+  /**
+   * Each case sent to the device is audited as downloaded (who, which device, when), and each person
+   * whose health alerts it carries as a sensitive read, as the person profile audits one (MOB-SUM-04).
+   */
   private async audited(actor: ActorContext, cases: readonly BriefcaseCase[]) {
     if (!cases.length) return;
     await this.uow.run(actor, async (tx) => {
-      for (const c of cases)
+      for (const c of cases) {
         await tx.audit({ action: 'mobile.case-downloaded', entityType: RECORD_TYPE[c.kind], entityId: c.id });
+        for (const p of c.people)
+          if (p.alerts?.some((a) => a.kind === HEALTH_ALERT_KIND))
+            await tx.audit({
+              action: 'person.sensitive-viewed',
+              entityType: 'person',
+              entityId: p.personId,
+              after: { sections: ['health'], purpose: 'mobile-briefcase', caseId: c.id },
+            });
+      }
     });
   }
 

@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import type { FakeSafetyCheck, FakeEmergency, FakeTrackPoint } from '../../../test/fake-ccwis/src/features/safety';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import type { StandInSafetyCheck, StandInEmergency, StandInTrackPoint } from '../../../test/stand-in-ccwis/src/features/safety';
 import * as outbox from '@/core/db/repos/outbox';
 import { selectBatch } from '@/core/sync/batch';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
@@ -66,16 +66,16 @@ const at = (dev: TestDevice, offsetMin = 0, lat = 39.7817, lon = -89.6501): Posi
   accuracy: 12.34,
 });
 
-function cpsCase(server: FakeServer) {
+function cpsCase(server: StandInServer) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.visitAddress && x.workerId === server.user('worker1').id);
   if (!c) throw new Error('no CPS case with an address');
   return c;
 }
 
-const checksOn = (s: FakeServer) => (s.state.records['safety-check'] ?? {}) as Record<string, FakeSafetyCheck>;
-const tracksOn = (s: FakeServer) => (s.state.records['safety-location'] ?? {}) as Record<string, FakeTrackPoint[]>;
-const emergenciesOn = (s: FakeServer) => (s.state.records['safety-emergency'] ?? {}) as Record<string, FakeEmergency>;
-const supervisorNotes = (s: FakeServer, type: string) =>
+const checksOn = (s: StandInServer) => (s.state.records['safety-check'] ?? {}) as Record<string, StandInSafetyCheck>;
+const tracksOn = (s: StandInServer) => (s.state.records['safety-location'] ?? {}) as Record<string, StandInTrackPoint[]>;
+const emergenciesOn = (s: StandInServer) => (s.state.records['safety-emergency'] ?? {}) as Record<string, StandInEmergency>;
+const supervisorNotes = (s: StandInServer, type: string) =>
   s.state.notifications.filter((n) => n.userId === s.user('supervisor1').id && n.type === type);
 
 describe('safety rules (MOB-SAFE-01)', () => {
@@ -119,12 +119,12 @@ describe('emergency numbers (MOB-SAFE-02)', () => {
   });
 });
 
-describe('safety against the fake CCWIS server', () => {
-  let server: FakeServer;
+describe('safety against the stand-in CCWIS', () => {
+  let server: StandInServer;
   let dev: TestDevice;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
   });

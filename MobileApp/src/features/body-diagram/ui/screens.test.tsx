@@ -182,6 +182,7 @@ describe('body diagram screen', () => {
     expect(screen.getByTestId('mark-1').props.accessibilityLabel).toMatch(/^Mark 1\. Arms, front view\. Bruise\. 3 by 1\.5 cm/);
     expect(screen.queryByTestId('mark-2')).toBeNull();
     expect(screen.getByLabelText('Zoom in')).toBeTruthy();
+    expect(screen.getByText('Fit')).toBeTruthy();
     expect(screen.getByLabelText('Show the whole outline')).toBeTruthy();
 
     // A tap on the arm adds a mark there; a tap on a mark selects it; a tap off the body says where to tap.
@@ -202,6 +203,10 @@ describe('body diagram screen', () => {
       mockGestures.pan!.onDeactivate!({ canceled: false });
     });
     expect(service.moveMarker).toHaveBeenCalledWith(mockSession.ctx, 'm1', { x: expect.closeTo(0.83, 5), y: expect.closeTo(0.45, 5) });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Head and face view' }));
+    expect(screen.getByRole('tab', { name: 'Head and face view', selected: true })).toBeTruthy();
+    expect(screen.getByLabelText(/^Body outline, head and face view/)).toBeTruthy();
+    expect(screen.getByText('Marks (2)')).toBeTruthy();
     // The audit trail gets the view, ids only (MOB-SUM-06).
     const { uiEvent } = jest.requireMock('@/services/audit');
     expect(uiEvent).toHaveBeenCalledWith(mockSession.ctx, 'body-diagram.viewed', 'investigation.contact', 'n1', { kind: 'cps', id: 'c1' });

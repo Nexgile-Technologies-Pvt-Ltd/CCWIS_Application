@@ -16,10 +16,12 @@ export function SignaturePad({
   label,
   onDone,
   onCancel,
+  fill = false,
 }: {
   label: string;
   onDone: (dataUrl: string) => void;
   onCancel?: () => void;
+  fill?: boolean;
 }) {
   // The last stroke grows while the finger is down.
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -46,35 +48,41 @@ export function SignaturePad({
   const empty = strokes.length === 0;
 
   return (
-    <View style={styles.wrap}>
-      <Text variant="label">{label}</Text>
+    <View style={[styles.wrap, fill && styles.fill]}>
+      {fill ? (
+        <View style={styles.heading}>
+          <Text variant="heading">Draw signature</Text>
+          <Text variant="label" muted style={styles.headingLabel}>{label}</Text>
+        </View>
+      ) : <Text variant="label">{label}</Text>}
       <View
-        style={styles.pad}
+        style={[styles.pad, fill ? styles.fill : styles.compactPad]}
         onLayout={onLayout}
         accessible
         accessibilityLabel={`${label}. Signature pad. Draw the signature with a finger.`}
         accessibilityHint={empty ? 'Nothing drawn yet' : 'A signature is drawn'}
         {...responder.panHandlers}
       >
-        <Svg width="100%" height="100%">
+        <Svg width="100%" height="100%" pointerEvents="none">
           {strokes.map((s, i) => (
             <Path key={i} d={pathOf(s)} stroke={colors.ink} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           ))}
         </Svg>
         <View style={styles.line} pointerEvents="none" />
       </View>
-      <View style={styles.actions}>
-        <Button kind="secondary" icon="eraser" label="Clear" disabled={empty} onPress={() => setStrokes([])} />
-        {onCancel ? <Button kind="quiet" label="Cancel" onPress={onCancel} /> : null}
+      <View style={[styles.actions, fill && styles.landscapeActions]}>
         <Button
           icon="check"
           label="Use this signature"
+          block={!fill}
           disabled={empty}
           onPress={() => {
             const url = signaturePng(strokes, size);
             if (url) onDone(url);
           }}
         />
+        <Button kind="secondary" icon="eraser" label="Clear" block={!fill} disabled={empty} onPress={() => setStrokes([])} />
+        {onCancel ? <Button kind="quiet" label="Cancel" block={!fill} onPress={onCancel} /> : null}
       </View>
     </View>
   );
@@ -87,8 +95,11 @@ export function SignatureImage({ uri, label }: { uri: string; label: string }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space.sm },
+  fill: { flex: 1 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md },
+  headingLabel: { flexShrink: 1 },
+  compactPad: { height: 200 },
   pad: {
-    height: 200,
     borderWidth: 2,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -96,6 +107,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   line: { position: 'absolute', left: space.lg, right: space.lg, bottom: 40, borderBottomWidth: 1, borderBottomColor: colors.border },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'flex-end' },
+  actions: { gap: space.sm },
+  landscapeActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' },
   image: { height: 100, width: '100%', backgroundColor: colors.surface, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderLight },
 });

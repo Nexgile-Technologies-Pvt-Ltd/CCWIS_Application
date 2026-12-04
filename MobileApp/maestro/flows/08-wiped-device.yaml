@@ -7,7 +7,7 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: device-status
       CCWIS_USER: worker1

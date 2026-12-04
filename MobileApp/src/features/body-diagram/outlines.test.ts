@@ -1,4 +1,4 @@
-import { defaultReferenceData } from '../../../test/fake-ccwis/src/codes';
+import { defaultReferenceData } from '../../../test/stand-in-ccwis/src/codes';
 import { pointInPolygon } from './geometry';
 import { BODY_VIEWS } from './model';
 import { AGE_BANDS, OUTLINES, ageBandFor, ageInYears, anchorOf, currentOutline, getOutline, regionAt, regionsOf, viewsFor } from './outlines';

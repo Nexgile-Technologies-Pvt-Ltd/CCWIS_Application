@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import { DEFAULT_SETTINGS, type MobileSettings } from '@/core/api/types';
 import * as attachments from '@/core/db/repos/attachments';
@@ -51,7 +51,7 @@ function memoryFiles(): FileStore & { files: Map<string, Uint8Array> } {
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
 interface Phone {
-  server: FakeServer;
+  server: StandInServer;
   dev: TestDevice;
   files: ReturnType<typeof memoryFiles>;
   ctx: MediaContext;
@@ -60,7 +60,7 @@ interface Phone {
   unbind: () => void;
 }
 
-async function phone(server = new FakeServer(), username = 'worker1'): Promise<Phone> {
+async function phone(server = new StandInServer(), username = 'worker1'): Promise<Phone> {
   const dev = await createDevice(server, { username, engine: { files: mediaFeature.fileStep, onPulled: (db) => mediaFeature.onPulled!(db) } });
   const files = memoryFiles();
   const dataKey = nodeCrypto.randomBytes(32);
@@ -78,13 +78,13 @@ async function phone(server = new FakeServer(), username = 'worker1'): Promise<P
   return { server, dev, files, ctx, deps, limits, unbind: () => (u1(), u2()) };
 }
 
-function cpsCase(server: FakeServer, family: string) {
+function cpsCase(server: StandInServer, family: string) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.caseLabel.startsWith(family));
   if (!c) throw new Error(family);
   return c;
 }
 
-function serverBytes(server: FakeServer, id: string): Uint8Array {
+function serverBytes(server: StandInServer, id: string): Uint8Array {
   return new Uint8Array(Buffer.from((server.state.records['document-blobs'] as Record<string, string>)[id]!, 'base64'));
 }
 
@@ -129,7 +129,7 @@ describe('case documents kept on the device (MOB-BRF-03)', () => {
     await releaseDocument(p.ctx, doc.id);
     expect(p.files.files.has(kept.vaultPath!)).toBe(false);
     expect(await keptCaseDocuments(p.dev.db, c.kind, c.id)).toEqual([]);
-    // The download was audited by CCWIS's route in the real server; the fake only serves the bytes.
+    // The download was audited by CCWIS's route in the real server; the stand-in only serves the bytes.
   });
 
   it('says why a document cannot be kept: virus check, offline, no room, changed file', async () => {
@@ -236,7 +236,7 @@ describe('person photos (MOB-SUM-02)', () => {
   });
 
   it('gets no photo id at all for a worker without the person-photo category', async () => {
-    p = await phone(new FakeServer(), 'worker2');
+    p = await phone(new StandInServer(), 'worker2');
     const stored = await brief.listCases(p.dev.db);
     expect(stored.flatMap((c) => c.data.people).every((x) => !x.photoDocumentId)).toBe(true);
   });

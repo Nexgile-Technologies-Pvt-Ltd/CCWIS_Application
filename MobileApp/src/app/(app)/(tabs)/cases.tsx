@@ -38,14 +38,14 @@ export default function CasesScreen() {
   };
 
   const list = (
-    <Screen wide={layout.split} style={layout.split ? styles.listPane : undefined}>
+    <Screen scrollKey={data ? 'tab:cases' : undefined} style={layout.split ? styles.listPane : undefined}>
       <View style={styles.head}>
         <Text variant="small" muted style={styles.flex}>
           {status?.reachability === 'online'
             ? 'While you are online, your assigned open cases stay on this device automatically.'
             : 'Offline: you are working from the copies on this device.'}
         </Text>
-        <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search() as Href)} />
+        <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search({ add: true }) as Href)} />
       </View>
       <Field label="Filter cases on this device" value={filter} onChangeText={setFilter} autoCorrect={false} placeholder="Name or case number" />
       {data && data.day.cases.length > limit.caseWarnCount ? (
@@ -93,7 +93,7 @@ export default function CasesScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 180 },
   split: { flex: 1, flexDirection: 'row' },
   left: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.borderLight },

@@ -1,8 +1,8 @@
 import '../screens/mocks';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { FakeServer } from '../fake-ccwis/src/server';
-import { defaultReferenceData } from '../fake-ccwis/src/codes';
+import { StandInServer } from '../stand-in-ccwis/src/server';
+import { defaultReferenceData } from '../stand-in-ccwis/src/codes';
 import * as attachments from '../../src/core/db/repos/attachments';
 import * as contacts from '../../src/core/db/repos/contacts';
 import { APPROVAL_MESSAGES } from '../../src/features/forms/approvals/service';
@@ -18,7 +18,7 @@ import { holder, openApp, settle, size } from '../screens/harness';
 import { caseOnDevice, recordVisit } from './flows';
 
 /**
- * Worker journeys through the real screens (src/app) against the fake CCWIS server: the phone is wired
+ * Worker journeys through the real screens (src/app) against the stand-in CCWIS: the phone is wired
  * like src/runtime/app-session.ts (feature hooks, file step) and the tests press what a worker presses.
  * The router test harness runs fake timers, so the server runs in-process here; the HTTP tier is in
  * session/sync/features.e2e.test.ts.
@@ -30,7 +30,7 @@ const PIN = '284913';
 
 const label = (table: string, key: string) => defaultReferenceData().find((t) => t.key === table)!.values.find((v) => v.key === key)!.label;
 
-function newPhone(name = 'worker1', server = new FakeServer()) {
+function newPhone(name = 'worker1', server = new StandInServer()) {
   const p = phone(
     server,
     { name },
@@ -45,7 +45,7 @@ function newPhone(name = 'worker1', server = new FakeServer()) {
   return { server, p };
 }
 
-async function signedInAs(name = 'worker1', server = new FakeServer()) {
+async function signedInAs(name = 'worker1', server = new StandInServer()) {
   const r = newPhone(name, server);
   holder.current = r.p;
   await r.p.session.start();
@@ -55,8 +55,8 @@ async function signedInAs(name = 'worker1', server = new FakeServer()) {
   return { ...r, s: r.p.session.session()! };
 }
 
-async function admin(server: FakeServer, path: string, body: object) {
-  const res = await server.fetch(`${ORIGIN}/__fake${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+async function admin(server: StandInServer, path: string, body: object) {
+  const res = await server.fetch(`${ORIGIN}/__stand-in${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   expect(res.status).toBe(200);
 }
 
@@ -400,7 +400,7 @@ describe('device revoked in CCWIS (MOB-SEC-03; Project Documentation §8.7)', ()
 
 describe('approvals (MOB-APPR-01, -02)', () => {
   it('a supervisor opens the assessment a worker submitted and approves it; the worker sees it approved', async () => {
-    const server = new FakeServer();
+    const server = new StandInServer();
     const w = await signedInAs('worker1', server);
     const calder = await caseOnDevice(w.s, 'cps', 'Calder');
     const child = calder.data.people.find((x) => x.roles.includes('alleged-victim'))!;

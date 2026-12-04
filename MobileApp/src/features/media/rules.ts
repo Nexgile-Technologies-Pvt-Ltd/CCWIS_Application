@@ -20,11 +20,16 @@ export const CCWIS_CONTENT_TYPES = [
 ] as const;
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+/** The refusal for a file over the limit (C7: the agency's mobile.settings upload-max-bytes). */
+export function tooLargeMessage(limit: number): string {
+  return `Files can be up to ${Math.floor(limit / (1024 * 1024))} MB.`;
+}
+
 /**
- * Video and audio: CCWIS accepts neither today. Server change C7 adds the types and a larger limit
- * (REQUIREMENTS_TRACEABILITY MOB-ATT-03, MOB-VIS-08: Gap). The device captures them into the vault
- * and queues them like any file; CCWIS's answer decides, and a refusal keeps the file on the device
- * in Needs attention (Spec, tech §3.1 principles 4 and 5).
+ * Video and audio the app records (server change C7): CCWIS accepts these from the app
+ * (FIELD_MEDIA_TYPES in documents.api.ts) within the same 25 MB. The device captures them into the
+ * vault and queues them like any file; CCWIS's answer decides, and a refusal keeps the file on the
+ * device in Needs attention (Spec, tech §3.1 principles 4 and 5).
  */
 export const VIDEO_CONTENT_TYPES = ['video/mp4', 'video/quicktime'] as const;
 export const AUDIO_CONTENT_TYPES = ['audio/mp4'] as const;
@@ -152,14 +157,14 @@ export interface FieldProblem {
 }
 
 /** Fast feedback before a file is queued; CCWIS checks again at sync. */
-export function checkFileDetails(d: { title: string; category: string; sizeBytes: number; contentType: string }): FieldProblem[] {
+export function checkFileDetails(d: { title: string; category: string; sizeBytes: number; contentType: string }, limit = MAX_UPLOAD_BYTES): FieldProblem[] {
   const out: FieldProblem[] = [];
   const title = d.title.trim();
   if (!title) out.push({ field: 'title', code: 'REQUIRED', message: 'Enter a title.' });
   else if (title.length > MAX_TITLE_LENGTH) out.push({ field: 'title', code: 'TOO_LONG', message: `Use ${MAX_TITLE_LENGTH} characters or fewer.` });
   if (!CATEGORY_RE.test(d.category)) out.push({ field: 'category', code: 'INVALID', message: 'Choose a category.' });
   if (d.sizeBytes <= 0) out.push({ field: 'sizeBytes', code: 'INVALID', message: 'The file is empty.' });
-  else if (d.sizeBytes > MAX_UPLOAD_BYTES) out.push({ field: 'sizeBytes', code: 'TOO_LARGE', message: 'Files can be up to 25 MB.' });
+  else if (d.sizeBytes > limit) out.push({ field: 'sizeBytes', code: 'TOO_LARGE', message: tooLargeMessage(limit) });
   if (!kindForType(d.contentType)) out.push({ field: 'contentType', code: 'UNSUPPORTED_TYPE', message: 'Attach a photo, PDF, Word document, video or audio file.' });
   return out;
 }

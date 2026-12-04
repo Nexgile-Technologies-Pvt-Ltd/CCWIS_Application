@@ -10,11 +10,16 @@ tags:
     clearKeychain: true
     permissions:
       all: allow
-- extendedWaitUntil:
-    visible:
-      text: "Sign in"
-      enabled: true
-    timeout: 90000
+# A system dialog over the app (the emulator's launcher not responding) is closed, then the wait runs again.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: ../subflows/system-dialog.yaml
+      - extendedWaitUntil:
+          visible:
+            text: "Sign in"
+            enabled: true
+          timeout: 90000
 - assertVisible: "CCWIS Field"
 - takeScreenshot: 01-sign-in-screen
 - runFlow: ../subflows/sign-in-browser.yaml
@@ -46,7 +51,7 @@ tags:
     timeout: 60000
 - takeScreenshot: 01-my-day
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: expect-device
       CCWIS_USER: worker1

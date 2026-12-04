@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../test/fake-ccwis/src/server';
-import type { FakeAnnotation } from '../../../test/fake-ccwis/src/features/media';
+import { StandInServer } from '../../../test/stand-in-ccwis/src/server';
+import type { StandInAnnotation } from '../../../test/stand-in-ccwis/src/features/media';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import * as outbox from '@/core/db/repos/outbox';
@@ -54,14 +54,14 @@ function photoBytes(seed: number, size = 4096): Uint8Array {
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 
 interface Phone {
-  server: FakeServer;
+  server: StandInServer;
   dev: TestDevice;
   files: ReturnType<typeof memoryFiles>;
   ctx: media.MediaContext;
   unbind: () => void;
 }
 
-async function phone(server = new FakeServer()): Promise<Phone> {
+async function phone(server = new StandInServer()): Promise<Phone> {
   const dev = await createDevice(server, { engine: { files: mediaFeature.fileStep } });
   const files = memoryFiles();
   const dataKey = nodeCrypto.randomBytes(32);
@@ -71,7 +71,7 @@ async function phone(server = new FakeServer()): Promise<Phone> {
   return { server, dev, files, ctx, unbind };
 }
 
-function cpsCase(server: FakeServer, family: string) {
+function cpsCase(server: StandInServer, family: string) {
   const c = server.state.cases.find((x) => x.kind === 'cps' && x.caseLabel.startsWith(family));
   if (!c) throw new Error(family);
   return c;
@@ -123,7 +123,7 @@ function photo(caseId: string, owner: media.OwnerRef, bytes: Uint8Array, title =
 const get = async (p: Phone, id: string) => (await attachments.getAttachment(p.dev.db, id))!;
 const fileCmds = async (p: Phone, id: string) => (await outbox.listForRecord(p.dev.db, id)).map((i) => `${i.type}:${i.state}`);
 
-describe('photos, files and uploads against the fake CCWIS server', () => {
+describe('photos, files and uploads against the stand-in CCWIS', () => {
   let p: Phone;
 
   beforeEach(async () => {
@@ -265,6 +265,54 @@ describe('photos, files and uploads against the fake CCWIS server', () => {
     expect(mf.lastError).toBeNull();
   });
 
+  it('MOB-ATT-06, C7: a large video goes in parts, and a broken upload resumes from the last confirmed part', async () => {
+    const c = cpsCase(p.server, 'Brandt');
+    const MiB = 1024 * 1024;
+    const bytes = photoBytes(7, 12 * MiB); // three parts: 5, 5 and 2 MiB
+    const realUpload = p.dev.api.upload.bind(p.dev.api);
+    const sent: string[] = [];
+    let breakPart3 = true;
+    p.dev.api.upload = async (url, body, type, timeoutMs) => {
+      const part = /\/part\/(\d+)/.exec(url)?.[1] ?? 'whole';
+      sent.push(part);
+      if (part === '3' && breakPart3) {
+        breakPart3 = false;
+        return { ok: false, status: null };
+      }
+      return realUpload(url, body, type, timeoutMs);
+    };
+    const { attachmentId } = await media.storeFile(p.ctx, {
+      caseRef: { kind: 'cps', id: c.id },
+      owner: media.caseOwner(c.id),
+      kind: 'video',
+      category: 'case-records',
+      title: 'Porch video',
+      fileName: 'porch.mp4',
+      contentType: 'video/mp4',
+      bytes,
+      facts: { durationMs: 30_000 },
+    });
+    await p.dev.engine.syncNow('submit');
+    expect(sent).toEqual(['1', '2', '3']);
+    expect((await get(p, attachmentId)).state).toBe('upload');
+    expect((await repo.getMediaFile(p.dev.db, attachmentId))!.lastError?.code).toBe('UPLOAD_INTERRUPTED');
+
+    // Later: CCWIS holds parts 1 and 2, so only part 3 is sent again; file.complete joins them.
+    await repo.updateMediaFile(p.dev.db, attachmentId, { nextUploadAt: null });
+    await p.dev.engine.syncNow('retry');
+    expect(sent).toEqual(['1', '2', '3', '3']);
+    expect((await get(p, attachmentId)).state).toBe('complete');
+    expect(p.server.state.documents[attachmentId]).toMatchObject({ complete: true, sha256: sha(bytes), sizeBytes: bytes.byteLength });
+  });
+
+  it('C7: the largest file follows the agency’s setting, which the device gets at bootstrap', async () => {
+    const c = cpsCase(p.server, 'Brandt');
+    p.server.state.settings = { ...p.server.state.settings, uploadMaxBytes: 1024 * 1024 };
+    await p.dev.engine.syncNow('sign-in');
+    const tooBig = media.storeFile(p.ctx, photo(c.id, media.caseOwner(c.id), photoBytes(5, 2 * 1024 * 1024)));
+    await expect(tooBig).rejects.toMatchObject({ problems: [{ field: 'sizeBytes', code: 'TOO_LARGE', message: 'Files can be up to 1 MB.' }] });
+  });
+
   it('MOB-ATT-06: an upload the app lost track of is confirmed by file.complete ("already complete")', async () => {
     const c = cpsCase(p.server, 'Brandt');
     const realUpload = p.dev.api.upload.bind(p.dev.api);
@@ -393,7 +441,7 @@ describe('photos, files and uploads against the fake CCWIS server', () => {
     expect((await get(p, attachmentId)).state).toBe('complete');
     expect((await repo.getMediaFile(p.dev.db, attachmentId))!.annotationState).toBe('synced');
     const annotationId = saved.ok ? saved.annotationId : '';
-    const onServer = (p.server.state.records['annotations'] as Record<string, FakeAnnotation>)[annotationId]!;
+    const onServer = (p.server.state.records['annotations'] as Record<string, StandInAnnotation>)[annotationId]!;
     expect(onServer).toMatchObject({ documentId: attachmentId, label: 'Mark on left arm', version: 0, shapes: [arrow] });
     // The original in CCWIS is the file captured, unchanged.
     expect(p.server.state.documents[attachmentId]!.sha256).toBe(sha(bytes));
@@ -403,7 +451,7 @@ describe('photos, files and uploads against the fake CCWIS server', () => {
     expect(edit).toMatchObject({ ok: true, queued: true, annotationId });
     await p.dev.engine.syncNow('submit');
     expect((await media.getAnnotation(p.dev.db, attachmentId))!.version).toBe(1);
-    expect((p.server.state.records['annotations'] as Record<string, FakeAnnotation>)[annotationId]).toMatchObject({ version: 1, label: 'Mark on left forearm', comment: null });
+    expect((p.server.state.records['annotations'] as Record<string, StandInAnnotation>)[annotationId]).toMatchObject({ version: 1, label: 'Mark on left forearm', comment: null });
     expect(await media.readFile(p.ctx, attachmentId)).toEqual(bytes);
   });
 

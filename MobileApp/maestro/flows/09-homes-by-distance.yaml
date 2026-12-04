@@ -1,0 +1,42 @@
+# MOB-GEO-03, MOB-GEO-02 (C19): the homes on the worker's cases on a map, numbered, and what is due
+# sorted by distance from where the worker is. The device's position is set here (synthetic, near the
+# stand-in's invented addresses); the stand-in CCWIS draws a one-pixel map. A confidential address
+# never shows with a location.
+appId: org.example.ccwisfield
+name: 09-homes-by-distance
+tags:
+  - geo
+---
+- runFlow: ../subflows/start.yaml
+- setLocation:
+    latitude: 39.8
+    longitude: -89.64
+- tapOn: "Map"
+- extendedWaitUntil:
+    visible: "Stand-in map for the tests"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Nearest first"
+- tapOn: "Nearest first"
+- extendedWaitUntil:
+    visible: ".*mi away.*"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "418 Juniper Lane"
+- assertNotVisible: "77 Orchard Court, Apt 3"
+- takeScreenshot: 09-homes-nearest-first
+- runFlow: ../subflows/back.yaml
+- runFlow:
+    file: ../subflows/scroll-to.yaml
+    env:
+      TEXT: "Nearest first"
+- tapOn: "Nearest first"
+- extendedWaitUntil:
+    visible: ".*mi away.*"
+    timeout: 30000
+- assertVisible: "Within 5 mi"
+- takeScreenshot: 09-due-nearest-first

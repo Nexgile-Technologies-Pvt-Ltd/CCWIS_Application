@@ -3,7 +3,7 @@ import { appendDictated } from './append';
 import type { SpeechCapabilities, SpeechEvents, SpeechStartOptions, SpeechToTextEngine } from './types';
 
 /** A recognizer the test drives: it records how it was started and lets the test send events. */
-class FakeEngine implements SpeechToTextEngine {
+class StandInEngine implements SpeechToTextEngine {
   caps: SpeechCapabilities = { available: true, onDevice: true, canDownloadOffline: false };
   permission: 'granted' | 'denied' = 'granted';
   starts: SpeechStartOptions[] = [];
@@ -34,7 +34,7 @@ class FakeEngine implements SpeechToTextEngine {
 }
 
 function setup(connected: boolean | null = true) {
-  const engine = new FakeEngine();
+  const engine = new StandInEngine();
   const net = { connected };
   const d = new Dictation({ engine, isConnected: async () => net.connected, lang: () => 'en-US' });
   const heard: string[] = [];
@@ -57,6 +57,7 @@ describe('talk-to-text (MOB-VIS-05)', () => {
     await d.toggle('notes', 'Notes', onHeard);
     expect(engine.stopped).toBe(1);
     expect(d.getState().status).toBe('stopping');
+    engine.events!.onError('client', 'Recognizer ended after Stop');
     engine.events!.onEnd();
     expect(d.getState()).toMatchObject({ status: 'idle', field: null, message: DICTATION_MESSAGES.stopped });
   });
@@ -102,6 +103,42 @@ describe('talk-to-text (MOB-VIS-05)', () => {
     await d.toggle('notes', 'Notes', onHeard);
     expect(engine.starts).toEqual([]);
     expect(d.getState()).toMatchObject({ status: 'idle', message: DICTATION_MESSAGES.needsPermission });
+  });
+
+  it('waits for the app to return from the microphone permission screen before recording', async () => {
+    const { engine, d, heard, onHeard } = setup();
+    jest.spyOn(engine, 'requestPermission').mockImplementationOnce(async () => {
+      d.setForeground(false);
+      return 'granted';
+    });
+
+    await d.toggle('addendum', 'Addendum', onHeard);
+    expect(engine.starts).toEqual([]);
+    expect(d.getState()).toMatchObject({ status: 'starting', field: 'addendum' });
+
+    d.setForeground(true);
+    expect(engine.starts).toEqual([{ lang: 'en-US', onDevice: true }]);
+    engine.events!.onStart();
+    engine.events!.onResult('words heard before leaving', false);
+    d.setForeground(false);
+    expect(engine.aborted).toBe(1);
+    expect(heard).toEqual(['words heard before leaving']);
+    expect(d.getState().status).toBe('idle');
+  });
+
+  it('does not resume recording if the screen closes after permission is granted', async () => {
+    const { engine, d, onHeard } = setup();
+    jest.spyOn(engine, 'requestPermission').mockImplementationOnce(async () => {
+      d.setForeground(false);
+      return 'granted';
+    });
+
+    await d.toggle('addendum', 'Addendum', onHeard);
+    d.finish();
+    d.setForeground(true);
+
+    expect(engine.starts).toEqual([]);
+    expect(d.getState().status).toBe('idle');
   });
 
   it('MOB-VIS-05 keeps words heard but not finalised when the session ends or the screen closes', async () => {

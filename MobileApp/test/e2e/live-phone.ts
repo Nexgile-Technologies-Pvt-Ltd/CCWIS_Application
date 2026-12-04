@@ -25,7 +25,7 @@ import type { LiveServer } from './live-server';
  * A simulated phone wired exactly as the app wires itself (src/runtime/app-session.ts): the real
  * SessionController, every feature through the registry (handlers, hooks, file step, unsent files,
  * after-pull and lock/unlock hooks), the media feature's online document calls, and a sign-in that
- * goes through the provider's page. Everything travels over real HTTP to a fake CCWIS server
+ * goes through the provider's page. Everything travels over real HTTP to a stand-in CCWIS
  * process. Only the native pieces are stand-ins: the SQLCipher store (sql.js, refusing a wrong key),
  * SecureStore (memory), the vault's files (memory), and the OS parts of safety and alerts, which
  * record what the app asked for.

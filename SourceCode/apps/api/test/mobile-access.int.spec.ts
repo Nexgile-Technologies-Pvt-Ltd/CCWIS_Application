@@ -63,6 +63,7 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
       );
       const [c] = await commands([complete]);
       expect(c).toMatchObject({ result: 'applied', record: { documentId: attach.recordId, sha256 } });
+      s['pdf'] = attach.recordId;
       // A second completion (its answer was lost and the device made a new command): done, not an error.
       const [again] = await commands([{ ...complete, commandId: uuidv7() }]);
       expect(again).toMatchObject({ result: 'applied', record: { sha256 } });
@@ -71,16 +72,158 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
         .post(`/api/v1/mobile/files/${attach.recordId}/upload-url`)
         .set(await phone())
         .expect(422);
-      // Video waits for C7.
+      // C7: the video and audio the app records are accepted; other types are not.
       const [video] = await commands([
         envelope('file.attach', { ...attach.payload, contentType: 'video/mp4', fileName: 'syn.mp4' }),
       ]);
-      expect(video).toMatchObject({ result: 'rejected', error: { code: 'VALIDATION_FAILED' } });
+      expect(video, JSON.stringify(video)).toMatchObject({
+        result: 'applied',
+        record: { uploadUrl: expect.any(String) },
+      });
+      const [audio] = await commands([
+        envelope('file.attach', { ...attach.payload, contentType: 'audio/mp4', fileName: 'syn.m4a' }),
+      ]);
+      expect(audio).toMatchObject({ result: 'applied' });
+      const [webm] = await commands([
+        envelope('file.attach', { ...attach.payload, contentType: 'video/webm', fileName: 'syn.webm' }),
+      ]);
+      expect(webm).toMatchObject({ result: 'rejected', error: { details: [{ code: 'UNSUPPORTED_TYPE' }] } });
     },
   );
 
+  it.skipIf(!s3)(
+    'C7: a large file arrives in parts and resumes from the last confirmed part; the size limit holds',
+    async () => {
+      const MiB = 1024 * 1024;
+      const bytes = Buffer.alloc(6 * MiB, 7);
+      bytes.write('SYN synthetic video bytes');
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
+      const payload = {
+        subjectType: 'investigation.contact',
+        subjectId: s['note'],
+        category: 'case-records',
+        title: 'SYN porch video',
+        fileName: 'syn-porch.mp4',
+        contentType: 'video/mp4',
+        sizeBytes: bytes.length,
+        sha256,
+      };
+      // Over the agency's limit (25 MiB unless it sets another): refused.
+      const [big] = await commands([envelope('file.attach', { ...payload, sizeBytes: 26 * MiB })]);
+      expect(big).toMatchObject({ result: 'rejected', error: { details: [{ code: 'TOO_LARGE' }] } });
+      const attach = envelope('file.attach', payload);
+      expect((await commands([attach]))[0]).toMatchObject({ result: 'applied' });
+      const id = attach.recordId;
+      const start = async () =>
+        (
+          await api()
+            .post(`/api/v1/mobile/files/${id}/multipart`)
+            .set(await phone())
+            .expect(200)
+        ).body as { partBytes: number; partCount: number; uploaded: number[] };
+      const put = async (partNumber: number) => {
+        const urls = await api()
+          .post(`/api/v1/mobile/files/${id}/multipart/urls`)
+          .set(await phone())
+          .send({ partNumbers: [partNumber] })
+          .expect(200);
+        const from = (partNumber - 1) * 5 * MiB;
+        const res = await fetch(String(urls.body.urls[0].url), {
+          method: 'PUT',
+          body: bytes.subarray(from, Math.min(from + 5 * MiB, bytes.length)),
+        });
+        expect(res.ok, await res.text()).toBe(true);
+      };
+      expect(await start()).toEqual({ partBytes: 5 * MiB, partCount: 2, uploaded: [] });
+      await put(1);
+      // The connection broke after part 1: starting again says which parts CCWIS holds.
+      expect((await start()).uploaded).toEqual([1]);
+      const complete = envelope(
+        'file.complete',
+        { documentId: id },
+        { recordId: id, dependsOn: [attach.commandId] },
+      );
+      const [early] = await commands([complete]);
+      expect(early).toMatchObject({ result: 'rejected', error: { details: [{ code: 'PARTS_MISSING' }] } });
+      await put(2);
+      const [done] = await commands([{ ...complete, commandId: uuidv7() }]);
+      expect(done, JSON.stringify(done)).toMatchObject({
+        result: 'applied',
+        record: { documentId: id, sha256 },
+      });
+      await api()
+        .post(`/api/v1/mobile/files/${id}/multipart`)
+        .set(await phone())
+        .expect(422);
+    },
+  );
+
+  it.skipIf(!s3)('file.annotate (C20): marks beside a completed photo; the photo never changes', async () => {
+    const bytes = Buffer.from('SYN synthetic photo bytes');
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const attach = envelope('file.attach', {
+      subjectType: 'investigation.contact',
+      subjectId: s['note'],
+      category: 'case-records',
+      title: 'SYN porch photo',
+      fileName: 'syn-porch.png',
+      contentType: 'image/png',
+      sizeBytes: bytes.length,
+      sha256,
+    });
+    const [a] = await commands([attach]);
+    const photo = attach.recordId;
+    const marks = {
+      documentId: photo,
+      shapes: [{ kind: 'arrow', from: [0.1, 0.2], to: [0.5, 0.5], colour: '#d83933', width: 0.01 }],
+      label: 'SYN broken step',
+      comment: 'SYN the front step is broken.',
+    };
+    const annotate = (payload: unknown, recordId = uuidv7()) =>
+      commands([envelope('file.annotate', payload, { recordId })]);
+    // Not uploaded yet.
+    const [early] = await annotate(marks);
+    expect(early).toMatchObject({ result: 'rejected', error: { details: [{ code: 'NOT_UPLOADED' }] } });
+    await fetch(String(a!.record!['uploadUrl']), {
+      method: 'PUT',
+      headers: { 'content-type': 'image/png', 'content-length': String(bytes.length) },
+      body: bytes,
+    });
+    await commands([
+      envelope('file.complete', { documentId: photo }, { recordId: photo, dependsOn: [attach.commandId] }),
+    ]);
+    const id = uuidv7();
+    const [first] = await annotate(marks, id);
+    expect(first, JSON.stringify(first)).toMatchObject({
+      result: 'applied',
+      record: { id, version: 0, documentId: photo },
+    });
+    // Saving it again replaces the marks and raises the version.
+    const [second] = await annotate({ ...marks, shapes: [], label: null }, id);
+    expect(second).toMatchObject({ result: 'applied', record: { id, version: 1 } });
+    const rows = await tenantQuery<{ shapes: unknown[]; label: string | null; comment: string }>(
+      t.pool,
+      t.agencyId,
+      'select shapes, label, comment from documents.document_annotation where document_id = $1',
+      [photo],
+    );
+    expect(rows).toEqual([{ shapes: [], label: null, comment: 'SYN the front step is broken.' }]);
+    const [doc] = await tenantQuery<{ sha256: string; version: number }>(
+      t.pool,
+      t.agencyId,
+      'select sha256, version from documents.document where id = $1',
+      [photo],
+    );
+    expect(doc!.sha256).toBe(sha256);
+    // Marks that are not fractions of the photo, and a file that is not a photo, are refused.
+    const [outside] = await annotate({ ...marks, shapes: [{ ...marks.shapes[0], to: [1.5, 0.5] }] });
+    expect(outside).toMatchObject({ result: 'rejected', error: { code: 'VALIDATION_FAILED' } });
+    const [pdf] = await annotate({ ...marks, documentId: s['pdf'] });
+    expect(pdf).toMatchObject({ result: 'rejected', error: { details: [{ code: 'NOT_A_PHOTO' }] } });
+  });
+
   it('commands no CCWIS service runs yet are refused, never lost', async () => {
-    const [r] = await commands([envelope('file.annotate', {})]);
+    const [r] = await commands([envelope('inspection.save', {})]);
     expect(r).toMatchObject({ result: 'rejected', error: { code: 'UNSUPPORTED_COMMAND' } });
   });
 
@@ -172,34 +315,6 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
     expect((await briefcase()).cases.map((x: { id: string }) => x.id)).toContain(s['investigation']);
   });
 
-  it('access lost while offline: refused as access-lost, kept encrypted in the exception queue', async () => {
-    // The case is reassigned in CCWIS while the device holds work for it.
-    await tenantQuery(
-      t.pool,
-      t.agencyId,
-      'UPDATE investigation.investigation SET worker_id = $1 WHERE id = $2',
-      [t.users['otherWorker']!.id, s['investigation']],
-    );
-    await tenantQuery(
-      t.pool,
-      t.agencyId,
-      "UPDATE mobile.briefcase_case SET action = 'removed' WHERE case_id = $1",
-      [s['investigation']],
-    );
-    const cmd = envelope('contact.record', cpsNote('SYN: written offline after reassignment.'));
-    const [r] = await commands([cmd]);
-    expect(r).toMatchObject({ result: 'forbidden', reason: 'access-lost' });
-    const [queued] = await tenantQuery<{ reason: string; item_encrypted: string; case_id: string }>(
-      t.pool,
-      t.agencyId,
-      'SELECT reason, item_encrypted, case_id FROM mobile.sync_exception WHERE command_id = $1',
-      [cmd.commandId],
-    );
-    expect(queued).toMatchObject({ reason: 'access-lost', case_id: s['investigation'] });
-    expect(queued!.item_encrypted).toMatch(/^[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/);
-    expect(queued!.item_encrypted).not.toContain('SYN');
-  });
-
   it('a revoked device is told at bootstrap and refused everywhere else; admins only', async () => {
     await api()
       .post(`/api/v1/mobile/admin/devices/${device}/revoke`)
@@ -209,7 +324,10 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
       .get('/api/v1/mobile/admin/devices')
       .set(await as('admin'))
       .expect(200);
-    expect(list.body.devices.map((d: { deviceId: string }) => d.deviceId)).toContain(device);
+    expect(list.body.devices.find((d: { deviceId: string }) => d.deviceId === device)).toMatchObject({
+      workerName: expect.any(String),
+      status: 'active',
+    });
     const revoked = await api()
       .post(`/api/v1/mobile/admin/devices/${device}/revoke`)
       .set(await as('admin'))

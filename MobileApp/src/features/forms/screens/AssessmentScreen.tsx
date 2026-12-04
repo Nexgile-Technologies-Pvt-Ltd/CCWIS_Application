@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { CaseKind } from '@/core/api/types';
 import type { ErrorDetail, FormResponse } from '@/core/shared';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, EmptyState, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, FormSection, KeyValue, Screen, Section, space, Text } from '@/ui';
 import { dateTimeText } from '@/screens/format';
 import {
   CONFLICT_MESSAGE,
@@ -20,6 +20,7 @@ import {
 import { MESSAGES } from '../assessments/rules';
 import { SingleChoice } from '../ui/Choice';
 import { FormRenderer } from '../ui/FormRenderer';
+import type { AssessmentSignatureRequest } from '../ui/AssessmentSignature';
 import { assessmentBadge } from './status';
 
 const SAVE_DELAY_MS = 400;
@@ -29,7 +30,17 @@ const SAVE_DELAY_MS = 400;
  * (debounced while typing); "Save as a draft in CCWIS" and "Submit for approval" queue the command for
  * the sync engine, so both work offline. CCWIS's form engine checks the answers here and again at sync.
  */
-export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId: string; id: string }) {
+export function AssessmentScreen({
+  kind,
+  caseId,
+  id,
+  onSign,
+}: {
+  kind: CaseKind;
+  caseId: string;
+  id: string;
+  onSign: (request: AssessmentSignatureRequest) => void;
+}) {
   const s = useAppSession();
   const router = useRouter();
   const q = useLiveQuery(({ ctx }) => openAssessment(ctx, kind, caseId, id), ['assessment', 'outbox', 'case_record', 'form_definition', 'ref_data'], [kind, caseId, id]);
@@ -114,15 +125,15 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
   const fieldErrors = shownErrors.filter((e) => e.field !== 'childPersonId');
 
   return (
-    <Screen>
-      <View style={styles.head}>
+    <Screen scrollKey={`assessment:${kind}:${caseId}:${id}`}>
+      <Card style={styles.summary}>
         <Text variant="title">{record.label}</Text>
         <Badge label={badge.label} tone={badge.tone} />
-      </View>
-      <Card>
-        <KeyValue label="Started" value={dateTimeText(record.createdAt, s.ctx.timeZone)} />
-        {record.submittedAt ? <KeyValue label="Submitted" value={dateTimeText(record.submittedAt, s.ctx.timeZone)} /> : null}
-        {record.result ? <KeyValue label="Result" value={record.result} /> : null}
+        <View style={styles.metadata}>
+          <KeyValue label="Started" value={dateTimeText(record.createdAt, s.ctx.timeZone)} />
+          {record.submittedAt ? <KeyValue label="Submitted" value={dateTimeText(record.submittedAt, s.ctx.timeZone)} /> : null}
+          {record.result ? <KeyValue label="Result" value={record.result} /> : null}
+        </View>
       </Card>
 
       {record.serverStatus === 'returned' && record.decisionNote ? (
@@ -138,8 +149,8 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
           action={
             conflict ? (
               <View style={styles.actions}>
-                <Button kind="secondary" label="Keep my changes" disabled={busy} onPress={() => void keepMyChanges(s.ctx, id).then(() => setMessage({ tone: 'info', text: 'Your answers now apply to CCWIS’s latest version. Save or submit again.' }))} />
-                <Button kind="quiet" label="Take CCWIS’s copy" disabled={busy} onPress={() => void takeCcwisCopy(s.ctx, id).then(() => setAnswers(null))} />
+                <Button kind="secondary" label="Keep my changes" block disabled={busy} onPress={() => void keepMyChanges(s.ctx, id).then(() => setMessage({ tone: 'info', text: 'Your answers now apply to CCWIS’s latest version. Save or submit again.' }))} />
+                <Button kind="quiet" label="Take CCWIS’s copy" block disabled={busy} onPress={() => void takeCcwisCopy(s.ctx, id).then(() => setAnswers(null))} />
               </View>
             ) : undefined
           }
@@ -151,26 +162,25 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
       {message ? <Banner tone={message.tone}>{message.text}</Banner> : null}
 
       {data.perChild ? (
-        <Section title="Child">
-          <Card>
-            <SingleChoice
-              label="The child this assessment is for"
-              required
-              readOnly={!editable}
-              error={childError}
-              clearable={false}
-              options={(data.options['case.children'] ?? []).filter((o) => data.children.includes(o.key))}
-              value={child !== undefined ? child : record.childPersonId}
-              onChange={(v) => change(answers, v)}
-            />
-          </Card>
-        </Section>
+        <FormSection title="Child">
+          <SingleChoice
+            label="The child this assessment is for"
+            required
+            readOnly={!editable}
+            error={childError}
+            clearable={false}
+            options={(data.options['case.children'] ?? []).filter((o) => data.children.includes(o.key))}
+            value={child !== undefined ? child : record.childPersonId}
+            onChange={(v) => change(answers, v)}
+          />
+        </FormSection>
       ) : null}
 
       <FormRenderer
         definition={data.definition}
         answers={answers}
         onChange={(next) => change(next)}
+        onSign={onSign}
         readOnly={!editable}
         errors={fieldErrors}
         options={data.options}
@@ -179,50 +189,46 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
       />
 
       {editable ? (
-        <Section title="Send">
-          <Card>
-            <Text variant="small" muted>
-              Your answers are saved on this device as you go.
-            </Text>
-            <View style={styles.actions}>
-              <Button
-                kind="secondary"
-                icon="content-save-outline"
-                label="Save as a draft in CCWIS"
-                busy={busy}
-                onPress={() => void act(() => saveDraftToCcwis(s.ctx, id), 'Saved. The draft is sent to CCWIS at the next sync.')}
-              />
-              <Button
-                icon="send"
-                label={data.noApproval ? 'Complete the assessment' : 'Submit for approval'}
-                busy={busy}
-                onPress={() =>
-                  void act(
-                    () => submitAssessment(s.ctx, id),
-                    data.noApproval ? 'Completed. It is sent to CCWIS at the next sync.' : 'Submitted. It reaches your supervisor at the next sync.',
-                  )
-                }
-              />
-            </View>
-          </Card>
-        </Section>
+        <FormSection title="Send">
+          <Text variant="small" muted>
+            Your answers are saved on this device as you go.
+          </Text>
+          <View style={styles.actions}>
+            <Button
+              kind="secondary"
+              icon="content-save-outline"
+              label="Save as a draft in CCWIS"
+              block
+              busy={busy}
+              onPress={() => void act(() => saveDraftToCcwis(s.ctx, id), 'Saved. The draft is sent to CCWIS at the next sync.')}
+            />
+            <Button
+              icon="send"
+              label={data.noApproval ? 'Complete the assessment' : 'Submit for approval'}
+              block
+              busy={busy}
+              onPress={() =>
+                void act(
+                  () => submitAssessment(s.ctx, id),
+                  data.noApproval ? 'Completed. It is sent to CCWIS at the next sync.' : 'Submitted. It reaches your supervisor at the next sync.',
+                )
+              }
+            />
+          </View>
+        </FormSection>
       ) : null}
 
       {editable && record.serverVersion === null && record.origin === 'device' ? (
         <Section>
           {confirmDiscard ? (
-            <Banner
-              tone="warning"
+            <ConfirmationCard
               title="Delete this draft from the device?"
-              action={
-                <View style={styles.actions}>
-                  <Button kind="danger" label="Delete the draft" onPress={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())} />
-                  <Button kind="quiet" label="Keep it" onPress={() => setConfirmDiscard(false)} />
-                </View>
-              }
-            >
-              CCWIS never received it, so it cannot be recovered.
-            </Banner>
+              description="CCWIS never received it, so it cannot be recovered."
+              cancelLabel="Keep it"
+              confirmLabel="Delete the draft"
+              onCancel={() => setConfirmDiscard(false)}
+              onConfirm={() => void discardDeviceDraft(s.ctx, id).then(() => router.back())}
+            />
           ) : (
             <Button kind="quiet" icon="delete-outline" label="Delete this draft" onPress={() => setConfirmDiscard(true)} />
           )}
@@ -234,6 +240,7 @@ export function AssessmentScreen({ kind, caseId, id }: { kind: CaseKind; caseId:
 }
 
 const styles = StyleSheet.create({
-  head: { gap: space.sm, paddingTop: space.md },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  summary: { gap: space.md },
+  metadata: { borderTopColor: colors.divider, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space.sm, gap: space.xs },
+  actions: { gap: space.sm },
 });

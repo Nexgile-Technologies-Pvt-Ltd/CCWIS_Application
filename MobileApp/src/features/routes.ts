@@ -19,7 +19,10 @@ export const routes = {
   case: (kind: CaseKind, id: string) => `/case/${kind}/${encodeURIComponent(id)}`,
   person: (id: string, from?: { kind: CaseKind; caseId: string }) =>
     `/person/${encodeURIComponent(id)}${from ? `?${q({ kind: from.kind, caseId: from.caseId })}` : ''}`,
-  search: () => '/search',
+  /** `add`: opened from Cases' "Add a case" (MOB-BRF-02): the same search, titled and explained for adding. */
+  search: (opts?: { add?: boolean }) => (opts?.add ? '/search?mode=add' : '/search'),
+  /** C19 (MOB-GEO-03): the clients' homes on a map. */
+  map: () => '/map',
   conflict: (conflictId: string) => `/sync/conflict/${encodeURIComponent(conflictId)}`,
   // Visits (MOB-VIS)
   newVisit: (kind: CaseKind, caseId: string) => `/visits/new?${q({ kind, caseId })}`,

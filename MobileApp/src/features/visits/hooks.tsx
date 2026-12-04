@@ -67,9 +67,9 @@ export function useDictation(): { dictation: Dictation; state: DictationState } 
     () => new Dictation({ engine: platform.speechToText(), isConnected: () => platform.isConnected(), lang: () => platform.language() }),
   );
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') dictation.finish();
-    });
+    const state = AppState.currentState;
+    dictation.setForeground(state !== 'background' && state !== 'inactive' && state !== 'extension');
+    const sub = AppState.addEventListener('change', (s) => dictation.setForeground(s === 'active'));
     return () => {
       sub.remove();
       dictation.finish();

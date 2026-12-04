@@ -1,6 +1,6 @@
 # CCWIS Field (MobileApp/) on Android: a release APK built on the runner (Gradle, no paid build
-# service), an Android emulator, and the Maestro flows in MobileApp/maestro against the fake CCWIS
-# server. The steps live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report
+# service), an Android emulator, and the Maestro flows in MobileApp/maestro against the stand-in
+# CCWIS for the tests (MobileApp/test/stand-in-ccwis). The steps live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report
 # and logs are kept as an artifact.
 name: Mobile app on Android
 
@@ -50,7 +50,7 @@ jobs:
       - name: Build the release APK
         run: maestro/ci/android-build.sh "$RUNNER_TEMP/e2e"
 
-      - name: Start the fake CCWIS server and install Maestro
+      - name: Start the stand-in CCWIS for the tests and install Maestro
         run: maestro/ci/prepare-device-tests.sh "$RUNNER_TEMP/e2e"
 
       - name: Enable KVM for the emulator

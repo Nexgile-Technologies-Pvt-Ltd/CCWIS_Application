@@ -79,6 +79,7 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 1', () => {
       offlineWindowHours: 72,
       historyDays: 90,
       maxFilesBytes: 2147483648,
+      uploadMaxBytes: 26214400,
       caseWarnCount: 100,
       inactivityLockSeconds: 300,
       backgroundLockSeconds: 60,

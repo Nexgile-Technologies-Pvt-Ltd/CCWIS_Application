@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
-import { FakeServer } from '../../../../test/fake-ccwis/src/server';
-import { defaultReferenceData } from '../../../../test/fake-ccwis/src/codes';
+import { StandInServer } from '../../../../test/stand-in-ccwis/src/server';
+import { defaultReferenceData } from '../../../../test/stand-in-ccwis/src/codes';
 import { createDevice, type TestDevice } from '../../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
 import { setMetaJson } from '@/core/db/repos/meta';
@@ -21,7 +21,7 @@ import { VisitNoteScreen } from './VisitNoteScreen';
 jest.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: {} }));
 jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(), maxSpeechInputLength: 4000 }));
 
-class FakeRecognizer implements SpeechToTextEngine {
+class StandInRecognizer implements SpeechToTextEngine {
   caps: SpeechCapabilities = { available: true, onDevice: true, canDownloadOffline: false };
   starts: SpeechStartOptions[] = [];
   events: SpeechEvents | null = null;
@@ -43,7 +43,7 @@ class FakeRecognizer implements SpeechToTextEngine {
   }
 }
 
-class FakeSpeaker implements TextToSpeechEngine {
+class StandInSpeaker implements TextToSpeechEngine {
   spoken: string[] = [];
   current: SpeakCallbacks | null = null;
   maxInputLength() {
@@ -62,18 +62,18 @@ class FakeSpeaker implements TextToSpeechEngine {
 const label = (table: string, key: string) => defaultReferenceData().find((t) => t.key === table)!.values.find((v) => v.key === key)!.label;
 
 describe('visit note screens (MOB-VIS-01..07, 09)', () => {
-  let server: FakeServer;
+  let server: StandInServer;
   let dev: TestDevice;
-  let stt: FakeRecognizer;
-  let tts: FakeSpeaker;
+  let stt: StandInRecognizer;
+  let tts: StandInSpeaker;
   let platform: VisitsPlatform;
 
   beforeEach(async () => {
-    server = new FakeServer();
+    server = new StandInServer();
     dev = await createDevice(server);
     await dev.engine.syncNow('sign-in');
-    stt = new FakeRecognizer();
-    tts = new FakeSpeaker();
+    stt = new StandInRecognizer();
+    tts = new StandInSpeaker();
     platform = { speechToText: () => stt, textToSpeech: () => tts, isConnected: async () => false, language: () => 'en-US' };
   });
 
@@ -168,6 +168,13 @@ describe('visit note screens (MOB-VIS-01..07, 09)', () => {
     const sent = server.state.contacts.find((x) => x.id === id)!;
     expect(sent).toBeTruthy();
     expect(await screen.findByText(new RegExp(`In CCWIS · Contact ID ${sent.contactNumber}`))).toBeTruthy();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Correct the note' }));
+    expect(await screen.findByLabelText('Notes')).toHaveProp('value', 'Saw the child at home. mother was present');
+    expect(titles).toContain('Edit notes');
+    const headings = screen.getAllByRole('header').map((heading) => heading.props.children);
+    expect(headings.indexOf('Visit notes')).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf('Visit notes')).toBeLessThan(headings.indexOf('Contact'));
   });
 
   it('MOB-VIS-01 names every required field left empty, with the web form labels, and submits nothing', async () => {

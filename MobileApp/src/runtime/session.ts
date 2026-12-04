@@ -28,7 +28,7 @@ import type { ServiceContext, ServiceHooks } from '@/services/context';
  * - Sign-out and a user change crypto-erase, and are refused while work is unsent.
  * - CCWIS's wipe flag and too many failed unlocks crypto-erase at once.
  *
- * Plain TypeScript with injected platform pieces, so it runs in Node tests against the fake server.
+ * Plain TypeScript with injected platform pieces, so it runs in Node tests against the stand-in CCWIS.
  */
 export type SessionPhase =
   | 'starting'

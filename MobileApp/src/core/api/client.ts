@@ -147,6 +147,29 @@ export class MobileApi {
       { body: {} },
     );
   }
+  /** C7 (MOB-ATT-06): starts or resumes an upload in parts; `uploaded` names the parts CCWIS holds. */
+  startMultipart(documentId: string) {
+    return this.request<{ partBytes: number; partCount: number; uploaded: number[] }>(
+      'POST',
+      `/mobile/files/${encodeURIComponent(documentId)}/multipart`,
+      { body: {} },
+    );
+  }
+  /** C7: signed URLs for up to 20 parts of an upload in parts. */
+  partUrls(documentId: string, partNumbers: readonly number[]) {
+    return this.request<{ urls: { partNumber: number; url: string }[]; expiresInSeconds: number }>(
+      'POST',
+      `/mobile/files/${encodeURIComponent(documentId)}/multipart/urls`,
+      { body: { partNumbers } },
+    );
+  }
+  /**
+   * C19 (MOB-GEO-03): a map of these homes (pins from the briefcase), drawn by CCWIS's address
+   * provider. `available` is false when the agency has not turned it on or it cannot answer now.
+   */
+  map(body: { width: number; height: number; pins: readonly { latitude: number; longitude: number; label: string }[] }) {
+    return this.request<{ available: boolean; contentType?: string; base64?: string; attribution?: string }>('POST', '/mobile/map', { body });
+  }
   registerDevice(body: DeviceRegistration) {
     return this.request<{ deviceId: string; status: 'active' | 'revoked' | 'wipe' }>('POST', '/mobile/devices', { body });
   }
@@ -169,14 +192,17 @@ export class MobileApi {
     return this.request<{ hits: SearchHit[]; available: boolean }>('GET', `/search?q=${encodeURIComponent(q)}`);
   }
 
-  /** PUT the bytes to a presigned upload URL, with the declared type and exact size (Spec, tech §6.6). */
-  async upload(url: string, bytes: Uint8Array, contentType: string, timeoutMs: number): Promise<{ ok: boolean; status: number | null }> {
+  /**
+   * PUT the bytes to a presigned upload URL, with the declared type and exact size (Spec, tech §6.6).
+   * A part of an upload in parts (C7) has no type of its own: `contentType` null sends none.
+   */
+  async upload(url: string, bytes: Uint8Array, contentType: string | null, timeoutMs: number): Promise<{ ok: boolean; status: number | null }> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await this.deps.fetch(url, {
         method: 'PUT',
-        headers: { 'content-type': contentType, 'content-length': String(bytes.byteLength) },
+        headers: { ...(contentType ? { 'content-type': contentType } : {}), 'content-length': String(bytes.byteLength) },
         body: bytes as unknown as BodyInit,
         signal: controller.signal,
       });

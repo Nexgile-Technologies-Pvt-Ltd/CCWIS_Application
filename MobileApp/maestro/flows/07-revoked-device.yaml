@@ -8,7 +8,7 @@ tags:
 ---
 - runFlow: ../subflows/start.yaml
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: device-status
       CCWIS_USER: worker1
@@ -33,7 +33,7 @@ tags:
 - takeScreenshot: 07-sign-in-refused
 # The service desk lets the device in again: sign in, unlock, back to work.
 - runScript:
-    file: ../scripts/fake.js
+    file: ../scripts/stand-in.js
     env:
       ACTION: device-status
       CCWIS_USER: worker1

@@ -84,6 +84,32 @@ export const document = documents
   .enableRLS();
 
 /**
+ * C20 (CCWIS Field mobile app, MOB-ATT-07): marks, a label and a comment drawn on a photo, kept
+ * beside the original file, which never changes. The id is the one the app made; a later save of
+ * the same annotation replaces its marks and raises its version. Marks are fractions (0 to 1) of
+ * the photo's width and height: `{ kind: path | arrow | ellipse, … }` (API contract §9).
+ */
+export const documentAnnotation = documents
+  .table(
+    'document_annotation',
+    {
+      ...standardColumns,
+      agencyId: agencyIdColumn().references(() => agency.id),
+      documentId: uuid('document_id')
+        .notNull()
+        .references(() => document.id),
+      shapes: jsonb('shapes').notNull().default([]),
+      label: text('label'),
+      comment: text('comment'),
+    },
+    (t) => [
+      index('document_annotation_document_idx').on(t.documentId),
+      tenantIsolation('document_annotation'),
+    ],
+  )
+  .enableRLS();
+
+/**
  * Increment 161: every version of a document's file. Version 1 is the first upload; a new version
  * supersedes the one before and never replaces it: each keeps its own object, hash and scan, and an
  * e-signature envelope keeps pointing at the version (hash) it was made for. The document row
@@ -108,6 +134,11 @@ export const documentVersion = documents
       scannedAt: timestamp('scanned_at', { withTimezone: true }),
       completedAt: timestamp('completed_at', { withTimezone: true }),
       changeNote: text('change_note'),
+      /**
+       * C7 (CCWIS Field mobile app, MOB-ATT-06): the object store's multipart upload id while a large
+       * file arrives in parts; cleared when the parts are assembled at completion.
+       */
+      multipartUploadId: text('multipart_upload_id'),
     },
     (t) => [
       uniqueIndex('document_version_uq').on(t.documentId, t.number),

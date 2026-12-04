@@ -14,7 +14,7 @@ import { startLiveServer, type LiveServer } from './live-server';
 
 /**
  * Briefcase, case summary, search, visit notes and the sync engine end to end (MOB-CASE-01..04,
- * MOB-BRF-01..05, MOB-SUM-01..06, MOB-VIS-01..07, MOB-SYNC-01..08) over real HTTP to the fake CCWIS
+ * MOB-BRF-01..05, MOB-SUM-01..06, MOB-VIS-01..07, MOB-SYNC-01..08) over real HTTP to the stand-in CCWIS
  * server process: a stopped server, dropped connections, slow answers, timeouts, server errors,
  * oversized batches, a server restart, conflicts and lost access.
  */
@@ -56,6 +56,18 @@ describe('briefcase, My Day, summary and search (MOB-CASE, MOB-BRF, MOB-SUM)', (
     const held = new Set(day.cases.map((c) => c.caseNumber));
     for (const c of sum.cases.filter((x) => x.label.startsWith('Stone') || x.label.startsWith('Price') || x.label.startsWith('Lindqvist') || x.label.startsWith('Achterberg')))
       expect(held.has(c.caseNumber)).toBe(false);
+  });
+
+  it('MOB-GEO-02 (C19): what is due carries where its home is; a confidential address has no location', async () => {
+    const s = p.open();
+    const day = await myDay(s.ctx);
+    const calder = day.due.filter((d) => d.caseLabel.startsWith('Calder'));
+    expect(calder.length).toBeGreaterThan(0);
+    for (const d of calder) expect(d.home).toEqual({ latitude: 39.799, longitude: -89.644 });
+    const stored = await brief.listCases(s.ctx.db);
+    const confidential = stored.flatMap((c) => c.data.people.flatMap((x) => x.addresses ?? [])).filter((a) => a.confidential);
+    expect(confidential.length).toBeGreaterThan(0);
+    for (const a of confidential) expect(a.latitude ?? null).toBeNull();
   });
 
   it('opens a case summary and a person offline, and audits the views at the next sync (MOB-SUM-01..06)', async () => {

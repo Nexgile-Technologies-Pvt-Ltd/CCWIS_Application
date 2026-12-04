@@ -240,6 +240,15 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         permission: 'workflow.workload.read',
         level: 'read',
       },
+      {
+        // C12 (CCWIS Field): the sync exception queue, for supervisors and device administrators.
+        label: 'Mobile sync exceptions',
+        icon: 'report',
+        link: '/app/work/sync-exceptions',
+        permission: 'workflow.workload.read',
+        level: 'read',
+        orPermission: ['mobile.device.manage', 'use'],
+      },
     ],
   },
   {
@@ -253,6 +262,14 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
         link: '/app/admin',
         permission: 'config.change-package.read',
         level: 'read',
+      },
+      {
+        // C12 (CCWIS Field): the devices, their unsent work, revoke and wipe.
+        label: 'Mobile devices',
+        icon: 'phone',
+        link: '/app/admin/mobile-devices',
+        permission: 'mobile.device.manage',
+        level: 'use',
       },
     ],
   },

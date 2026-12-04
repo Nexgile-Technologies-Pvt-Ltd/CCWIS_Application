@@ -2,6 +2,7 @@ import { uuidv7 } from '@ccwis/db';
 import { ROLE_GRANTS } from '@ccwis/model';
 import request from 'supertest';
 import { expect } from 'vitest';
+import { ADMIN_GRANTS } from './config-override.js';
 import { screenedInNeglectReport } from './removal-flow.js';
 import { noteFields, startTenant, type SyntheticUser, type TestTenant } from './support.js';
 
@@ -23,7 +24,8 @@ export interface CommandResultBody {
 
 const MOBILE: [string, 'read' | 'use' | 'full'][] = [['mobile.app.use', 'use']];
 
-export function mobileWorld() {
+/** `config` adds API settings for one test file (for example C19's ADDRESS_GEOCODING). */
+export function mobileWorld(config: Record<string, string> = {}) {
   let t: MobileTenant | undefined;
   const tenant = (): MobileTenant => {
     if (!t) throw new Error('start() first');
@@ -101,6 +103,8 @@ export function mobileWorld() {
           ['platform.session.read', 'read'],
           ['mobile.device.manage', 'use'],
         ],
+        // Two configuration administrators change the agency's mobile rules (maker and checker).
+        config: ADMIN_GRANTS,
       },
       {
         intakeWorker: ['intake'],
@@ -111,6 +115,8 @@ export function mobileWorld() {
         appOnly: ['appOnly'],
         director: ['director'],
         admin: ['deviceAdmin'],
+        configOne: ['config'],
+        configTwo: ['config'],
       },
       {
         productDefaults: true,
@@ -124,6 +130,7 @@ export function mobileWorld() {
           MOBILE_EXCEPTION_KEY: 'synthetic-test-only-mobile-exception-key-01',
           // The tests run the overdue sweep themselves (WorkerSafety.overdue), not on a timer.
           MOBILE_SAFETY_SWEEP_SECONDS: '0',
+          ...config,
         },
       },
     )) as MobileTenant;

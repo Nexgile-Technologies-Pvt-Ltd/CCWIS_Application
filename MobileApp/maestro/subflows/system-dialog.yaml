@@ -1,0 +1,13 @@
+# Android only: on a slow CI emulator the phone's own home app (Pixel Launcher) can hang, and its
+# "isn't responding" dialog then covers the app under test (seen in the device runs of 2026-12-04).
+# "Close app" restarts only the launcher; CCWIS Field stays open.
+appId: org.example.ccwisfield
+---
+- runFlow:
+    when:
+      platform: Android
+      visible: ".*isn't responding"
+    commands:
+      - tapOn: "Close app"
+      - waitForAnimationToEnd:
+          timeout: 3000

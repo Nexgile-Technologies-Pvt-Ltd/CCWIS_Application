@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Keyboard, Platform, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, MAX_READABLE_WIDTH, space, useLayout } from '../theme';
+import { Keyboard, Platform, RefreshControl, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { colors, space, useLayout } from '../theme';
+import { RestorableScrollView } from './RestorableScrollView';
 import { Text } from './Text';
 
 /**
- * A scrolling screen body. Content keeps a readable width on tablets and in landscape, and the
- * system font size can grow without clipping (everything scrolls). The field being typed in stays
+ * A scrolling screen body that fills its available width. The system font size can grow without
+ * clipping (everything scrolls). The field being typed in stays
  * above the on-screen keyboard: iOS insets the scroll view; on Android, where the app draws edge to
  * edge and the window no longer resizes, the body shrinks by the part the keyboard covers.
  * When `topKey` changes, the screen scrolls back to the top, so a result shown there (such as
@@ -15,32 +16,25 @@ export function Screen({
   children,
   refreshing,
   onRefresh,
-  wide,
   style,
   scroll = true,
   topKey,
+  scrollKey,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
-  /** Use the full width (split views, tables). */
-  wide?: boolean;
   style?: StyleProp<ViewStyle>;
   scroll?: boolean;
   /** Scrolls back to the top when this value changes. */
   topKey?: string | number | boolean;
+  /** A stable key to remember a record or list when its screen is closed and reopened. */
+  scrollKey?: string;
 }) {
   const layout = useLayout();
   const frame = useRef<ComponentRef<typeof View>>(null);
   const keyboard = useAndroidKeyboardOverlap(frame);
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const shownKey = useRef(topKey);
-  useEffect(() => {
-    if (shownKey.current === topKey) return;
-    shownKey.current = topKey;
-    scroller.current?.scrollTo({ y: 0, animated: true });
-  }, [topKey]);
-  const inner = [styles.inner, { paddingHorizontal: layout.gutter }, !wide ? { maxWidth: MAX_READABLE_WIDTH } : null, style];
+  const inner = [styles.inner, { paddingHorizontal: layout.gutter }, style];
   if (!scroll)
     return (
       <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
@@ -49,8 +43,9 @@ export function Screen({
     );
   return (
     <View ref={frame} style={[styles.fill, { paddingBottom: keyboard }]}>
-      <ScrollView
-        ref={scroller}
+      <RestorableScrollView
+        scrollKey={scrollKey}
+        topKey={topKey}
         style={styles.fill}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -59,7 +54,7 @@ export function Screen({
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       >
         <View style={inner}>{children}</View>
-      </ScrollView>
+      </RestorableScrollView>
     </View>
   );
 }
@@ -104,7 +99,7 @@ export function Section({ title, children, action }: { title?: string; children:
 }
 
 function SectionTitle({ children }: { children: string }) {
-  return <Text variant="subheading">{children}</Text>;
+  return <Text variant="subheading" accessibilityRole="header">{children}</Text>;
 }
 
 const styles = StyleSheet.create({

@@ -12,7 +12,7 @@ import { startLiveServer, type LiveServer, type Summary } from './live-server';
 /**
  * Sign-in, PIN, lock, offline window, tokens, sign-out, shared devices, wipe and revoke
  * (MOB-AUTH-01..06, MOB-SEC-03, MOB-SEC-07) end to end: the app's session over real HTTP to the
- * fake CCWIS server process, with the provider's sign-in page in between.
+ * stand-in CCWIS process, with the provider's sign-in page in between.
  */
 jest.setTimeout(120_000);
 

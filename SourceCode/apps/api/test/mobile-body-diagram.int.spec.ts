@@ -20,7 +20,7 @@ const INJURY = 'documents.category-injury-media.access';
 
 describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 5: child body diagrams', () => {
   const w = mobileWorld();
-  const { s, commands, envelope, briefcase } = w;
+  const { s, commands, envelope, briefcase, api, as } = w;
   let t: MobileTenant;
   const codes: Record<string, string> = {};
   const sql = <T extends Record<string, unknown>>(text: string, params: unknown[] = []) =>
@@ -152,6 +152,45 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 5: child body d
       [s['diagram'], fix.id],
     ]);
     expect(kept).toHaveLength(2);
+  });
+
+  it('MOB-BODY-12: the web viewer reads the diagrams and markers; the category is needed; each read is audited', async () => {
+    const url = `/api/v1/mobile/body-diagrams?caseKind=cps&caseId=${s['investigation']}`;
+    const res = await api()
+      .get(url)
+      .set(await as('caseworker'))
+      .expect(200);
+    type Seen = {
+      id: string;
+      previousId: string | null;
+      replacedBy: string | null;
+      markers: { region: string }[];
+    };
+    const diagrams = res.body.diagrams as Seen[];
+    const first = diagrams.find((d) => d.id === s['diagram'])!;
+    expect(first.markers).toEqual([
+      expect.objectContaining({
+        region: codes['area'],
+        outline: { id: 'child-6-12-front', version: 1 },
+        x: 0.412,
+      }),
+    ]);
+    // The correction is listed too, and each names the other.
+    expect(diagrams.find((d) => d.id === first.replacedBy)).toMatchObject({ previousId: s['diagram'] });
+    const viewed = await sql<{ n: number }>(
+      `select count(*)::int as n from audit.audit_event where action = 'mobile.body-diagram-viewed' and entity_id = $1`,
+      [s['diagram']],
+    );
+    expect(viewed[0]!.n).toBe(1);
+    await setInjuryGrant('none');
+    try {
+      await api()
+        .get(url)
+        .set(await as('caseworker'))
+        .expect(403);
+    } finally {
+      await setInjuryGrant('use');
+    }
   });
 
   it.skipIf(!s3)('an injury photo is a document in the injury-media category naming its marker', async () => {

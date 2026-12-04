@@ -5,10 +5,15 @@ appId: org.example.ccwisfield
 - launchApp:
     permissions:
       all: allow
-- extendedWaitUntil:
-    visible:
-      text: "Locked|Sign in|My Day"
-    timeout: 60000
+# A system dialog over the app (the emulator's launcher not responding) is closed, then the wait runs again.
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow: system-dialog.yaml
+      - extendedWaitUntil:
+          visible:
+            text: "Locked|Sign in|My Day"
+          timeout: 60000
 - runFlow:
     when:
       visible: "Locked"

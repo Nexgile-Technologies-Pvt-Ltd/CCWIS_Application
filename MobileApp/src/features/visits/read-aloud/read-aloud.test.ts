@@ -3,7 +3,7 @@ import { ReadAloud, READ_ALOUD_MESSAGES, splitForSpeech } from './read-aloud';
 import { intakeSummarySpeechText, noteSpeechText, spokenNotes } from './speech-text';
 import type { SpeakCallbacks, TextToSpeechEngine } from './types';
 
-class FakeTts implements TextToSpeechEngine {
+class StandInTts implements TextToSpeechEngine {
   max = 50;
   spoken: string[] = [];
   current: SpeakCallbacks | null = null;
@@ -37,7 +37,7 @@ describe('read aloud (MOB-VIS-09)', () => {
   });
 
   it('MOB-VIS-09 reads every part in order, then reports it finished', async () => {
-    const tts = new FakeTts();
+    const tts = new StandInTts();
     const r = new ReadAloud(tts, () => 'en-US');
     await r.toggle('note-1', 'One sentence that is fairly long. Another sentence that is also long.');
     expect(r.getState()).toEqual({ speaking: 'note-1', last: 'note-1', message: READ_ALOUD_MESSAGES.reading });
@@ -49,7 +49,7 @@ describe('read aloud (MOB-VIS-09)', () => {
   });
 
   it('MOB-VIS-09 stops when the same button is pressed again, and one reading replaces another', async () => {
-    const tts = new FakeTts();
+    const tts = new StandInTts();
     const r = new ReadAloud(tts, () => 'en-US');
     await r.toggle('note-1', 'Short note.');
     await r.toggle('note-1', 'Short note.');

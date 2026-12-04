@@ -136,12 +136,12 @@ export default function SafetyScreen() {
 
       <Section title="Visit in progress">
         {data && !open ? (
-          <Card>
-            <EmptyState icon="map-marker-check-outline" title="No visit in progress">
+          <>
+            <EmptyState icon="map-marker-check-outline" title="No visit in progress" compact>
               Check in when you arrive for a visit. Your supervisor is alerted if you do not check out in time.
             </EmptyState>
             <Button icon="map-marker-check-outline" label="Check in to a visit" onPress={() => router.push(routes.checkIn() as Href)} />
-          </Card>
+          </>
         ) : null}
         {open && data ? (
           <OpenVisit

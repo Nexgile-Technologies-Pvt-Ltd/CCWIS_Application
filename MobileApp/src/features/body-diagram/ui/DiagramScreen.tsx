@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useScreenProtection } from '@/platform/privacy';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { uiEvent } from '@/services/audit';
-import { Badge, Banner, Button, Card, colors, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, colors, ConfirmationCard, EmptyState, ListGroup, ListRow, MIN_TOUCH, radius, space, Text, Toggle, useLayout } from '@/ui';
+import { RestorableScrollView } from '@/ui/components/RestorableScrollView';
 import { areaLabel, markerDescription, markerTitle } from '../describe';
 import { contactSubjectType, VIEW_LABELS, type BodyMarker, type BodyView } from '../model';
 import { currentOutline, getOutline, regionAt } from '../outlines';
@@ -127,7 +128,9 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
         </Text>
         <Text variant="small" muted>{`${v.bandLabel} outline · Version ${d.revision}`}</Text>
       </View>
-      <Badge label={v.status.label} tone={v.status.tone} />
+      <View>
+        <Badge label={v.status.label} tone={v.status.tone} />
+      </View>
     </View>
   );
 
@@ -147,7 +150,7 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
       />
       {canMark ? (
         <Text variant="small" muted center>
-          Tap where the injury is. Pinch or use the buttons to zoom. Drag a mark to adjust it.
+          Tap the outline to mark an injury. Pinch to zoom or drag a mark to move it.
         </Text>
       ) : null}
     </View>
@@ -257,24 +260,20 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
       ) : null}
       {v.canDiscard ? (
         confirmDiscard ? (
-          <Card accent={colors.error}>
-            <Text variant="label">Delete this diagram?</Text>
-            <Text variant="small">It has not been sent. Its marks are deleted from this device.</Text>
-            <View style={styles.row}>
-              <Button
-                kind="danger"
-                label="Delete"
-                busy={busy}
-                onPress={() =>
-                  void run(async () => {
-                    await discardDiagram(s.ctx, d.id);
-                    router.back();
-                  })
-                }
-              />
-              <Button kind="secondary" label="Keep it" onPress={() => setConfirmDiscard(false)} />
-            </View>
-          </Card>
+          <ConfirmationCard
+            title="Delete this diagram?"
+            description="It has not been sent. Its marks are deleted from this device."
+            cancelLabel="Keep it"
+            confirmLabel="Delete"
+            busy={busy}
+            onCancel={() => setConfirmDiscard(false)}
+            onConfirm={() =>
+              void run(async () => {
+                await discardDiagram(s.ctx, d.id);
+                router.back();
+              })
+            }
+          />
         ) : (
           <Button kind="quiet" icon="delete-outline" label="Delete this diagram" onPress={() => setConfirmDiscard(true)} />
         )
@@ -305,25 +304,21 @@ export function DiagramScreen({ diagramId }: { diagramId: string }) {
   if (side)
     return (
       <View style={[styles.fill, styles.split, { paddingHorizontal: layout.gutter }]}>
-        <View style={styles.splitLeft}>
+        <RestorableScrollView scrollKey={`diagram:${diagramId}:canvas`} style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {header}
           {canvas}
-        </View>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        </RestorableScrollView>
+        <RestorableScrollView scrollKey={`diagram:${diagramId}:details`} style={styles.flex} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {details}
-        </ScrollView>
+        </RestorableScrollView>
       </View>
     );
   return (
-    <View style={styles.fill}>
-      <View style={[styles.top, { paddingHorizontal: layout.gutter }]}>
-        {header}
-        {canvas}
-      </View>
-      <ScrollView style={styles.flex} contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled">
-        {details}
-      </ScrollView>
-    </View>
+    <RestorableScrollView scrollKey={`diagram:${diagramId}:screen`} style={styles.fill} contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled">
+      {header}
+      {canvas}
+      {details}
+    </RestorableScrollView>
   );
 }
 
@@ -364,7 +359,7 @@ function ViewTabs({
   onChange: (v: BodyView) => void;
 }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} accessibilityRole="tablist">
+    <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel="Body views">
       {views.map((x) => {
         const on = x === current;
         const n = counts.get(x) ?? 0;
@@ -376,15 +371,15 @@ function ViewTabs({
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${VIEW_LABELS[x]} view${n ? `, ${n === 1 ? '1 mark' : `${n} marks`}` : ''}`}
             onPress={() => onChange(x)}
-            style={[styles.tab, on ? styles.tabOn : null]}
+            style={({ pressed }) => [styles.tab, on ? styles.tabOn : pressed ? styles.tabPressed : null]}
           >
-            <Text variant="label" color={on ? colors.white : colors.primary}>
+            <Text variant="label" center color={on ? colors.white : colors.primary}>
               {label}
             </Text>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -447,7 +442,11 @@ function MarksList({ v, onOpen }: { v: DiagramView; onOpen: (id: string) => void
     <View style={styles.section}>
       <Text variant="subheading">{`Marks (${marks.length})`}</Text>
       {marks.length === 0 ? (
-        <Text muted>{v.diagram.noVisibleInjuries ? 'No visible injuries observed.' : 'No marks yet.'}</Text>
+        <EmptyState
+          icon={v.diagram.noVisibleInjuries ? 'check-circle-outline' : 'map-marker-outline'}
+          title={v.diagram.noVisibleInjuries ? 'No visible injuries observed.' : 'No marks yet.'}
+          compact
+        />
       ) : (
         <ListGroup>
           {marks.map((m, i) => {
@@ -473,25 +472,27 @@ function MarksList({ v, onOpen }: { v: DiagramView; onOpen: (id: string) => void
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  top: { paddingTop: space.sm, gap: space.sm },
-  split: { flexDirection: 'row', gap: space.lg, paddingTop: space.sm },
-  splitLeft: { flex: 1, gap: space.sm },
+  split: { flexDirection: 'row', gap: space.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   canvasColumn: { gap: space.sm },
-  details: { gap: space.md, paddingBottom: space.xxl },
-  scroll: { paddingTop: space.md, gap: space.md },
+  details: { gap: space.md },
+  scroll: { paddingTop: space.md, paddingBottom: space.xxl, gap: space.md },
   section: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   moves: { gap: space.xs },
-  tabs: { gap: space.sm, paddingVertical: space.xxs },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tab: {
+    flexBasis: '30%',
+    flexGrow: 1,
     minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
     justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  tabOn: { backgroundColor: colors.primary },
+  tabOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tabPressed: { backgroundColor: colors.primaryLight, borderColor: colors.primary },
 });

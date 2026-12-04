@@ -17,6 +17,8 @@ import { parseBody } from '../../../common/zod-body.js';
 import { type ActorContext, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { PERMISSIONS, RequirePermission, satisfies } from '../../authz/authz.api.js';
 import {
+  ADDRESS_GEOCODER,
+  type AddressGeocoder,
   CurrentActor,
   CurrentPrincipal,
   type Principal,
@@ -30,6 +32,26 @@ import { DeviceRegistration, DeviceRegistry } from './devices.js';
 import { MobileConfig } from './mobile-config.js';
 import { FIELD_DOCUMENTS, type FieldDocuments } from '../../documents/documents.api.js';
 
+/** C19: the homes the device draws on the map, from its own briefcase (at most 50). */
+const MapRequest = z.object({
+  width: z.number().int().min(200).max(1280),
+  height: z.number().int().min(200).max(1280),
+  pins: z
+    .array(
+      z.object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+        label: z.string().regex(/^[A-Za-z0-9]{1,3}$/),
+      }),
+    )
+    .min(1)
+    .max(50),
+});
+/** The map provider's attribution, shown under the map (its free plan asks for it). */
+const MAP_ATTRIBUTION = 'Powered by Geoapify · © OpenStreetMap contributors';
+
+/** C7: the parts a device asks URLs for. */
+const PartNumbers = z.object({ partNumbers: z.array(z.number().int().min(1).max(10_000)).min(1).max(20) });
 /** Technical documentation §6.5: at most 25 commands (and 1 MB, applyRequestLimits) per request. */
 const MAX_COMMANDS = 25;
 
@@ -71,6 +93,7 @@ export class MobileController {
     private readonly briefcase: Briefcase,
     private readonly commands: CommandRunner,
     @Inject(FIELD_DOCUMENTS) private readonly documents: FieldDocuments,
+    @Inject(ADDRESS_GEOCODER) private readonly geocoder: AddressGeocoder,
     @Inject(TENANT_CALENDAR) private readonly calendar: TenantCalendar,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -169,11 +192,68 @@ export class MobileController {
     @CurrentPrincipal() principal: Principal,
     @Headers(DEVICE_HEADER) deviceHeader?: string,
   ) {
-    const deviceId = deviceIdOf(deviceHeader);
-    if (!satisfies(principal.permissions?.get(PERMISSIONS.documentsDocumentUpload), 'use'))
-      throw new ForbiddenError('You do not have permission to do this.');
-    await this.devices.check(actor, deviceId);
-    return this.documents.freshUploadUrl(this.on(actor, deviceId), documentId);
+    return this.documents.freshUploadUrl(await this.uploader(actor, principal, deviceHeader), documentId);
+  }
+
+  /**
+   * C7 (MOB-ATT-06): starts or resumes an upload in parts; the answer names the parts CCWIS holds,
+   * so a broken upload resumes from the last confirmed part. The same checks as upload-url.
+   */
+  @Post('files/:documentId/multipart')
+  @HttpCode(200)
+  @RequirePermission(MOBILE_PERMISSIONS.use, 'use')
+  async multipart(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @CurrentActor() actor: ActorContext,
+    @CurrentPrincipal() principal: Principal,
+    @Headers(DEVICE_HEADER) deviceHeader?: string,
+  ) {
+    const on = await this.uploader(actor, principal, deviceHeader);
+    return this.documents.multipart(on, documentId);
+  }
+
+  /** C7: signed URLs for parts of an upload in parts (`{ "partNumbers": [1, 2] }`, at most 20). */
+  @Post('files/:documentId/multipart/urls')
+  @HttpCode(200)
+  @RequirePermission(MOBILE_PERMISSIONS.use, 'use')
+  async partUrls(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Body() body: unknown,
+    @CurrentActor() actor: ActorContext,
+    @CurrentPrincipal() principal: Principal,
+    @Headers(DEVICE_HEADER) deviceHeader?: string,
+  ) {
+    const on = await this.uploader(actor, principal, deviceHeader);
+    return this.documents.partUrls(on, documentId, parseBody(PartNumbers, body).partNumbers);
+  }
+
+  /**
+   * C19 (MOB-GEO-03): a map of the pins the device sends (its clients' homes, from its briefcase),
+   * drawn by the address provider so its key stays here. `available` is false when the agency has
+   * not turned geocoding on, or the provider cannot answer now; the app then shows the list only.
+   */
+  @Post('map')
+  @HttpCode(200)
+  @RequirePermission(MOBILE_PERMISSIONS.use, 'use')
+  async map(
+    @Body() body: unknown,
+    @CurrentActor() actor: ActorContext,
+    @Headers(DEVICE_HEADER) deviceHeader?: string,
+  ) {
+    const input = parseBody(MapRequest, body);
+    await this.devices.check(actor, deviceIdOf(deviceHeader));
+    if (!this.geocoder.enabled) return { available: false };
+    try {
+      const png = await this.geocoder.staticMap(input.pins, input.width, input.height);
+      return {
+        available: true,
+        contentType: 'image/png',
+        base64: png.toString('base64'),
+        attribution: MAP_ATTRIBUTION,
+      };
+    } catch {
+      return { available: false };
+    }
   }
 
   /** Register or update this device (§10). A blocked device still learns its status here. */
@@ -234,6 +314,19 @@ export class MobileController {
   @RequirePermission(MOBILE_PERMISSIONS.manageDevices, 'use')
   wipe(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: ActorContext) {
     return this.devices.setStatus(actor, id, 'wipe');
+  }
+
+  /** A device's upload call: the upload permission, as the web's upload request needs, and a device in use. */
+  private async uploader(
+    actor: ActorContext,
+    principal: Principal,
+    deviceHeader?: string,
+  ): Promise<ActorContext> {
+    const deviceId = deviceIdOf(deviceHeader);
+    if (!satisfies(principal.permissions?.get(PERMISSIONS.documentsDocumentUpload), 'use'))
+      throw new ForbiddenError('You do not have permission to do this.');
+    await this.devices.check(actor, deviceId);
+    return this.on(actor, deviceId);
   }
 
   /** The actor with the device it calls from, so audit entries name it (MOB-SEC-08). */
