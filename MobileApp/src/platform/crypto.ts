@@ -1,14 +1,11 @@
 import * as ExpoCrypto from 'expo-crypto';
-import { scryptAsync } from '@noble/hashes/scrypt.js';
+import { scrypt } from '@noble/hashes/scrypt.js';
 import { toHex } from '@/core/util/ids';
 import { utf8, type CryptoProvider } from '@/core/security/crypto';
 
 /**
  * Device cryptography: random bytes, SHA-256 and AES-256-GCM from expo-crypto (native), and scrypt
- * for the PIN key from @noble/hashes (audited, pure JS; async so the UI keeps responding). Unlocking
- * waits for it: scrypt yields to the event loop once per 100 ms of work (each yield is a timer round
- * trip, so yielding every 10 ms made the unlock far slower); the lock screen's spinner is native and
- * keeps turning, and its keypad is disabled meanwhile. The KDF's own cost (PIN_KDF) is unchanged.
+ * for the PIN key from @noble/hashes (audited, pure JS).
  * Sealed format: IV (12) | ciphertext | tag (16), the same as the Node provider used in tests.
  */
 export const deviceCrypto: CryptoProvider = {
@@ -27,5 +24,15 @@ export const deviceCrypto: CryptoProvider = {
     const d = await ExpoCrypto.digest(ExpoCrypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>);
     return toHex(new Uint8Array(d));
   },
-  deriveKey: (secret, salt, p) => scryptAsync(utf8.encode(secret), salt, { N: p.N, r: p.r, p: p.p, dkLen: 32, asyncTick: 100 }),
+  /**
+   * scrypt in one run. Unlocking waits for it either way, and yielding inside it (scryptAsync) made
+   * it several times slower: noble yields with setTimeout(0), and React Native fires timers only on
+   * the next display frame (JavaTimerManager's frame callback; RCTTiming createTimerForNextFrame).
+   * One frame first lets the lock screen draw its spinner, a native view that keeps turning while
+   * JavaScript works; the keypad is disabled meanwhile. The key and PIN_KDF's cost are unchanged.
+   */
+  async deriveKey(secret, salt, p) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return scrypt(utf8.encode(secret), salt, { N: p.N, r: p.r, p: p.p, dkLen: 32 });
+  },
 };
