@@ -58,11 +58,12 @@ The app lets caseworkers complete home visits with or without a network, and hav
 ### In scope
 
 - The iOS and Android app: every screen, the encrypted on-device store, the sync engine, and the device security controls in the 91 requirements.
-- A fake CCWIS server that implements the mobile API contract with synthetic data, for development and testing.
+- The CCWIS server changes the app needs to connect and sync (section 15.2 shows which are done), made in `SourceCode` with their own integration tests.
+- A stand-in CCWIS (`MobileApp/test/fake-ccwis/`) that follows the mobile API contract with synthetic data, used by the app's automated tests only.
 
 ### Out of scope
 
-- **Server changes in CCWIS** (C1–C20, Spec, tech §10). The app depends on them (section 15). The specifications define them but name no team to build them. Exhibit G §2.b states: "SMZ owns the CCWIS engineering and configuration developed on Compass AI". So Strategic MindZ is the expected owner, to be confirmed with them.
+- **The server changes not done yet** (section 15.2). The specifications define them but name no team to build them. Exhibit G §2.b states: "SMZ owns the CCWIS engineering and configuration developed on Compass AI"; who builds the rest is to be confirmed with Strategic MindZ.
 - **The responsive web screens**: the Exhibit D rows marked Web (TA236, TA654, TA658, TA674, BA1046, and the screen part of BA449) (Spec, functional §9).
 - **Changes under `SourceCode/`.** The app lives in `MobileApp/` at the repository root, outside the server's pnpm workspace. It reads CCWIS's shared TypeScript packages without modifying them (section 6.3).
 
@@ -192,7 +193,7 @@ Open items: no first-party Expo module exists for these needs.
 | jest-expo | ~58.0.16 | Jest preset for Expo |
 | @testing-library/react-native | ^14.1.1 | Screen tests. It replaces `react-test-renderer`, which does not support React 19 (Docs) |
 | sql.js | ^1.17.0 | SQLite compiled to WebAssembly (SQLite 3.54.1), so the app's SQL runs in tests on any computer |
-| tsx | ^4.23.15 | Runs the TypeScript fake server |
+| tsx | ^4.23.15 | Runs the stand-in CCWIS as a process in the end-to-end tests |
 
 ### 5.4 Library decisions
 
@@ -241,7 +242,7 @@ flowchart TB
     PLAT["Platform adapters<br/>SQLCipher, Keychain/Keystore, biometrics, camera,<br/>location, push, background tasks, MDM"]
   end
   SHARED["CCWIS shared packages<br/>@ccwis/contracts, engine-rules, engine-forms"]
-  CCWIS["CCWIS API /api/v1/mobile<br/>(fake server in development)"]
+  CCWIS["CCWIS API /api/v1/mobile<br/>(SourceCode, module mobile)"]
   S3["S3 presigned upload"]
   UI --> SVC --> RULES
   RULES --> SHARED
@@ -265,7 +266,7 @@ flowchart TB
 | `src/core/api/` | Transport | Mobile API client and types |
 | `src/core/shared/` | Shared packages | The one entry point for `@ccwis/*` imports |
 | `src/platform/` | Platform adapters | Expo module wrappers |
-| `fake-server/` | Development | Fake CCWIS mobile API and identity provider |
+| `test/fake-ccwis/` | Tests | Stand-in CCWIS mobile API and identity provider for the automated tests |
 
 `src/core/` imports no React Native or Expo module, so all of its logic runs and is tested in Node.
 
@@ -575,14 +576,14 @@ Targets for agreement, measured on a reference device list the agency approves (
 
 | Environment | What it is | Data |
 | --- | --- | --- |
-| Fake server | `MobileApp/fake-server/`: the mobile API contract and a development identity provider, on the developer's machine | Synthetic, created by this project. Saved to a JSON file and kept between restarts; `npm run fake-server:reset` starts fresh. The file is excluded from git |
+| Local CCWIS | `SourceCode` on the developer's machine: PostgreSQL 16, Keycloak, an S3-compatible object store and the API | Synthetic, from `SourceCode/tools/seed-dev.mjs` |
 | CCWIS dev | One host behind CloudFront (Code: `SourceCode/infra/terraform/envs/dev/main.tf`) | "Synthetic data only" (same file) |
 | CCWIS demo | AWS GovCloud (Code: `SourceCode/infra/terraform/envs/demo/main.tf`) | "Synthetic data only" (same file) |
 | Production | Not defined in the repository | Real State data. Not used for development or testing |
 
 The CCWIS README states: "All data in every non-production environment is synthetic." Development and test devices hold synthetic data only (MOB-SEC-12, Exhibit D TA495).
 
-Connecting the app to a CCWIS environment needs the mobile module (C1–C4) and a mobile login client in that environment's Keycloak (C9). The development realm has public PKCE clients only for the web (`ccwis-web`) and the portal (`ccwis-portal`), each with a `ccwis-api` audience mapper (Code: `infra/docker/keycloak/realm-ccwis.json`).
+Connecting the app to a CCWIS environment needs its database migrated to `0225_mobile_body_diagram.sql` (the mobile migrations are `0223`–`0225`), the `ccwis-mobile` login client in its identity provider (C9; the development realm has it, with the `ccwis-api` audience mapper: `infra/docker/keycloak/realm-ccwis.json`), `mobile.app.use` granted to a role, and, for the exception queue's encrypted copies, `MOBILE_EXCEPTION_KEY` in the API's configuration. The overdue-visit sweep runs in each API instance every `MOBILE_SAFETY_SWEEP_SECONDS` (60 by default). The API, the identity provider's issuer and the object store must be reachable at the addresses the phone uses (`MobileApp/README.md`).
 
 ---
 
@@ -592,34 +593,34 @@ Connecting the app to a CCWIS environment needs the mobile module (C1–C4) and 
 
 | Work | Owner |
 | --- | --- |
-| The iOS and Android app, its documentation and the fake server | Mobile team |
-| CCWIS server changes C1–C20 | CCWIS engineering. Exhibit G §2.b: "SMZ owns the CCWIS engineering and configuration developed on Compass AI". To be confirmed with Strategic MindZ |
+| The iOS and Android app, its documentation, its stand-in CCWIS for tests, and the server changes marked done in 15.2 | Mobile team |
+| The server changes not done yet in 15.2 | To be confirmed with Strategic MindZ. Exhibit G §2.b: "SMZ owns the CCWIS engineering and configuration developed on Compass AI" |
 | Decisions D1–D24 | The owners named in tech §12.6: the State, the Children's Division, Strategic MindZ |
 
 ### 15.2 CCWIS server changes the app needs (Spec, tech §10)
 
-| # | Change | App requirements that need it |
-| --- | --- | --- |
-| C1 | Mobile module: ping, bootstrap, briefcase, changes, commands, file URL re-issue, devices, admin | All sync and briefcase requirements; MOB-SEC-03 |
-| C2 | Permissions `mobile.app.use`, `mobile.device.manage` | Every mobile API call |
-| C3 | Sync ledger, device registry, sync exceptions, `mobile.settings` | MOB-SYNC-03, MOB-SYNC-04, MOB-SEC-08 |
-| C4 | Contact services accept a device-made id and capture metadata | MOB-SYNC-02 (no duplicates) |
-| C5 | Response timer credited at visit time (D4) | MOB-SYNC-06 |
-| C6 | Edit window from visit time or sync time (D5) | MOB-VIS-07 |
-| C7 | Idempotent uploads, URL re-issue, multipart resume, video and audio, restricted injury category | MOB-ATT-01 to 03, MOB-ATT-06, MOB-VIS-08, MOB-BODY-06 |
-| C8 | Body diagram service, tables, web viewer | MOB-BODY-01 to 12 |
-| C9 | Mobile Keycloak client with PKCE and app redirect | MOB-AUTH-01 |
-| C10 | Push channel (APNs, FCM) | MOB-NOTE-02 to 04 |
-| C11 | Offline record views and interface actions in the audit trail | MOB-SUM-06 |
-| C12 | Web screens: device administration, sync exception queue | MOB-SYNC-04 |
-| C13 | Request limits on /mobile/commands | Service protection |
-| C14 | Safety check-ins, overdue and emergency alerts, location | MOB-SAFE-01 to 03 |
-| C15 | Court hearing-change event and notification rule | MOB-NOTE-04 |
-| C16 | Assessments in the field; create accepts the device's id | MOB-FORM-01, MOB-FORM-02 |
-| C17 | Conflict rules `mobile.conflict-rules` | MOB-SYNC-05 |
-| C18 | Licensing inspections and site visits | MOB-FORM-03 |
-| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 |
-| C20 | Photo annotations beside the original | MOB-ATT-07 |
+| # | Change | App requirements that need it | Status |
+| --- | --- | --- | --- |
+| C1 | Mobile module: ping, bootstrap, briefcase, changes, commands, file URL re-issue, devices, admin | All sync and briefcase requirements; MOB-SEC-03 | Done: `SourceCode/apps/api/src/modules/mobile/`. Device administration is an API (list, revoke, wipe); its web screens are C12 |
+| C2 | Permissions `mobile.app.use`, `mobile.device.manage` | Every mobile API call | Done: declared by the mobile module; no product role holds them, an agency grants them by role (tech §12.4) |
+| C3 | Sync ledger, device registry, sync exceptions, `mobile.settings` | MOB-SYNC-03, MOB-SYNC-04, MOB-SEC-08 | Done: migration `0223_mobile.sql` (`mobile.device`, `mobile.sync_command`, `mobile.sync_exception`, `mobile.briefcase_case`) and the decision table `mobile.settings` |
+| C4 | Contact services accept a device-made id and capture metadata | MOB-SYNC-02 (no duplicates) | Done: both contact services keep the device's id; the device, command and capture time are on the ledger row and on every audit entry of the command |
+| C5 | Response timer credited at visit time (D4) | MOB-SYNC-06 | Not done: waits for Decision D4 |
+| C6 | Edit window from visit time or sync time (D5) | MOB-VIS-07 | Not done: waits for Decision D5 |
+| C7 | Idempotent uploads, URL re-issue, multipart resume, video and audio, restricted injury category | MOB-ATT-01 to 03, MOB-ATT-06, MOB-VIS-08, MOB-BODY-06 | Part: the upload request keeps the device's document id, a fresh URL for an upload not completed, completion checked against the SHA-256 the device declared; the restricted category `injury-media` with the index fields `marker-id` and `body-diagram-id`, which no product role holds until D12. Not done: multipart resume, video and audio |
+| C8 | Body diagram service, tables, web viewer | MOB-BODY-01 to 12 | Part: `mobile.body_diagram` and `mobile.body_marker` (migration `0225_mobile_body_diagram.sql`) and the `body-diagram.save` command (`body-diagrams.ts`): the injury category, the case's work rule, the note and the child on the case, current injury codes, one correction per diagram. Not done: the read-only web viewer (MOB-BODY-12). The pilot uses the diagram only after D12 |
+| C9 | Mobile Keycloak client with PKCE and app redirect | MOB-AUTH-01 | Done for development: `ccwis-mobile` in `tools/gen-keycloak-realm.mjs` and `tools/seed-dev.mjs`. Each other environment registers it in its own identity provider |
+| C10 | Push channel (APNs, FCM) | MOB-NOTE-02 to 04 | Not done: the device's push token is stored; no sender |
+| C11 | Offline record views and interface actions in the audit trail | MOB-SUM-06 | Done: `record.viewed` and `ui.event` commands, in the audit trail with the time on the device |
+| C12 | Web screens: device administration, sync exception queue | MOB-SYNC-04 | Not done |
+| C13 | Request limits on /mobile/commands | Service protection | Part: at most 25 commands and 1 MB per request. Not done: rate limits |
+| C14 | Safety check-ins, overdue and emergency alerts, location | MOB-SAFE-01 to 03 | Part: `safety.check-in`, `safety.check-out` and `location.track` (`safety.ts`; migration `0224_mobile_safety.sql`); the overdue alert at once for a late check-in, otherwise by a sweep every 60 seconds; the emergency alert; both as mandatory CCWIS notifications (`safety-overdue`, `safety-emergency`); positions only for a visit shared with consent, masked in the row audit; the supervisor's read API `GET /mobile/safety`. Not done: the supervisor's web screen; push (C10). Consent wording, retention and viewers wait for D22 |
+| C15 | Court hearing-change event and notification rule | MOB-NOTE-04 | Not done |
+| C16 | Assessments in the field; create accepts the device's id | MOB-FORM-01, MOB-FORM-02 | Done: `assessment.save` and `assessment.submit` run both case types' assessment services, whose create keeps the device's id; the catalogue, the assessments and the form definitions with their code tables are in the briefcase (`field-assessments.ts` in modules investigation and casework). In-person e-signatures (`esign.sign`, MOB-SIG-01, MOB-SIG-02) run the e-signature service the same way (`field-signatures.ts`, module esign) |
+| C17 | Conflict rules `mobile.conflict-rules` | MOB-SYNC-05 | Part: the decision table `mobile.conflict-rules`, sent at bootstrap. Not done: the administrator alert rule |
+| C18 | Licensing inspections and site visits | MOB-FORM-03 | Not done (Decision D24) |
+| C19 | Coordinates for addresses | MOB-GEO-02, MOB-GEO-03 | Not done |
+| C20 | Photo annotations beside the original | MOB-ATT-07 | Not done |
 
 Further server needs found in the CCWIS code:
 
@@ -689,14 +690,14 @@ CCWIS_Application/
 │       ├── PROJECT_DOCUMENTATION.md
 │       ├── REQUIREMENTS_TRACEABILITY.md
 │       └── API_CONTRACT.md
-├── SourceCode/           CCWIS server, web and shared packages (read by the app, not changed)
+├── SourceCode/           CCWIS server, web and shared packages; the app's server side is its module `mobile`
 └── MobileApp/            this app
     ├── AGENTS.md         rules for coding agents (Expo template)
     ├── app.json          Expo configuration and config plugins
     ├── metro.config.js   bundler settings, including the CCWIS shared packages
     ├── jest.config.js    test settings
     ├── src/              app source (section 6.2)
-    └── fake-server/      fake CCWIS mobile API
+    └── test/fake-ccwis/  stand-in CCWIS for the automated tests
 ```
 
 The app builds only from a full clone of the repository, because it reads `../SourceCode/packages`.
@@ -704,15 +705,13 @@ The app builds only from a full clone of the repository, because it reads `../So
 ### 16.2 Machines
 
 - **Mac**: builds and runs both platforms. Needs Xcode (iOS), Android Studio with the Android SDK (Android) and Node.js. Use the Node version Expo SDK 58 supports ([Expo docs](https://docs.expo.dev/)).
-- **Windows**: development, tests, type check, bundling and the fake server. iOS builds need a Mac.
+- **Windows**: development, tests, type check and bundling. A local CCWIS needs PostgreSQL 16, Keycloak and an S3-compatible object store. iOS builds need a Mac.
 
 ### 16.3 Commands
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Installs dependencies |
-| `npm run fake-server` | Starts the fake CCWIS server with saved data |
-| `npm run fake-server:reset` | Deletes the fake server's saved data and starts fresh |
 | `npx expo run:android` | Builds and runs the development build on an Android emulator or USB phone |
 | `npx expo run:ios` | Builds and runs on the iOS simulator or an iPhone (Mac only) |
 | `npx expo start` | Starts the bundler for an installed development build |
@@ -723,7 +722,7 @@ The app builds only from a full clone of the repository, because it reads `../So
 - The app needs a development build; it cannot run in Expo Go, because SQLCipher and OAuth sign-in need one (Docs).
 - Libraries are added with `npx expo install <package>`.
 - The `ios/` and `android/` folders are generated by `npx expo prebuild` and never edited by hand (`AGENTS.md`).
-- A phone reaches the fake server through the computer's LAN address, not `localhost`. Both platforms restrict plain HTTP by default, so the fake server's transport setting for development builds is described in `fake-server/README.md`. Release builds use HTTPS only (MOB-SEC-07).
+- A phone reaches a local CCWIS through the computer's LAN address, not `localhost`. The API's `OIDC_ISSUER` must be the issuer the phone signs in with, and `S3_ENDPOINT` an address the phone reaches (`MobileApp/README.md`). Release builds use HTTPS only (MOB-SEC-07).
 
 ---
 
@@ -735,7 +734,7 @@ The app builds only from a full clone of the repository, because it reads `../So
 | Database | The app's SQL schema, migrations and queries | The same SQL on sql.js |
 | Shared packages | CCWIS engines and contracts run in the app | `src/core/shared/ccwis.test.ts`; bundling for both platforms |
 | Validation parity | The app accepts and refuses the same notes as CCWIS | Shared fixtures; a test comparing the copied schemas with the server source |
-| API contract | App and fake server agree on every request and response | Contract tests against the fake server |
+| API contract | App and CCWIS agree on every request and response | The server's integration tests (`SourceCode/apps/api/test/mobile*.int.spec.ts`, real PostgreSQL with row-level security); the app's tests against the stand-in, which follows the same contract |
 | Sync scenarios | No lost or duplicated work (Spec, tech §12.3) | Airplane mode in the middle of a batch; response lost after commit; app killed during upload; upload URL expired; 72 hours offline; token expired; case reassigned or closed while offline; code value retired; person merged; two devices for one user |
 | Time | Correct times whatever the device clock says | Clock 10 minutes fast and 1 day slow; time zone change; daylight-saving change; America/Chicago |
 | Screens | Screens render and respond, including accessibility labels | React Native Testing Library with jest-expo |
