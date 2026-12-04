@@ -47,8 +47,28 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return asked.granted;
 }
 
-/** The native APNs or FCM token for POST /mobile/devices, or null (not permitted, simulator, no network). */
+/**
+ * How long device registration waits for the push token. iOS answers registerForRemoteNotifications
+ * only once it reaches APNs (and the worker may leave the permission question open), so without a
+ * limit the device would not register at all while offline. A token that comes later is sent then
+ * (onPushTokenChanged).
+ */
+const PUSH_TOKEN_WAIT_MS = 10_000;
+
+/** The native APNs or FCM token for POST /mobile/devices, or null (not permitted, simulator, no network, no answer in time). */
 export async function nativePushToken(): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), PUSH_TOKEN_WAIT_MS);
+  });
+  try {
+    return await Promise.race([deviceToken(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function deviceToken(): Promise<string | null> {
   try {
     if (!(await ensureNotificationPermission())) return null;
     const t = await Notifications.getDevicePushTokenAsync();

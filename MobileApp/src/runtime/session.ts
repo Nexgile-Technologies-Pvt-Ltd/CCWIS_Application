@@ -355,10 +355,27 @@ export class SessionController {
    * push token. Needs the store open (it may run behind the lock screen). Returns false when offline.
    */
   async reRegisterDevice(): Promise<boolean> {
+    return this.registerDevice();
+  }
+
+  /** At unlock: a device that could not register at sign-in (offline) tries again. */
+  private async registerIfNeeded(): Promise<void> {
+    const open = this.open;
+    if (!open) return;
+    const done = await meta.getMeta(open.db, 'device_registered_at').catch(() => 'unknown');
+    if (!done) await this.registerDevice();
+  }
+
+  /**
+   * POST /mobile/devices. CCWIS can stop or erase only a device it knows (MOB-SEC-03), so success is
+   * remembered in the store, and a device that is not registered yet tries again at each unlock.
+   */
+  private async registerDevice(): Promise<boolean> {
     const open = this.open;
     if (!open) return false;
     try {
       await open.api.registerDevice(await this.deps.registration(open.ctx.deviceId));
+      await meta.setMeta(open.db, 'device_registered_at', new Date(this.clock.now()).toISOString());
       return true;
     } catch {
       return false;
@@ -406,6 +423,7 @@ export class SessionController {
         this.scheduleInactivityCheck();
         this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null });
         this.open.engine.setForeground(true);
+        void this.registerIfNeeded();
         return;
       }
       await this.closeStore();
@@ -504,16 +522,17 @@ export class SessionController {
     this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null, needsSignIn: false });
     await this.deps.onUnlocked?.(this.open);
 
-    // Register the device and load the briefcase on first use; afterwards a normal sync.
+    // Register the device and load the briefcase on first use; afterwards a normal sync. A device
+    // that could not register then (offline right after sign-in) registers at a later unlock.
     if (opts.firstSync) {
+      await this.registerDevice();
       try {
-        await api.registerDevice(await this.deps.registration(deviceId));
         await refreshBriefcase(db, api, new Date(this.clock.now()).toISOString());
         await this.deps.onPulled?.(db).catch(() => undefined);
       } catch {
         // Offline right after sign-in: the next sync loads it.
       }
-    }
+    } else void this.registerIfNeeded();
     engine.trigger('sign-in');
   }
 

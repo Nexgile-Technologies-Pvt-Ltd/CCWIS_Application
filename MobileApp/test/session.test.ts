@@ -220,6 +220,42 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
     expect(s.getState().phase).toBe('unlocked');
   });
 
+  it('registers the device at a later unlock when it could not at sign-in (MOB-SEC-03)', async () => {
+    const server = new FakeServer();
+    let reachable = false;
+    let attempts = 0;
+    const p = phone(server, { name: 'worker1' }, {
+      registration: async (deviceId) => {
+        attempts++;
+        if (!reachable) throw new TypeError('Network request failed');
+        return { deviceId, platform: 'ios', osVersion: '26.5', appVersion: '1.0.0', model: 'Test', mdmId: null, pushToken: null };
+      },
+    });
+    const idle = async () => {
+      for (let i = 0; i < 50; i++) await new Promise((r) => setTimeout(r, 0));
+    };
+    await p.session.start();
+    await p.session.signIn();
+    expect(await p.session.setPin('284913', false)).toBe(true);
+    expect(attempts).toBe(1);
+    expect(Object.keys(server.state.devices)).toEqual([]);
+
+    // Back in reach: the next unlock registers it.
+    reachable = true;
+    await p.session.lock();
+    await p.session.unlockWithPin('284913');
+    await idle();
+    expect(attempts).toBe(2);
+    expect(Object.values(server.state.devices).map((d) => d.platform)).toEqual(['ios']);
+
+    // Registered: later unlocks do not send it again.
+    await p.session.lock();
+    await p.session.unlockWithPin('284913');
+    await idle();
+    expect(attempts).toBe(2);
+    p.session.backgroundEngine()?.stop();
+  });
+
   it('asks for a sign-in only when the token is refused, not when the refresh gets no answer', async () => {
     const server = new FakeServer();
     const p = phone(server, { name: 'worker1' });
