@@ -140,22 +140,24 @@ export default function MediaListScreen() {
       <Section title="Add">
         <View style={styles.actions}>
           <Button
+            style={styles.addAction}
             icon="camera-outline"
             label="Take a photo"
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'photo' }))}
             disabled={busy}
           />
           <Button
+            style={styles.addAction}
             kind="secondary"
             icon="video-outline"
             label="Record a video"
             onPress={() => open(routes.mediaCamera({ ...target, mode: 'video' }))}
             disabled={busy}
           />
-          <Button kind="secondary" icon="file-document-outline" label="Scan paper" onPress={() => openPanel('scan')} disabled={busy} />
-          <Button kind="secondary" icon="paperclip" label="Attach a file" onPress={() => openPanel('file')} disabled={busy} />
+          <Button style={styles.addAction} kind="secondary" icon="file-document-outline" label="Scan paper" onPress={() => openPanel('scan')} disabled={busy} />
+          <Button style={styles.addAction} kind="secondary" icon="paperclip" label="Attach a file" onPress={() => openPanel('file')} disabled={busy} />
           {AUDIO_RECORDING_ENABLED ? (
-            <Button kind="secondary" icon="microphone-outline" label="Record audio" onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
+            <Button style={styles.addAction} kind="secondary" icon="microphone-outline" label="Record audio" onPress={() => open(routes.mediaAudio(target))} disabled={busy} />
           ) : null}
         </View>
       </Section>
@@ -221,5 +223,7 @@ export default function MediaListScreen() {
 
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // The Add buttons: two equal columns; an odd last button takes the whole row.
+  addAction: { flexGrow: 1, flexBasis: '45%' },
   panel: { gap: space.md },
 });

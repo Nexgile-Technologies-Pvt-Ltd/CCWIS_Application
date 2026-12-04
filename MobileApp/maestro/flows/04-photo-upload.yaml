@@ -65,6 +65,11 @@ tags:
           id: "field-Title"
       - inputText: "Bedroom"
       - hideKeyboard
+      # Below the category list on a phone: scrolled into view first.
+      - runFlow:
+          file: ../subflows/scroll-to.yaml
+          env:
+            TEXT: "Choose a file"
       - tapOn: "Choose a file"
       - runFlow: ../subflows/ios-pick-file.yaml
 # The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).

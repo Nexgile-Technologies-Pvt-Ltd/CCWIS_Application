@@ -124,7 +124,8 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
         <KeyValue label="Worker" value={c.worker?.name ?? 'Unassigned'} />
         <KeyValue
           label="Supervisor"
-          value={c.supervisor ? `${c.supervisor.name}${c.supervisor.phone ? ` · ${c.supervisor.phone}${c.supervisor.phoneExtension ? ` ext. ${c.supervisor.phoneExtension}` : ''}` : ''}` : 'None'}
+          // Non-breaking spaces keep the phone number on one line.
+          value={c.supervisor ? `${c.supervisor.name}${c.supervisor.phone ? ` · ${c.supervisor.phone.replace(/ /g, '\u00A0')}${c.supervisor.phoneExtension ? `\u00A0ext.\u00A0${c.supervisor.phoneExtension}` : ''}` : ''}` : 'None'}
         />
         <KeyValue label={kind === 'cps' ? 'Opened' : 'Case start'} value={dateText(c.startedAt, tz)} />
         {c.reportReceivedAt ? <KeyValue label="Report received" value={dateTimeText(c.reportReceivedAt, tz)} /> : null}
@@ -143,7 +144,7 @@ export function CaseSummary({ kind, id, embedded }: { kind: CaseKind; id: string
       {actions.length > 0 ? (
         <View style={styles.actions}>
           {actions.map((a) => (
-            <Button key={a.key} label={a.label} icon={a.icon as never} kind={a.order !== undefined && a.order < 10 ? 'primary' : 'secondary'} onPress={() => go(a.href)} />
+            <Button key={a.key} label={a.label} icon={a.icon as never} kind={a.order !== undefined && a.order < 10 ? 'primary' : 'secondary'} onPress={() => go(a.href)} style={styles.action} />
           ))}
         </View>
       ) : null}
@@ -328,6 +329,8 @@ const styles = StyleSheet.create({
   fresh: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.sm },
   flex: { flex: 1 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Two equal columns; an odd last button takes the whole row.
+  action: { flexGrow: 1, flexBasis: '45%' },
   alert: { flexDirection: 'row', gap: space.sm, paddingVertical: space.xs },
   block: { gap: space.xxs, marginTop: space.sm },
 });

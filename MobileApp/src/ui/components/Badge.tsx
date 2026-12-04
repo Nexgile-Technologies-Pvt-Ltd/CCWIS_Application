@@ -23,7 +23,7 @@ export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?:
   return (
     <View style={[styles.badge, { backgroundColor: t.bg, borderColor: t.soft }]}>
       {icon ? <Icon name={icon} size={14} color={t.fg} /> : null}
-      <Text variant="caption" color={t.fg} weight="600">
+      <Text variant="caption" color={t.fg} weight="600" style={styles.label}>
         {label}
       </Text>
     </View>
@@ -44,5 +44,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: space.sm,
     paddingVertical: space.xxs,
+    maxWidth: '100%',
   },
+  label: { flexShrink: 1 },
 });

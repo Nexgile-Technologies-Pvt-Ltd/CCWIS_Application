@@ -38,7 +38,7 @@ export function ListRow({
           </Text>
         ))}
       </View>
-      {trailing}
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
       {onPress ? <Icon name="chevron-right" color={colors.textMuted} /> : null}
     </View>
   );
@@ -71,4 +71,6 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   iconTile: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xxs },
+  // A long badge wraps within its share instead of squeezing the title to a few letters a line.
+  trailing: { flexShrink: 1, maxWidth: '45%', alignItems: 'flex-end' },
 });
