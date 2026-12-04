@@ -38,16 +38,29 @@ tags:
 # Touch the outline to place a mark (MOB-BODY-02).
 - tapOn:
     id: "body-canvas"
-# The outline fills most of the screen and the details button is below it. The swipe starts under
-# the outline (at 90% of the height) so it scrolls the page instead of panning the drawing or
-# dragging the mark.
+# The outline fills most of the screen and the details button is below it. The swipe starts off the
+# outline so it scrolls the page instead of panning the drawing or dragging the mark: on Android
+# under it (90% of the height); on the iPhone the tab bar is there (y 773 of 874, run on 58cc3ad),
+# so above it, between the view buttons (to y 269) and the outline (from y 338).
 - retry:
     maxRetries: 2
     commands:
-      - swipe:
-          start: "50%, 90%"
-          end: "50%, 35%"
-          duration: 800
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - swipe:
+                start: "50%, 90%"
+                end: "50%, 35%"
+                duration: 800
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - swipe:
+                start: "50%, 34%"
+                end: "50%, 4%"
+                duration: 800
       - extendedWaitUntil:
           visible: "Add or change details"
           timeout: 8000
