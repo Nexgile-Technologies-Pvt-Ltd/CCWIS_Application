@@ -80,6 +80,16 @@ kill "$WARM" 2>/dev/null || true
 echo "Settings opened on the simulator after $((SECONDS - START)) s."
 sleep 5
 xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
+# Files too, so the document picker (drawn by the same system services) is quick the first time
+# flow 04 opens it: in run 21 its sheet stayed blank for more than 30 seconds.
+START=$SECONDS
+xcrun simctl launch "$UDID" com.apple.DocumentsApp > /dev/null 2>&1 &
+WARM=$!
+for _ in $(seq 60); do kill -0 "$WARM" 2>/dev/null || break; sleep 5; done
+kill "$WARM" 2>/dev/null || true
+echo "Files opened on the simulator after $((SECONDS - START)) s."
+sleep 10
+xcrun simctl terminate "$UDID" com.apple.DocumentsApp > /dev/null 2>&1 || true
 
 RECORDER=
 start_recording() {
