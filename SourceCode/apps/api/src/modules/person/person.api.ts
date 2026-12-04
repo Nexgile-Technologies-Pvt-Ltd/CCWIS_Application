@@ -473,5 +473,15 @@ export interface PersonHealthRecord {
  */
 export interface PersonHealthReader {
   current(tx: Tx, personId: string, types: readonly string[], purpose: string): Promise<PersonHealthRecord[]>;
+  /**
+   * The current records of these types for several people, by person, without an audit entry: for a
+   * caller that discloses them later (the CCWIS Field briefcase) and audits each disclosure itself as
+   * `person.sensitive-viewed`. The caller checks `PERSON_SENSITIVE_READ` first.
+   */
+  currentOf(
+    tx: Tx,
+    personIds: readonly string[],
+    types: readonly string[],
+  ): Promise<Map<string, PersonHealthRecord[]>>;
 }
 export const PERSON_HEALTH = Symbol('PERSON_HEALTH');

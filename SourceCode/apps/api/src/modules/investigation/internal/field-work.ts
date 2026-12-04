@@ -11,13 +11,23 @@ import {
   type FieldRemovalReason,
   type FieldUser,
   type FieldWarning,
+  fieldContactDetails,
+  HEALTH_ALERT_TYPES,
+  healthAlerts,
 } from '../../../common/field-work.js';
 import { parseBody } from '../../../common/zod-body.js';
 import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { USER_DIRECTORY, type UserDirectory } from '../../authz/authz.api.js';
 import { CODE_TABLE_READER, type CodeTableReader } from '../../config/config.api.js';
 import { INTAKE_READER, type IntakeReader } from '../../intake/intake.api.js';
-import { PERSON_DIRECTORY, type PersonDirectory } from '../../person/person.api.js';
+import {
+  PERSON_DIRECTORY,
+  PERSON_HEALTH,
+  PERSON_SENSITIVE_READ,
+  type PersonDirectory,
+  type PersonHealthReader,
+} from '../../person/person.api.js';
+import { CasePersonCardsService } from './case-person-cards.js';
 import { ContactBody } from './investigation-contact-notes.controller.js';
 import { InvestigationContactNotes } from './investigation-contact-notes.js';
 import { InvestigationContactsService } from './investigation-contacts.js';
@@ -51,6 +61,8 @@ export class CpsFieldWork implements FieldCaseSource {
     @Inject(USER_DIRECTORY) private readonly users: UserDirectory,
     @Inject(PERSON_DIRECTORY) private readonly persons: PersonDirectory,
     @Inject(CODE_TABLE_READER) private readonly codes: CodeTableReader,
+    private readonly personCards: CasePersonCardsService,
+    @Inject(PERSON_HEALTH) private readonly health: PersonHealthReader,
   ) {}
 
   assignedCaseIds(actor: ActorContext): Promise<string[]> {
@@ -152,6 +164,10 @@ export class CpsFieldWork implements FieldCaseSource {
     historyFrom: Date,
   ): Promise<FieldCase> {
     const v = await this.views.view(actor, id, caps, { recordView: false });
+    // MOB-BRF-03, MOB-SUM-02: the persons section's cards, under its own rules (confidential address, photo).
+    const cards = new Map(
+      (await this.personCards.section(actor, id, caps)).cards.map((c) => [c.personId, c]),
+    );
     const people = v.participants.map((p) => ({ personId: p.personId, roles: p.roles, person: p.person }));
     const extra = await this.uow.run(actor, async (tx) => {
       const profiles = await this.users.profiles(tx, [v.worker.id, v.supervisor.id]);
@@ -165,7 +181,19 @@ export class CpsFieldWork implements FieldCaseSource {
       for (const a of v.allegations)
         maltreatment[a.type] ??= (await this.codes.labelOf(tx, 'maltreatment-type', a.type)) ?? a.type;
       const forms = await this.assessments.fields(tx, v.assessmentCatalogue, v.assessments);
-      return { profiles, danger, maltreatment, forms };
+      // MOB-SUM-04: current allergies, medications and diagnoses, for a user who may read health. The
+      // briefcase audits each disclosure when it sends the case (person.sensitive-viewed).
+      const health = caps.includes(PERSON_SENSITIVE_READ)
+        ? await this.health.currentOf(
+            tx,
+            people.map((p) => p.personId),
+            HEALTH_ALERT_TYPES,
+          )
+        : new Map<string, { type: string; description: string }[]>();
+      const healthLabels: Record<string, string> = {};
+      for (const t of HEALTH_ALERT_TYPES)
+        healthLabels[t] = (await this.codes.labelOf(tx, 'health-record-type', t)) ?? t;
+      return { profiles, danger, maltreatment, forms, health, healthLabels };
     });
     const user = (u: { id: string; name: string }): FieldUser => ({
       id: u.id,
@@ -199,7 +227,14 @@ export class CpsFieldWork implements FieldCaseSource {
       supervisor: user(v.supervisor),
       startedAt: v.startedAt,
       nextDue: next ? { label: next.label, dueAt: next.dueAt } : null,
-      people: people.map((p) => ({ ...p, alerts: warnings.filter((w) => w.personId === p.personId) })),
+      people: people.map((p) => ({
+        ...p,
+        ...fieldContactDetails(cards.get(p.personId)),
+        alerts: [
+          ...warnings.filter((w) => w.personId === p.personId),
+          ...healthAlerts(p.personId, extra.health.get(p.personId), extra.healthLabels),
+        ],
+      })),
       contacts: v.contactNotes.filter((n) => new Date(n.occurredAt) >= historyFrom),
       contactSettings: v.contactSettings,
       contactPurposes: v.contactPurposes,
