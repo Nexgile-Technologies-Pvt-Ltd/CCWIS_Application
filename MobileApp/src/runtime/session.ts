@@ -118,20 +118,6 @@ export interface UnlockedSession {
 }
 
 const HOUR = 3_600_000;
-/** Meta key: the last registration CCWIS accepted from this device (syncRegistration). */
-const REGISTRATION_SENT = 'device_registration_sent';
-
-/** JSON with keys sorted at every level, so the same registration always reads the same. */
-function stableJson(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(stableJson).join(',')}]`;
-  if (v && typeof v === 'object')
-    return `{${Object.keys(v)
-      .sort()
-      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
-      .map((k) => `${JSON.stringify(k)}:${stableJson((v as Record<string, unknown>)[k])}`)
-      .join(',')}}`;
-  return JSON.stringify(v ?? null);
-}
 
 const initial: SessionState = {
   phase: 'starting',
@@ -149,6 +135,10 @@ const initial: SessionState = {
 /** Sign-in refused because CCWIS does not let this device in (revoked, or still flagged for wipe). */
 export const DEVICE_NOT_ALLOWED = 'This device is not allowed to use CCWIS. Contact the service desk.';
 
+/** The Keychain or Keystore did not answer when the app started. */
+export const SECURE_STORAGE_UNAVAILABLE =
+  "CCWIS Field could not open this device's secure storage. Try again. If it keeps happening, restart the device or contact the service desk.";
+
 export class SessionController {
   private state: SessionState = initial;
   private readonly listeners = new Set<(s: SessionState) => void>();
@@ -162,6 +152,7 @@ export class SessionController {
   private pendingBootstrap: BootstrapResponse | null = null;
   private lastActivity = 0;
   private backgroundedAt: number | null = null;
+  private starting = false;
   private inactivityTimer: unknown = null;
   private refreshing: Promise<boolean> | null = null;
 
@@ -219,13 +210,23 @@ export class SessionController {
 
   async start(): Promise<void> {
     // Once per process: a remount of the UI (or a second provider) must not lock an open session.
-    if (this.state.phase !== 'starting') return;
-    const account = await this.readAccount();
-    if (!account || !(await this.keys.hasKey())) {
-      this.set({ phase: 'signed-out', account: null });
-      return;
+    if (this.state.phase !== 'starting' || this.starting) return;
+    this.starting = true;
+    try {
+      const account = await this.readAccount();
+      if (!account || !(await this.keys.hasKey())) {
+        this.set({ phase: 'signed-out', account: null, message: null });
+        return;
+      }
+      await this.toLocked(account);
+    } catch {
+      // The Keychain or Keystore did not answer. iOS keeps it closed while the phone is locked, and the
+      // OS can start the app then for background sync. Stay in 'starting' and try again when the app
+      // comes to the foreground or the worker taps Try again; the message replaces the splash screen.
+      this.set({ message: SECURE_STORAGE_UNAVAILABLE });
+    } finally {
+      this.starting = false;
     }
-    await this.toLocked(account);
   }
 
   private async toLocked(account: Account, message: string | null = null): Promise<void> {
@@ -354,10 +355,31 @@ export class SessionController {
    * push token. Needs the store open (it may run behind the lock screen). Returns false when offline.
    */
   async reRegisterDevice(): Promise<boolean> {
+    return this.registerDevice();
+  }
+
+  /** At unlock: a device that could not register at sign-in (offline) tries again. */
+  private async registerIfNeeded(): Promise<void> {
+    const open = this.open;
+    if (!open) return;
+    const done = await meta.getMeta(open.db, 'device_registered_at').catch(() => 'unknown');
+    if (!done) await this.registerDevice();
+  }
+
+  /**
+   * POST /mobile/devices. CCWIS can stop or erase only a device it knows (MOB-SEC-03), so success is
+   * remembered in the store, and a device that is not registered yet tries again at each unlock. The
+   * registration carries the number of items still waiting to reach CCWIS, which supervisors see on
+   * the device list (C12); the count sent is remembered too.
+   */
+  private async registerDevice(): Promise<boolean> {
     const open = this.open;
     if (!open) return false;
     try {
-      await this.syncRegistration(open.db, open.api, open.ctx.deviceId);
+      const pendingCount = await this.pendingWork(open.db);
+      await open.api.registerDevice({ ...(await this.deps.registration(open.ctx.deviceId)), pendingCount });
+      await meta.setMeta(open.db, 'device_registered_at', new Date(this.clock.now()).toISOString());
+      await meta.setMeta(open.db, 'device_pending_sent', String(pendingCount));
       return true;
     } catch {
       return false;
@@ -365,19 +387,23 @@ export class SessionController {
   }
 
   /**
-   * Keeps this device's registration in CCWIS current (API contract §10): its details and the number
-   * of items still waiting to reach CCWIS, which supervisors see on the device list (C12). It is sent
-   * only when it differs from the last registration CCWIS accepted (kept in the encrypted store), so
-   * a first registration that failed is sent again at the next sync, and an unchanged one costs no
-   * request (each registration is an audit entry in CCWIS).
+   * At the end of each sync cycle that reached CCWIS (SyncEngine `register`): a registered device
+   * registers again when the number of items waiting has changed since the count CCWIS last
+   * received, so the device list stays current. Unchanged, nothing is built or sent (each
+   * registration is an audit entry in CCWIS). A device not registered yet tries at its next unlock.
    */
-  private async syncRegistration(db: Database, api: MobileApi, deviceId: string): Promise<void> {
-    const pendingCount = (await outbox.counts(db)).unsent + (this.deps.extraUnsent ? await this.deps.extraUnsent(db).catch(() => 0) : 0);
-    const body: DeviceRegistration = { ...(await this.deps.registration(deviceId)), pendingCount };
-    const last = await meta.getMeta(db, REGISTRATION_SENT);
-    if (last === stableJson(body)) return;
-    await api.registerDevice(body);
-    await meta.setMeta(db, REGISTRATION_SENT, stableJson(body));
+  private async reportPending(): Promise<void> {
+    const open = this.open;
+    if (!open || !(await meta.getMeta(open.db, 'device_registered_at'))) return;
+    const pending = await this.pendingWork(open.db);
+    if ((await meta.getMeta(open.db, 'device_pending_sent')) === String(pending)) return;
+    await this.registerDevice();
+  }
+
+  /** Items still waiting to reach CCWIS: the outbox's work (not audit events) and files still uploading. */
+  private async pendingWork(db: Database): Promise<number> {
+    const extra = this.deps.extraUnsent ? await this.deps.extraUnsent(db).catch(() => 0) : 0;
+    return (await outbox.counts(db)).unsent + extra;
   }
 
   /** Settings: allow or stop biometric unlock (MOB-AUTH-02). The PIN always works. */
@@ -421,6 +447,7 @@ export class SessionController {
         this.scheduleInactivityCheck();
         this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null });
         this.open.engine.setForeground(true);
+        void this.registerIfNeeded();
         return;
       }
       await this.closeStore();
@@ -478,7 +505,7 @@ export class SessionController {
       onRevoked: () => void this.deviceRevoked(),
       onAuthRequired: () => this.set({ needsSignIn: true }),
       ...(this.deps.onPulled ? { onPulled: this.deps.onPulled } : {}),
-      register: () => this.syncRegistration(db, api, deviceId),
+      register: () => this.reportPending(),
       onBootstrap: async (b) => {
         if (this.open) this.open.settings = b.settings;
       },
@@ -520,17 +547,17 @@ export class SessionController {
     this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null, needsSignIn: false });
     await this.deps.onUnlocked?.(this.open);
 
-    // Register the device and load the briefcase on first use; afterwards a normal sync, which also
-    // registers it when this first registration did not go through.
+    // Register the device and load the briefcase on first use; afterwards a normal sync. A device
+    // that could not register then (offline right after sign-in) registers at a later unlock.
     if (opts.firstSync) {
+      await this.registerDevice();
       try {
-        await this.syncRegistration(db, api, deviceId);
         await refreshBriefcase(db, api, new Date(this.clock.now()).toISOString());
         await this.deps.onPulled?.(db).catch(() => undefined);
       } catch {
         // Offline right after sign-in: the next sync loads it.
       }
-    }
+    } else void this.registerIfNeeded();
     engine.trigger('sign-in');
   }
 
@@ -563,7 +590,12 @@ export class SessionController {
     if (this.dataKey) await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, t.refreshToken);
   }
 
-  /** One refresh at a time; a success also renews the offline window (MOB-AUTH-04). */
+  /**
+   * One refresh at a time; a success also renews the offline window (MOB-AUTH-04). False when the
+   * worker must sign in again. When the identity provider does not answer (no network, timeout) it
+   * throws an unreachable TransportError instead: the request fails as offline and the engine tries
+   * again later, so a dropped connection never asks the worker to sign in.
+   */
   private refreshAccess(): Promise<boolean> {
     if (this.refreshing) return this.refreshing;
     this.refreshing = (async () => {
@@ -571,7 +603,12 @@ export class SessionController {
         if (!this.dataKey) return false;
         const rt = await this.keys.openSecret(this.dataKey, KEYS.refreshToken);
         if (!rt) return false;
-        const t = await this.deps.oidc.refresh(rt);
+        let t: OidcTokens | null;
+        try {
+          t = await this.deps.oidc.refresh(rt);
+        } catch {
+          throw new TransportError('network', null, null, '', 'Token refresh: no answer from the identity provider');
+        }
         if (!t) {
           await this.keys.sealSecret(this.dataKey, KEYS.refreshToken, null);
           this.accessToken = null;
@@ -580,7 +617,8 @@ export class SessionController {
         await this.adoptTokens({ ...t, refreshToken: t.refreshToken ?? rt });
         await this.renewWindow(this.open?.settings ?? DEFAULT_SETTINGS);
         return true;
-      } catch {
+      } catch (e) {
+        if (e instanceof TransportError) throw e;
         return false;
       } finally {
         this.refreshing = null;
@@ -610,6 +648,10 @@ export class SessionController {
       return;
     }
     if (state !== 'active') return;
+    if (this.state.phase === 'starting') {
+      void this.start();
+      return;
+    }
     const away = this.backgroundedAt === null ? 0 : this.now() - this.backgroundedAt;
     this.backgroundedAt = null;
     if (this.state.phase !== 'unlocked' || !this.open) {

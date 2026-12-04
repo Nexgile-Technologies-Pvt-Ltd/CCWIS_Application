@@ -1,7 +1,11 @@
 # Opens a case from the Cases tab. CASE is the start of the row's label, for example CPS-2026-4101.
 appId: org.example.ccwisfield
 ---
-- tapOn: "Cases"
+- runFlow:
+    file: open-tab.yaml
+    env:
+      TAB: Cases
+      SHOWS: Filter cases on this device
 - scrollUntilVisible:
     element:
       text: "${CASE}.*"

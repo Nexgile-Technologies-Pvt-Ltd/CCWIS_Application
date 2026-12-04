@@ -31,3 +31,6 @@ appId: org.example.ccwisfield
 - extendedWaitUntil:
     visible: "My Day"
     timeout: 90000
+# Unlocking fades the screen in; taps before it ends can be lost.
+- waitForAnimationToEnd:
+    timeout: 5000

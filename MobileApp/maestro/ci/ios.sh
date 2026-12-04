@@ -26,6 +26,37 @@ echo "$UDID" > "$OUT/simulator-udid.txt"
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b || exit 1
 
+# Password AutoFill off (Settings > General > AutoFill & Passwords), so iOS does not offer to save the
+# password after the sign-in page: that "Save Password?" sheet holds the redirect back to the app, and
+# Maestro cannot see it because another process draws it. The setting lives in the simulator's
+# configuration profile files, which exist after the first boot, so they are changed with the
+# simulator shut down and read again at the next boot.
+DATA="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data"
+xcrun simctl shutdown "$UDID" || true
+python3 - "$DATA" <<'PY'
+import os, plistlib, sys
+data = sys.argv[1]
+for rel in (
+    "Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles/UserSettings.plist",
+    "Library/UserConfigurationProfiles/EffectiveUserSettings.plist",
+    "Library/UserConfigurationProfiles/PublicInfo/PublicEffectiveUserSettings.plist",
+):
+    path = os.path.join(data, rel)
+    if not os.path.exists(path):
+        print("Password AutoFill: not found", rel)
+        continue
+    with open(path, "rb") as f:
+        raw = f.read()
+    settings = plistlib.loads(raw)
+    settings.setdefault("restrictedBool", {})["allowPasswordAutoFill"] = {"value": False}
+    fmt = plistlib.FMT_BINARY if raw.startswith(b"bplist") else plistlib.FMT_XML
+    with open(path, "wb") as f:
+        plistlib.dump(settings, f, fmt=fmt)
+    print("Password AutoFill off in", rel)
+PY
+xcrun simctl boot "$UDID" || true
+xcrun simctl bootstatus "$UDID" -b || exit 1
+
 xcrun simctl install "$UDID" "$APP" || exit 1
 
 # The photo the iOS flow attaches: the simulator has no camera, so it goes in Files > On My iPhone.
@@ -38,18 +69,58 @@ else
   echo "Could not find the Files app's local storage; the photo flow will fail." >&2
 fi
 
-xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$OUT/recordVideo.log" 2>&1 &
-RECORDER=$!
-sleep 2
+# Settings opened and closed once, so the simulator has finished starting its system apps before
+# Maestro's driver starts. On a slow runner the launch itself waited 11 minutes (run 15), and
+# Maestro's driver then started at once; it is given at most 15 minutes.
+START=$SECONDS
+xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null 2>&1 &
+WARM=$!
+for _ in $(seq 180); do kill -0 "$WARM" 2>/dev/null || break; sleep 5; done
+kill "$WARM" 2>/dev/null || true
+echo "Settings opened on the simulator after $((SECONDS - START)) s."
+sleep 5
+xcrun simctl terminate "$UDID" com.apple.Preferences > /dev/null 2>&1 || true
 
-maestro --device "$UDID" test maestro/ \
-  --format junit --output "$OUT/report.xml" \
-  --test-output-dir "$OUT/maestro" \
-  --debug-output "$OUT/maestro-debug" \
-  -e SERVER_URL=http://localhost:4400
+RECORDER=
+start_recording() {
+  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/ios-run.mp4" > "$OUT/recordVideo.log" 2>&1 &
+  RECORDER=$!
+  sleep 2
+}
+stop_recording() {
+  kill -INT "$RECORDER" 2>/dev/null || true
+  wait "$RECORDER" 2>/dev/null || true
+}
+
+# Maestro's iOS driver (an XCTest runner started with xcodebuild) normally starts in under a minute.
+# On a slow runner (this simulator once took 8 minutes to boot) it can also never start: xcodebuild
+# waits and the test runner is never launched. Waiting longer did not help, so after 5 minutes the
+# simulator is restarted and Maestro tries once more.
+export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
+
+run_flows() {
+  maestro --device "$UDID" test maestro/ \
+    --format junit --output "$OUT/report.xml" \
+    --test-output-dir "$OUT/maestro" \
+    --debug-output "$OUT/maestro-debug" \
+    -e SERVER_URL=http://localhost:4400
+}
+
+start_recording
+run_flows
 STATUS=$?
+if [ ! -s "$OUT/report.xml" ]; then
+  echo "::warning::Maestro's iOS driver did not start. Restarting the simulator and trying once more."
+  stop_recording
+  pkill -f maestro-driver-ios || true
+  xcrun simctl shutdown "$UDID" || true
+  xcrun simctl boot "$UDID" || true
+  xcrun simctl bootstatus "$UDID" -b || exit 1
+  start_recording
+  run_flows
+  STATUS=$?
+fi
 
-kill -INT "$RECORDER" 2>/dev/null || true
-wait "$RECORDER" 2>/dev/null || true
-xcrun simctl spawn "$UDID" log show --last 30m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
+stop_recording
+xcrun simctl spawn "$UDID" log show --last 90m --predicate 'process CONTAINS "CCWIS"' > "$OUT/simulator-app.log" 2>&1 || true
 exit $STATUS

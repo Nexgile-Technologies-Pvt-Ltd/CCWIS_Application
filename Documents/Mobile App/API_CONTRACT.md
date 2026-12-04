@@ -329,7 +329,7 @@ Approval decisions are not commands. Approve or return is an online call to the 
 → `200` `{ "deviceId": "…", "status": "active" }`
 
 - `pendingCount` is the number of items still waiting on the device to reach CCWIS (queued, sending or in Needs attention, and files still uploading), which supervisors see on the device list (C12; Spec, tech §12.2).
-- The app registers at first use and keeps the registration current: at the end of each sync cycle that reached CCWIS it sends it again when it differs from the last one CCWIS accepted (a new push token, app or OS version, or pending count). A first registration that failed is therefore sent at the next sync, and an unchanged one sends no request, since CCWIS audits each registration (Code: `MobileApp/src/runtime/session.ts` `syncRegistration`).
+- The app registers at first use; when that fails (offline right after sign-in) it tries again at each unlock until CCWIS has it, since CCWIS can revoke or wipe only a device it knows (MOB-SEC-03). A new push token registers again. After each sync cycle that reached CCWIS, a registered device registers again only when its pending count changed since the one CCWIS last received; otherwise nothing is sent, since CCWIS audits each registration (Code: `MobileApp/src/runtime/session.ts` `registerDevice`, `registerIfNeeded`, `reportPending`).
 
 The push token is the native APNs or FCM token (Docs: `expo-notifications` `getDevicePushTokenAsync`). No case data is ever sent in a push (MOB-SEC-05).
 

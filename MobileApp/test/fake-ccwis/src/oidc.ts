@@ -48,7 +48,7 @@ h1{font-size:22px}label{display:block;margin:16px 0 6px;font-weight:600}select,i
 button{margin-top:24px;width:100%;font-size:18px;padding:14px;background:#1a4480;color:#fff;border:0;border-radius:4px}.err{color:#b50909;margin-top:12px}.note{font-size:14px;color:#565c65}</style></head>
 <body><main><h1>Fake CCWIS sign-in</h1><p class="note">Development server with synthetic data only.</p>
 <form method="post">${hidden}<label for="u">User</label><select id="u" name="username">${options}</select>
-<label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password">
+<label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" autofocus>
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ''}<button type="submit">Sign in</button></form></main></body></html>`;
 }
 

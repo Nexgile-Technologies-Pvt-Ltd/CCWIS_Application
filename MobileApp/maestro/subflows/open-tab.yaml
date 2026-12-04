@@ -1,0 +1,14 @@
+# Opens the tab named TAB and waits for SHOWS, text only that tab has. Just after unlocking, the
+# screen is still fading in and can ignore a tap, so the tap is tried again. On iOS a tab button
+# reads "Cases, tab, 2 of 4".
+appId: org.example.ccwisfield
+---
+- waitForAnimationToEnd:
+    timeout: 5000
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn: "${TAB}(, tab.*)?"
+      - extendedWaitUntil:
+          visible: ${SHOWS}
+          timeout: 8000

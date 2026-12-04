@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 import { FakeServer } from '../../../../test/fake-ccwis/src/server';
 import { defaultReferenceData } from '../../../../test/fake-ccwis/src/codes';
 import { createDevice, type TestDevice } from '../../../../test/device';
@@ -151,8 +152,12 @@ describe('visit note screens (MOB-VIS-01..07, 09)', () => {
       expect(row!.draft!.endedAt).not.toBeNull();
     });
 
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo');
     await fireEvent.press(screen.getByLabelText('Submit'));
     expect(await screen.findByText('Submitted. It will send when CCWIS is reachable.')).toBeTruthy();
+    // Submit is at the bottom of the form; the screen goes back to the top, where that status shows.
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ y: 0 }));
+    scrollTo.mockRestore();
     expect(titles).toContain('View notes');
     expect(screen.queryByLabelText('Notes')).toBeNull();
     expect(screen.getAllByText(childName, { exact: false }).length).toBeGreaterThan(0);
