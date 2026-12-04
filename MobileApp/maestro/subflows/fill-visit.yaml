@@ -12,14 +12,10 @@ appId: org.example.ccwisfield
     env:
       TEXT: "Choose contact type"
 - tapOn: "Choose contact type"
-# The options open below the field, so the one to tap can end up just above the floating tab bar:
-# its top above the bar (what scroll-to checks) but its middle, where the tap lands, on the bar
-# (iPhone run on 8b3e9b5: the tap on "Home visit" opened the Sync tab). Scrolling until an option
-# further down is clear of the bar keeps the one tapped clear of it.
 - runFlow:
     file: scroll-to.yaml
     env:
-      TEXT: "Video call"
+      TEXT: "Home visit"
 - tapOn: "Home visit"
 - runFlow:
     file: scroll-to.yaml
@@ -29,7 +25,7 @@ appId: org.example.ccwisfield
 - runFlow:
     file: scroll-to.yaml
     env:
-      TEXT: "Relative home"
+      TEXT: "Family home"
 - tapOn: "Family home"
 - runFlow:
     file: scroll-to.yaml

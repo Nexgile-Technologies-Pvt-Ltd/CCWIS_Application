@@ -6,7 +6,7 @@ jest.mock('@/runtime/app-session', () => ({
   appSession: () => (require('./harness') as typeof import('./harness')).holder.current!.session,
 }));
 jest.mock('@/runtime/background-sync', () => ({ registerBackgroundSync: jest.fn(async () => undefined), SYNC_TASK: 'test' }));
-jest.mock('@/platform/privacy', () => ({ protectScreens: jest.fn(async () => undefined) }));
+jest.mock('@/platform/privacy', () => ({ protectScreens: jest.fn(async () => undefined), isE2eBuild: () => false }));
 jest.mock('@/platform/network', () => ({ watchNetwork: () => () => undefined, currentNetwork: async () => ({ connected: true, type: 'wifi' }) }));
 jest.mock('@/platform/device', () => ({
   appVersion: () => '1.0.0',

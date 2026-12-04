@@ -3,6 +3,7 @@ import { usePathname, useRouter, type Href } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { routes } from '@/features/routes';
+import { isE2eBuild } from '@/platform/privacy';
 import { elevation, Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors, useToneColors } from '@/ui';
 import { useSyncStatusView } from './SyncStatus';
 
@@ -29,6 +30,8 @@ const sectionTabs: Record<string, (typeof destinations)[number]['name']> = {
 };
 
 /** Primary navigation shared by the signed-in stack, with its own space below the screen. */
+const TEST_BUILD = isE2eBuild();
+
 export function FloatingNavigation() {
   const colors = useColors();
   const styles = useStyles();
@@ -47,10 +50,14 @@ export function FloatingNavigation() {
   return (
     <View
       accessibilityRole="tablist"
-      // Device tests (maestro/subflows/scroll-to.yaml) keep what they tap above the bar.
       testID="floating-navigation"
       style={[styles.bar, { marginHorizontal, marginBottom: insets.bottom + space.sm }]}
     >
+      {TEST_BUILD ? (
+        // Device-test builds only: an invisible line a row above the bar. maestro/subflows/scroll-to.yaml
+        // moves what it taps above it, so the tap lands on the item, not the bar.
+        <View testID="above-floating-navigation" pointerEvents="none" style={styles.clearance} />
+      ) : null}
       {destinations.map(({ name, label, href, icon }) => {
         const selected = activeTab === name;
         const isSync = name === 'sync';
@@ -97,6 +104,7 @@ export function FloatingNavigation() {
 }
 
 const useStyles = makeStyles((colors) => ({
+  clearance: { position: 'absolute', left: 0, right: 0, top: -MIN_TOUCH, height: 1 },
   bar: {
     ...elevation.card,
     flexDirection: 'row',
