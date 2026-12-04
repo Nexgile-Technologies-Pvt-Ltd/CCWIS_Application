@@ -1,7 +1,8 @@
 # CCWIS Field (MobileApp/) on iOS: an unsigned Release build for the simulator made on the runner
 # (Xcode, no Apple signing or paid build service), an iPhone simulator, and the same Maestro flows in
-# MobileApp/maestro against the fake CCWIS server. The steps live in MobileApp/maestro/ci. Screenshots,
-# the screen recording, the JUnit report and logs are kept as an artifact.
+# MobileApp/maestro against the stand-in CCWIS for the tests (MobileApp/test/fake-ccwis). The steps
+# live in MobileApp/maestro/ci. Screenshots, the screen recording, the JUnit report and logs are kept
+# as an artifact.
 name: Mobile app on iOS
 
 on:
@@ -44,7 +45,7 @@ jobs:
       - name: Build the Release app for the simulator (unsigned)
         run: maestro/ci/ios-build.sh "$RUNNER_TEMP/e2e"
 
-      - name: Start the fake CCWIS server and install Maestro
+      - name: Start the stand-in CCWIS for the tests and install Maestro
         run: maestro/ci/prepare-device-tests.sh "$RUNNER_TEMP/e2e"
 
       - name: Run the Maestro flows on the simulator
