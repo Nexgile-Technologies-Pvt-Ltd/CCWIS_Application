@@ -79,8 +79,9 @@ tags:
           visible: ".*Saved in this app.*"
           timeout: 60000
 # The photo is in the case's files, encrypted in the app (sent at once when CCWIS answers).
+# On iOS the row is one label, such as "Bedroom. Photo. In CCWIS".
 - extendedWaitUntil:
-    visible: "Bedroom"
+    visible: "Bedroom.*"
     timeout: 30000
 - takeScreenshot: 04-saved-in-app
 - runFlow: ../subflows/open-app.yaml
