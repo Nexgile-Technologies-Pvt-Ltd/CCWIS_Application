@@ -46,9 +46,15 @@ tags:
 - extendedWaitUntil:
     visible: "My Day"
     timeout: 90000
-- extendedWaitUntil:
-    visible: ".*Calder family.*"
-    timeout: 60000
+# The first sync fills My Day; the Calder case's pending work is below the figures, so the flow
+# scrolls to it (and again while the first sync is still filling the list).
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          file: ../subflows/scroll-to.yaml
+          env:
+            TEXT: ".*Calder family.*"
 - takeScreenshot: 01-my-day
 - runScript:
     file: ../scripts/stand-in.js
