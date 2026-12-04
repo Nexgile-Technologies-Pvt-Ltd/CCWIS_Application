@@ -25,6 +25,8 @@ export const MOBILE_SETTINGS: DecisionTable = {
     { id: 'offline-window-hours', when: [{ eq: 'offline-window-hours' }], then: { value: 72 } },
     { id: 'history-days', when: [{ eq: 'history-days' }], then: { value: 90 } },
     { id: 'max-files-bytes', when: [{ eq: 'max-files-bytes' }], then: { value: 2147483648 } },
+    // C7: the largest single file the app may attach (25 MiB, the web's limit, until the agency sets another).
+    { id: 'upload-max-bytes', when: [{ eq: 'upload-max-bytes' }], then: { value: 26214400 } },
     { id: 'case-warn-count', when: [{ eq: 'case-warn-count' }], then: { value: 100 } },
     { id: 'inactivity-lock-seconds', when: [{ eq: 'inactivity-lock-seconds' }], then: { value: 300 } },
     { id: 'background-lock-seconds', when: [{ eq: 'background-lock-seconds' }], then: { value: 60 } },

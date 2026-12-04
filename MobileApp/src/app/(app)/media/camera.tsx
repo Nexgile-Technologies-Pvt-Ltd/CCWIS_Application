@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Linking, Platform, Pressable, StyleSheet, Vie
 import { requireOptionalNativeModule } from 'expo';
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions, useMicrophonePermissions, type CameraCapturedPicture } from 'expo-camera';
-import { useLiveQuery, useSessionState } from '@/runtime/SessionProvider';
+import { useLiveQuery, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
 import { documentCategories, MediaInputError } from '@/features/media/api';
 import { pickFile, savePhoto, saveVideo, type CaptureResult } from '@/features/media/device/capture';
 import { discardFile } from '@/features/media/device/files';
@@ -30,6 +30,7 @@ export default function CameraScreen() {
   const layout = useLayout();
   const { phase } = useSessionState();
   const focused = useIsFocused();
+  const session = useOptionalAppSession();
   const [camPerm, askCam] = useCameraPermissions();
   const [micPerm, askMic] = useMicrophonePermissions();
 
@@ -132,8 +133,8 @@ export default function CameraScreen() {
     setElapsed(0);
     setRecording({ startedAt });
     try {
-      // Stops by itself at the upload limit (MOB-ATT-03).
-      const r = await cam.current.recordAsync({ maxFileSize: MAX_UPLOAD_BYTES });
+      // Stops by itself at the agency's upload limit (MOB-ATT-03; C7 upload-max-bytes).
+      const r = await cam.current.recordAsync({ maxFileSize: session?.settings.uploadMaxBytes ?? MAX_UPLOAD_BYTES });
       if (r?.uri) keep({ kind: 'video', uri: r.uri, durationMs: null });
     } catch {
       setError('The camera could not record. Try again.');

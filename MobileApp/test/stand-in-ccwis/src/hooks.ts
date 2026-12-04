@@ -68,3 +68,5 @@ export function registerRaw(prefix: string, handler: RawHandler): void {
 
 /** Bytes PUT to presigned upload URLs, by document id. Memory only: not saved with the state. */
 export const uploadedBytes = new Map<string, Uint8Array>();
+/** C7: the parts of uploads in parts, by document and part number. */
+export const uploadedParts = new Map<string, Map<number, Uint8Array>>();

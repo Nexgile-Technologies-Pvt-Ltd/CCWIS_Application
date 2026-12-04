@@ -113,6 +113,8 @@ export interface StandInDocument {
   sizeBytes: number;
   sha256: string;
   uploaded: { sha256: string; sizeBytes: number; at: string } | null;
+  /** C7: an upload in parts (as CCWIS's documents.document_version multipart_upload_id). */
+  multipart?: { partBytes: number; partCount: number } | null;
   complete: boolean;
   uploadToken: string;
   uploadExpiresAt: string;

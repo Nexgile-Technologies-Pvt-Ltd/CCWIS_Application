@@ -1,7 +1,8 @@
-import type { CaseKind } from '@/core/api/types';
+import type { CaseKind, MobileSettings } from '@/core/api/types';
 import type { Sql } from '@/core/db/driver';
 import * as attachments from '@/core/db/repos/attachments';
 import * as brief from '@/core/db/repos/briefcase';
+import { getMetaJson } from '@/core/db/repos/meta';
 import * as outbox from '@/core/db/repos/outbox';
 import { newId, nowIso, type ServiceContext } from '@/services/context';
 import { checkAnnotation, type AnnotationProblem, type Shape } from './annotations';
@@ -18,6 +19,7 @@ import type { MediaContext } from './context';
 import {
   DEFAULT_DOCUMENT_CATEGORIES,
   DOCUMENT_CATEGORY_TABLE,
+  MAX_UPLOAD_BYTES,
   checkFileDetails,
   isHeavyMedia,
   normaliseType,
@@ -70,9 +72,14 @@ export class MediaInputError extends Error {
  * a person) is queued for upload at once; a file on a note not yet applied waits for it. Files of any
  * other owner type wait until their feature calls queueAttach.
  */
+/** C7: the largest file the agency lets the app attach (mobile.settings upload-max-bytes, from bootstrap). */
+export async function uploadLimit(db: Sql): Promise<number> {
+  return (await getMetaJson<MobileSettings>(db, 'settings'))?.uploadMaxBytes ?? MAX_UPLOAD_BYTES;
+}
+
 export async function storeFile(ctx: MediaContext, input: StoreFileInput): Promise<{ attachmentId: string }> {
   const contentType = normaliseType(input.contentType);
-  const problems = checkFileDetails({ title: input.title, category: input.category, sizeBytes: input.bytes.byteLength, contentType });
+  const problems = checkFileDetails({ title: input.title, category: input.category, sizeBytes: input.bytes.byteLength, contentType }, await uploadLimit(ctx.db));
   if (problems.length) throw new MediaInputError(problems);
   const id = newId(ctx);
   const entry = await ctx.vault.put(id, input.bytes);
@@ -228,7 +235,7 @@ export async function updateDetails(ctx: ServiceContext, attachmentId: string, d
   if (!(a.state === 'captured' || (a.state === 'attention' && !a.documentId))) throw new Error('ATTACHMENT_READ_ONLY');
   const title = (d.title ?? a.title).trim();
   const category = d.category ?? a.category;
-  const problems = checkFileDetails({ title, category, sizeBytes: a.sizeBytes, contentType: a.contentType });
+  const problems = checkFileDetails({ title, category, sizeBytes: a.sizeBytes, contentType: a.contentType }, await uploadLimit(ctx.db));
   if (problems.length) return problems;
   await attachments.updateAttachment(ctx.db, a.id, { title, category }, nowIso(ctx));
   ctx.db.touch('attachment');

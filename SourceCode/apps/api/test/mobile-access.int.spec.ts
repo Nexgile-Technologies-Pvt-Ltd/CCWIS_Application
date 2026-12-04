@@ -91,6 +91,73 @@ describe.skipIf(!url)('Mobile API (CCWIS Field mobile app), part 2', () => {
     },
   );
 
+  it.skipIf(!s3)(
+    'C7: a large file arrives in parts and resumes from the last confirmed part; the size limit holds',
+    async () => {
+      const MiB = 1024 * 1024;
+      const bytes = Buffer.alloc(6 * MiB, 7);
+      bytes.write('SYN synthetic video bytes');
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
+      const payload = {
+        subjectType: 'investigation.contact',
+        subjectId: s['note'],
+        category: 'case-records',
+        title: 'SYN porch video',
+        fileName: 'syn-porch.mp4',
+        contentType: 'video/mp4',
+        sizeBytes: bytes.length,
+        sha256,
+      };
+      // Over the agency's limit (25 MiB unless it sets another): refused.
+      const [big] = await commands([envelope('file.attach', { ...payload, sizeBytes: 26 * MiB })]);
+      expect(big).toMatchObject({ result: 'rejected', error: { details: [{ code: 'TOO_LARGE' }] } });
+      const attach = envelope('file.attach', payload);
+      expect((await commands([attach]))[0]).toMatchObject({ result: 'applied' });
+      const id = attach.recordId;
+      const start = async () =>
+        (
+          await api()
+            .post(`/api/v1/mobile/files/${id}/multipart`)
+            .set(await phone())
+            .expect(200)
+        ).body as { partBytes: number; partCount: number; uploaded: number[] };
+      const put = async (partNumber: number) => {
+        const urls = await api()
+          .post(`/api/v1/mobile/files/${id}/multipart/urls`)
+          .set(await phone())
+          .send({ partNumbers: [partNumber] })
+          .expect(200);
+        const from = (partNumber - 1) * 5 * MiB;
+        const res = await fetch(String(urls.body.urls[0].url), {
+          method: 'PUT',
+          body: bytes.subarray(from, Math.min(from + 5 * MiB, bytes.length)),
+        });
+        expect(res.ok, await res.text()).toBe(true);
+      };
+      expect(await start()).toEqual({ partBytes: 5 * MiB, partCount: 2, uploaded: [] });
+      await put(1);
+      // The connection broke after part 1: starting again says which parts CCWIS holds.
+      expect((await start()).uploaded).toEqual([1]);
+      const complete = envelope(
+        'file.complete',
+        { documentId: id },
+        { recordId: id, dependsOn: [attach.commandId] },
+      );
+      const [early] = await commands([complete]);
+      expect(early).toMatchObject({ result: 'rejected', error: { details: [{ code: 'PARTS_MISSING' }] } });
+      await put(2);
+      const [done] = await commands([{ ...complete, commandId: uuidv7() }]);
+      expect(done, JSON.stringify(done)).toMatchObject({
+        result: 'applied',
+        record: { documentId: id, sha256 },
+      });
+      await api()
+        .post(`/api/v1/mobile/files/${id}/multipart`)
+        .set(await phone())
+        .expect(422);
+    },
+  );
+
   it.skipIf(!s3)('file.annotate (C20): marks beside a completed photo; the photo never changes', async () => {
     const bytes = Buffer.from('SYN synthetic photo bytes');
     const sha256 = createHash('sha256').update(bytes).digest('hex');

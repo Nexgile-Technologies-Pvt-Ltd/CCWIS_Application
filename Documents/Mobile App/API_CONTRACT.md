@@ -101,6 +101,7 @@ The device records its offset from `serverTime`. Probe timeout: 5 s (Spec, tech 
     "offlineWindowHours": 72,
     "historyDays": 90,
     "maxFilesBytes": 2147483648,
+    "uploadMaxBytes": 26214400,
     "caseWarnCount": 100,
     "inactivityLockSeconds": 300,
     "backgroundLockSeconds": 60,
@@ -124,6 +125,7 @@ The device records its offset from `serverTime`. Probe timeout: 5 s (Spec, tech 
 - `settings` is the decision table `mobile.settings`, with these defaults:
   - **From the specification:** the offline window, history depth, file and case limits (tech §5.3), and the probe, backoff, foreground interval and clock warning (tech §3.2). Batch limits and request timeout come from tech §6.5.
   - **Placeholders:** the two lock times and `lowBandwidthKbps` are not set by the specification. The agency decides them (MOB-AUTH-03).
+  - **`uploadMaxBytes`** (C7, "a size limit the agency sets"): the largest single file the app may attach, 25 MiB unless the agency sets another. The device checks it before storing a file and caps video recording at it; `file.attach` refuses a larger file with `TOO_LARGE`.
 - `device.status` is `active`, `revoked` or `wipe`. On `wipe` the app crypto-erases at once; on `revoked` it locks and stops syncing (Spec, tech §12.1).
 - If the app's version is below `minimumAppVersion`, the app stops sending, keeps its queue and asks for an update (Spec, tech §12.1).
 
@@ -313,7 +315,12 @@ Approval decisions are not commands. Approve or return is an online call to the 
 - `file.attach` returns `{ "documentId": "…", "uploadUrl": "…", "expiresInSeconds": 300 }`. This matches CCWIS's existing upload request, which returns `{ document, uploadUrl, expiresInSeconds }` with a 300-second URL (Code: `apps/api/src/modules/documents/internal/documents.controller.ts:35, 208`).
 - The device sends `PUT <uploadUrl>` with the declared content type and exact size.
 - `POST /mobile/files/:documentId/upload-url` → `{ "uploadUrl": "…", "expiresInSeconds": 300 }`, for an upload that has not completed (Spec, tech §6.1).
-- Accepted types: PDF, JPEG, PNG and DOCX, and from the app also MP4 and MOV video and M4A audio (`video/mp4`, `video/quicktime`, `audio/mp4`; `FIELD_MEDIA_TYPES`, C7), up to 25 MB (Code: `documents.api.ts`). Multipart upload with resume and a size limit the agency sets (C7) are not built.
+- Accepted types: PDF, JPEG, PNG and DOCX, and from the app also MP4 and MOV video and M4A audio (`video/mp4`, `video/quicktime`, `audio/mp4`; `FIELD_MEDIA_TYPES`, C7), up to the agency's `uploadMaxBytes` (§5; Code: `documents.api.ts`, `mobile/internal/file-commands.ts`).
+- **Upload in parts** (C7; MOB-ATT-06; Spec, tech §6.6 step 4, "Large files … upload in parts through S3 multipart presigning and resume from the last confirmed part"). A file of 8 MiB or more goes in parts (the device's `MULTIPART_FROM_BYTES`):
+  - `POST /mobile/files/:documentId/multipart` → `{ "partBytes": 5242880, "partCount": 3, "uploaded": [1, 2] }`: starts the upload in parts once and names the parts CCWIS already holds, so a broken upload resumes from the last confirmed part. Each part but the last is `partBytes` long.
+  - `POST /mobile/files/:documentId/multipart/urls` with `{ "partNumbers": [3] }` (1 to 20) → `{ "urls": [{ "partNumber": 3, "url": "…" }], "expiresInSeconds": 300 }`; the device sends `PUT <url>` with that part's bytes.
+  - `file.complete` joins the parts, then checks the size and the SHA-256 as for any upload; a missing part is refused with `PARTS_MISSING`, and the device sends it on its next try.
+  - The same rules as `upload-url`: the upload permission, the uploader only, an upload not completed (`422` after completion).
 - The device uses its attachment id as the `file.attach` `recordId`, and CCWIS uses it as the document id (C7, idempotent uploads). `file.complete` and `file.annotate` name that id as `documentId` (Proposed).
 - `file.attach` may carry `indexFields`, the category's index field values that CCWIS's upload request already accepts (Code: `documents.controller.ts:33`; checked by `index-fields.ts`, which refuses unknown fields).
 - `file.annotate` `shapes` (Code, C20: `documents/internal/document-annotations.ts` checks the same schema): marks in fractions of the photo's width and height (`x` and `rx` of its width, `y` and `ry` of its height), each `{ "kind": "path", "points": [[x, y], …] }`, `{ "kind": "arrow", "from": [x, y], "to": [x, y] }` or `{ "kind": "ellipse", "center": [x, y], "rx", "ry" }`, with `colour` and `width` (the line width, a fraction of the photo's width). `label` up to 200 characters and `comment` up to 2,000, or null. The device's schema is `MobileApp/src/features/media/annotations.ts`.
@@ -411,7 +418,8 @@ The mobile module (`SourceCode/apps/api/src/modules/mobile/`) implements section
 - A refusal for lost access (`forbidden`, `reason: "access-lost"`) copies the command, encrypted with `MOBILE_EXCEPTION_KEY` (AES-256-GCM), to `mobile.sync_exception` (Spec, tech §7). Without the key the row records the refusal without the copy.
 - A `conflict` on a record type (the command's prefix, such as `contact`) whose `mobile.conflict-rules` give `alert-admin` for any field also goes to `mobile.sync_exception`, with reason `conflict`, and each holder of `mobile.device.manage` gets a `sync-conflict` notification that names no case (C17, MOB-SYNC-05). Rules are matched as the device matches them: the field's own rule first, then the record type's `*` rule. CCWIS cannot tell which fields changed on both sides (only the device holds the copy it changed), so it alerts for the record; the device shows the fields. The same command sent again is not queued or announced twice.
 - More than 25 commands (or `batchMaxCommands` when lower) answers `413`; the request body may be up to 1 MB on this route only (`applyRequestLimits`, `SourceCode/apps/api/src/bootstrap.ts`).
-- Accepted file types are those of the documents module (PDF, JPEG, PNG, DOCX) and the video and audio the app records (`video/mp4`, `video/quicktime`, `audio/mp4`), up to 25 MB (C7); another type is refused with `UNSUPPORTED_TYPE`. Uploads from the web keep the documents module's types.
+- Accepted file types are those of the documents module (PDF, JPEG, PNG, DOCX) and the video and audio the app records (`video/mp4`, `video/quicktime`, `audio/mp4`), up to `mobile.settings` `upload-max-bytes` (C7); another type is refused with `UNSUPPORTED_TYPE`, a larger file with `TOO_LARGE`. Uploads from the web keep the documents module's types and 25 MB.
+- An upload in parts (§9) runs in the documents module (`document-multipart.ts`): the object store's multipart upload, its id kept on the document's version 1 until completion joins the parts (`documents.document_version.multipart_upload_id`, migration `0227_document_multipart.sql`).
 
 ### 14.3 Server data (PostgreSQL)
 
@@ -443,6 +451,7 @@ Existing tables:
 | `audit.audit_event` | New nullable `device_id`, `command_id`, `captured_at`. The tamper-evidence hash leaves these columns out while they are null, so rows sealed before the migration still verify (`audit-chain.ts`) | Spec, tech Figure 13 |
 | `investigation.contact`, `casework.case_contact`, `documents.document`, `investigation.assessment`, `casework.case_assessment` | None: their ids already are UUIDs; the services now take the device's id. The web's create bodies cannot set it (their schemas drop an `id`) | Code |
 | `esign.signature_envelope`, `esign.signature` | None: a signature from the device updates its existing signature row | Code |
+| `documents.document_version` | New nullable `multipart_upload_id` (migration `0227_document_multipart.sql`): the object store's upload id while a file arrives in parts | Design (C7, MOB-ATT-06) |
 | `documents.document_annotation` (new; migration `0226_document_annotation.sql`) | `document_id`, `shapes` (section 9), `label`, `comment`; the annotation's id is the device's. Forced row-level security, the row audit, no DELETE grant | Design (C20, MOB-ATT-07) |
 
 Product defaults added with them: the notification types `safety-overdue`, `safety-emergency`, `sync-conflict` and `hearing-changed`, with the subscription that sends `hearing-changed` to the case's family worker (`notify.ts`), and the document category `injury-media` with its index fields (`esign.ts`, `documents.ts`).

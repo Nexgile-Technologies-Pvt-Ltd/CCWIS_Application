@@ -30,6 +30,8 @@ import { DeviceRegistration, DeviceRegistry } from './devices.js';
 import { MobileConfig } from './mobile-config.js';
 import { FIELD_DOCUMENTS, type FieldDocuments } from '../../documents/documents.api.js';
 
+/** C7: the parts a device asks URLs for. */
+const PartNumbers = z.object({ partNumbers: z.array(z.number().int().min(1).max(10_000)).min(1).max(20) });
 /** Technical documentation §6.5: at most 25 commands (and 1 MB, applyRequestLimits) per request. */
 const MAX_COMMANDS = 25;
 
@@ -169,11 +171,39 @@ export class MobileController {
     @CurrentPrincipal() principal: Principal,
     @Headers(DEVICE_HEADER) deviceHeader?: string,
   ) {
-    const deviceId = deviceIdOf(deviceHeader);
-    if (!satisfies(principal.permissions?.get(PERMISSIONS.documentsDocumentUpload), 'use'))
-      throw new ForbiddenError('You do not have permission to do this.');
-    await this.devices.check(actor, deviceId);
-    return this.documents.freshUploadUrl(this.on(actor, deviceId), documentId);
+    return this.documents.freshUploadUrl(await this.uploader(actor, principal, deviceHeader), documentId);
+  }
+
+  /**
+   * C7 (MOB-ATT-06): starts or resumes an upload in parts; the answer names the parts CCWIS holds,
+   * so a broken upload resumes from the last confirmed part. The same checks as upload-url.
+   */
+  @Post('files/:documentId/multipart')
+  @HttpCode(200)
+  @RequirePermission(MOBILE_PERMISSIONS.use, 'use')
+  async multipart(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @CurrentActor() actor: ActorContext,
+    @CurrentPrincipal() principal: Principal,
+    @Headers(DEVICE_HEADER) deviceHeader?: string,
+  ) {
+    const on = await this.uploader(actor, principal, deviceHeader);
+    return this.documents.multipart(on, documentId);
+  }
+
+  /** C7: signed URLs for parts of an upload in parts (`{ "partNumbers": [1, 2] }`, at most 20). */
+  @Post('files/:documentId/multipart/urls')
+  @HttpCode(200)
+  @RequirePermission(MOBILE_PERMISSIONS.use, 'use')
+  async partUrls(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Body() body: unknown,
+    @CurrentActor() actor: ActorContext,
+    @CurrentPrincipal() principal: Principal,
+    @Headers(DEVICE_HEADER) deviceHeader?: string,
+  ) {
+    const on = await this.uploader(actor, principal, deviceHeader);
+    return this.documents.partUrls(on, documentId, parseBody(PartNumbers, body).partNumbers);
   }
 
   /** Register or update this device (§10). A blocked device still learns its status here. */
@@ -234,6 +264,19 @@ export class MobileController {
   @RequirePermission(MOBILE_PERMISSIONS.manageDevices, 'use')
   wipe(@Param('id', ParseUUIDPipe) id: string, @CurrentActor() actor: ActorContext) {
     return this.devices.setStatus(actor, id, 'wipe');
+  }
+
+  /** A device's upload call: the upload permission, as the web's upload request needs, and a device in use. */
+  private async uploader(
+    actor: ActorContext,
+    principal: Principal,
+    deviceHeader?: string,
+  ): Promise<ActorContext> {
+    const deviceId = deviceIdOf(deviceHeader);
+    if (!satisfies(principal.permissions?.get(PERMISSIONS.documentsDocumentUpload), 'use'))
+      throw new ForbiddenError('You do not have permission to do this.');
+    await this.devices.check(actor, deviceId);
+    return this.on(actor, deviceId);
   }
 
   /** The actor with the device it calls from, so audit entries name it (MOB-SEC-08). */

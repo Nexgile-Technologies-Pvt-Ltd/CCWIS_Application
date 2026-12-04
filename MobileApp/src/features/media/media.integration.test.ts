@@ -265,6 +265,54 @@ describe('photos, files and uploads against the stand-in CCWIS', () => {
     expect(mf.lastError).toBeNull();
   });
 
+  it('MOB-ATT-06, C7: a large video goes in parts, and a broken upload resumes from the last confirmed part', async () => {
+    const c = cpsCase(p.server, 'Brandt');
+    const MiB = 1024 * 1024;
+    const bytes = photoBytes(7, 12 * MiB); // three parts: 5, 5 and 2 MiB
+    const realUpload = p.dev.api.upload.bind(p.dev.api);
+    const sent: string[] = [];
+    let breakPart3 = true;
+    p.dev.api.upload = async (url, body, type, timeoutMs) => {
+      const part = /\/part\/(\d+)/.exec(url)?.[1] ?? 'whole';
+      sent.push(part);
+      if (part === '3' && breakPart3) {
+        breakPart3 = false;
+        return { ok: false, status: null };
+      }
+      return realUpload(url, body, type, timeoutMs);
+    };
+    const { attachmentId } = await media.storeFile(p.ctx, {
+      caseRef: { kind: 'cps', id: c.id },
+      owner: media.caseOwner(c.id),
+      kind: 'video',
+      category: 'case-records',
+      title: 'Porch video',
+      fileName: 'porch.mp4',
+      contentType: 'video/mp4',
+      bytes,
+      facts: { durationMs: 30_000 },
+    });
+    await p.dev.engine.syncNow('submit');
+    expect(sent).toEqual(['1', '2', '3']);
+    expect((await get(p, attachmentId)).state).toBe('upload');
+    expect((await repo.getMediaFile(p.dev.db, attachmentId))!.lastError?.code).toBe('UPLOAD_INTERRUPTED');
+
+    // Later: CCWIS holds parts 1 and 2, so only part 3 is sent again; file.complete joins them.
+    await repo.updateMediaFile(p.dev.db, attachmentId, { nextUploadAt: null });
+    await p.dev.engine.syncNow('retry');
+    expect(sent).toEqual(['1', '2', '3', '3']);
+    expect((await get(p, attachmentId)).state).toBe('complete');
+    expect(p.server.state.documents[attachmentId]).toMatchObject({ complete: true, sha256: sha(bytes), sizeBytes: bytes.byteLength });
+  });
+
+  it('C7: the largest file follows the agency’s setting, which the device gets at bootstrap', async () => {
+    const c = cpsCase(p.server, 'Brandt');
+    p.server.state.settings = { ...p.server.state.settings, uploadMaxBytes: 1024 * 1024 };
+    await p.dev.engine.syncNow('sign-in');
+    const tooBig = media.storeFile(p.ctx, photo(c.id, media.caseOwner(c.id), photoBytes(5, 2 * 1024 * 1024)));
+    await expect(tooBig).rejects.toMatchObject({ problems: [{ field: 'sizeBytes', code: 'TOO_LARGE', message: 'Files can be up to 1 MB.' }] });
+  });
+
   it('MOB-ATT-06: an upload the app lost track of is confirmed by file.complete ("already complete")', async () => {
     const c = cpsCase(p.server, 'Brandt');
     const realUpload = p.dev.api.upload.bind(p.dev.api);

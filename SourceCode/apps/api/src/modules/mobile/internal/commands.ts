@@ -2,18 +2,11 @@ import { DomainError, NotFoundError, ValidationError } from '@ccwis/contracts';
 import { syncCommand } from '@ccwis/db';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
-import { committing, type FieldCommit, type FieldRecord } from '../../../common/field-work.js';
+import type { FieldCommit, FieldRecord } from '../../../common/field-work.js';
 import { type ActorContext, type Tx, UnitOfWork } from '../../../infrastructure/unit-of-work.js';
 import { RECORD_VIEWS, type RecordViews } from '../../audit/audit.api.js';
 import { capabilitiesOf } from '../../authz/authz.api.js';
-import {
-  ALLOWED_CONTENT_TYPES,
-  FIELD_DOCUMENTS,
-  FIELD_MEDIA_TYPES,
-  type FieldDocuments,
-  MAX_UPLOAD_BYTES,
-  type UploadRequest,
-} from '../../documents/documents.api.js';
+import { FIELD_DOCUMENTS, type FieldDocuments } from '../../documents/documents.api.js';
 import { ESIGN_FIELD, type FieldSignatures } from '../../esign/esign.api.js';
 import type { Principal } from '../../platform/platform.api.js';
 import { Briefcase } from './briefcase.js';
@@ -24,19 +17,14 @@ import {
   type CommandResultKind,
   Envelope,
   errorBody,
-  FileAttach,
-  FileComplete,
   NOT_YET,
   parseOrRefuse,
   payloadHash,
 } from './command-envelope.js';
 import { BodyDiagrams } from './body-diagrams.js';
+import { FileCommands } from './file-commands.js';
 import { assertPermitted } from './command-permissions.js';
 import { WorkerSafety } from './safety.js';
-
-/** C7: what the app may attach (the web's types, and the video and audio it records). */
-const FIELD_TYPES: readonly string[] = [...ALLOWED_CONTENT_TYPES, ...FIELD_MEDIA_TYPES];
-const TYPES_ACCEPTED = 'Attach a PDF, JPEG, PNG or DOCX file, an MP4 or MOV video, or M4A audio.';
 
 /**
  * POST /mobile/commands (technical documentation §6.2–§6.5, §12.1; API contract §8). Each command
@@ -57,6 +45,7 @@ export class CommandRunner {
     private readonly exceptions: ExceptionQueue,
     private readonly safety: WorkerSafety,
     private readonly bodyDiagrams: BodyDiagrams,
+    private readonly files: FileCommands,
   ) {}
 
   async run(actor: ActorContext, principal: Principal, deviceId: string, commands: readonly unknown[]) {
@@ -244,9 +233,9 @@ export class CommandRunner {
       case 'location.track':
         return this.safety.track(actor, actor.device!.deviceId, env, commit);
       case 'file.attach':
-        return this.attach(actor, principal, env, commit);
+        return this.files.attach(actor, principal, env, commit);
       case 'file.complete':
-        return this.complete(actor, env, commit);
+        return this.files.complete(actor, env, commit);
       // C20: marks beside a completed photo; recordId is the annotation's id.
       case 'file.annotate': {
         const { recordId } = target(env, 'annotation');
@@ -258,74 +247,6 @@ export class CommandRunner {
       default:
         throw new ValidationError(`${env.type} is not a mobile command.`, []);
     }
-  }
-
-  /** file.attach (C7): the upload request with the device's document id; the URL is not kept. */
-  private async attach(
-    actor: ActorContext,
-    principal: Principal,
-    env: Envelope,
-    commit: FieldCommit,
-  ): Promise<FieldRecord> {
-    const p = parseOrRefuse(FileAttach, env.payload, 'The file details are not complete.');
-    if (!FIELD_TYPES.includes(p.contentType))
-      throw new ValidationError('This kind of file cannot be attached.', [
-        { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: TYPES_ACCEPTED },
-      ]);
-    if (p.sizeBytes > MAX_UPLOAD_BYTES)
-      throw new ValidationError('The file is too large.', [
-        { field: 'sizeBytes', code: 'TOO_LARGE', message: 'Files can be up to 25 MB.' },
-      ]);
-    const documentId = env.recordId;
-    if (!documentId)
-      throw new ValidationError('A file needs its id.', [
-        { field: 'recordId', code: 'REQUIRED', message: 'Send the file id.' },
-      ]);
-    const record: FieldRecord = { id: documentId, version: 0, documentId, sha256: p.sha256.toLowerCase() };
-    const ticket = await this.documents.requestUpload(
-      committing(actor, (tx) => commit(tx, record)),
-      principal.permissions,
-      {
-        categoryKey: p.category,
-        subjectType: p.subjectType,
-        subjectId: p.subjectId,
-        title: p.title,
-        contentType: p.contentType as UploadRequest['contentType'],
-        sizeBytes: p.sizeBytes,
-        indexFields: p.indexFields,
-      },
-      documentId,
-    );
-    return { ...record, uploadUrl: ticket.uploadUrl, expiresInSeconds: ticket.expiresInSeconds };
-  }
-
-  /** file.complete: checked against the SHA-256 the device declared when it attached the file. */
-  private async complete(actor: ActorContext, env: Envelope, commit: FieldCommit): Promise<FieldRecord> {
-    const { documentId } = parseOrRefuse(FileComplete, env.payload, 'Name the document to complete.');
-    const declared = await this.uow.run(actor, async (tx) => {
-      const [row] = await tx.db
-        .select({ response: syncCommand.response })
-        .from(syncCommand)
-        .where(
-          and(
-            eq(syncCommand.userId, actor.userId),
-            eq(syncCommand.type, 'file.attach'),
-            eq(syncCommand.recordId, documentId),
-          ),
-        );
-      return (row?.response as CommandResult | undefined)?.record?.['sha256'];
-    });
-    if (typeof declared !== 'string')
-      throw new ValidationError('This file was not attached from this app.', [
-        { field: 'documentId', code: 'NOT_ATTACHED', message: 'Attach the file first.' },
-      ]);
-    const record: FieldRecord = { id: documentId, version: 1, documentId, sha256: declared };
-    const done = await this.documents.complete(
-      committing(actor, (tx) => commit(tx, record)),
-      documentId,
-      declared,
-    );
-    return { ...record, scanStatus: done.scanStatus };
   }
 
   /**

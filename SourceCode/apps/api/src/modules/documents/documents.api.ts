@@ -87,6 +87,17 @@ export interface UploadRequest {
   readonly indexFields?: Record<string, unknown> | undefined;
 }
 
+/** C7: an upload in parts: each part's size (the last may be smaller), how many, and those stored. */
+export interface MultipartState {
+  readonly partBytes: number;
+  readonly partCount: number;
+  readonly uploaded: readonly number[];
+}
+export interface PartUrls {
+  readonly urls: readonly { readonly partNumber: number; readonly url: string }[];
+  readonly expiresInSeconds: number;
+}
+
 /** A completed first upload (the version's hash, true size and scan verdict). */
 export interface CompletedUpload {
   readonly id: string;
@@ -115,6 +126,10 @@ export interface FieldDocuments {
     documentId: string,
   ): Promise<{ uploadUrl: string; expiresInSeconds: number }>;
   complete(actor: ActorContext, documentId: string, expectedSha256: string): Promise<CompletedUpload>;
+  /** C7 (MOB-ATT-06): starts or resumes an upload in parts; which parts the store already holds. */
+  multipart(actor: ActorContext, documentId: string): Promise<MultipartState>;
+  /** C7: signed URLs for parts of an upload in parts. */
+  partUrls(actor: ActorContext, documentId: string, partNumbers: readonly number[]): Promise<PartUrls>;
   /**
    * C20 (MOB-ATT-07): marks, a label and a comment beside a completed photo, which never changes;
    * the annotation id is the device's. `commit` records the device command in the same transaction.

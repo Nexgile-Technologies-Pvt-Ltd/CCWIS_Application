@@ -226,6 +226,8 @@ export interface MobileSettings {
   readonly offlineWindowHours: number;
   readonly historyDays: number;
   readonly maxFilesBytes: number;
+  /** C7: the largest single file the agency lets the app attach (mobile.settings upload-max-bytes). */
+  readonly uploadMaxBytes: number;
   readonly caseWarnCount: number;
   readonly inactivityLockSeconds: number;
   readonly backgroundLockSeconds: number;
@@ -245,6 +247,7 @@ export const DEFAULT_SETTINGS: MobileSettings = {
   offlineWindowHours: 72,
   historyDays: 90,
   maxFilesBytes: 2147483648,
+  uploadMaxBytes: 26214400,
   caseWarnCount: 100,
   inactivityLockSeconds: 300,
   backgroundLockSeconds: 60,

@@ -134,6 +134,11 @@ export const documentVersion = documents
       scannedAt: timestamp('scanned_at', { withTimezone: true }),
       completedAt: timestamp('completed_at', { withTimezone: true }),
       changeNote: text('change_note'),
+      /**
+       * C7 (CCWIS Field mobile app, MOB-ATT-06): the object store's multipart upload id while a large
+       * file arrives in parts; cleared when the parts are assembled at completion.
+       */
+      multipartUploadId: text('multipart_upload_id'),
     },
     (t) => [
       uniqueIndex('document_version_uq').on(t.documentId, t.number),

@@ -9,6 +9,8 @@ export interface MobileSettings {
   readonly offlineWindowHours: number;
   readonly historyDays: number;
   readonly maxFilesBytes: number;
+  /** C7: the largest single file the app may attach. */
+  readonly uploadMaxBytes: number;
   readonly caseWarnCount: number;
   readonly inactivityLockSeconds: number;
   readonly backgroundLockSeconds: number;

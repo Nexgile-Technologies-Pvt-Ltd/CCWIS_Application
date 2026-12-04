@@ -13,12 +13,15 @@ export {
   type StandInResponse,
   type TickHandler,
 } from './hooks';
-import { adminHandlers, approvalKinds, rawHandlers, routeHandlers, ticks, uploadedBytes, type StandInResponse } from './hooks';
+import { adminHandlers, approvalKinds, rawHandlers, routeHandlers, ticks, uploadedBytes, uploadedParts, type StandInResponse } from './hooks';
 import './features';
 import { handlers, runCommand, uploadUrl, randomUuid, type CommandContext } from './commands';
 import * as oidc from './oidc';
 import { seedState } from './seed';
-import { DEFAULT_SWITCHES, type StandInState, type StandInUser } from './state';
+import { DEFAULT_SWITCHES, type StandInDocument, type StandInState, type StandInUser } from './state';
+
+/** C7: each part of an upload in parts but the last (CCWIS: documents/internal/document-multipart.ts). */
+const PART_BYTES = 5 * 1024 * 1024;
 import {
   approvalsFor,
   caseContacts,
@@ -203,12 +206,14 @@ export class StandInServer {
 
   // ----- presigned upload emulation (API contract §9) --------------------------------------------------
 
-  private upload(req: StandInRequest, documentId: string): StandInResponse {
+  private upload(req: StandInRequest, rest: string): StandInResponse {
     if (req.method !== 'PUT') return { status: 405 };
+    const [documentId = '', kind, n] = rest.split('/');
     const doc = this.state.documents[documentId];
     if (!doc || req.url.searchParams.get('token') !== doc.uploadToken || !doc.uploadToken)
       return { status: 403, headers: { 'content-type': 'text/plain' }, body: 'Upload URL not valid.' };
     if (Date.parse(doc.uploadExpiresAt) < this.now()) return { status: 403, headers: { 'content-type': 'text/plain' }, body: 'Upload URL expired.' };
+    if (kind === 'part') return this.uploadPart(req, doc, Number(n));
     const type = (req.headers['content-type'] ?? '').split(';')[0]!.trim();
     if (type !== doc.contentType) return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Content type differs from the one declared.' };
     if (req.body.length !== doc.sizeBytes) return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Size differs from the one declared.' };
@@ -218,6 +223,19 @@ export class StandInServer {
       sizeBytes: req.body.length,
       at: new Date(this.now()).toISOString(),
     };
+    return { status: 200 };
+  }
+
+  /** C7: one part of an upload in parts; each but the last is partBytes long. */
+  private uploadPart(req: StandInRequest, doc: StandInDocument, partNumber: number): StandInResponse {
+    const mp = doc.multipart;
+    if (!mp || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > mp.partCount)
+      return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Not a part of this upload.' };
+    const expected = partNumber < mp.partCount ? mp.partBytes : doc.sizeBytes - mp.partBytes * (mp.partCount - 1);
+    if (req.body.length !== expected) return { status: 400, headers: { 'content-type': 'text/plain' }, body: 'Size differs from the part.' };
+    const parts = uploadedParts.get(doc.id) ?? new Map<number, Uint8Array>();
+    parts.set(partNumber, req.body);
+    uploadedParts.set(doc.id, parts);
     return { status: 200 };
   }
 
@@ -299,6 +317,28 @@ export class StandInServer {
       if (!doc || doc.userId !== user.id) return errorResponse(404, 'NOT_FOUND', 'Document not found.', correlationId);
       if (doc.complete) return errorResponse(422, 'VALIDATION_FAILED', 'The upload is already complete.', correlationId);
       return json(200, uploadUrl(ctx, doc.id));
+    }
+
+    // C7 (MOB-ATT-06): an upload in parts, as CCWIS's document-multipart.ts (parts of 5 MiB).
+    hit = m(/^\/mobile\/files\/([0-9a-f-]{36})\/multipart(\/urls)?$/);
+    if (req.method === 'POST' && hit) {
+      const doc = this.state.documents[hit[1]!];
+      if (!doc || doc.userId !== user.id) return errorResponse(404, 'NOT_FOUND', 'Document not found.', correlationId);
+      if (doc.complete) return errorResponse(422, 'VALIDATION_FAILED', 'This upload is already complete.', correlationId);
+      if (!hit[2]) {
+        doc.multipart ??= { partBytes: PART_BYTES, partCount: Math.max(1, Math.ceil(doc.sizeBytes / PART_BYTES)) };
+        const count = doc.multipart.partCount;
+        const held = [...(uploadedParts.get(doc.id)?.keys() ?? [])].filter((n) => n <= count).sort((x, y) => x - y);
+        return json(200, { ...doc.multipart, uploaded: held });
+      }
+      const mp = doc.multipart;
+      if (!mp) return errorResponse(422, 'VALIDATION_FAILED', 'Start the upload in parts first.', correlationId);
+      const nums = (body as { partNumbers?: unknown } | undefined)?.partNumbers;
+      if (!Array.isArray(nums) || !nums.length || nums.length > 20 || nums.some((n) => !Number.isInteger(n) || n < 1 || n > mp.partCount))
+        return errorResponse(422, 'VALIDATION_FAILED', `Name 1 to 20 parts between 1 and ${mp.partCount}.`, correlationId);
+      const { expiresInSeconds } = uploadUrl(ctx, doc.id);
+      const urls = (nums as number[]).map((n) => ({ partNumber: n, url: `${ctx.origin}/__upload/${doc.id}/part/${n}?token=${doc.uploadToken}` }));
+      return json(200, { urls, expiresInSeconds });
     }
 
     if (req.method === 'POST' && path === '/mobile/devices') {

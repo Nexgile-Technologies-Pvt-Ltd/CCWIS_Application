@@ -6,11 +6,14 @@ import type { Principal } from '../../platform/platform.api.js';
 import type {
   CompletedUpload,
   FieldDocuments,
+  MultipartState,
+  PartUrls,
   Permissions,
   UploadRequest,
   UploadTicket,
 } from '../documents.api.js';
 import { DocumentAnnotations } from './document-annotations.js';
+import { DocumentMultipart } from './document-multipart.js';
 import { DocumentPipeline } from './document-pipeline.js';
 import { DocumentUploads } from './document-uploads.js';
 import { canUseCategory } from './subject-access.js';
@@ -22,6 +25,7 @@ export class FieldDocumentsService implements FieldDocuments {
     private readonly uploads: DocumentUploads,
     private readonly pipeline: DocumentPipeline,
     private readonly annotations: DocumentAnnotations,
+    private readonly parts: DocumentMultipart,
   ) {}
 
   requestUpload(
@@ -41,8 +45,22 @@ export class FieldDocumentsService implements FieldDocuments {
   }
 
   async complete(actor: ActorContext, documentId: string, expectedSha256: string): Promise<CompletedUpload> {
+    // C7: an upload made in parts is joined first. Without the device's ledger step: the ledger row
+    // belongs to the completion's own transaction, after the size and hash checks.
+    const joining = actor.device
+      ? { ...actor, device: { ...actor.device, inTransaction: undefined } }
+      : actor;
+    await this.parts.assemble(joining, documentId);
     const done = await this.pipeline.complete(actor, documentId, expectedSha256);
     return { ...done, scanStatus: String(done.scanStatus) };
+  }
+
+  multipart(actor: ActorContext, documentId: string): Promise<MultipartState> {
+    return this.parts.start(actor, documentId);
+  }
+
+  partUrls(actor: ActorContext, documentId: string, partNumbers: readonly number[]): Promise<PartUrls> {
+    return this.parts.partUrls(actor, documentId, partNumbers);
   }
 
   annotate(

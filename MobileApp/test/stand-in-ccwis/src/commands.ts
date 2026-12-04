@@ -14,6 +14,7 @@ import { UUID_RE } from '../../../src/core/util/ids';
 import { requiredContactFields } from './codes';
 import { caseContacts, findCase, mayWrite } from './views';
 import { nextNumber, type StandInCase, type StandInContact, type StandInState, type StandInUser } from './state';
+import { uploadedBytes, uploadedParts } from './hooks';
 
 export interface CommandContext {
   state: StandInState;
@@ -340,7 +341,6 @@ export const ACCEPTED_CONTENT_TYPES = [
 ];
 /** The video and audio the app records (C7; CCWIS FIELD_MEDIA_TYPES in documents.api.ts), up to the same 25 MB. */
 export const C7_CONTENT_TYPES = ['video/mp4', 'video/quicktime', 'audio/mp4'];
-export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const UPLOAD_URL_SECONDS = 300;
 
 export function uploadUrl(ctx: Pick<CommandContext, 'state' | 'now' | 'origin'>, documentId: string): { uploadUrl: string; expiresInSeconds: number } {
@@ -370,8 +370,12 @@ registerCommand('file.attach', (ctx, env) => {
       { field: 'contentType', code: 'UNSUPPORTED_TYPE', message: 'Attach a PDF, JPEG, PNG or DOCX file, an MP4 or MOV video, or M4A audio.' },
     ]);
   const size = p['sizeBytes'] as number;
-  if (size <= 0 || size > MAX_FILE_BYTES)
-    throw new ValidationError('The file is too large.', [{ field: 'sizeBytes', code: 'TOO_LARGE', message: 'Files can be up to 25 MB.' }]);
+  // C7: the agency's limit (mobile.settings upload-max-bytes), as CCWIS's file-commands.ts.
+  const limit = ctx.state.settings.uploadMaxBytes;
+  if (size <= 0 || size > limit)
+    throw new ValidationError('The file is too large.', [
+      { field: 'sizeBytes', code: 'TOO_LARGE', message: `Files can be up to ${Math.floor(limit / (1024 * 1024))} MB.` },
+    ]);
   const id = env.recordId && UUID_RE.test(env.recordId) ? env.recordId : randomUuid();
   if (ctx.state.documents[id]) throw new ValidationError('A document with this id already exists.');
   ctx.state.documents[id] = {
@@ -402,6 +406,20 @@ registerCommand('file.complete', (ctx, env) => {
   if (doc.complete) {
     // "Already complete" with the same SHA-256 counts as success (API contract §8.2).
     return { id: doc.id, version: 1, documentId: doc.id, sha256: doc.sha256 };
+  }
+  // C7: an upload in parts is joined first; a missing part is refused (document-multipart.ts).
+  if (!doc.uploaded && doc.multipart) {
+    const parts = uploadedParts.get(doc.id) ?? new Map<number, Uint8Array>();
+    const missing = doc.multipart.partCount - [...parts.keys()].filter((n) => n <= doc.multipart!.partCount).length;
+    if (missing > 0)
+      throw new ValidationError('Some parts of the file have not been uploaded yet.', [
+        { field: 'documentId', code: 'PARTS_MISSING', message: `${missing} part(s) still to upload.` },
+      ]);
+    const joined = Buffer.concat(Array.from({ length: doc.multipart.partCount }, (_, i) => parts.get(i + 1)!));
+    uploadedBytes.set(doc.id, joined);
+    doc.uploaded = { sha256: createHash('sha256').update(joined).digest('hex'), sizeBytes: joined.length, at: new Date(ctx.now).toISOString() };
+    doc.multipart = null;
+    uploadedParts.delete(doc.id);
   }
   if (!doc.uploaded)
     throw new ValidationError('The file has not been uploaded yet.', [{ field: 'documentId', code: 'NOT_UPLOADED', message: 'Upload the file first.' }]);
