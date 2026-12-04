@@ -43,6 +43,7 @@ export class ContactsSectionComponent implements OnInit {
     const c = this.case();
     return {
       basePath: `casework/cases/${c.id}`,
+      caseRef: { kind: 'service', id: c.id },
       documentSubject: 'casework.contact',
       source: 'service-case',
       people: c.members.map((m) => ({

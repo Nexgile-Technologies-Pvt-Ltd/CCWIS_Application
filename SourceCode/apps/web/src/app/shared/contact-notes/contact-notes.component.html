@@ -327,6 +327,10 @@
         {{ a.narrative }}
       </p>
     }
+    <!-- MOB-BODY-12: the body diagrams CCWIS Field recorded on this note (read-only). -->
+    @if (ctx().caseRef; as c) {
+      <ccwis-body-diagrams [caseKind]="c.kind" [caseId]="c.id" [contactId]="n.id" [people]="ctx().people" />
+    }
   }
   <button type="button" class="ds-btn" (click)="close('notes')">Close</button>
 </dialog>

@@ -114,6 +114,15 @@
                     >
                   </fieldset>
                 </div>
+                <!-- MOB-BODY-09: the worker may copy the body diagram's areas and types into the lists. -->
+                @if (fromDiagrams(a)) {
+                  <div class="from-diagram">
+                    <button type="button" class="ds-btn" (click)="copyFromDiagrams(a)">
+                      Add the injuries from the body diagram
+                    </button>
+                    <span aria-live="polite">{{ copied()[a.id] ?? '' }}</span>
+                  </div>
+                }
                 <!-- Area of injuries, maltreatment and injury characteristics: three even panels. -->
                 <div class="char-grid">
                   @for (l of lists; track l[0]) {

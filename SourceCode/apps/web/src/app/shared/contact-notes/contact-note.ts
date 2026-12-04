@@ -128,6 +128,8 @@ export interface ContactNotesContext {
   /** Product extras beyond CJAMS (federal monthly-visit measures). */
   childSeenAlone: boolean;
   inResidence: boolean;
+  /** MOB-BODY-12: the case, for the body diagrams CCWIS Field recorded on its notes. */
+  caseRef?: { kind: 'cps' | 'service'; id: string };
 }
 
 /** "1 Hr(s) 0 Min(s)" (CJAMS Contact Duration and Travel Duration). */

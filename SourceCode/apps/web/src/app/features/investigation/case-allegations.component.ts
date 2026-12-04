@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { shortDate } from '@ccwis/design/angular';
 import { CcwisApi, type AllegationDetail, type CaseView, type ChangeEntry } from '../../core/api/ccwis-api';
 import { toProblem } from '../../core/api/api';
+import { type BodyDiagramView, BodyDiagramsApi } from '../../shared/body-diagram/body-diagrams.api';
 import { CodeLabels, personName } from '../../shared/labels';
 import { MultiCheckComponent } from '../../shared/multi-check.component';
 import { ChangeHistoryComponent } from './change-history.component';
@@ -34,6 +44,14 @@ const LISTS = [
     :host {
       display: block;
       min-width: 0;
+    }
+    /* MOB-BODY-09: the copy button and what it added. */
+    .from-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+      margin: var(--space-3) 0;
     }
     /* Phase 2: each allegation is its own card: the who and what in the head, the form below. */
     .items {
@@ -270,9 +288,60 @@ export class CaseAllegationsComponent {
   protected readonly history = signal<Record<string, ChangeEntry[] | null>>({});
   protected readonly date = shortDate;
   protected drafts: Record<string, Draft> = {};
+  private readonly diagramsApi = inject(BodyDiagramsApi);
+  /** MOB-BODY-09: the case's body diagrams from CCWIS Field (null without the injury category). */
+  private readonly diagrams = signal<BodyDiagramView[] | null>(null);
+  /** What the last copy added, per allegation. */
+  protected readonly copied = signal<Record<string, string>>({});
 
   constructor() {
     void this.codes.load(...LISTS.map(([, table]) => table));
+    effect(() => {
+      const id = this.case().id;
+      untracked(() => {
+        void this.diagramsApi
+          .list('cps', id)
+          .then((d) => this.diagrams.set(d))
+          .catch(() => this.diagrams.set(null));
+      });
+    });
+  }
+
+  /**
+   * MOB-BODY-09: the injury areas and characteristics of the allegation's child's current body
+   * diagrams (a corrected diagram counts once, as its correction). Same code tables as the allegation.
+   */
+  protected fromDiagrams(a: Allegation): { areas: string[]; types: string[] } | null {
+    const current = (this.diagrams() ?? []).filter(
+      (d) => d.childPersonId === a.victimPersonId && !d.replacedBy,
+    );
+    const areas = [...new Set(current.flatMap((d) => d.markers.map((m) => m.region)))];
+    const types = [...new Set(current.flatMap((d) => d.markers.flatMap((m) => m.types)))];
+    return areas.length ? { areas, types } : null;
+  }
+
+  /** Adds them to the draft; the worker reviews and saves as usual. */
+  protected copyFromDiagrams(a: Allegation): void {
+    const f = this.fromDiagrams(a);
+    const d = this.drafts[a.id];
+    if (!f || !d) return;
+    const merge = (field: string, keys: string[]) => {
+      const before = this.list(d, field);
+      d[field] = [...before, ...keys.filter((k) => !before.includes(k))];
+      return keys.filter((k) => !before.includes(k));
+    };
+    const areas = merge('injuryAreas', f.areas);
+    const types = merge('injuryCharacteristics', f.types);
+    const text = [
+      areas.length ? `Area of Injuries: ${this.labels('injury-area', areas)}` : null,
+      types.length ? `Injury Characteristics: ${this.labels('injury-characteristic', types)}` : null,
+    ].filter(Boolean);
+    this.copied.update((c) => ({
+      ...c,
+      [a.id]: text.length
+        ? `Added from the body diagram. ${text.join('. ')}. Review them and save.`
+        : 'Everything on the body diagram is already selected.',
+    }));
   }
 
   protected who(personId: string | null): string {

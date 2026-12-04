@@ -30,6 +30,7 @@ import {
   richText,
 } from './contact-note';
 import { ContactNoteFormComponent, type NoteMode } from './contact-note-form.component';
+import { BodyDiagramsComponent } from '../body-diagram/body-diagrams.component';
 import { RichNoteViewComponent } from './rich-note-view.component';
 
 interface HistoryEntry {
@@ -48,7 +49,13 @@ interface HistoryEntry {
  */
 @Component({
   selector: 'ccwis-contact-notes',
-  imports: [IconComponent, FormsModule, ContactNoteFormComponent, RichNoteViewComponent],
+  imports: [
+    IconComponent,
+    FormsModule,
+    ContactNoteFormComponent,
+    RichNoteViewComponent,
+    BodyDiagramsComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contact-notes.component.html',
   styleUrl: './contact-notes.component.css',

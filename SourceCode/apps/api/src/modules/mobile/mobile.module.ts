@@ -10,6 +10,7 @@ import { NotifyModule } from '../notify/notify.module.js';
 import { PersonModule } from '../person/person.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { WorkflowModule } from '../workflow/workflow.module.js';
+import { BodyDiagramController, BodyDiagramViews } from './internal/body-diagram-views.js';
 import { BodyDiagrams } from './internal/body-diagrams.js';
 import { Briefcase } from './internal/briefcase.js';
 import { CommandRunner } from './internal/commands.js';
@@ -45,7 +46,7 @@ import { SafetyWatch } from './internal/safety-watch.js';
     EsignModule,
     PersonModule,
   ],
-  controllers: [MobileController, SafetyController, ExceptionController],
+  controllers: [MobileController, SafetyController, ExceptionController, BodyDiagramController],
   providers: [
     MobileConfig,
     DeviceRegistry,
@@ -55,6 +56,7 @@ import { SafetyWatch } from './internal/safety-watch.js';
     WorkerSafety,
     SafetyViews,
     ExceptionViews,
+    BodyDiagramViews,
     FileCommands,
     BodyDiagrams,
     MobilePersonMerge,
