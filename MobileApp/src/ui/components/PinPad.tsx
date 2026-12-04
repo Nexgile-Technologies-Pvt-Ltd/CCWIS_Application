@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import { elevation, makeStyles, space, useColors } from '../theme';
 import { Icon } from './Icon';
@@ -17,10 +18,20 @@ const keys = [
 export function PinPad({ value, onChange, length = 6, disabled }: { value: string; onChange: (v: string) => void; length?: number; disabled?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
+  // The digits so far, ahead of `value` until the screen draws again: when the phone is busy, two
+  // taps can arrive before that, and the second must not start again from the old value (a digit
+  // would be lost). It follows `value` whenever the screen changes it, such as clearing a wrong PIN.
+  const typed = useRef(value);
+  useLayoutEffect(() => {
+    typed.current = value;
+  }, [value]);
   const press = (d: string) => {
     if (disabled) return;
-    if (d === 'del') onChange(value.slice(0, -1));
-    else if (value.length < length) onChange(value + d);
+    const before = typed.current;
+    const next = d === 'del' ? before.slice(0, -1) : before.length < length ? before + d : before;
+    if (next === before) return;
+    typed.current = next;
+    onChange(next);
   };
   return (
     <View style={styles.wrap}>

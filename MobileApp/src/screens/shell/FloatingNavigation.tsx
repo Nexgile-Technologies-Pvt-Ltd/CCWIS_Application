@@ -47,6 +47,8 @@ export function FloatingNavigation() {
   return (
     <View
       accessibilityRole="tablist"
+      // Device tests (maestro/subflows/scroll-to.yaml) keep what they tap above the bar.
+      testID="floating-navigation"
       style={[styles.bar, { marginHorizontal, marginBottom: insets.bottom + space.sm }]}
     >
       {destinations.map(({ name, label, href, icon }) => {

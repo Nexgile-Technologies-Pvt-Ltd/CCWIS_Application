@@ -1,7 +1,8 @@
 # Scrolls down until the text TEXT is on screen and the screen has stopped moving, so the
 # tap that follows lands on it. Android brings it towards the middle. On iOS a scroll keeps going
 # after the swipe ends; asking for the middle there carried elements on up under the navigation bar,
-# where a tap hits the bar, so iOS stops as soon as it is fully in view and lets the scroll run out.
+# where a tap hits the bar, so iOS stops as soon as it is fully in view and lets the scroll run out,
+# then moves it up from under the tab bar if it is there.
 appId: org.example.ccwisfield
 ---
 - runFlow:
@@ -23,5 +24,41 @@ appId: org.example.ccwisfield
             text: ${TEXT}
           direction: DOWN
           timeout: 20000
+      # The tab bar sits below the screen's scroll area, and iOS reports an item clipped under it as on
+      # screen, so a tap there opened a tab (iPhone run on ce16595, "Home visit"). Slow drags (no
+      # fling) move the page up until the item starts above the bar. Each check is a match when the
+      # item is clear (quick), so a scroll that needs no drag takes no longer.
+      - evalScript: ${output.underTabBar = false}
+      - runFlow:
+          when:
+            visible:
+              id: floating-navigation
+          commands:
+            - evalScript: ${output.underTabBar = true}
+            - runFlow:
+                when:
+                  visible:
+                    text: ${TEXT}
+                    above:
+                      id: floating-navigation
+                commands:
+                  - evalScript: ${output.underTabBar = false}
+      - repeat:
+          times: 3
+          while:
+            true: ${output.underTabBar}
+          commands:
+            - swipe:
+                start: "50%, 70%"
+                end: "50%, 45%"
+                duration: 1500
+            - runFlow:
+                when:
+                  visible:
+                    text: ${TEXT}
+                    above:
+                      id: floating-navigation
+                commands:
+                  - evalScript: ${output.underTabBar = false}
 - waitForAnimationToEnd:
     timeout: 3000

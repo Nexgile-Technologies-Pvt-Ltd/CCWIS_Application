@@ -53,6 +53,12 @@ appId: org.example.ccwisfield
             notVisible: "Choose an app PIN|Locked|My Day"
           commands:
             - takeScreenshot: ios-sign-in-again
+            # The page came back with an error: give the password field the focus again first.
+            - tapOn:
+                text: "Password"
+                optional: true
+            - waitForAnimationToEnd:
+                timeout: 3000
             - eraseText: 30
             - inputText: "field-demo"
             - pressKey: Enter
