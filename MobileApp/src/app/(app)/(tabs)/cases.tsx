@@ -45,7 +45,7 @@ export default function CasesScreen() {
             ? 'While you are online, your assigned open cases stay on this device automatically.'
             : 'Offline: you are working from the copies on this device.'}
         </Text>
-        <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search() as Href)} />
+        <Button kind="secondary" icon="briefcase-plus-outline" label="Add a case" onPress={() => router.push(routes.search({ add: true }) as Href)} />
       </View>
       <Field label="Filter cases on this device" value={filter} onChangeText={setFilter} autoCorrect={false} placeholder="Name or case number" />
       {data && data.day.cases.length > limit.caseWarnCount ? (

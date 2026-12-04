@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useRouter, type Href } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { SearchHit } from '@/core/api/types';
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
@@ -19,7 +19,8 @@ const HIT_LABEL: Record<SearchHit['type'], string> = {
 /**
  * Search (MOB-CASE-03): the cases on the device by name or case number, offline and as you type;
  * all of CCWIS within the worker's permissions when online. A case CCWIS lets the worker read can
- * be added to the device (MOB-BRF-02); CCWIS refuses restricted and sealed cases.
+ * be added to the device (MOB-BRF-02); CCWIS refuses restricted and sealed cases. Opened from
+ * Cases' "Add a case" (mode=add), the screen is titled "Add a case" and says how to add one.
  */
 export default function SearchRoute() {
   const s = useAppSession();
@@ -31,6 +32,7 @@ export default function SearchRoute() {
   const [message, setMessage] = useState<string | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const online = status?.reachability === 'online';
+  const addMode = useLocalSearchParams<{ mode?: string }>().mode === 'add';
   const local = useLiveQuery(({ ctx }) => searchOnDevice(ctx, text), ['case_record'], [text]);
 
   const runRemote = async () => {
@@ -54,6 +56,14 @@ export default function SearchRoute() {
   const results = local.data ?? [];
   return (
     <Screen>
+      {addMode ? <Stack.Screen options={{ title: 'Add a case' }} /> : null}
+      {addMode ? (
+        <Banner tone="info">
+          {online
+            ? 'Find the case in CCWIS: type the case number or family name, choose Search CCWIS, then Add to device. Only cases CCWIS lets you read are offered.'
+            : 'Adding a case needs a connection to CCWIS. You can still search the cases already on this device.'}
+        </Banner>
+      ) : null}
       <View style={{ gap: space.sm }}>
         <Field
           label="Name or case number"
