@@ -5,7 +5,7 @@ import { makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
-/** The sync bar above the navigators already covers the top safe area. */
+/** The app shell already reserves the top safe area. */
 export function NavigationHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
   const colors = useColors();
   const styles = useStyles();

@@ -1,6 +1,7 @@
 import type { SyncStatus } from '@/core/sync/engine';
 import type { Palette } from '@/ui/tokens';
 import type { IconName } from '@/ui/components/Icon';
+import type { Tone } from '@/ui/components/Badge';
 
 /**
  * What the sync status bar says (MOB-SYNC-01; Project Documentation §8.1): Online, Offline, Syncing
@@ -11,6 +12,10 @@ export type BarLook = 'sign-in' | 'update' | 'revoked' | 'attention' | 'syncing'
 export interface BarView {
   label: string;
   detail: string | null;
+  compactLabel: string;
+  compactTone: Tone;
+  requiresAction: boolean;
+  unsent: number;
   icon: IconName;
   look: BarLook;
   action: 'sync-center' | 'sign-in';
@@ -43,31 +48,62 @@ export function barColours(look: BarLook, c: Palette): { bg: string; fg: string 
 export function barView(s: SyncStatus | null, needsSignIn: boolean): BarView {
   const unsent = s?.counts.unsent ?? 0;
   const waiting = unsent > 0 ? `${unsent} waiting to send` : 'All work sent';
+  const routine = { unsent, requiresAction: false, action: 'sync-center' } as const;
+  const attention = { ...routine, requiresAction: true } as const;
   if (needsSignIn || s?.blocked === 'auth-required')
-    return { label: 'Sign in to send your work.', detail: unsent ? `${unsent} waiting` : null, icon: 'account-key', look: 'sign-in', action: 'sign-in' };
+    return {
+      ...attention,
+      compactLabel: 'Sign in',
+      compactTone: 'warning',
+      label: 'Sign in to send your work.',
+      detail: unsent ? `${unsent} waiting` : null,
+      icon: 'account-key',
+      look: 'sign-in',
+      action: 'sign-in',
+    };
   if (s?.blocked === 'update-required')
-    return { label: 'Update the app to send your work.', detail: waiting, icon: 'update', look: 'update', action: 'sync-center' };
+    return {
+      ...attention,
+      compactLabel: 'Update',
+      compactTone: 'warning',
+      label: 'Update the app to send your work.',
+      detail: waiting,
+      icon: 'update',
+      look: 'update',
+    };
   if (s?.blocked === 'revoked')
-    return { label: 'This device can no longer send to CCWIS.', detail: waiting, icon: 'cancel', look: 'revoked', action: 'sync-center' };
+    return {
+      ...attention,
+      compactLabel: 'Blocked',
+      compactTone: 'error',
+      label: 'This device can no longer send to CCWIS.',
+      detail: waiting,
+      icon: 'cancel',
+      look: 'revoked',
+    };
   if (s && s.counts.attention > 0)
     return {
+      ...attention,
+      compactLabel: 'Attention',
+      compactTone: 'error',
       label: `Needs attention: ${s.counts.attention}`,
       detail: waiting,
       icon: 'alert-circle',
       look: 'attention',
-      action: 'sync-center',
     };
   if (s?.syncing)
     return {
+      ...routine,
+      compactLabel: 'Syncing',
+      compactTone: 'info',
       label: s.progress && s.progress.total > 0 ? `Sending ${Math.min(s.progress.sent + 1, s.progress.total)} of ${s.progress.total}` : 'Syncing',
       detail: null,
       icon: 'sync',
       look: 'syncing',
-      action: 'sync-center',
     };
   if (s?.reachability === 'offline')
-    return { label: 'Offline', detail: waiting, icon: 'cloud-off-outline', look: 'offline', action: 'sync-center' };
+    return { ...routine, label: 'Offline', compactLabel: 'Offline', compactTone: 'warning', detail: waiting, icon: 'cloud-off-outline', look: 'offline' };
   if (s?.reachability === 'online')
-    return { label: 'Online', detail: waiting, icon: 'cloud-check-outline', look: 'online', action: 'sync-center' };
-  return { label: 'Checking CCWIS…', detail: waiting, icon: 'cloud-sync-outline', look: 'checking', action: 'sync-center' };
+    return { ...routine, label: 'Online', compactLabel: 'Online', compactTone: 'success', detail: waiting, icon: 'cloud-check-outline', look: 'online' };
+  return { ...routine, label: 'Checking CCWIS…', compactLabel: 'Checking', compactTone: 'neutral', detail: waiting, icon: 'cloud-sync-outline', look: 'checking' };
 }
