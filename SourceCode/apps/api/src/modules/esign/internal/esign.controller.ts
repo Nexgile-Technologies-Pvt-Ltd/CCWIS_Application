@@ -91,3 +91,6 @@ export class EsignController {
     return this.esign.void(a, id, parseBody(VoidBody, b).reason, capabilitiesOf(p.permissions));
   }
 }
+
+/** The same body for the CCWIS Field mobile app's `esign.sign` command (field-signatures.ts). */
+export { SignBody };

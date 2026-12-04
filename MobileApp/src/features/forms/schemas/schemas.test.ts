@@ -17,7 +17,8 @@ function normalise(code: string): string {
 
 function marked(file: string, name: string): string {
   const text = readFileSync(join(__dirname, file), 'utf8');
-  const m = new RegExp(`// copy:${name} begin\\n([\\s\\S]*?)// copy:${name} end`).exec(text);
+  // `\r?` so a Windows checkout (CRLF) reads the markers as well.
+  const m = new RegExp(`// copy:${name} begin\\r?\\n([\\s\\S]*?)// copy:${name} end`).exec(text);
   if (!m?.[1]) throw new Error(`marker ${name} missing in ${file}`);
   return normalise(m[1]);
 }

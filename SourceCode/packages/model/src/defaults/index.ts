@@ -30,6 +30,7 @@ import {
   INFO_REFERRAL_WORKFLOWS,
 } from './info-referral.js';
 import { CONTACT_CODE_TABLES, CONTACT_RULES } from './contacts.js';
+import { MOBILE_RULES } from './mobile.js';
 import { PERSON_MATCHING_RULES } from './person-matching.js';
 import { CALENDAR_CODE_TABLES } from './calendar.js';
 import { AUDIT_RULES } from './audit.js';
@@ -152,7 +153,9 @@ export const PRODUCT_DEFAULTS = {
   // Emergency Foster Care), video 3 and video 15b.
   // CPS intake and CW-ASMT casework client defects (2026-11): relationship types, assessment labels and
   // the safety assessment's required fields.
-  release: '2026.11-increment-288-client-defects',
+  // CCWIS Field mobile app (2026-12): mobile.settings and mobile.conflict-rules; the worker-safety
+  // notification types safety-overdue and safety-emergency (notify.templates, notify.type-settings).
+  release: '2026.11-increment-289-mobile-field-app',
   workflows: [
     ...CPS_IR_WORKFLOWS,
     ...CPS_AR_WORKFLOWS,
@@ -226,6 +229,8 @@ export const PRODUCT_DEFAULTS = {
     ...ICWA_MIFPA_RULES,
     ...ICWA_COURT_RULES,
     ...CONTACT_RULES,
+    // CCWIS Field mobile app: mobile.settings and mobile.conflict-rules (technical documentation C3, C17).
+    ...MOBILE_RULES,
     ...PERSON_MATCHING_RULES,
     ...AUDIT_RULES,
     ...KIN_RULES,

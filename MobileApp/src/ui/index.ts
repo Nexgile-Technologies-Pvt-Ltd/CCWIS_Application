@@ -1,4 +1,5 @@
 export * from './theme';
+export { navigationTheme, headerTitleStyle } from './navigation';
 export { Text } from './components/Text';
 export { Icon, type IconName } from './components/Icon';
 export { Button } from './components/Button';

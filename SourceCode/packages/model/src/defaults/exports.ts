@@ -1,5 +1,6 @@
 /** Everything the product defaults export, kept out of index.ts so that file stays readable. */
 export * from './contacts.js';
+export * from './mobile.js';
 export * from './adoption.js';
 export * from './adoption-280.js';
 export * from './adoption-281.js';

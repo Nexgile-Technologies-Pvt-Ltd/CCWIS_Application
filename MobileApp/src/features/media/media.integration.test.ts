@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../fake-server/src/server';
-import type { FakeAnnotation } from '../../../fake-server/src/features/media';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import type { FakeAnnotation } from '../../../test/fake-ccwis/src/features/media';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import * as outbox from '@/core/db/repos/outbox';

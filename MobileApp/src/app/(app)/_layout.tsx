@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SyncStatusBar } from '@/screens/shell/SyncStatusBar';
-import { colors } from '@/ui';
+import { colors, headerTitleStyle } from '@/ui';
 
 /**
  * Every app screen sits under the sync status bar (MOB-SYNC-01). The bar takes the top safe area,
@@ -18,7 +18,8 @@ export default function AppLayout() {
           screenOptions={{
             headerBackButtonDisplayMode: 'minimal',
             headerTintColor: colors.primary,
-            headerTitleStyle: { color: colors.text },
+            headerTitleStyle,
+            headerStyle: { backgroundColor: colors.surface },
             contentStyle: { backgroundColor: colors.background },
           }}
         >

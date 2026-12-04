@@ -10,7 +10,7 @@ import { DEFAULT_CATEGORY, MAX_UPLOAD_BYTES, type FieldProblem } from '@/feature
 import { captureTarget, detailsProblems, formatDuration, parseCapture } from '@/features/media/ui/format';
 import { useMediaContext } from '@/features/media/ui/hooks';
 import { DetailsForm } from '@/features/media/ui/parts';
-import { Banner, Button, EmptyState, Icon, Screen, Text, colors, space, useLayout } from '@/ui';
+import { Banner, Button, EmptyState, Icon, Screen, Text, colors, radius, space, useLayout } from '@/ui';
 
 type Taken = { kind: 'photo'; picture: CameraCapturedPicture } | { kind: 'video'; uri: string; durationMs: number };
 
@@ -319,5 +319,5 @@ const styles = StyleSheet.create({
   recordInner: { backgroundColor: '#d83933' },
   stopInner: { width: 30, height: 30, borderRadius: 4 },
   hint: { paddingBottom: space.lg, backgroundColor: '#000' },
-  videoCard: { alignItems: 'center', gap: space.sm, padding: space.xl, backgroundColor: colors.surface, borderRadius: 8 },
+  videoCard: { alignItems: 'center', gap: space.sm, padding: space.xl, backgroundColor: colors.surface, borderRadius: radius.lg },
 });

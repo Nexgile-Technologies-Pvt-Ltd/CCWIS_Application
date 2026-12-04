@@ -368,18 +368,42 @@ export class SessionController {
 
   /**
    * POST /mobile/devices. CCWIS can stop or erase only a device it knows (MOB-SEC-03), so success is
-   * remembered in the store, and a device that is not registered yet tries again at each unlock.
+   * remembered in the store, and a device that is not registered yet tries again at each unlock. The
+   * registration carries the number of items still waiting to reach CCWIS, which supervisors see on
+   * the device list (C12); the count sent is remembered too.
    */
   private async registerDevice(): Promise<boolean> {
     const open = this.open;
     if (!open) return false;
     try {
-      await open.api.registerDevice(await this.deps.registration(open.ctx.deviceId));
+      const pendingCount = await this.pendingWork(open.db);
+      await open.api.registerDevice({ ...(await this.deps.registration(open.ctx.deviceId)), pendingCount });
       await meta.setMeta(open.db, 'device_registered_at', new Date(this.clock.now()).toISOString());
+      await meta.setMeta(open.db, 'device_pending_sent', String(pendingCount));
       return true;
     } catch {
       return false;
     }
+  }
+
+  /**
+   * At the end of each sync cycle that reached CCWIS (SyncEngine `register`): a registered device
+   * registers again when the number of items waiting has changed since the count CCWIS last
+   * received, so the device list stays current. Unchanged, nothing is built or sent (each
+   * registration is an audit entry in CCWIS). A device not registered yet tries at its next unlock.
+   */
+  private async reportPending(): Promise<void> {
+    const open = this.open;
+    if (!open || !(await meta.getMeta(open.db, 'device_registered_at'))) return;
+    const pending = await this.pendingWork(open.db);
+    if ((await meta.getMeta(open.db, 'device_pending_sent')) === String(pending)) return;
+    await this.registerDevice();
+  }
+
+  /** Items still waiting to reach CCWIS: the outbox's work (not audit events) and files still uploading. */
+  private async pendingWork(db: Database): Promise<number> {
+    const extra = this.deps.extraUnsent ? await this.deps.extraUnsent(db).catch(() => 0) : 0;
+    return (await outbox.counts(db)).unsent + extra;
   }
 
   /** Settings: allow or stop biometric unlock (MOB-AUTH-02). The PIN always works. */
@@ -481,6 +505,7 @@ export class SessionController {
       onRevoked: () => void this.deviceRevoked(),
       onAuthRequired: () => this.set({ needsSignIn: true }),
       ...(this.deps.onPulled ? { onPulled: this.deps.onPulled } : {}),
+      register: () => this.reportPending(),
       onBootstrap: async (b) => {
         if (this.open) this.open.settings = b.settings;
       },

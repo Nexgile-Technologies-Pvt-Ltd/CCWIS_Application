@@ -72,6 +72,15 @@ export const auditEvent = audit
       before: jsonb('before'),
       after: jsonb('after'),
       configVersion: text('config_version'),
+      /**
+       * Mobile sync (technical documentation §6.4, Figure 13; MOB-SEC-08, C11): the device, the
+       * command and when the worker captured the item on the device. Null on every other entry; the
+       * hash chain leaves null values of these columns out, so rows sealed before they existed still
+       * verify (audit-chain.ts).
+       */
+      deviceId: uuid('device_id'),
+      commandId: uuid('command_id'),
+      capturedAt: timestamp('captured_at', { withTimezone: true }),
       /** Increment 136: the hash chain per tenant (sealed by the audit job). */
       prevHash: text('prev_hash'),
       hash: text('hash'),

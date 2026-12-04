@@ -7,12 +7,14 @@ import { Text } from './Text';
 export function EmptyState({ icon = 'inbox-outline', title, children }: { icon?: IconName; title: string; children?: ReactNode }) {
   return (
     <View style={styles.wrap}>
-      <Icon name={icon} size={40} color={colors.textMuted} />
+      <View style={styles.badge}>
+        <Icon name={icon} size={28} color={colors.primary} />
+      </View>
       <Text variant="subheading" center>
         {title}
       </Text>
       {typeof children === 'string' ? (
-        <Text muted center>
+        <Text muted center style={styles.body}>
           {children}
         </Text>
       ) : (
@@ -22,4 +24,8 @@ export function EmptyState({ icon = 'inbox-outline', title, children }: { icon?:
   );
 }
 
-const styles = StyleSheet.create({ wrap: { alignItems: 'center', gap: space.sm, padding: space.xl } });
+const styles = StyleSheet.create({
+  wrap: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl, paddingHorizontal: space.lg },
+  badge: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs },
+  body: { maxWidth: 420 },
+});

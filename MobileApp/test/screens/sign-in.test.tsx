@@ -1,6 +1,6 @@
 import './mocks';
 import { screen, waitFor } from 'expo-router/testing-library';
-import { FakeServer } from '../../fake-server/src/server';
+import { FakeServer } from '../fake-ccwis/src/server';
 import { phone } from '../phone';
 import { holder, openApp, size } from './harness';
 

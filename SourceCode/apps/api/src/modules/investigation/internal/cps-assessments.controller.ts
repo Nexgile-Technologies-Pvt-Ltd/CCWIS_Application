@@ -139,3 +139,6 @@ export class CpsAssessmentsController {
     return this.service.reviewOnRecord(a, id, assessmentId, input, capabilitiesOf(p.permissions));
   }
 }
+
+/** The same bodies for the CCWIS Field mobile app's assessment commands (field-assessments.ts). */
+export { AssessmentBody, ReviseBody, SendBody };

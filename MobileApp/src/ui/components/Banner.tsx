@@ -20,9 +20,9 @@ export function Banner({ tone = 'info', title, children, action }: { tone?: Tone
     <View
       accessibilityRole={tone === 'error' || tone === 'warning' ? 'alert' : undefined}
       accessibilityLiveRegion={tone === 'error' ? 'assertive' : 'polite'}
-      style={[styles.banner, { backgroundColor: t.bg, borderLeftColor: t.border }]}
+      style={[styles.banner, { backgroundColor: t.bg, borderColor: t.soft, borderLeftColor: t.border }]}
     >
-      <Icon name={icons[tone]} color={tone === 'warning' ? '#1b1b1b' : t.fg} />
+      <Icon name={icons[tone]} color={t.fg} size={22} />
       <View style={styles.body}>
         {title ? <Text variant="label">{title}</Text> : null}
         {typeof children === 'string' ? <Text variant="small">{children}</Text> : children}
@@ -36,9 +36,11 @@ const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     gap: space.md,
-    padding: space.md,
-    borderLeftWidth: 6,
-    borderRadius: radius.sm,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    borderWidth: 1,
+    borderLeftWidth: 4,
+    borderRadius: radius.md,
   },
   body: { flex: 1, gap: space.xs },
 });

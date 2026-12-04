@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../fake-server/src/server';
-import { bodyDiagrams } from '../../../fake-server/src/features/body-diagram';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import { bodyDiagrams } from '../../../test/fake-ccwis/src/features/body-diagram';
 import { createDevice, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import { textToRichNote, type ContactDraft } from '@/core/domain/contact-note-rules';

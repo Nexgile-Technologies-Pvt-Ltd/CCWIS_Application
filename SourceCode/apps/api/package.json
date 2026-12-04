@@ -33,6 +33,7 @@
     "@opensearch-project/opensearch": "^3.9.0",
     "aws-msk-iam-sasl-signer-js": "^1.0.3",
     "drizzle-orm": "^0.45.3",
+    "express": "^5.2.1",
     "jose": "^6.2.12",
     "kafkajs": "^2.2.4",
     "pdf-lib": "1.17.1",

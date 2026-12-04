@@ -6,7 +6,7 @@ import { listAlerts, markAllAlertsRead, type Alert } from '@/features/notificati
 import { routes } from '@/features/routes';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
 import { dateTimeText, plural } from '@/screens/format';
-import { Badge, Banner, Button, colors, EmptyState, Icon, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, colors, EmptyState, Icon, ListGroup, Screen, Section, space, Text } from '@/ui';
 
 /**
  * Alerts (MOB-NOTE-01): the worker's CCWIS notifications as of the last sync, newest first, with
@@ -45,7 +45,7 @@ export default function AlertsScreen() {
           title={unread ? `${plural(unread, 'unread alert')}` : 'All read'}
           action={unread ? <Button kind="quiet" icon="email-open-outline" label="Mark all read" onPress={() => void markAllAlertsRead(s.ctx)} /> : undefined}
         >
-          <View style={styles.list}>
+          <ListGroup>
             {alerts.map((a, i) => (
               <AlertRow
                 key={a.id}
@@ -56,7 +56,7 @@ export default function AlertsScreen() {
                 onPress={() => router.push(routes.alert(a.id) as Href)}
               />
             ))}
-          </View>
+          </ListGroup>
         </Section>
       ) : null}
     </Screen>
@@ -97,9 +97,8 @@ function AlertRow({ alert, now, timeZone, last, onPress }: { alert: Alert; now: 
 }
 
 const styles = StyleSheet.create({
-  list: { backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   pressed: { backgroundColor: colors.primaryLight },
   dot: { width: 10, height: 10, borderRadius: 5 },
   body: { flex: 1, gap: space.xxs },

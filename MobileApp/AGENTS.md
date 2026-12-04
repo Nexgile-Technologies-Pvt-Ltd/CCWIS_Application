@@ -52,12 +52,12 @@ Read first: `../Documents/Mobile App/PROJECT_DOCUMENTATION.md`, `REQUIREMENTS_TR
 - `src/platform/` thin adapters over Expo modules (SQLCipher, SecureStore, expo-crypto, file system, network, device). Feature code receives these through the session, not by importing Expo modules in services.
 - `src/app/` Expo Router routes. Feature routes live under `src/app/(app)/<feature>/`.
 - `src/ui/` theme and shared components (USWDS colours, touch targets of at least 48 dp, dynamic type, screen-reader labels).
-- `fake-server/` the fake CCWIS server (API contract §12). Feature command handlers go in `fake-server/src/features/<feature>.ts` with `registerCommand`.
+- `test/fake-ccwis/` a stand-in CCWIS for the automated tests only (API contract §12); the app runs against the CCWIS API (`../SourceCode`, module `mobile`). A feature's stand-in command handlers go in `test/fake-ccwis/src/features/<feature>.ts` with `registerCommand`.
 
 **Rules**
 
 - Offline first: save to the encrypted store at once, queue an idempotent command (UUIDv7 ids), let CCWIS decide. Never lose unsynced work.
-- Copy CCWIS rules and messages from `../SourceCode` (read only, never edited) and cite the file; use `@ccwis/*` only through `src/core/shared`.
+- Copy CCWIS rules and messages from `../SourceCode` and cite the file; use `@ccwis/*` only through `src/core/shared`. Server changes for the app go in `../SourceCode` (the `mobile` module and the owning modules' services), with their own integration tests.
 - Synthetic data only. No case data in logs, notifications or push text.
-- Tests: `npm test` (Jest projects `core` in Node with sql.js and the in-process fake server, `ui` with jest-expo and React Native Testing Library). See `test/device.ts` for a simulated phone talking to the fake server.
+- Tests: `npm test` (Jest projects `core` in Node with sql.js and the in-process stand-in CCWIS, `ui` with jest-expo and React Native Testing Library). See `test/device.ts` for a simulated phone talking to the stand-in.
 - Before handing work back: `npx tsc --noEmit`, `npm test`, `npx expo lint`.

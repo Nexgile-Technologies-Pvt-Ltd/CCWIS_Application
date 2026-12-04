@@ -8,7 +8,7 @@ import { useAppSession, useLiveQuery, useSyncStatus } from '@/runtime/SessionPro
 import { myDay } from '@/services/briefcase';
 import { CaseRow, DueLine, StatGrid, StatTile } from '@/screens/shell/parts';
 import { plural } from '@/screens/format';
-import { Banner, Button, Card, EmptyState, ListGroup, ListRow, Screen, Section, Text } from '@/ui';
+import { Banner, Button, Card, EmptyState, ListGroup, ListRow, Screen, Section, space, Text } from '@/ui';
 
 /**
  * My Day (MOB-CASE-01, -02, -04): the worker's own figures, what is due across their cases
@@ -143,6 +143,6 @@ export default function MyDayScreen() {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.sm },
   flex: { flex: 1 },
 });

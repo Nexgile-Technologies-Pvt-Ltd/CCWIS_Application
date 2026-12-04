@@ -22,6 +22,7 @@ export default defineConfig({
     'eligibility',
     'finance',
     'icwa',
+    'mobile',
   ],
   dbCredentials: { url: process.env['DATABASE_URL'] ?? '' },
 });

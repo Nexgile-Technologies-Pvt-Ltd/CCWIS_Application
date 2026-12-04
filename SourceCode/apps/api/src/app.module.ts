@@ -26,6 +26,7 @@ import { AuthenticationGuard } from './modules/platform/internal/authentication.
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { SearchModule } from './modules/search/search.module.js';
 import { NotifyModule } from './modules/notify/notify.module.js';
+import { MobileModule } from './modules/mobile/mobile.module.js';
 
 /**
  * The modular monolith (engineering-standard §1). Guards run in order: authenticate the session,
@@ -57,6 +58,8 @@ import { NotifyModule } from './modules/notify/notify.module.js';
     InterfacesModule,
     EsignModule,
     NotifyModule,
+    // CCWIS Field mobile app (technical documentation §6, C1).
+    MobileModule,
   ],
   providers: [
     { provide: APP_GUARD, useExisting: AuthenticationGuard },

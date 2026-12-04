@@ -1,7 +1,7 @@
 # Device tests (Maestro)
 
 These flows drive the real app on an Android emulator and an iPhone simulator, the way a worker
-uses it, against the fake CCWIS server (`fake-server/`, synthetic data only). They use
+uses it, against the stand-in CCWIS for tests (`test/fake-ccwis/`, synthetic data only). They use
 [Maestro](https://github.com/mobile-dev-inc/maestro), which is free and open source.
 
 They cover what the Jest tests in `test/` cannot: the release build on a device, the system
@@ -46,15 +46,18 @@ Test builds set `CCWIS_E2E=1`, which leaves screen protection off so the screens
 ## On your computer
 
 You need the Maestro CLI (`curl -fsSL https://get.maestro.mobile.dev | bash`), an emulator or
-simulator with a development or release build of the app installed, and the fake server:
+simulator with a development or release build of the app installed, and the stand-in CCWIS:
 
 ```bash
-npm run fake-server:reset   # fresh synthetic data, port 4400
+# fresh synthetic data on port 4400 (a data file that does not exist yet)
+FAKE_CCWIS_DATA=/tmp/fake-ccwis/state.json npx tsx test/fake-ccwis/src/main.ts
 maestro test maestro/ -e SERVER_URL=http://localhost:4400
 maestro test maestro/flows/01-sign-in.yaml   # one flow
 ```
 
-`01-sign-in` clears the app's data first. For iOS, build with
-`EXPO_PUBLIC_CCWIS_API_URL=http://localhost:4400/api/v1` and
-`EXPO_PUBLIC_CCWIS_ISSUER=http://localhost:4400/realms/ccwis`, and copy `assets/bedroom-photo.jpg` to
+`01-sign-in` clears the app's data first. The app's own defaults point at the CCWIS API, so build
+with `EXPO_PUBLIC_CCWIS_API_URL` and `EXPO_PUBLIC_CCWIS_ISSUER` set to the stand-in: on iOS
+`http://localhost:4400/api/v1` and `http://localhost:4400/realms/ccwis`, on the Android emulator
+`http://10.0.2.2:4400/api/v1` and `http://10.0.2.2:4400/realms/ccwis` (as `ci/ios-build.sh` and
+`ci/android-build.sh` do). For iOS, copy `assets/bedroom-photo.jpg` to
 the simulator's Files app (see `ci/ios.sh`).

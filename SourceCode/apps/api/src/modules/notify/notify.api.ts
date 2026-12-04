@@ -1,4 +1,4 @@
-import type { Tx } from '../../infrastructure/unit-of-work.js';
+import type { ActorContext, Tx } from '../../infrastructure/unit-of-work.js';
 
 /**
  * Public contract of the `notify` module (increment 162; engineering-standard §1 "notify";
@@ -36,6 +36,34 @@ export interface Notifier {
   notify(tx: Tx, request: NotifyRequest): Promise<number>;
 }
 export const NOTIFIER = Symbol('NOTIFIER');
+
+/** A notification in the user's inbox (GET /notifications). */
+export interface InboxItem {
+  readonly id: string;
+  readonly type: string;
+  readonly typeLabel: string;
+  readonly source: string;
+  readonly priority: string;
+  readonly subject: string;
+  readonly body: string;
+  readonly recordType: string | null;
+  readonly recordId: string | null;
+  readonly recordLabel: string | null;
+  readonly link: string;
+  readonly dueAt: string | null;
+  readonly receivedAt: string;
+  readonly read: boolean;
+  readonly readAt: string | null;
+}
+
+/** The signed-in user's inbox, newest first, for the CCWIS Field mobile app (MOB-NOTE-01). */
+export interface InboxReader {
+  list(
+    actor: ActorContext,
+    query: { readonly state: 'unread' | 'read' | 'all'; readonly page: number; readonly pageSize: number },
+  ): Promise<{ readonly items: readonly InboxItem[] }>;
+}
+export const INBOX_READER = Symbol('INBOX_READER');
 
 /** The decision tables and code tables the module reads. */
 export const NOTIFY_TABLES = {

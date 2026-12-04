@@ -69,6 +69,20 @@ const DEV_ROLES = [
   },
 ];
 const INTERFACE_CLIENT = 'ccwis-provider-interface';
+// The CCWIS Field mobile app's sign-in client (technical documentation C9), as gen-keycloak-realm.mjs
+// generates it; created here for a realm imported before it existed.
+const MOBILE_CLIENT = 'ccwis-mobile';
+const MOBILE_REDIRECT = 'ccwisfield://auth/callback';
+/**
+ * Development only, never a product default: the CCWIS Field mobile app needs `mobile.app.use`
+ * (technical documentation §12.4: rollout grants it to a pilot role), so the synthetic caseworkers
+ * and supervisors can use it here, and the administrator manages devices.
+ */
+const DEV_MOBILE_GRANTS = {
+  caseworker: [['mobile.app.use', 'use']],
+  casesup: [['mobile.app.use', 'use']],
+  admin: [['mobile.device.manage', 'use']],
+};
 
 const ADMIN_GRANTS = [
   ['platform.session.read', 'read'],
@@ -221,6 +235,27 @@ async function keycloakUsers() {
   }
   const account = await kc(`/admin/realms/ccwis/clients/${client.id}/service-account-user`, {}, token);
   ids[INTERFACE_CLIENT] = account.id;
+  const [mobile] = await kc(`/admin/realms/ccwis/clients?clientId=${MOBILE_CLIENT}`, {}, token);
+  if (!mobile)
+    await kc(
+      '/admin/realms/ccwis/clients',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          clientId: MOBILE_CLIENT,
+          name: 'CCWIS Field mobile app',
+          enabled: true,
+          publicClient: true,
+          standardFlowEnabled: true,
+          directAccessGrantsEnabled: false,
+          implicitFlowEnabled: false,
+          redirectUris: [MOBILE_REDIRECT],
+          attributes: { 'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': MOBILE_REDIRECT },
+          protocol: 'openid-connect',
+        }),
+      },
+      token,
+    );
   await ensureAudienceMapper(token);
   for (const u of USERS) {
     const [first, ...rest] = u.name.split(' ');
@@ -275,7 +310,7 @@ async function keycloakUsers() {
 
 /** Realms imported before the audience mapper existed get it added here. */
 async function ensureAudienceMapper(token) {
-  for (const clientId of ['ccwis-web', 'ccwis-portal', INTERFACE_CLIENT]) {
+  for (const clientId of ['ccwis-web', 'ccwis-portal', INTERFACE_CLIENT, MOBILE_CLIENT]) {
     const [client] = await kc(`/admin/realms/ccwis/clients?clientId=${clientId}`, {}, token);
     if (!client) continue;
     const mappers = await kc(`/admin/realms/ccwis/clients/${client.id}/protocol-mappers/models`, {}, token);
@@ -360,9 +395,11 @@ async function seedDatabase(subjects) {
         [agency, r.id, r.name, r.id.startsWith('portal-'), SYSTEM],
       );
       roleIds[r.id] = rows[0].id;
-      const grants =
-        r.grants ??
-        (r.id === 'admin' ? ADMIN_GRANTS : (ROLE_GRANTS[r.id] ?? [['platform.session.read', 'read']]));
+      const grants = [
+        ...(r.grants ??
+          (r.id === 'admin' ? ADMIN_GRANTS : (ROLE_GRANTS[r.id] ?? [['platform.session.read', 'read']]))),
+        ...(DEV_MOBILE_GRANTS[r.id] ?? []),
+      ];
       for (const [key, level] of grants) {
         await q(
           `INSERT INTO authz.role_permission (id, agency_id, role_id, permission_key, level, created_by, updated_by)

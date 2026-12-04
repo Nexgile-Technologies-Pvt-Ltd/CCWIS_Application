@@ -1,4 +1,4 @@
-import { FakeServer } from '../../../fake-server/src/server';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
 import * as brief from '@/core/db/repos/briefcase';
 import type { UnlockedSession } from '@/runtime/session';
 import { createDevice, sw, type TestDevice } from '../../../test/device';

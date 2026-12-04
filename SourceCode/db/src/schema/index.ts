@@ -37,6 +37,7 @@ export { agencyIdColumn, tenantIsolation } from './tenancy.js';
 export * from './workflow.js';
 export * from './esign.js';
 export * from './notify.js';
+export * from './mobile.js';
 export * from './casework-case-plan.js';
 export * from './casework-transition-plan.js';
 export * from './casework-health-passport.js';

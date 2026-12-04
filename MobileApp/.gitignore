@@ -42,8 +42,6 @@ example
 /ios
 /android
 
-# fake CCWIS server data (synthetic, local only)
-fake-server/data/
 
 # test coverage
 coverage/

@@ -1,4 +1,4 @@
-// The fake CCWIS server's test switches (fake-server/src/server.ts, /__fake; API contract §12).
+// The stand-in CCWIS's test switches (test/fake-ccwis/src/server.ts, /__fake; API contract §12).
 // Maestro runs this script on the computer that drives the emulator or simulator, so it reaches the
 // server at SERVER_URL (http://localhost:4400 in CI), not at the address the app uses.
 //

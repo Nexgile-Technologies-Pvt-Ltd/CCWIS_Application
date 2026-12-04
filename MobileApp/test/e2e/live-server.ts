@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 /**
- * The fake CCWIS server as its own process, exactly as `npm run fake-server` runs it, on a free port
+ * The fake CCWIS server as its own process, from test/fake-ccwis/src/main.ts, on a free port
  * with its own data file. End-to-end tests talk to it over real HTTP (sockets, headers, redirects,
  * dropped connections), the way the app on a phone does.
  */
@@ -52,7 +52,7 @@ export async function startLiveServer(): Promise<LiveServer> {
 
   const launch = () =>
     new Promise<void>((ok, fail) => {
-      const p = spawn(process.execPath, ['--import', `file://${TSX_LOADER}`, 'fake-server/src/main.ts'], {
+      const p = spawn(process.execPath, ['--import', `file://${TSX_LOADER}`, 'test/fake-ccwis/src/main.ts'], {
         cwd: APP_ROOT,
         env: { ...process.env, FAKE_CCWIS_PORT: String(port), FAKE_CCWIS_DATA: dataFile },
         stdio: ['ignore', 'pipe', 'pipe'],

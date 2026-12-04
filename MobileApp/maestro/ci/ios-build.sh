@@ -11,7 +11,7 @@ set -euo pipefail
 OUT="${1:-${RUNNER_TEMP:-/tmp}/e2e}"
 mkdir -p "$OUT"
 export CCWIS_E2E=1 APP_VARIANT=development
-# The simulator reaches the fake server on this Mac at localhost (README.md, "Where the app connects").
+# The simulator reaches the stand-in CCWIS on this Mac at localhost (README.md, "Where the app connects").
 export EXPO_PUBLIC_CCWIS_API_URL=http://localhost:4400/api/v1
 export EXPO_PUBLIC_CCWIS_ISSUER=http://localhost:4400/realms/ccwis
 

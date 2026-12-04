@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import type { CaseCard, DueItem } from '@/services/briefcase';
-import { Badge, Card, colors, Icon, space, Text, useLayout, type IconName } from '@/ui';
+import { Badge, Card, colors, elevation, Icon, radius, space, Text, useLayout, type IconName } from '@/ui';
 import { agoText, caseTypeLabel, dateText, dueText, plural } from '../format';
 
 /** Small pieces shared by My Day, Cases and the case summary. */
@@ -14,8 +14,10 @@ export function StatTile({ label, value, detail, tone }: { label: string; value:
       accessible
       accessibilityLabel={`${label}: ${value}${detail ? `, ${detail}` : ''}`}
     >
-      <Text variant="title">{String(value)}</Text>
-      <Text variant="small">{label}</Text>
+      <Text variant="metric">{String(value)}</Text>
+      <Text variant="small" muted>
+        {label}
+      </Text>
       {detail ? (
         <Text variant="caption" color={tone === 'error' ? colors.error : colors.textMuted}>
           {detail}
@@ -113,13 +115,14 @@ const styles = StyleSheet.create({
   tile: {
     flexGrow: 1,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.borderLight,
-    borderTopWidth: 4,
+    borderTopWidth: 3,
     padding: space.md,
     gap: space.xxs,
     minWidth: 140,
+    ...elevation.card,
   },
   due: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.sm },
   dueBody: { flex: 1, gap: space.xxs },

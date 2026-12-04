@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, MIN_TOUCH, space } from '../theme';
+import { colors, elevation, MIN_TOUCH, radius, space } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -25,7 +25,11 @@ export function ListRow({
   const lines = (Array.isArray(detail) ? detail : detail ? [detail] : []).filter((x): x is string => !!x);
   const content = (
     <View style={[styles.row, !last ? styles.divider : null]}>
-      {icon ? <Icon name={icon} color={colors.primary} /> : null}
+      {icon ? (
+        <View style={styles.iconTile}>
+          <Icon name={icon} color={colors.primary} size={20} />
+        </View>
+      ) : null}
       <View style={styles.body}>
         <Text variant="label">{title}</Text>
         {lines.map((l, i) => (
@@ -51,13 +55,20 @@ export function ListRow({
   );
 }
 
+/** A white group of rows. The outer view casts the shadow; the inner one clips rows to the corners. */
 export function ListGroup({ children }: { children: ReactNode }) {
-  return <View style={styles.group}>{children}</View>;
+  return (
+    <View style={styles.lift}>
+      <View style={styles.group}>{children}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  group: { backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
+  lift: { borderRadius: radius.lg, backgroundColor: colors.surface, ...elevation.card },
+  group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight, overflow: 'hidden' },
   row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  iconTile: { width: 36, height: 36, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: space.xxs },
 });

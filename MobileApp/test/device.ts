@@ -9,7 +9,7 @@ import type { HandlerRegistry } from '../src/core/sync/handlers';
 import { createClock, type Clock } from '../src/core/util/time';
 import { uuidv7 } from '../src/core/util/ids';
 import type { ServiceContext } from '../src/services/context';
-import { FakeServer } from '../fake-server/src/server';
+import { FakeServer } from './fake-ccwis/src/server';
 
 export const ORIGIN = 'http://fake.ccwis.test';
 export const random = (n: number) => new Uint8Array(randomBytes(n));

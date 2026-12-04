@@ -1,9 +1,11 @@
+import { ValidationError } from '@ccwis/contracts';
 import { caseContact } from '@ccwis/db';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, arrayContains, desc, eq, or } from 'drizzle-orm';
 import {
   assertContactRequired,
   assertTimes,
+  contactNoteSettings,
   type ContactNoteInput,
   noteNarrative,
 } from '../../../common/contact-note.js';
@@ -20,8 +22,14 @@ import {
   type Numbering,
 } from '../../workflow/workflow.api.js';
 import { SERVICE_CASE_RECORD } from '../casework.api.js';
-import { assertFamilyWorker, caseworkHours, loadCase, members } from './casework.store.js';
-import { fieldError, parseInstant } from './removal.store.js';
+import {
+  assertFamilyWorker,
+  caseworkHours,
+  loadCase,
+  members,
+  type ServiceCaseRow,
+} from './casework.store.js';
+import { activeRemovals, fieldError, parseInstant } from './removal.store.js';
 
 const VISIT_TABLE = 'casework.contact-visit';
 
@@ -116,15 +124,33 @@ export class ContactService {
     };
   }
 
-  record(actor: ActorContext, caseId: string, input: ContactInput, caps: readonly string[]) {
+  /**
+   * Records a contact. The mobile app passes the id it made on the device (technical documentation
+   * C4), so a note sent again after a lost response can never become a second note.
+   */
+  record(
+    actor: ActorContext,
+    caseId: string,
+    input: ContactInput,
+    caps: readonly string[],
+    clientId?: string,
+  ) {
     return this.uow.run(actor, async (tx) => {
       const row = await loadCase(tx, caseId);
       assertFamilyWorker(row, actor.userId, caps);
+      if (clientId) {
+        const [taken] = await tx.db
+          .select({ id: caseContact.id })
+          .from(caseContact)
+          .where(eq(caseContact.id, clientId));
+        if (taken) throw new ValidationError('A contact with this id already exists.', []);
+      }
       const columns = await this.validate(tx, caseId, input);
       const edit = await caseworkHours(tx, this.defs, 'contact-edit-window');
       const [created] = await tx.db
         .insert(caseContact)
         .values({
+          ...(clientId ? { id: clientId } : {}),
           ...columns,
           agencyId: actor.agencyId,
           caseId,
@@ -210,6 +236,31 @@ export class ContactService {
   }
 
   /** Contacts of a case, newest first, each with its author and addenda (increment 150 notes grid). */
+  /**
+   * The case's notes, monthly caseworker visits and note settings, as GET /casework/cases/:id/contacts
+   * returns them and the mobile briefcase holds them. The caller has checked that the user may read
+   * the case.
+   */
+  async caseContacts(tx: Tx, row: ServiceCaseRow) {
+    let inCare = (await activeRemovals(tx, row.id))
+      .filter((r) => r.status !== 'submitted')
+      .map((r) => r.childPersonId);
+    // Increment 189 (ADP-41, FD 07 ¶176): an adoption case visits every child on it monthly.
+    const standard = await this.defs.decide(tx, 'casework.visit-standard', { caseType: row.caseType });
+    if (standard.outputs[0]?.['children'] === 'all')
+      inCare = [
+        ...new Set([
+          ...inCare,
+          ...(await members(tx, row.id)).filter((m) => m.roles.includes('child')).map((m) => m.personId),
+        ]),
+      ];
+    return {
+      contacts: await this.list(tx, row.id),
+      visits: await this.monthlyVisits(tx, row.id, inCare),
+      settings: await contactNoteSettings(tx, this.defs),
+    };
+  }
+
   async list(tx: Tx, caseId: string) {
     const rows = await tx.db
       .select()

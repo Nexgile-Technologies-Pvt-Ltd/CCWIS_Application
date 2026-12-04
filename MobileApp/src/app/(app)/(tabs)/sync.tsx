@@ -193,6 +193,6 @@ const styles = StyleSheet.create({
   list: { padding: 0 },
   item: { padding: space.lg, gap: space.xxs },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
 });

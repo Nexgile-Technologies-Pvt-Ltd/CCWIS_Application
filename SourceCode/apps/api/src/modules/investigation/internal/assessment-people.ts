@@ -138,4 +138,6 @@ export interface CpsAssessmentInput {
   readonly supervisorId?: string | undefined;
   /** Increment 201 (A-18): case documents attached from the form's documents checklist. */
   readonly documentIds?: readonly string[] | undefined;
+  /** C16: the id the CCWIS Field mobile app made offline (field-assessments.ts); never from the web. */
+  readonly id?: string | undefined;
 }

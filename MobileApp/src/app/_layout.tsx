@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
@@ -12,7 +12,7 @@ import { registerBackgroundSync } from '@/runtime/background-sync';
 import '@/runtime/field-device';
 import { SessionProvider, useOptionalAppSession, useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import { UnlockScreen } from '@/screens/auth/AuthScreens';
-import { Button, colors, EmptyState, space } from '@/ui';
+import { Button, colors, EmptyState, navigationTheme, space } from '@/ui';
 
 // Completes the sign-in redirect when the browser hands back to the app (MOB-AUTH-01).
 WebBrowser.maybeCompleteAuthSession();
@@ -23,7 +23,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider controller={appSession()}>
         <StatusBar style="dark" />
-        <RootStack />
+        <ThemeProvider value={navigationTheme}>
+          <RootStack />
+        </ThemeProvider>
       </SessionProvider>
     </SafeAreaProvider>
   );

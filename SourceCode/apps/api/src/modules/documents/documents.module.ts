@@ -7,6 +7,7 @@ import { WorkflowModule } from '../workflow/workflow.module.js';
 import {
   DOCUMENT_BINDINGS,
   DOCUMENT_DIRECTORY,
+  FIELD_DOCUMENTS,
   LEGAL_HOLDS,
   SUBJECT_ACCESS,
   SUBJECT_ACCESS_REGISTRY,
@@ -20,6 +21,8 @@ import { LegalHoldService } from './internal/legal-holds.js';
 import { LegalHoldsController } from './internal/legal-holds.controller.js';
 import { SubjectAccessService } from './internal/subject-access.js';
 import { DocumentPipeline } from './internal/document-pipeline.js';
+import { DocumentUploads } from './internal/document-uploads.js';
+import { FieldDocumentsService } from './internal/field-documents.js';
 import { DocumentsController } from './internal/documents.controller.js';
 import { OBJECT_STORE, S3ObjectStore } from './internal/object-store.js';
 import { ClamAvScanner, DevSkipScanner, DOCUMENT_SCANNER, NoScanner } from './internal/scanner.js';
@@ -56,6 +59,9 @@ export function scannerFor(c: AppConfig) {
     { provide: DOCUMENT_SCANNER, inject: [APP_CONFIG], useFactory: scannerFor },
     DocumentPipeline,
     { provide: DOCUMENT_DIRECTORY, useExisting: DocumentPipeline },
+    DocumentUploads,
+    // CCWIS Field mobile app (technical documentation C7): uploads with the device's document id.
+    { provide: FIELD_DOCUMENTS, useClass: FieldDocumentsService },
     SubjectAccessService,
     { provide: SUBJECT_ACCESS_REGISTRY, useExisting: SubjectAccessService },
     { provide: SUBJECT_ACCESS, useExisting: SubjectAccessService },
@@ -67,6 +73,13 @@ export function scannerFor(c: AppConfig) {
     { provide: DOCUMENT_BINDINGS, useExisting: DocumentBindings },
     DocumentRetention,
   ],
-  exports: [DOCUMENT_DIRECTORY, SUBJECT_ACCESS_REGISTRY, SUBJECT_ACCESS, LEGAL_HOLDS, DOCUMENT_BINDINGS],
+  exports: [
+    DOCUMENT_DIRECTORY,
+    SUBJECT_ACCESS_REGISTRY,
+    SUBJECT_ACCESS,
+    LEGAL_HOLDS,
+    DOCUMENT_BINDINGS,
+    FIELD_DOCUMENTS,
+  ],
 })
 export class DocumentsModule {}

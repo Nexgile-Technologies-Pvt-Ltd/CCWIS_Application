@@ -63,6 +63,8 @@ export interface AssessmentInput {
   readonly supervisorId?: string | undefined;
   /** Increment 201 (A-18): case documents attached from the form's documents checklist. */
   readonly documentIds?: readonly string[] | undefined;
+  /** C16: the id the CCWIS Field mobile app made offline (field-assessments.ts); never from the web. */
+  readonly id?: string | undefined;
 }
 export interface ReviseInput {
   readonly answers: FormResponse;
@@ -154,7 +156,7 @@ export class CaseAssessmentsService implements OnModuleInit {
         draft,
       );
       const documentIds = await this.attached(tx, caseId, input.template, input.documentIds, draft);
-      const id = uuidv7();
+      const id = input.id ?? uuidv7();
       const formResponseId = await this.save(tx, definition.key, version, id, answers);
       const result = draft ? null : await assessmentResult(tx, this.defs, entry, definition, answers);
       const { dueDays } = await timeframesOf(tx, this.defs, entry, areas);

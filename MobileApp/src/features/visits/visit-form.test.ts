@@ -1,4 +1,4 @@
-import { FakeServer } from '../../../fake-server/src/server';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
 import * as outbox from '@/core/db/repos/outbox';

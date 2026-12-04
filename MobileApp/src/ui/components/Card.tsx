@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { colors, elevation, radius, space } from '../theme';
 
 export function Card({
   children,
@@ -18,7 +18,7 @@ export function Card({
   /** A coloured left edge for urgency (overdue, attention). */
   accent?: string;
 }) {
-  const body = [styles.card, accent ? { borderLeftColor: accent, borderLeftWidth: 6 } : null, style];
+  const body = [styles.card, accent ? { borderLeftColor: accent, borderLeftWidth: 4 } : null, style];
   if (!onPress) return <View style={body}>{children}</View>;
   return (
     <Pressable
@@ -36,10 +36,11 @@ export function Card({
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.borderLight,
     padding: space.lg,
-    gap: space.xs,
+    gap: space.sm,
+    ...elevation.card,
   },
 });

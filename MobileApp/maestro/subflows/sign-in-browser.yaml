@@ -1,5 +1,5 @@
 # From the app's sign-in screen: opens the identity provider's page (the fake CCWIS OIDC provider,
-# fake-server/src/oidc.ts) in the system browser and signs in as worker1 with the synthetic password.
+# test/fake-ccwis/src/oidc.ts) in the system browser and signs in as worker1 with the synthetic password.
 # Android shows it in a Chrome Custom Tab; iOS in ASWebAuthenticationSession, which first asks to continue.
 appId: org.example.ccwisfield
 ---

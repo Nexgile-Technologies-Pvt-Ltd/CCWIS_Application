@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { fromZonedWallClock, zonedParts } from '@/core/util/time';
 import { isVisible, type ErrorDetail, type FieldDefinition, type FieldValue, type FormDefinition, type FormResponse, type SectionDefinition } from '@/core/shared';
-import { Button, Card, colors, DateTimeField, Field, KeyValue, Screen, Section, space, Text } from '@/ui';
+import { Button, Card, colors, DateTimeField, Field, KeyValue, radius, Screen, Section, space, Text } from '@/ui';
 import { CheckRow, MultiChoice, SingleChoice, type Option } from './Choice';
 import { SignatureImage, SignaturePad } from './SignaturePad';
 
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   fields: { gap: space.lg },
   block: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  guidance: { gap: space.xs, padding: space.sm, backgroundColor: colors.infoLight, borderRadius: 4 },
+  guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },
   table: { gap: space.xxs, paddingTop: space.xs },
   rowCard: { gap: space.md, backgroundColor: colors.background },
   multiline: { minHeight: 120 },

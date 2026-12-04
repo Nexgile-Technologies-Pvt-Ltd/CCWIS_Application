@@ -14,6 +14,7 @@ import { WorkloadController } from './internal/workload.controller.js';
 import { WorkloadService } from './internal/workload.service.js';
 import {
   APPROVAL_QUEUE,
+  APPROVAL_INBOX,
   APPROVAL_REGISTRY,
   APPROVAL_UNITS,
   type ApprovalUnitsRegistry,
@@ -36,6 +37,8 @@ import {
     WorkloadService,
     { provide: WORKLOAD_SOURCES, useExisting: WorkloadService },
     { provide: APPROVAL_REGISTRY, useExisting: ApprovalService },
+    // CCWIS Field mobile app: the approval inbox for the briefcase.
+    { provide: APPROVAL_INBOX, useExisting: ApprovalService },
     {
       provide: APPROVAL_UNITS,
       useFactory: (s: ApprovalService): ApprovalUnitsRegistry => ({ register: (u) => s.registerUnits(u) }),
@@ -60,6 +63,7 @@ import {
     APPROVAL_UNITS,
     DEFINITION_READER,
     APPROVAL_QUEUE,
+    APPROVAL_INBOX,
     TIMERS,
     NUMBERING,
     RECORD_FACTS,

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
-import { colors } from '@/ui';
+import { colors, FONT_FACES } from '@/ui';
 import type { Outline } from '../outlines';
 
 /**
@@ -20,7 +20,7 @@ export const OutlineArt = memo(function OutlineArt({ outline, width, height }: {
         ),
       )}
       {outline.labels.map((l, i) => (
-        <SvgText key={`l${i}`} x={l.x} y={l.y} fontSize={l.size} textAnchor="middle" fill={colors.textMuted}>
+        <SvgText key={`l${i}`} x={l.x} y={l.y} fontSize={l.size} fontFamily={FONT_FACES['400']} textAnchor="middle" fill={colors.textMuted}>
           {l.text}
         </SvgText>
       ))}

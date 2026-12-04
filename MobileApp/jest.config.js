@@ -11,11 +11,11 @@ const shared = {
 module.exports = {
   projects: [
     {
-      // Domain rules, database, sync engine, transport and the fake server: plain Node.
+      // Domain rules, database, sync engine, transport and the test stand-in for CCWIS: plain Node.
       displayName: 'core',
       testEnvironment: 'node',
       rootDir: __dirname,
-      testMatch: ['<rootDir>/src/core/**/*.test.ts', '<rootDir>/fake-server/**/*.test.ts', '<rootDir>/src/services/**/*.test.ts', '<rootDir>/src/features/**/*.test.ts', '<rootDir>/test/**/*.test.ts'],
+      testMatch: ['<rootDir>/src/core/**/*.test.ts', '<rootDir>/src/services/**/*.test.ts', '<rootDir>/src/features/**/*.test.ts', '<rootDir>/test/**/*.test.ts'],
       transform: { '\\.[jt]sx?$': ['babel-jest', { configFile: path.join(__dirname, 'babel.config.js') }] },
       transformIgnorePatterns: ['/node_modules/(?!(@noble)/)'],
       moduleNameMapper: shared,

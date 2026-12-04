@@ -28,6 +28,7 @@ const MODULE_SCHEMAS = [
   'reporting',
   'icpc',
   'esign',
+  'mobile',
 ];
 const SYSTEM_USER = '00000000-0000-7000-8000-000000000000';
 

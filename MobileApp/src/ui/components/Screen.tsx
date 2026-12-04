@@ -109,9 +109,9 @@ function SectionTitle({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.background },
-  content: { paddingVertical: space.lg, flexGrow: 1 },
-  inner: { width: '100%', alignSelf: 'center', gap: space.lg },
-  section: { gap: space.sm },
+  content: { paddingTop: space.lg, paddingBottom: space.xl, flexGrow: 1 },
+  inner: { width: '100%', alignSelf: 'center', gap: space.xl },
+  section: { gap: space.md },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, flexWrap: 'wrap' },
   sectionTitle: { flexShrink: 1 },
 });

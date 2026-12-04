@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSyncStatus } from '@/runtime/SessionProvider';
-import { colors, Icon, useLayout, type IconName } from '@/ui';
+import { colors, font, headerTitleStyle, Icon, useLayout, type IconName } from '@/ui';
 
 function icon(name: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
@@ -20,8 +20,10 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabelPosition: layout.isTablet ? 'beside-icon' : 'below-icon',
-        tabBarLabelStyle: { fontSize: 13 },
-        headerTitleStyle: { color: colors.text },
+        tabBarLabelStyle: { ...font('500'), fontSize: 13, letterSpacing: 0.1 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.divider },
+        headerTitleStyle,
+        headerStyle: { backgroundColor: colors.surface },
         sceneStyle: { backgroundColor: colors.background },
       }}
     >

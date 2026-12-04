@@ -59,6 +59,11 @@ export interface SyncDeps {
   onBootstrap?: (b: BootstrapResponse) => Promise<void> | void;
   /** After each pull (features drop data for cases that left the device, MOB-BRF-05). */
   onPulled?: (db: Database) => Promise<void>;
+  /**
+   * At the end of each cycle that reached CCWIS: keeps this device's registration current (API
+   * contract §10). A failure does not fail the cycle; the next cycle tries again.
+   */
+  register?: () => Promise<void>;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (h: unknown) => void;
 }
@@ -251,6 +256,7 @@ export class SyncEngine {
       if (!(await meta.getMeta(this.deps.db, 'last_briefcase_at'))) await refreshBriefcase(this.deps.db, this.deps.api, nowIso());
       else await pullChanges(this.deps.db, this.deps.api, nowIso());
       await this.deps.onPulled?.(this.deps.db).catch(() => undefined);
+      await this.deps.register?.().catch(() => undefined);
       this.deps.db.touch('case_record', 'contact', 'approval_item', 'notification', 'ref_data');
       await meta.setMeta(this.deps.db, 'last_sync_at', nowIso());
       this.failures = 0;

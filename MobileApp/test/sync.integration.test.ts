@@ -1,4 +1,4 @@
-import { FakeServer } from '../fake-server/src/server';
+import { FakeServer } from './fake-ccwis/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as contacts from '../src/core/db/repos/contacts';
 import * as outbox from '../src/core/db/repos/outbox';

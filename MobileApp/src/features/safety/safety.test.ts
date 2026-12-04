@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../fake-server/src/server';
-import type { FakeSafetyCheck, FakeEmergency, FakeTrackPoint } from '../../../fake-server/src/features/safety';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import type { FakeSafetyCheck, FakeEmergency, FakeTrackPoint } from '../../../test/fake-ccwis/src/features/safety';
 import * as outbox from '@/core/db/repos/outbox';
 import { selectBatch } from '@/core/sync/batch';
 import { createDevice, sw, type TestDevice } from '../../../test/device';

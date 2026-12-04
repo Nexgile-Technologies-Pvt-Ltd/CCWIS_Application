@@ -20,6 +20,7 @@ export function Toggle({ label, detail, value, onChange, disabled }: { label: st
         onValueChange={onChange}
         disabled={disabled}
         trackColor={{ true: colors.primary, false: colors.border }}
+        ios_backgroundColor={colors.border}
         thumbColor={colors.white}
       />
     </View>

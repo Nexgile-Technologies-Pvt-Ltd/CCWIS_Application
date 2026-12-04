@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
-import { FakeServer } from '../../../../fake-server/src/server';
-import { defaultReferenceData } from '../../../../fake-server/src/codes';
+import { FakeServer } from '../../../../test/fake-ccwis/src/server';
+import { defaultReferenceData } from '../../../../test/fake-ccwis/src/codes';
 import { createDevice, type TestDevice } from '../../../../test/device';
 import * as contacts from '@/core/db/repos/contacts';
 import { setMetaJson } from '@/core/db/repos/meta';

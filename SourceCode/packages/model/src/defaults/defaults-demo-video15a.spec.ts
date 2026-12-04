@@ -29,6 +29,6 @@ describe('demo validation, video 15 part A: placement structures', () => {
   });
 
   it('is released as new product defaults', () => {
-    expect(PRODUCT_DEFAULTS.release).toBe('2026.11-increment-288-client-defects');
+    expect(PRODUCT_DEFAULTS.release).toBe('2026.11-increment-289-mobile-field-app');
   });
 });

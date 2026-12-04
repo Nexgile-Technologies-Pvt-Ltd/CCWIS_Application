@@ -582,3 +582,9 @@ export interface CaseworkAfcarsSource {
   ): Promise<{ childPersonId: string; type: string; occurredAt: Date; inResidence: boolean }[]>;
 }
 export const CASEWORK_AFCARS_SOURCE = Symbol('CASEWORK_AFCARS_SOURCE');
+
+/**
+ * CCWIS Field mobile app (technical documentation §5.1, §6.3, C4): service cases for the briefcase
+ * and contact notes from the device, implementing FieldCaseSource (common/field-work.ts).
+ */
+export const CASEWORK_FIELD = Symbol('CASEWORK_FIELD');
