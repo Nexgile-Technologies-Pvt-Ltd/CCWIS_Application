@@ -1,5 +1,5 @@
-import { FakeServer } from '../../../fake-server/src/server';
-import type { FakePush } from '../../../fake-server/src/features/alerts';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import type { FakePush } from '../../../test/fake-ccwis/src/features/alerts';
 import * as brief from '@/core/db/repos/briefcase';
 import { createDevice, ORIGIN, sw, type TestDevice } from '../../../test/device';
 import { alertTarget, assignmentDetails, listAlerts, markAlertRead, markAllAlertsRead, unreadCount } from './alerts';

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import type { CaseKind, ChangesRequest, CommandEnvelope, CommandResult, ReferenceTable } from '../../src/core/api/types';
-import { CORRELATION_RE } from '../../src/core/util/ids';
-import { toZonedIso } from '../../src/core/util/time';
+import type { CaseKind, ChangesRequest, CommandEnvelope, CommandResult, ReferenceTable } from '../../../src/core/api/types';
+import { CORRELATION_RE } from '../../../src/core/util/ids';
+import { toZonedIso } from '../../../src/core/util/time';
 // Hooks first, so a feature can register while it loads (features may import them from here or ./hooks).
 /* eslint-disable import/first */
 export {
@@ -31,8 +31,9 @@ import {
 } from './views';
 
 /**
- * The fake CCWIS server (API contract §12). One request handler, used two ways: over HTTP by
- * `npm run fake-server` (main.ts), and in process as a `fetch` for the app's tests.
+ * The stand-in CCWIS for the app's automated tests only (API contract §12): the app itself is run
+ * against the CCWIS API (SourceCode, module `mobile`). One request handler, used two ways: over HTTP
+ * by the end-to-end tests' process (main.ts), and in process as a `fetch` for the other tests.
  */
 export interface FakeRequest {
   method: string;
@@ -150,7 +151,7 @@ export class FakeServer {
         out.headers = { ...(out.headers ?? {}), 'x-correlation-id': correlationId };
         return out;
       }
-      if (path === '/' || path === '/__fake') return { status: 200, headers: { 'content-type': 'text/plain' }, body: 'Fake CCWIS server. See fake-server/README.md.' };
+      if (path === '/' || path === '/__fake') return { status: 200, headers: { 'content-type': 'text/plain' }, body: 'Stand-in CCWIS for the mobile app tests (test/fake-ccwis).' };
       return errorResponse(404, 'NOT_FOUND', 'Not found.', correlationId);
     } catch (e) {
       return errorResponse(500, 'INTERNAL', 'Something went wrong. Quote the reference to support.', correlationId, [
@@ -300,6 +301,10 @@ export class FakeServer {
     }
 
     if (req.method === 'POST' && path === '/mobile/devices') {
+      if (this.state.switches.failDeviceRegistrations > 0) {
+        this.state.switches.failDeviceRegistrations -= 1;
+        return errorResponse(500, 'INTERNAL', 'Something went wrong. Quote the reference to support.', correlationId);
+      }
       const d = body as Record<string, unknown> | undefined;
       if (!d || typeof d['deviceId'] !== 'string' || !['ios', 'android'].includes(String(d['platform'])))
         return errorResponse(422, 'VALIDATION_FAILED', 'Send the device id and platform.', correlationId);
@@ -317,6 +322,7 @@ export class FakeServer {
         pushToken: (d['pushToken'] as string | null) ?? null,
         posture: d['posture'] ?? null,
         status: prev?.status ?? 'active',
+        pendingCount: typeof d['pendingCount'] === 'number' ? d['pendingCount'] : null,
         registeredAt: prev?.registeredAt ?? at,
         lastSeenAt: at,
       };

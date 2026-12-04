@@ -2,10 +2,10 @@
 // location.track (API contract §8.2), the overdue check-out alert and the emergency alert to the
 // supervisor (MOB-SAFE-01..03). Synthetic data only. Who may see locations, and for how long, is
 // decision D22; the fake keeps them in memory state for development.
-import type { CaseKind } from '../../../src/core/api/types';
-import { NotFoundError, ValidationError } from '../../../src/core/shared';
-import { UUID_RE } from '../../../src/core/util/ids';
-import { formatTime } from '../../../src/core/util/time';
+import type { CaseKind } from '../../../../src/core/api/types';
+import { NotFoundError, ValidationError } from '../../../../src/core/shared';
+import { UUID_RE } from '../../../../src/core/util/ids';
+import { formatTime } from '../../../../src/core/util/time';
 import { registerCommand } from '../commands';
 import { registerAdmin, registerTick } from '../server';
 import { afterServerLoads } from './deferred';

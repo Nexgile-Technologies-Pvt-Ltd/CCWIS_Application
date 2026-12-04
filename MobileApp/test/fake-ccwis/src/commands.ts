@@ -1,16 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { CaseKind, CommandEnvelope, CommandResult } from '../../src/core/api/types';
+import type { CaseKind, CommandEnvelope, CommandResult } from '../../../src/core/api/types';
 import {
   ConcurrencyConflictError,
   DomainError,
   ForbiddenError,
   NotFoundError,
   ValidationError,
-} from '../../src/core/shared';
-import { MESSAGES, draftFromNote, parseBody, validateDraft } from '../../src/core/domain/contact-note-rules';
-import { richNoteText, type ContactBody } from '../../src/core/domain/contact-note-schema';
-import { toZonedIso } from '../../src/core/util/time';
-import { UUID_RE } from '../../src/core/util/ids';
+} from '../../../src/core/shared';
+import { MESSAGES, draftFromNote, parseBody, validateDraft } from '../../../src/core/domain/contact-note-rules';
+import { richNoteText, type ContactBody } from '../../../src/core/domain/contact-note-schema';
+import { toZonedIso } from '../../../src/core/util/time';
+import { UUID_RE } from '../../../src/core/util/ids';
 import { requiredContactFields } from './codes';
 import { caseContacts, findCase, mayWrite } from './views';
 import { nextNumber, type FakeCase, type FakeContact, type FakeState, type FakeUser } from './state';
@@ -317,7 +317,7 @@ registerCommand('contact.update', (ctx, env, c) => {
   return { id: row.id, version: row.version, contactNumber: row.contactNumber ?? undefined };
 });
 
-// contact.revise is registered by fake-server/src/features/visits.ts (each case type follows its own CCWIS service).
+// contact.revise is registered by test/fake-ccwis/src/features/visits.ts (each case type follows its own CCWIS service).
 
 // ----- audit (record.viewed, ui.event) -------------------------------------------------------------
 

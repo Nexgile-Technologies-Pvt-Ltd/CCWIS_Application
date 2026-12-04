@@ -1,5 +1,5 @@
-import type { CommandEnvelope } from '../../../src/core/api/types';
-import { uuidv7 } from '../../../src/core/util/ids';
+import type { CommandEnvelope } from '../../../../src/core/api/types';
+import { uuidv7 } from '../../../../src/core/util/ids';
 import { runCommand, type CommandContext } from '../commands';
 import { seedState } from '../seed';
 import '../server';

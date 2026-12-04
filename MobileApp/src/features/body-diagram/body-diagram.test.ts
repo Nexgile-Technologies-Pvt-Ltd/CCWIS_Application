@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../fake-server/src/server';
-import { bodyDiagrams } from '../../../fake-server/src/features/body-diagram';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
+import { bodyDiagrams } from '../../../test/fake-ccwis/src/features/body-diagram';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import * as attachments from '@/core/db/repos/attachments';
 import * as contacts from '@/core/db/repos/contacts';

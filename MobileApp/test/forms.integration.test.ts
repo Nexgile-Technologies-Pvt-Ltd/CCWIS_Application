@@ -1,5 +1,5 @@
-import { FakeServer } from '../fake-server/src/server';
-import { assessmentsOf, envelopesOf, signersOf } from '../fake-server/src/features/forms';
+import { FakeServer } from './fake-ccwis/src/server';
+import { assessmentsOf, envelopesOf, signersOf } from './fake-ccwis/src/features/forms';
 import * as brief from '../src/core/db/repos/briefcase';
 import { refreshBriefcase } from '../src/core/sync/pull';
 import * as outbox from '../src/core/db/repos/outbox';

@@ -1,4 +1,4 @@
-import { FakeServer } from '../fake-server/src/server';
+import { FakeServer } from './fake-ccwis/src/server';
 import * as brief from '../src/core/db/repos/briefcase';
 import * as outbox from '../src/core/db/repos/outbox';
 import { KEYS } from '../src/core/security/keys';
@@ -27,6 +27,43 @@ describe('session: sign-in, PIN, lock and erase (MOB-AUTH-01..06)', () => {
     expect(Object.values(server.state.devices).map((d) => d.platform)).toEqual(['android']);
     // The refresh token is sealed; the plain value is never in the key store.
     expect([...p.keyStore.data.values()].some((v) => Object.keys(server.state.tokens.refresh).includes(v))).toBe(false);
+  });
+
+  it('registers the device at a later sync when the first registration failed, and reports the work still waiting (C12)', async () => {
+    const server = new FakeServer();
+    server.state.switches.failDeviceRegistrations = 1;
+    const p = phone(server, { name: 'worker1' });
+    await p.session.start();
+    await p.session.signIn();
+    await p.session.setPin('284913', false);
+    // The registration at first use failed: CCWIS does not know the device yet.
+    expect(server.state.devices).toEqual({});
+    await settle(p);
+    expect(Object.values(server.state.devices)).toEqual([expect.objectContaining({ platform: 'android', pendingCount: 0 })]);
+
+    // A note CCWIS refuses stays on the device in Needs attention; the next sync reports it waiting.
+    const s = p.session.session()!;
+    const [c] = await brief.listCases(s.db);
+    server.state.switches.refuseNextNote = true;
+    const at = new Date().toISOString();
+    await outbox.enqueue(s.db, {
+      commandId: '01a00000-0000-7000-8000-000000000010',
+      type: 'contact.record',
+      caseRef: { kind: c!.kind, id: c!.id },
+      recordId: '01a00000-0000-7000-8000-000000000011',
+      payload: {},
+      capturedAt: at,
+      clockOffsetMs: 0,
+      now: at,
+    });
+    await settle(p);
+    expect((await outbox.counts(s.db)).attention).toBe(1);
+    expect(Object.values(server.state.devices)).toEqual([expect.objectContaining({ pendingCount: 1 })]);
+
+    // Nothing changed since: no registration is sent (the switch would have failed it and been used up).
+    server.state.switches.failDeviceRegistrations = 1;
+    await settle(p);
+    expect(server.state.switches.failDeviceRegistrations).toBe(1);
   });
 
   it('locks and unlocks offline with the PIN; sync then refreshes the token', async () => {

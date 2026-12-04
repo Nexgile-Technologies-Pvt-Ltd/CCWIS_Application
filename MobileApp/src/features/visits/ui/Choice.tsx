@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, Icon, MIN_TOUCH, space, Text } from '@/ui';
+import { colors, Icon, MIN_TOUCH, radius, space, Text } from '@/ui';
 
 /**
  * Check boxes and radio buttons for the visit form (the web form's checkbox and radio groups), at
@@ -111,6 +111,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.6 },
   body: { flex: 1, gap: space.xxs },
   group: { gap: space.xs },
-  options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: 8, paddingVertical: space.xs },
+  options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderLight, borderRadius: radius.lg, paddingVertical: space.xs },
   optionsError: { borderColor: colors.error, borderWidth: 2 },
 });

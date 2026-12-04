@@ -18,7 +18,8 @@ function normalise(code: string): string {
 }
 
 function marked(name: string): string {
-  const m = new RegExp(`// copy:${name} begin\\n([\\s\\S]*?)// copy:${name} end`).exec(app);
+  // `\r?` so a Windows checkout (CRLF) reads the markers as well.
+  const m = new RegExp(`// copy:${name} begin\\r?\\n([\\s\\S]*?)// copy:${name} end`).exec(app);
   if (!m?.[1]) throw new Error(`marker ${name} missing`);
   return normalise(m[1]);
 }

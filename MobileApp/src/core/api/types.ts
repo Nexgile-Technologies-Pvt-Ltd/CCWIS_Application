@@ -400,6 +400,8 @@ export interface DeviceRegistration {
     readonly rooted: boolean | null;
     readonly attestation: string | null;
   };
+  /** Items still waiting on the device to reach CCWIS, for the supervisors' device list (C12). */
+  readonly pendingCount?: number | null;
 }
 
 export interface SearchHit {

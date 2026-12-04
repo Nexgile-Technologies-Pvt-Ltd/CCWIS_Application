@@ -1,7 +1,7 @@
 import { FakeServer } from '../server';
 import { runCommand, type CommandContext } from '../commands';
-import type { CommandEnvelope } from '../../../src/core/api/types';
-import { uuidv7 } from '../../../src/core/util/ids';
+import type { CommandEnvelope } from '../../../../src/core/api/types';
+import { uuidv7 } from '../../../../src/core/util/ids';
 import { randomBytes } from 'node:crypto';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));

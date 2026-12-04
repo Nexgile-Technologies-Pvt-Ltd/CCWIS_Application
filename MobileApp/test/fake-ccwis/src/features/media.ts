@@ -1,6 +1,6 @@
 // Fake CCWIS server handlers for the media feature (MOB-ATT-02, MOB-ATT-07; API contract §8.2, §9).
-import { ForbiddenError, NotFoundError, ValidationError } from '../../../src/core/shared';
-import { FileAnnotateBody } from '../../../src/features/media/annotations';
+import { ForbiddenError, NotFoundError, ValidationError } from '../../../../src/core/shared';
+import { FileAnnotateBody } from '../../../../src/features/media/annotations';
 import { handlers, registerCommand, type FakeCommandHandler } from '../commands';
 import { findCase } from '../views';
 import type { FakeState } from '../state';

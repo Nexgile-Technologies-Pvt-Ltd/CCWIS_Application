@@ -1,7 +1,7 @@
-import type { CasePerson, PersonSummary } from '../../src/core/api/types';
-import { uuidv7 } from '../../src/core/util/ids';
-import { textToRichNote } from '../../src/core/domain/contact-note-rules';
-import { toZonedIso } from '../../src/core/util/time';
+import type { CasePerson, PersonSummary } from '../../../src/core/api/types';
+import { uuidv7 } from '../../../src/core/util/ids';
+import { textToRichNote } from '../../../src/core/domain/contact-note-rules';
+import { toZonedIso } from '../../../src/core/util/time';
 import { defaultReferenceData } from './codes';
 import { emptyState, nextNumber, type FakeCase, type FakeContact, type FakeState, type FakeUser } from './state';
 
@@ -40,7 +40,7 @@ const PERMS_WORKER = {
 export type SeedStep = (state: FakeState, now: number, ids: { id: () => string; iso: (ms: number) => string }) => void;
 const seedSteps: SeedStep[] = [];
 
-/** Features register seed steps from fake-server/src/features/<feature>.ts; they run after the core seed. */
+/** Features register seed steps from test/fake-ccwis/src/features/<feature>.ts; they run after the core seed. */
 export function registerSeed(step: SeedStep): void {
   seedSteps.push(step);
 }

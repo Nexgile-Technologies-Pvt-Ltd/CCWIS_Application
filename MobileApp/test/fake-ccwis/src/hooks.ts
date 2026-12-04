@@ -1,7 +1,7 @@
 import type { FakeApproval, FakeState, FakeUser } from './state';
 
 /**
- * Hooks the features register at load time (fake-server/src/features/*). Kept apart from server.ts so
+ * Hooks the features register at load time (test/fake-ccwis/src/features/*). Kept apart from server.ts so
  * a feature can call them while server.ts is still loading its features.
  */
 export interface FakeResponse {

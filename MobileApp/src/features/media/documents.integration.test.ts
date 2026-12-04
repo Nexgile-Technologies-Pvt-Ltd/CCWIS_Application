@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { FakeServer } from '../../../fake-server/src/server';
+import { FakeServer } from '../../../test/fake-ccwis/src/server';
 import { createDevice, sw, type TestDevice } from '../../../test/device';
 import { DEFAULT_SETTINGS, type MobileSettings } from '@/core/api/types';
 import * as attachments from '@/core/db/repos/attachments';

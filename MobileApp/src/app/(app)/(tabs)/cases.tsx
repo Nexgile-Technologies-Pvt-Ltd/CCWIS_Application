@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.md, flexWrap: 'wrap' },
   flex: { flex: 1, minWidth: 180 },
   split: { flex: 1, flexDirection: 'row' },
-  left: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.border },
+  left: { borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: colors.borderLight },
   listPane: { paddingHorizontal: space.md },
   right: { flex: 1 },
 });

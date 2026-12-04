@@ -1,9 +1,9 @@
 // Fake CCWIS server handlers for the body-diagram feature (tech §11; server change C8, proposed).
-import { ConcurrencyConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../src/core/shared';
-import { toZonedIso } from '../../../src/core/util/time';
-import { INJURY_CATEGORY_PERMISSION } from '../../../src/features/body-diagram/model';
-import { DiagramBody, validateDiagram } from '../../../src/features/body-diagram/schema';
-import { satisfies } from '../../../src/features/body-diagram/access';
+import { ConcurrencyConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../../src/core/shared';
+import { toZonedIso } from '../../../../src/core/util/time';
+import { INJURY_CATEGORY_PERMISSION } from '../../../../src/features/body-diagram/model';
+import { DiagramBody, validateDiagram } from '../../../../src/features/body-diagram/schema';
+import { satisfies } from '../../../../src/features/body-diagram/access';
 import { registerCommand } from '../commands';
 import { registerSeed } from '../seed';
 import type { FakeState } from '../state';

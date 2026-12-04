@@ -1,8 +1,8 @@
-import type { BriefcaseCase, CaseKind, ContactNote, MonthlyVisit, NotificationRow, ApprovalRow } from '../../src/core/api/types';
-import { evaluate } from '../../src/core/shared';
-import { dayOfMonth, monthKey, toZonedIso } from '../../src/core/util/time';
-import { CONTACT_VISIT_RULES } from '../../../SourceCode/packages/model/src/defaults/contacts';
-import { VISIT_ALERT } from '../../../SourceCode/packages/model/src/defaults/switches';
+import type { BriefcaseCase, CaseKind, ContactNote, MonthlyVisit, NotificationRow, ApprovalRow } from '../../../src/core/api/types';
+import { evaluate } from '../../../src/core/shared';
+import { dayOfMonth, monthKey, toZonedIso } from '../../../src/core/util/time';
+import { CONTACT_VISIT_RULES } from '../../../../SourceCode/packages/model/src/defaults/contacts';
+import { VISIT_ALERT } from '../../../../SourceCode/packages/model/src/defaults/switches';
 import { contactNoteSettings, contactPurposesFor, requiredContactFields } from './codes';
 import type { FakeCase, FakeContact, FakeState, FakeUser } from './state';
 

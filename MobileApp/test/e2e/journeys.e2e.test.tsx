@@ -1,8 +1,8 @@
 import '../screens/mocks';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { FakeServer } from '../../fake-server/src/server';
-import { defaultReferenceData } from '../../fake-server/src/codes';
+import { FakeServer } from '../fake-ccwis/src/server';
+import { defaultReferenceData } from '../fake-ccwis/src/codes';
 import * as attachments from '../../src/core/db/repos/attachments';
 import * as contacts from '../../src/core/db/repos/contacts';
 import { APPROVAL_MESSAGES } from '../../src/features/forms/approvals/service';

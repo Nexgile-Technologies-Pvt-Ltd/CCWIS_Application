@@ -1,7 +1,7 @@
 // Fake CCWIS server handlers for the visits feature (registerCommand from ../commands).
-import { ValidationError } from '../../../src/core/shared';
-import { ContactReviseBody } from '../../../src/core/domain/contact-note-schema';
-import { toZonedIso } from '../../../src/core/util/time';
+import { ValidationError } from '../../../../src/core/shared';
+import { ContactReviseBody } from '../../../../src/core/domain/contact-note-schema';
+import { toZonedIso } from '../../../../src/core/util/time';
 import { randomUuid, registerCommand } from '../commands';
 import type { FakeContact } from '../state';
 

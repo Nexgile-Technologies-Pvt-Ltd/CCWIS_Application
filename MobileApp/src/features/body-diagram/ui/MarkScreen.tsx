@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useAppSession, useLiveQuery } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, colors, EmptyState, Field, Icon, KeyValue, MIN_TOUCH, Screen, Section, space, Text } from '@/ui';
+import { Badge, Banner, Button, Card, colors, EmptyState, Field, Icon, KeyValue, MIN_TOUCH, radius, Screen, Section, space, Text } from '@/ui';
 import { areaLabel, sizeText, typeLabels } from '../describe';
 import { VIEW_LABELS, type BodyMarker } from '../model';
 import { formatTime } from '../pdf';
@@ -462,6 +462,6 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   multiline: { minHeight: 96, paddingTop: space.sm },
-  choices: { backgroundColor: colors.surface, borderRadius: 8, borderWidth: 1, borderColor: colors.borderLight },
+  choices: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderLight },
   choice: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
 });

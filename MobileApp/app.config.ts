@@ -2,8 +2,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Build variants. Production (APP_VARIANT=production, set by the EAS production profile) talks to
- * CCWIS over HTTPS only. Development builds may also reach the fake CCWIS server over plain HTTP on
- * the emulator host (10.0.2.2), the simulator (localhost) or the local network.
+ * CCWIS over HTTPS only. Development builds may also reach a local CCWIS (API and Keycloak) over
+ * plain HTTP on the emulator host (10.0.2.2), the simulator (localhost) or the local network.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const production = process.env.APP_VARIANT === 'production';

@@ -1,8 +1,8 @@
 // Fake CCWIS alerts: in-app notifications and the push channel (server change C10), for MOB-NOTE-01..03
 // and the safety alerts of MOB-SAFE-01/02. Synthetic data only.
 import { randomUUID } from 'node:crypto';
-import type { CaseKind, NotificationRow } from '../../../src/core/api/types';
-import { toZonedIso } from '../../../src/core/util/time';
+import type { CaseKind, NotificationRow } from '../../../../src/core/api/types';
+import { toZonedIso } from '../../../../src/core/util/time';
 import { registerAdmin } from '../server';
 import { afterServerLoads } from './deferred';
 import { findCase } from '../views';

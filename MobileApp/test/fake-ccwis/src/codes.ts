@@ -1,17 +1,17 @@
-import type { ReferenceTable } from '../../src/core/api/types';
-import { evaluate } from '../../src/core/shared';
+import type { ReferenceTable } from '../../../src/core/api/types';
+import { evaluate } from '../../../src/core/shared';
 // The real CCWIS defaults (API contract §12). Read only; never changed from here.
 import {
   CONTACT_CODE_TABLES,
   CONTACT_NOTE_SETTINGS,
   CONTACT_REQUIRED_FIELDS,
   CPS_CONTACT_PURPOSES,
-} from '../../../SourceCode/packages/model/src/defaults/contacts';
-import { CPS_IR_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/cps-ir.code-tables';
-import { CPS_FINDINGS_CJAMS_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/cps-findings-cjams';
-import { RFS_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/rfs.code-tables';
-import { ESIGN_CODE_TABLES } from '../../../SourceCode/packages/model/src/defaults/esign';
-import { CONTACT_NOTE_FIELDS } from '../../src/core/domain/contact-note-rules';
+} from '../../../../SourceCode/packages/model/src/defaults/contacts';
+import { CPS_IR_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/cps-ir.code-tables';
+import { CPS_FINDINGS_CJAMS_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/cps-findings-cjams';
+import { RFS_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/rfs.code-tables';
+import { ESIGN_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/esign';
+import { CONTACT_NOTE_FIELDS } from '../../../src/core/domain/contact-note-rules';
 
 /** Code tables the app uses, with the values CCWIS ships. */
 export const REFERENCE_KEYS = [

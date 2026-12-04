@@ -11,8 +11,8 @@ import type {
   RelatedReport,
   TimerView,
   WarningView,
-} from '../../src/core/api/types';
-import { DEFAULT_SETTINGS } from '../../src/core/api/types';
+} from '../../../src/core/api/types';
+import { DEFAULT_SETTINGS } from '../../../src/core/api/types';
 
 /**
  * Everything the fake CCWIS server knows (API contract §12). Synthetic users, cases and people only
@@ -95,6 +95,8 @@ export interface FakeDevice {
   pushToken: string | null;
   posture: unknown;
   status: 'active' | 'revoked' | 'wipe';
+  /** Items waiting on the device, as it last reported them. */
+  pendingCount: number | null;
   registeredAt: string;
   lastSeenAt: string;
 }
@@ -153,6 +155,8 @@ export interface FakeSwitches {
   clockOffsetMs: number;
   /** Commands taken per request before answering 413, at most the contract's 25 (batch-size tests). */
   maxCommandsPerRequest: number;
+  /** The next N device registrations (POST /mobile/devices) fail with a server error. */
+  failDeviceRegistrations: number;
 }
 
 export const DEFAULT_SWITCHES: FakeSwitches = {
@@ -163,6 +167,7 @@ export const DEFAULT_SWITCHES: FakeSwitches = {
   latencyMs: 0,
   clockOffsetMs: 0,
   maxCommandsPerRequest: 25,
+  failDeviceRegistrations: 0,
 };
 
 export interface OAuthCode {

@@ -1,20 +1,20 @@
 import { createServer, type IncomingMessage } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { FakeServer } from './server';
 import type { FakeState } from './state';
 
 /**
- * `npm run fake-server` (API contract §12). Listens on all interfaces so an emulator (10.0.2.2) or a
- * phone on the same network can reach it. Data is saved to fake-server/data/state.json and survives
- * restarts; `npm run fake-server:reset` starts fresh.
+ * The stand-in CCWIS as its own process, for the end-to-end tests only (test/e2e/live-server.ts
+ * starts it on a free port with a data file of its own). It is not part of the app or of the
+ * development setup: the app is developed and run against the CCWIS API (SourceCode, module
+ * `mobile`). Listens on all interfaces like a real server.
  */
 const PORT = Number(process.env['FAKE_CCWIS_PORT'] ?? 4400);
-// FAKE_CCWIS_DATA lets the end-to-end tests run their own server without touching the developer's data.
-const DATA = process.env['FAKE_CCWIS_DATA'] ?? join(__dirname, '..', 'data', 'state.json');
-
-if (process.argv.includes('--reset') && existsSync(DATA)) rmSync(DATA);
+// The test that starts this process names the data file (a temporary directory of its own).
+const DATA = process.env['FAKE_CCWIS_DATA'];
+if (!DATA) throw new Error('FAKE_CCWIS_DATA is not set: this process is started by the end-to-end tests only.');
 
 let state: FakeState | undefined;
 if (existsSync(DATA)) state = JSON.parse(readFileSync(DATA, 'utf8')) as FakeState;

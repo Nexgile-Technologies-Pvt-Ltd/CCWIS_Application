@@ -1,4 +1,4 @@
-// Each feature registers its fake-server command handlers when imported.
+// Each feature registers its stand-in command handlers when imported.
 import './visits';
 import './media';
 import './media-documents';

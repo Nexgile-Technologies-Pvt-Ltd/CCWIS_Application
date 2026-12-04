@@ -118,6 +118,20 @@ export interface UnlockedSession {
 }
 
 const HOUR = 3_600_000;
+/** Meta key: the last registration CCWIS accepted from this device (syncRegistration). */
+const REGISTRATION_SENT = 'device_registration_sent';
+
+/** JSON with keys sorted at every level, so the same registration always reads the same. */
+function stableJson(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableJson).join(',')}]`;
+  if (v && typeof v === 'object')
+    return `{${Object.keys(v)
+      .sort()
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${stableJson((v as Record<string, unknown>)[k])}`)
+      .join(',')}}`;
+  return JSON.stringify(v ?? null);
+}
 
 const initial: SessionState = {
   phase: 'starting',
@@ -343,11 +357,27 @@ export class SessionController {
     const open = this.open;
     if (!open) return false;
     try {
-      await open.api.registerDevice(await this.deps.registration(open.ctx.deviceId));
+      await this.syncRegistration(open.db, open.api, open.ctx.deviceId);
       return true;
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Keeps this device's registration in CCWIS current (API contract §10): its details and the number
+   * of items still waiting to reach CCWIS, which supervisors see on the device list (C12). It is sent
+   * only when it differs from the last registration CCWIS accepted (kept in the encrypted store), so
+   * a first registration that failed is sent again at the next sync, and an unchanged one costs no
+   * request (each registration is an audit entry in CCWIS).
+   */
+  private async syncRegistration(db: Database, api: MobileApi, deviceId: string): Promise<void> {
+    const pendingCount = (await outbox.counts(db)).unsent + (this.deps.extraUnsent ? await this.deps.extraUnsent(db).catch(() => 0) : 0);
+    const body: DeviceRegistration = { ...(await this.deps.registration(deviceId)), pendingCount };
+    const last = await meta.getMeta(db, REGISTRATION_SENT);
+    if (last === stableJson(body)) return;
+    await api.registerDevice(body);
+    await meta.setMeta(db, REGISTRATION_SENT, stableJson(body));
   }
 
   /** Settings: allow or stop biometric unlock (MOB-AUTH-02). The PIN always works. */
@@ -448,6 +478,7 @@ export class SessionController {
       onRevoked: () => void this.deviceRevoked(),
       onAuthRequired: () => this.set({ needsSignIn: true }),
       ...(this.deps.onPulled ? { onPulled: this.deps.onPulled } : {}),
+      register: () => this.syncRegistration(db, api, deviceId),
       onBootstrap: async (b) => {
         if (this.open) this.open.settings = b.settings;
       },
@@ -489,10 +520,11 @@ export class SessionController {
     this.set({ phase: 'unlocked', busy: false, message: null, attemptsLeft: null, needsSignIn: false });
     await this.deps.onUnlocked?.(this.open);
 
-    // Register the device and load the briefcase on first use; afterwards a normal sync.
+    // Register the device and load the briefcase on first use; afterwards a normal sync, which also
+    // registers it when this first registration did not go through.
     if (opts.firstSync) {
       try {
-        await api.registerDevice(await this.deps.registration(deviceId));
+        await this.syncRegistration(db, api, deviceId);
         await refreshBriefcase(db, api, new Date(this.clock.now()).toISOString());
         await this.deps.onPulled?.(db).catch(() => undefined);
       } catch {

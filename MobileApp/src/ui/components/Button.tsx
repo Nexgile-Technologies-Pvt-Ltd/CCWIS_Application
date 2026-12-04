@@ -15,11 +15,15 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
   hint?: string;
 }
 
-const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string }> = {
-  primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark },
-  secondary: { bg: colors.surface, fg: colors.primary, border: colors.primary, pressed: colors.primaryLight },
-  danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: '#8b0a03' },
-  quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight },
+/**
+ * Primary: navy fill. Secondary: white with a slate outline (3.77:1) and navy text. Danger: red
+ * fill. Quiet: navy text only. Pressed states darken or tint; every label is at least 4.5:1.
+ */
+const palette: Record<ButtonKind, { bg: string; fg: string; border: string; pressed: string; pressedBorder: string }> = {
+  primary: { bg: colors.primary, fg: colors.white, border: colors.primary, pressed: colors.primaryDark, pressedBorder: colors.primaryDark },
+  secondary: { bg: colors.surface, fg: colors.primary, border: colors.border, pressed: colors.primaryLight, pressedBorder: colors.primary },
+  danger: { bg: colors.error, fg: colors.white, border: colors.error, pressed: colors.errorDark, pressedBorder: colors.errorDark },
+  quiet: { bg: 'transparent', fg: colors.primary, border: 'transparent', pressed: colors.primaryLight, pressedBorder: colors.primaryLight },
 };
 
 export function Button({ label, kind = 'primary', icon, busy, block, disabled, style, hint, ...rest }: ButtonProps) {
@@ -35,7 +39,7 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
       hitSlop={4}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: pressed ? p.pressed : p.bg, borderColor: p.border, opacity: off ? 0.55 : 1 },
+        { backgroundColor: pressed ? p.pressed : p.bg, borderColor: pressed ? p.pressedBorder : p.border, opacity: off ? 0.55 : 1 },
         block ? styles.block : null,
         style,
       ]}
@@ -43,7 +47,7 @@ export function Button({ label, kind = 'primary', icon, busy, block, disabled, s
     >
       <View style={styles.row}>
         {busy ? <ActivityIndicator color={p.fg} /> : icon ? <Icon name={icon} color={p.fg} size={20} /> : null}
-        <Text variant="label" color={p.fg} numberOfLines={2} center>
+        <Text variant="label" color={p.fg} numberOfLines={2} center style={styles.label}>
           {label}
         </Text>
       </View>
@@ -57,10 +61,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.md,
-    borderWidth: 2,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   block: { alignSelf: 'stretch' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  label: { letterSpacing: 0.1, flexShrink: 1 },
 });

@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'coverage/*', 'fake-server/data/*'],
+    ignores: ['dist/*', 'coverage/*'],
   },
   {
     // zod schemas declare a value and a type with the same name, which TypeScript allows.

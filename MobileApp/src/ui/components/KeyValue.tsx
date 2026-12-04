@@ -15,7 +15,7 @@ export function KeyValue({ label, value }: { label: string; value: string | null
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.xxs },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md, rowGap: space.xxs, paddingVertical: space.xxs },
   label: { minWidth: 120, flexShrink: 0 },
   value: { flex: 1, minWidth: 140 },
 });

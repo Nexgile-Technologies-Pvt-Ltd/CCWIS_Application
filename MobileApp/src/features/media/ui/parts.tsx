@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   row: { minHeight: MIN_TOUCH + 24, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   rowBody: { flex: 1, gap: space.xxs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingTop: space.xxs },
-  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   pressed: { backgroundColor: colors.primaryLight },
   choices: { gap: space.xs },
   choiceGroup: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },

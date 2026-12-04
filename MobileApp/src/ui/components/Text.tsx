@@ -1,5 +1,5 @@
-import { Text as RNText, type TextProps, type TextStyle } from 'react-native';
-import { colors, type } from '../theme';
+import { Text as RNText, type TextProps } from 'react-native';
+import { colors, font, type, type FontWeight } from '../theme';
 
 type Variant = keyof typeof type;
 
@@ -7,7 +7,8 @@ export interface AppTextProps extends TextProps {
   variant?: Variant;
   color?: string;
   muted?: boolean;
-  weight?: TextStyle['fontWeight'];
+  /** One of the embedded IBM Plex Sans weights; sets the matching face, not a synthesized bold. */
+  weight?: FontWeight;
   center?: boolean;
 }
 
@@ -20,8 +21,9 @@ export function Text({ variant = 'body', color, muted, weight, center, style, ..
       maxFontSizeMultiplier={2}
       style={[
         type[variant],
-        { color: color ?? (muted ? colors.textMuted : colors.text) },
-        weight ? { fontWeight: weight } : null,
+        weight ? font(weight) : null,
+        // Android pads custom fonts for tall glyphs, which sets them low in buttons and badges.
+        { color: color ?? (muted ? colors.textMuted : colors.text), includeFontPadding: false },
         center ? { textAlign: 'center' } : null,
         style,
       ]}

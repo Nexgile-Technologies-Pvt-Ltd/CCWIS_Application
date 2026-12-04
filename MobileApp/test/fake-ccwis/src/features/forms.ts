@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { CaseKind, ReferenceTable } from '../../../src/core/api/types';
+import type { CaseKind, ReferenceTable } from '../../../../src/core/api/types';
 import {
   ConcurrencyConflictError,
   ForbiddenError,
@@ -13,24 +13,24 @@ import {
   type ErrorDetail,
   type FormDefinition,
   type FormResponse,
-} from '../../../src/core/shared';
-import { toZonedIso } from '../../../src/core/util/time';
-import { UUID_RE } from '../../../src/core/util/ids';
-import { CpsAssessmentBody, CpsReviseBody, CpsSendBody } from '../../../src/features/forms/schemas/assessment-cps';
-import { ServiceAssessmentBody, ServiceReviseBody, ServiceSendBody } from '../../../src/features/forms/schemas/assessment-service';
-import { SignBody } from '../../../src/features/forms/schemas/esign';
-import type { BriefcaseAssessment, BriefcaseEnvelope, CatalogueFields } from '../../../src/features/forms/types';
+} from '../../../../src/core/shared';
+import { toZonedIso } from '../../../../src/core/util/time';
+import { UUID_RE } from '../../../../src/core/util/ids';
+import { CpsAssessmentBody, CpsReviseBody, CpsSendBody } from '../../../../src/features/forms/schemas/assessment-cps';
+import { ServiceAssessmentBody, ServiceReviseBody, ServiceSendBody } from '../../../../src/features/forms/schemas/assessment-service';
+import { SignBody } from '../../../../src/features/forms/schemas/esign';
+import type { BriefcaseAssessment, BriefcaseEnvelope, CatalogueFields } from '../../../../src/features/forms/types';
 // The real CCWIS defaults (API contract §12). Read only; never changed from here.
 import {
   ASSESSMENT_CATALOGUE,
   CJAMS_TEMPLATES,
   TEMPLATE_PLACEHOLDER_FORMS,
-} from '../../../../SourceCode/packages/model/src/defaults/assessments-templates';
-import { CPS_IR_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/cps-ir.code-tables';
-import { ESIGN_CODE_TABLES, ESIGN_SETTINGS } from '../../../../SourceCode/packages/model/src/defaults/esign';
-import { INSTRUMENT_CODE_TABLES, RISK_ASSESSMENT, SAFETY_ASSESSMENT } from '../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
-import { SERVICE_PLAN_CJAMS_CODE_TABLES } from '../../../../SourceCode/packages/model/src/defaults/service-plan-cjams';
-import { APPROVAL_24H } from '../../../../SourceCode/packages/model/src/defaults/work-inbox';
+} from '../../../../../SourceCode/packages/model/src/defaults/assessments-templates';
+import { CPS_IR_CODE_TABLES } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.code-tables';
+import { ESIGN_CODE_TABLES, ESIGN_SETTINGS } from '../../../../../SourceCode/packages/model/src/defaults/esign';
+import { INSTRUMENT_CODE_TABLES, RISK_ASSESSMENT, SAFETY_ASSESSMENT } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
+import { SERVICE_PLAN_CJAMS_CODE_TABLES } from '../../../../../SourceCode/packages/model/src/defaults/service-plan-cjams';
+import { APPROVAL_24H } from '../../../../../SourceCode/packages/model/src/defaults/work-inbox';
 import { registerCommand, type CommandContext } from '../commands';
 import { registerSeed } from '../seed';
 import { registerAdmin, registerApprovalKind, type FakeResponse } from '../hooks';

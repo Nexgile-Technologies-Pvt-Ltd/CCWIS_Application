@@ -2,7 +2,7 @@ import path from 'node:path';
 import * as RN from 'react-native';
 import { router } from 'expo-router';
 import { act, renderRouter } from 'expo-router/testing-library';
-import { FakeServer } from '../../fake-server/src/server';
+import { FakeServer } from '../fake-ccwis/src/server';
 import { phone } from '../phone';
 
 /**

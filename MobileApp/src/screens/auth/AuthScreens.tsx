@@ -6,7 +6,7 @@ import { formatDateTime } from '@/core/util/time';
 import { biometricCapability } from '@/platform/device';
 import { useSessionController, useSessionState } from '@/runtime/SessionProvider';
 import type { SessionState } from '@/runtime/session';
-import { Banner, Button, colors, Icon, MAX_READABLE_WIDTH, PinPad, space, Text, Toggle, useLayout } from '@/ui';
+import { Banner, Button, colors, elevation, Icon, MAX_READABLE_WIDTH, PinPad, radius, space, Text, Toggle, useLayout } from '@/ui';
 
 /**
  * Sign-in, first PIN and unlock (MOB-AUTH-01..06; Project Documentation §8.1). One component per
@@ -44,7 +44,9 @@ function AuthFrame({ children }: { children: React.ReactNode }) {
         <ScrollView contentContainerStyle={[styles.scroll, { paddingHorizontal: layout.gutter }]} keyboardShouldPersistTaps="handled">
           <View style={styles.inner}>
             <View style={styles.brand}>
-              <Icon name="shield-account" size={40} color={colors.primary} />
+              <View style={styles.mark}>
+                <Icon name="shield-account" size={34} color={colors.white} />
+              </View>
               <Text variant="title">CCWIS Field</Text>
             </View>
             {children}
@@ -69,7 +71,7 @@ export function SignInScreen({ expired }: { expired?: boolean }) {
           {`Your offline time ended${state.offlineWindowEnd ? ` on ${formatDateTime(state.offlineWindowEnd, Intl.DateTimeFormat().resolvedOptions().timeZone)}` : ''}. Your work is kept on this device, encrypted, and sends after you sign in.`}
         </Banner>
       ) : (
-        <Text muted>Sign in with your agency account. You need a connection for this step; after it you can work offline.</Text>
+        <Text muted center>Sign in with your agency account. You need a connection for this step; after it you can work offline.</Text>
       )}
       {state.erasedReason ? <Banner tone="info">{ERASED[state.erasedReason]}</Banner> : null}
       {state.message ? <Banner tone="error">{state.message}</Banner> : null}
@@ -137,8 +139,8 @@ export function SetPinScreen() {
 
   return (
     <AuthFrame>
-      <Text variant="heading">{step === 'choose' ? 'Choose an app PIN' : 'Enter the PIN again'}</Text>
-      <Text muted>
+      <Text variant="heading" center>{step === 'choose' ? 'Choose an app PIN' : 'Enter the PIN again'}</Text>
+      <Text muted center>
         {`${state.account?.displayName ?? 'You'}, this 6-digit PIN unlocks CCWIS Field on this device, also without a connection. It is not your agency password.`}
       </Text>
       {error || state.message ? <Banner tone="error">{error ?? state.message}</Banner> : null}
@@ -182,8 +184,8 @@ export function UnlockScreen() {
   const low = state.attemptsLeft !== null && state.attemptsLeft <= 3;
   return (
     <AuthFrame>
-      <Text variant="heading">Locked</Text>
-      <Text muted>{state.account ? `${state.account.displayName}, enter your app PIN.` : 'Enter your app PIN.'}</Text>
+      <Text variant="heading" center>Locked</Text>
+      <Text muted center>{state.account ? `${state.account.displayName}, enter your app PIN.` : 'Enter your app PIN.'}</Text>
       {state.message ? <Banner tone={state.message.startsWith('Signed in') ? 'success' : 'error'}>{state.message}</Banner> : null}
       {!state.message && low ? (
         <Banner tone="warning">{`${state.attemptsLeft} attempts left before this device erases its CCWIS data.`}</Banner>
@@ -214,6 +216,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
   scroll: { flexGrow: 1, justifyContent: 'center', paddingVertical: space.xxl },
-  inner: { width: '100%', maxWidth: Math.min(MAX_READABLE_WIDTH, 480), alignSelf: 'center', gap: space.lg },
-  brand: { alignItems: 'center', gap: space.sm, marginBottom: space.md },
+  inner: { width: '100%', maxWidth: Math.min(MAX_READABLE_WIDTH, 440), alignSelf: 'center', gap: space.lg },
+  brand: { alignItems: 'center', gap: space.md, marginBottom: space.lg },
+  mark: { width: 64, height: 64, borderRadius: radius.xl, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...elevation.raised },
 });

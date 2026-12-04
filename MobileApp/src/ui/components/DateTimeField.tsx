@@ -120,10 +120,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     paddingLeft: space.md,
     backgroundColor: colors.surface,
   },
-  boxError: { borderColor: colors.error, borderWidth: 2 },
+  boxError: { borderColor: colors.error, borderWidth: 2, paddingLeft: space.md - 1 },
   value: { flex: 1 },
 });

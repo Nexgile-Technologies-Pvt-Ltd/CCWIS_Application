@@ -1,4 +1,4 @@
-import { FakeServer } from '../fake-server/src/server';
+import { FakeServer } from './fake-ccwis/src/server';
 import { createDatabase, type SqlDriver } from '../src/core/db/driver';
 import { migrate } from '../src/core/db/schema';
 import { createSqlJsDriver } from '../src/core/db/testing/sqljs-driver';
