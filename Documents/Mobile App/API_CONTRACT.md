@@ -364,6 +364,7 @@ The push token is the native APNs or FCM token (Docs: `expo-notifications` `getD
 - The end-to-end tests start it as a process with a data file of their own; the other tests run it in process.
 - Test switches simulate no network, a lost response, a version conflict, a refused note and loss of access.
 - For the device tests, a flow asks for the phone's light or dark appearance with the `appearance` switch; `MobileApp/maestro/ci/follow-appearance.sh` sets it on the emulator or simulator and reports it as `appearanceApplied`. `GET /__stand-in/switches?appearanceApplied=dark&waitMs=8000` answers once the named switch has that value, or after `waitMs` (at most 10 s). The app never reads these switches.
+- A device test can wait for what the app sends in the background without reading the phone's screen meanwhile: `GET /__stand-in/audit?action=mobile.file.complete&since=<ISO time>&waitMs=8000` answers once the audit has that action at or after `since`, or after `waitMs` (at most 10 s).
 
 ## 13. Existing CCWIS endpoints used online
 

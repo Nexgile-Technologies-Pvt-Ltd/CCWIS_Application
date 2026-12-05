@@ -1,11 +1,19 @@
 # The Sync tab: Sync now, then wait until nothing is waiting to send (MOB-SYNC-01..05).
 appId: org.example.ccwisfield
 ---
+# The Sync tab keeps where it was scrolled, and a flow may have left it scrolled down to its
+# lists (an Android run on ce16595 found it there), so any part of the Sync screen counts as
+# open, and the flow then goes back up to Sync now.
 - runFlow:
     file: open-tab.yaml
     env:
       TAB: Sync
-      SHOWS: "Last sync.*"
+      SHOWS: "Last sync.*|Low-bandwidth mode|Needs attention \\(.*\\)|Sent to CCWIS"
+- scrollUntilVisible:
+    element:
+      text: "Sync now"
+    direction: UP
+    timeout: 20000
 - tapOn: "Sync now"
 - extendedWaitUntil:
     visible: "Waiting to send \\(0\\)"
