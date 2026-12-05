@@ -54,12 +54,14 @@ appId: org.example.ccwisfield
 - takeScreenshot: 04-ios-file-picker
 # A tap on the file's name does not choose it (run 15), so the thumbnail above the name is tapped:
 # "18%,29%" is its middle on the iPhone 17 simulator. If the picker stays open, the file's cell is
-# tapped instead.
+# tapped instead. The picker copies the file before it closes, which took more than 35 s on a slow
+# runner (run 48: the copy started at the tap, and the picker was still open 15 s later), so each
+# tap gets a minute.
 - tapOn:
     point: "18%,29%"
 - extendedWaitUntil:
     notVisible: "On My iPhone"
-    timeout: 15000
+    timeout: 60000
     optional: true
 - runFlow:
     when:
@@ -70,4 +72,4 @@ appId: org.example.ccwisfield
           id: "bedroom-photo, jpg"
       - extendedWaitUntil:
           notVisible: "On My iPhone"
-          timeout: 15000
+          timeout: 60000
