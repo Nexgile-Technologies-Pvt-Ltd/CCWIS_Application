@@ -1,0 +1,17 @@
+# One digit of the PIN for enter-pin.yaml: digit AT of output.pinDigits, with AT digits already in the
+# dots. The key is tapped only while the dots show AT digits, so a tap that arrives late is not sent
+# twice; if the dots do not reach NEXT, the tap was lost and is made again.
+appId: org.example.ccwisfield
+---
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            visible: "${AT} of 6 digits entered"
+          commands:
+            - tapOn:
+                id: pin-key-${output.pinDigits[AT]}
+      - extendedWaitUntil:
+          visible: "${NEXT} of 6 digits entered"
+          timeout: 10000
