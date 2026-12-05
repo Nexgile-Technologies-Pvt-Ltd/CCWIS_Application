@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { fromZonedWallClock, zonedParts } from '@/core/util/time';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { formatDate, fromZonedWallClock, zonedParts } from '@/core/util/time';
 import { isVisible, type ErrorDetail, type FieldDefinition, type FieldValue, type FormDefinition, type FormResponse, type SectionDefinition } from '@/core/shared';
-import { Button, Card, DateTimeField, Field, FormSection, KeyValue, makeStyles, radius, space, Text, useColors } from '@/ui';
+import { Button, Card, DateTimeField, Field, FormSection, Icon, KeyValue, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
+import { reportActivity } from '@/runtime/activity';
 import { useDictation } from '@/features/visits/hooks';
 import { appendDictated } from '@/features/visits/speech/append';
 import type { Dictation, DictationState } from '@/features/visits/speech/dictation';
@@ -86,6 +87,7 @@ function Input({
   props,
   scope,
   path,
+  compact = false,
 }: {
   field: FieldDefinition;
   value: FieldValue | undefined;
@@ -96,6 +98,7 @@ function Input({
   scope?: Row;
   /** Where the answer is kept, for dictation (MOB-VIS-05). */
   path?: AnswerPath;
+  compact?: boolean;
 }) {
   const styles = useStyles();
   const ro = props.readOnly || !!field.readOnly;
@@ -146,6 +149,7 @@ function Input({
           required={field.required}
           error={choiceError}
           readOnly={ro}
+          compact={compact && field.type === 'select'}
           options={optionsFor(field, props)}
           value={value as string | number | null | undefined}
           hint={
@@ -172,22 +176,25 @@ function Input({
         />
       );
     case 'date':
-    case 'datetime':
+    case 'datetime': {
+      const label = compact && field.key === 'dob' ? 'Date of birth' : field.label;
       return ro ? (
-        <KeyValue label={field.label} value={(value as string) ?? null} />
+        <KeyValue label={label} value={(value as string) ?? null} />
       ) : (
         <DateTimeField
-          label={field.label}
+          label={label}
           required={field.required}
           error={error}
           mode={field.type === 'date' ? 'date' : 'datetime'}
           timeZone={tz}
           value={dateToMs(value, tz)}
           clearable
-          stackActions
+          compact={compact}
+          stackActions={!compact}
           onChange={(ms) => set(ms === null ? undefined : msToDate(ms, tz, field.type === 'datetime'))}
         />
       );
+    }
     case 'signature':
       return <SignatureField field={field} value={value} set={set} error={error} readOnly={ro} onSign={props.onSign} />;
     case 'grid':
@@ -318,9 +325,12 @@ function rowsOf(value: FieldValue | undefined): Row[] {
 function Grid({ field, value, set, error, props }: { field: FieldDefinition; value: FieldValue | undefined; set: (v: FieldValue | undefined) => void; error: string | null; props: RendererProps }) {
   const colors = useColors();
   const styles = useStyles();
+  const [expandedRow, setExpandedRow] = useState<number | null>(null);
   const columns = field.columns ?? [];
   let rows = rowsOf(value);
   const from = field.rowsFrom;
+  // The Family Risk and MFIRA definitions both prefill this grid from the case household.
+  const household = field.prefillRows === 'case.members';
   if (from) {
     const sources = from.fields.filter((k) => props.answers[k] === from.equals);
     rows = sources.map((source) => rows.find((r) => r['source'] === source) ?? { source });
@@ -348,12 +358,11 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
         <Text muted>{from ? `No rows yet: they follow the answers above (${from.label}).` : 'No rows yet.'}</Text>
       ) : null}
       {rows.map((row, i) => {
-        const rowId = typeof row['source'] === 'string' ? (row['source'] as string) : i;
-        return (
-          <Card key={`${rowId}`} style={styles.rowCard}>
-            <Text variant="small" weight="600">
-              {typeof row['source'] === 'string' ? `${from?.label ?? 'Row'}: ${label(row['source'] as string)}` : `Row ${i + 1}`}
-            </Text>
+        const source = typeof row.source === 'string' ? row.source : null;
+        const rowId = source ?? i;
+        const expanded = !household || expandedRow === i;
+        const fields = expanded ? (
+          <>
             {columns.map((col) =>
               isVisible(col, row as FormResponse) ? (
                 <Input
@@ -363,6 +372,7 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
                   value={row[col.key] ?? undefined}
                   error={errorFor(props.errors, `${field.key}.${rowId}.${col.key}`)}
                   props={props}
+                  compact={household}
                   set={(v) => {
                     const next = rows.map((r, j) => {
                       if (j !== i) return r;
@@ -376,7 +386,39 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
                 />
               ) : null,
             )}
-            {!props.readOnly && !from ? <Button kind="quiet" icon="delete-outline" label={`Remove row ${i + 1}`} onPress={() => write(rows.filter((_, j) => j !== i))} /> : null}
+            {!props.readOnly && !from ? (
+              <Button
+                kind="quiet"
+                icon="delete-outline"
+                label={household ? 'Remove member' : `Remove row ${i + 1}`}
+                onPress={() => {
+                  if (household) setExpandedRow(null);
+                  write(rows.filter((_, j) => j !== i));
+                }}
+              />
+            ) : null}
+          </>
+        ) : null;
+        if (household) {
+          const rowError = props.errors.find((e) => e.field?.startsWith(`${field.key}.${rowId}.`));
+          return (
+            <HouseholdMemberCard
+              key={rowId}
+              row={row}
+              index={i}
+              timeZone={props.timeZone}
+              expanded={expanded}
+              error={rowError?.message}
+              onToggle={() => setExpandedRow((current) => current === i ? null : i)}
+            >
+              {fields}
+            </HouseholdMemberCard>
+          );
+        }
+        return (
+          <Card key={rowId} style={styles.rowCard}>
+            <Text variant="small" weight="600">{source !== null ? `${from?.label ?? 'Row'}: ${label(source)}` : `Row ${i + 1}`}</Text>
+            {fields}
           </Card>
         );
       })}
@@ -384,10 +426,52 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
         <Button
           kind="secondary"
           icon="plus"
-          label={field.addLabel?.replace(/^\s*\+\s*/, '') || 'Add a row'}
-          onPress={() => write([...rows, {}])}
+          label={household ? 'Add member' : field.addLabel?.replace(/^\s*\+\s*/, '') || 'Add a row'}
+          onPress={() => {
+            if (household) setExpandedRow(rows.length);
+            write([...rows, {}]);
+          }}
         />
       ) : null}
+    </View>
+  );
+}
+
+function HouseholdMemberCard({ row, index, timeZone, expanded, error, onToggle, children }: {
+  row: Row;
+  index: number;
+  timeZone: string;
+  expanded: boolean;
+  error?: string;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const colors = useColors();
+  const styles = useStyles();
+  const name = (typeof row.name === 'string' ? row.name.trim() : '') || `Household member ${index + 1}`;
+  const relationship = typeof row.relationship === 'string' ? row.relationship.trim() : '';
+  const dob = dateToMs(row.dob, timeZone);
+  const detail = [relationship, dob === null ? '' : formatDate(dob, timeZone)].filter(Boolean).join(' · ');
+  return (
+    <View style={styles.memberCard}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[name, detail, expanded ? null : error].filter(Boolean).join(', ')}
+        accessibilityState={{ expanded }}
+        onPress={() => {
+          reportActivity();
+          onToggle();
+        }}
+        style={({ pressed }) => [styles.memberHeader, pressed && styles.memberPressed]}
+      >
+        <View style={styles.memberSummary}>
+          <Text variant="label">{name}</Text>
+          {detail ? <Text variant="small" muted>{detail}</Text> : null}
+          {!expanded && error ? <Text variant="small" color={colors.error}>{error}</Text> : null}
+        </View>
+        <Icon name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.primary} size={22} />
+      </Pressable>
+      {expanded ? <View style={styles.memberFields}>{children}</View> : null}
     </View>
   );
 }
@@ -559,5 +643,23 @@ const useStyles = makeStyles((colors) => ({
   guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },
   table: { gap: space.xxs, paddingTop: space.xs },
   rowCard: { gap: space.md, backgroundColor: colors.background },
+  memberCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+  },
+  memberHeader: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  memberSummary: { flex: 1, gap: space.xxs },
+  memberPressed: { backgroundColor: colors.primaryLight },
+  memberFields: { padding: space.md, gap: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   multiline: { minHeight: 120 },
 }));

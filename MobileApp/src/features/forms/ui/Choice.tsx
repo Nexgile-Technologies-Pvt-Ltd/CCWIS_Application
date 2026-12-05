@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { reportActivity } from '@/runtime/activity';
 import { Icon, makeStyles, MIN_TOUCH, radius, space, Text, useColors } from '@/ui';
@@ -49,6 +50,7 @@ export function SingleChoice({
   hint,
   readOnly,
   clearable = true,
+  compact = false,
 }: {
   label: string;
   options: readonly Option[];
@@ -59,12 +61,15 @@ export function SingleChoice({
   hint?: string;
   readOnly?: boolean;
   clearable?: boolean;
+  compact?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
+  const [open, setOpen] = useState(false);
   const current = value === null || value === undefined ? null : String(value);
+  const selectedLabel = options.find((o) => o.key === current)?.label ?? current;
   return (
-    <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={styles.wrap} accessibilityRole={compact ? undefined : 'radiogroup'} accessibilityLabel={compact ? undefined : label}>
       <Text variant="label">
         {label}
         {required ? <Text color={colors.error}> *</Text> : null}
@@ -79,9 +84,23 @@ export function SingleChoice({
           {error}
         </Text>
       ) : null}
-      {readOnly ? (
-        <Text>{options.find((o) => o.key === current)?.label ?? (current ?? '—')}</Text>
-      ) : (
+      {readOnly ? <Text>{selectedLabel ?? '—'}</Text> : null}
+      {compact && !readOnly ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${selectedLabel ?? 'Select'}`}
+          accessibilityState={{ expanded: open }}
+          onPress={() => {
+            reportActivity();
+            setOpen((expanded) => !expanded);
+          }}
+          style={({ pressed }) => [styles.picker, error && styles.pickerError, pressed && styles.selected]}
+        >
+          <Text style={styles.text} muted={!selectedLabel}>{selectedLabel ?? 'Select'}</Text>
+          <Icon name={open ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} size={20} />
+        </Pressable>
+      ) : null}
+      {!readOnly && (!compact || open) ? (
         <View style={styles.options}>
           {options.length === 0 ? (
             <Text variant="small" muted style={styles.none}>
@@ -95,11 +114,14 @@ export function SingleChoice({
               multi={false}
               selected={current === o.key}
               disabled={o.disabled}
-              onPress={() => onChange(current === o.key && clearable ? null : o.key)}
+              onPress={() => {
+                onChange(current === o.key && clearable ? null : o.key);
+                if (compact) setOpen(false);
+              }}
             />
           ))}
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -172,6 +194,19 @@ export function CheckRow({ label, value, onChange, error, readOnly }: { label: s
 
 const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.xs },
+  picker: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  pickerError: { borderColor: colors.error, borderWidth: 2 },
   options: { gap: space.xxs, backgroundColor: colors.surfaceMuted, borderRadius: radius.lg, padding: space.xs },
   row: {
     minHeight: MIN_TOUCH,

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { formatDate, formatDateTime, formatTime } from '@/core/util/time';
 import { reportActivity } from '@/runtime/activity';
 import { makeStyles, MIN_TOUCH, radius, space, useColors } from '../theme';
 import { Button } from './Button';
+import { Icon } from './Icon';
 import { Text } from './Text';
 
 type Mode = 'date' | 'time' | 'datetime';
@@ -26,6 +27,7 @@ export function DateTimeField({
   maximumDate,
   clearable,
   stackActions = false,
+  compact = false,
 }: {
   label: string;
   value: number | null;
@@ -39,6 +41,7 @@ export function DateTimeField({
   maximumDate?: Date;
   clearable?: boolean;
   stackActions?: boolean;
+  compact?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -104,12 +107,30 @@ export function DateTimeField({
           {error}
         </Text>
       ) : null}
-      <View style={[styles.box, stackActions && styles.stackedBox, error && styles.boxError]}>
-        <Text style={stackActions ? styles.stackedValue : styles.value} accessibilityLabel={`${label}: ${shown}`}>
-          {shown}
-        </Text>
-        {stackActions ? <View style={styles.stackedActions}>{buttons}</View> : buttons}
-      </View>
+      {compact ? (
+        <View style={styles.compactRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${shown}`}
+            accessibilityHint={`Choose ${label.toLowerCase()}`}
+            onPress={pick}
+            style={({ pressed }) => [styles.compactPicker, error && styles.boxError, pressed && styles.pressed]}
+          >
+            <Text style={styles.compactValue} muted={value === null}>{shown}</Text>
+            <Icon name={mode === 'time' ? 'clock-outline' : 'calendar-outline'} color={colors.textMuted} size={20} />
+          </Pressable>
+          {clearable && value !== null ? (
+            <Button kind="quiet" icon="close" iconOnly label={`Clear ${label.toLowerCase()}`} onPress={() => onChange(null)} />
+          ) : null}
+        </View>
+      ) : (
+        <View style={[styles.box, stackActions && styles.stackedBox, error && styles.boxError]}>
+          <Text style={stackActions ? styles.stackedValue : styles.value} accessibilityLabel={`${label}: ${shown}`}>
+            {shown}
+          </Text>
+          {stackActions ? <View style={styles.stackedActions}>{buttons}</View> : buttons}
+        </View>
+      )}
       {open && Platform.OS !== 'android' ? (
         <View>
           <DateTimePicker
@@ -123,7 +144,7 @@ export function DateTimeField({
               onChange(d.getTime());
             }}
           />
-          <Button kind="secondary" label="Done" block={stackActions} onPress={() => setOpen(false)} />
+          <Button kind="secondary" label="Done" block={stackActions || compact} onPress={() => setOpen(false)} />
         </View>
       ) : null}
     </View>
@@ -150,4 +171,20 @@ const useStyles = makeStyles((colors) => ({
   stackedValue: { fontWeight: '600' },
   stackedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   stackedButton: { flexBasis: 96, flexGrow: 1 },
+  compactRow: { flexDirection: 'row', alignItems: 'center', gap: space.xxs },
+  compactPicker: {
+    flex: 1,
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+  },
+  compactValue: { flex: 1 },
+  pressed: { backgroundColor: colors.primaryLight },
 }));

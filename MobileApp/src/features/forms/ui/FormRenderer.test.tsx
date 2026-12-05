@@ -4,6 +4,7 @@ import { VisitsPlatformProvider, type VisitsPlatform } from '@/features/visits/h
 import type { SpeechEvents, SpeechToTextEngine } from '@/features/visits/speech/types';
 import type { FormResponse } from '@/core/shared';
 import { SAFETY_ASSESSMENT } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
+import { FAMILY_RISK } from '../../../../../SourceCode/packages/model/src/defaults/assessments-family-risk';
 import { SAFE_C } from '../../../../../SourceCode/packages/model/src/defaults/assessments-safe-c';
 import { placeholderForm } from '../../../../../SourceCode/packages/model/src/defaults/assessments-templates';
 import { FormRenderer, type RendererProps } from './FormRenderer';
@@ -86,6 +87,59 @@ describe('the form renderer (MOB-FORM-01)', () => {
     await setup({ readOnly: true, answers: { decision: 'unsafe' } });
     expect(screen.getByText('Unsafe')).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Safe' })).toBeNull();
+  });
+
+  it('summarizes the household and edits one member at a time without changing the response format', async () => {
+    const section = FAMILY_RISK.sections.find((s) => s.fields.some((f) => f.prefillRows === 'case.members'))!;
+    const definition = { ...FAMILY_RISK, sections: [{ ...section, fields: section.fields.filter((f) => f.prefillRows === 'case.members') }] };
+    const members: Record<string, string>[] = [
+      { name: 'Maya Reed', relationship: 'Child', dob: '2016-05-12' },
+      { name: 'Leah Reed', relationship: 'Mother' },
+      { name: 'Owen Reed', relationship: 'Brother' },
+    ];
+    const changes: FormResponse[] = [];
+    function Form() {
+      const [answers, setAnswers] = useState<FormResponse>({ members });
+      return (
+        <FormRenderer
+          definition={definition}
+          answers={answers}
+          onChange={(next) => {
+            changes.push(next);
+            setAnswers(next);
+          }}
+          onSign={jest.fn()}
+          readOnly={false}
+          errors={[{ field: 'members.1.relationship', code: 'REQUIRED', message: 'Check the relationship' }]}
+          options={{ 'case.persons': [{ key: 'leah', label: 'Leah Reed' }] }}
+          attributes={{}}
+          timeZone="America/Chicago"
+        />
+      );
+    }
+
+    await render(<Form />);
+    expect(screen.getByRole('button', { name: /^Maya Reed/ }).props.accessibilityState.expanded).toBe(false);
+    expect(screen.getByRole('button', { name: /^Owen Reed/ })).toBeTruthy();
+    expect(screen.getByText('Child · May 12, 2016')).toBeTruthy();
+    expect(screen.getByText('Check the relationship')).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Maya Reed/ }));
+    expect(screen.getByRole('button', { name: /^Date of birth:/ })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Leah Reed' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Primary Caregiver: Select' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Leah Reed' }));
+    expect(changes.at(-1)).toEqual({ members: [{ ...members[0], caregiver: 'leah' }, ...members.slice(1)] });
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Leah Reed/ }));
+    expect(screen.getByRole('button', { name: /^Maya Reed/ }).props.accessibilityState.expanded).toBe(false);
+    expect(screen.getByLabelText('Name').props.value).toBe('Leah Reed');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add member' }));
+    expect(screen.getByRole('button', { name: 'Household member 4' }).props.accessibilityState.expanded).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove member' }));
+    expect(changes.at(-1)).toEqual({ members: [{ ...members[0], caregiver: 'leah' }, ...members.slice(1)] });
   });
 
   it('pre-filled read-only fields and a signature field on the placeholder form', async () => {
