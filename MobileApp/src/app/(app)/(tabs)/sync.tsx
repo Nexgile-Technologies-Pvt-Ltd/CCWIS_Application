@@ -66,7 +66,8 @@ export default function SyncCenterScreen() {
   };
 
   const open = (item: SyncItemView) => {
-    if (item.type.startsWith('contact.') && item.recordId) router.push(routes.visit(item.recordId) as Href);
+    if ((item.type === 'file.attach' || item.type === 'file.complete') && item.recordId) router.push(routes.attachment(item.recordId) as Href);
+    else if (item.type.startsWith('contact.') && item.recordId) router.push(routes.visit(item.recordId) as Href);
     else if (item.caseKind && item.caseId) router.push(routes.case(item.caseKind === 'cps' ? 'cps' : 'service', item.caseId) as Href);
   };
 
@@ -105,7 +106,15 @@ export default function SyncCenterScreen() {
         {i.conflict ? (
           <Button kind="primary" label="Choose a version" onPress={() => void choose(i)} />
         ) : null}
-        {i.state === 'attention' && (i.type.startsWith('contact.') || i.caseId) ? <Button kind="secondary" label="Open" onPress={() => open(i)} /> : null}
+        {i.state === 'attention' && (i.type.startsWith('contact.') || i.caseId) ? (
+          <Button
+            kind={i.conflict ? 'secondary' : 'primary'}
+            icon="arrow-right"
+            label="Open"
+            style={styles.openAction}
+            onPress={() => open(i)}
+          />
+        ) : null}
         {i.held ? <Button kind="secondary" label="Send now" onPress={() => void sendHeldNow(s.ctx, [i.commandId])} /> : null}
       </View>
     </View>
@@ -120,8 +129,8 @@ export default function SyncCenterScreen() {
             {v.label}
           </Text>
         </View>
-        <KeyValue label="Waiting to send" value={String(status?.counts.unsent ?? 0)} />
-        {q.data?.files ? <KeyValue label="Files uploading" value={String(q.data.files)} /> : null}
+        <KeyValue label="Waiting to send" value={String((status?.counts.queued ?? 0) + (status?.counts.sending ?? 0))} />
+        {q.data?.files ? <KeyValue label="Files not sent" value={String(q.data.files)} /> : null}
         <KeyValue label="Last sync" value={status?.lastSyncAt ? `${agoText(status.lastSyncAt, now)} (${formatDateTime(Date.parse(status.lastSyncAt), tz)})` : 'Not yet'} />
         {status?.nextAttemptAt && status.reachability !== 'online' ? (
           <KeyValue label="Next try" value={formatDateTime(Date.parse(status.nextAttemptAt), tz)} />
@@ -204,6 +213,7 @@ const useStyles = makeStyles((colors) => ({
   list: { padding: 0 },
   item: { padding: space.lg, gap: space.xxs },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  openAction: { width: '100%' },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
 }));

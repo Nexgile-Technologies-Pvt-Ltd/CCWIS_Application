@@ -203,6 +203,34 @@ describe('visit note form (MOB-VIS-01..07)', () => {
     expect(f.getState().errors.start).toContain('A contact cannot be recorded before it happens.');
   });
 
+  it('MOB-VIS-04 rejects a picker selection that puts the end before the start', async () => {
+    const { f, id } = await newForm('Calder family');
+    const start = Date.parse('2026-12-03T14:00:00-06:00');
+    const beforeStart = 'The end time cannot be before the start time.';
+    f.setStart(start);
+    f.setEnd(start - 10 * MIN);
+    expect(f.getState().inputErrors['end-time']).toEqual([beforeStart]);
+    await f.flushed();
+    expect((await contacts.getContact(dev.db, id))!.draft!.endedAt).toBeNull();
+
+    f.setEnd(start + 10 * MIN);
+    expect(f.getState().inputErrors['end-time']).toBeUndefined();
+    f.setEnd(start - 10 * MIN);
+    f.setStart(start + 15 * MIN);
+    expect(f.getState().inputErrors.start).toEqual([beforeStart]);
+    await f.flushed();
+    const saved = (await contacts.getContact(dev.db, id))!.draft!;
+    expect(Date.parse(saved.occurredAt!)).toBe(start);
+    expect(Date.parse(saved.endedAt!)).toBe(start + 10 * MIN);
+
+    const nextDay = start + 12 * HOUR;
+    f.setEnd(nextDay);
+    expect(f.getState().inputErrors.start).toBeUndefined();
+    expect(f.getState().inputErrors['end-time']).toBeUndefined();
+    await f.flushed();
+    expect(Date.parse((await contacts.getContact(dev.db, id))!.draft!.endedAt!)).toBe(nextDay);
+  });
+
   it('MOB-VIS-06 picks people only from the case members', async () => {
     const { f, people } = await newForm('Calder family');
     const stranger = caseOf(server, 'Okafor family').people[0]!.personId;

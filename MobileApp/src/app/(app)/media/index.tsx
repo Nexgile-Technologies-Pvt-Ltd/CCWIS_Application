@@ -186,14 +186,15 @@ export default function MediaListScreen() {
             categories={categories}
             problems={problems}
           />
-          <View style={styles.actions}>
+          <View style={styles.panelActions}>
             <Button
               icon={panel === 'scan' ? 'scanner' : 'folder-open-outline'}
               label={panel === 'scan' ? 'Start scanning' : 'Choose a file'}
               busy={busy}
+              block
               onPress={() => void run()}
             />
-            <Button kind="quiet" label="Cancel" onPress={() => setPanel(null)} disabled={busy} />
+            <Button kind="secondary" label="Cancel" onPress={() => setPanel(null)} disabled={busy} block />
           </View>
         </FormSection>
       ) : null}
@@ -229,6 +230,7 @@ export default function MediaListScreen() {
 
 const useStyles = makeStyles((colors) => ({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  panelActions: { gap: space.sm },
   action: { flexGrow: 1, flexBasis: 136, minHeight: 52 },
   privacy: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: colors.surfaceMuted },
   privacyText: { flex: 1 },

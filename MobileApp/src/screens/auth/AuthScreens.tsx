@@ -143,9 +143,11 @@ export function SetPinScreen() {
   return (
     <AuthFrame pin>
       <Text variant="heading" center style={styles.pinHeading}>{step === 'choose' ? 'Choose an app PIN' : 'Enter the PIN again'}</Text>
-      <Text muted center>
-        {`${state.account?.displayName ?? 'You'}, this 6-digit PIN unlocks CCWIS Field on this device, also without a connection. It is not your agency password.`}
-      </Text>
+      {state.busy ? <LoadingState label="Setting up this device…" /> : (
+        <Text muted center>
+          {`${state.account?.displayName ?? 'You'}, this 6-digit PIN unlocks CCWIS Field on this device, also without a connection. It is not your agency password.`}
+        </Text>
+      )}
       {error || state.message ? <Banner tone="error">{error ?? state.message}</Banner> : null}
       <PinPad value={step === 'choose' ? first : second} onChange={step === 'choose' ? onFirst : onSecond} disabled={state.busy} />
       {bio?.available ? (
@@ -156,7 +158,6 @@ export function SetPinScreen() {
           onChange={setUseBio}
         />
       ) : null}
-      {state.busy ? <Text center muted>Setting up this device…</Text> : null}
     </AuthFrame>
   );
 }

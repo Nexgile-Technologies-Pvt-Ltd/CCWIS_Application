@@ -6,7 +6,7 @@ import { routes } from '@/features/routes';
 import { recordViewed } from '@/services/audit';
 import type { ServiceContext } from '@/services/context';
 import { Badge, Banner, Button, Card, ConfirmationCard, DateTimeField, Field, FormSection, KeyValue, LoadingState, makeStyles, Screen, Section, space, Text, Toggle, useColors, useLayout } from '@/ui';
-import { CPS_FUTURE_SLACK_MS, richNoteToText } from '@/core/domain/contact-note-rules';
+import { CPS_FUTURE_SLACK_MS, MESSAGES, richNoteToText } from '@/core/domain/contact-note-rules';
 import { useDictation, useReadAloud, useVisitForm } from '../hooks';
 import {
   extrasFor,
@@ -291,6 +291,8 @@ function EditForm({
   const purposes = state.caseData ? purposeOptions(state.codes, state.caseData) : [];
   const start = d.occurredAt ? Date.parse(d.occurredAt) : null;
   const end = d.endedAt ? Date.parse(d.endedAt) : null;
+  const endError = firstError(state, 'end-time') ??
+    (start !== null && end !== null && end < start ? MESSAGES.beforeStart : null);
   const latestStart = new Date(now + (kind === 'cps' ? CPS_FUTURE_SLACK_MS : 0));
   const duration = hoursMinutes(minutesBetween(d.occurredAt, d.endedAt));
 
@@ -346,9 +348,10 @@ function EditForm({
           value={end}
           onChange={(ms) => form.setEnd(ms)}
           timeZone={tz}
+          minimumDate={start === null ? undefined : new Date(start)}
           required={req('end-time')}
           clearable
-          error={firstError(state, 'end-time')}
+          error={endError}
         />
         <KeyValue label={TEXT.duration} value={duration || '—'} />
         <FieldGroup label={FIELD_LABELS.travel} error={firstError(state, 'travel')}>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import WebView, { type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 import { Banner, LoadingState, makeStyles, space, Text, useScheme } from '@/ui';
 import { bytesToBase64 } from '../ui/hooks';
@@ -75,7 +75,7 @@ export function PdfView({ bytes, title }: { bytes: Uint8Array; title: string }) 
         mediaCapturePermissionGrantType="deny"
         allowsInlineMediaPlayback={false}
         allowsLinkPreview={false}
-        dataDetectorTypes="none"
+        dataDetectorTypes={Platform.OS === 'ios' ? ['none'] : undefined}
         textInteractionEnabled={false}
         menuItems={[]}
         saveFormDataDisabled

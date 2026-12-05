@@ -3,7 +3,7 @@ import { Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-nat
 import { requireOptionalNativeModule } from 'expo';
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions, useMicrophonePermissions, type CameraCapturedPicture } from 'expo-camera';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLiveQuery, useOptionalAppSession, useSessionState } from '@/runtime/SessionProvider';
 import { documentCategories, MediaInputError } from '@/features/media/api';
 import { pickFile, savePhoto, saveVideo, type CaptureResult } from '@/features/media/device/capture';
@@ -31,6 +31,7 @@ export default function CameraScreen() {
   const router = useRouter();
   const ctx = useMediaContext();
   const layout = useLayout();
+  const { bottom } = useSafeAreaInsets();
   const { phase } = useSessionState();
   const focused = useIsFocused();
   const session = useOptionalAppSession();
@@ -226,7 +227,7 @@ export default function CameraScreen() {
   if (taken) {
     const frameWidth = layout.width - 2 * layout.gutter;
     return (
-      <Screen>
+      <Screen style={{ paddingBottom: bottom }}>
         <Stack.Screen options={{ title: taken.kind === 'photo' ? 'Check the photo' : 'Check the video' }} />
         {taken.kind === 'photo' ? (
           <Image

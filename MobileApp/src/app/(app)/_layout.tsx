@@ -15,6 +15,7 @@ export default function AppLayout() {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const drawingSignature = segments.at(-1) === 'draw-signature';
+  const inCamera = segments.at(-2) === 'media' && segments.at(-1) === 'camera';
   return (
     <View style={styles.fill}>
       {drawingSignature ? null : (
@@ -46,11 +47,14 @@ export default function AppLayout() {
           </Stack>
         </ScrollRestorationProvider>
       </SafeAreaInsetsContext.Provider>
-      <KeyboardAvoidingView behavior="padding">
+      <KeyboardAvoidingView behavior="padding" enabled={!inCamera} style={inCamera ? styles.hidden : undefined}>
         <FloatingNavigation />
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-const useStyles = makeStyles((colors) => ({ fill: { flex: 1, backgroundColor: colors.background } }));
+const useStyles = makeStyles((colors) => ({
+  fill: { flex: 1, backgroundColor: colors.background },
+  hidden: { display: 'none' },
+}));

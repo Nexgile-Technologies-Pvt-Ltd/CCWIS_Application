@@ -5,6 +5,7 @@ import * as contacts from '@/core/db/repos/contacts';
 import * as outbox from '@/core/db/repos/outbox';
 import {
   draftFromNote,
+  MESSAGES,
   richNoteToText,
   textToRichNote,
   type ContactDraft,
@@ -252,30 +253,24 @@ export class VisitForm {
 
   /** MOB-VIS-04: Start stamps corrected (server) time in the agency's zone. */
   startNow(): void {
-    if (!this.state.editable || !this.state.draft) return;
-    const at = visits.stamp(this.ctx);
-    this.setDraft({ ...this.state.draft, occurredAt: at }, { date: dateText(at, this.tz), start: timeText(at, this.tz) }, ['date', 'start']);
+    this.setVisitTime('start', visits.stamp(this.ctx));
   }
 
   /** MOB-VIS-04: End stamps corrected time. */
   endNow(): void {
-    if (!this.state.editable || !this.state.draft) return;
-    const at = visits.stamp(this.ctx);
-    this.setDraft({ ...this.state.draft, endedAt: at }, { end: timeText(at, this.tz) }, ['end-time']);
+    this.setVisitTime('end-time', visits.stamp(this.ctx));
   }
 
   /** The worker picks the start (date and time) in the agency's zone, in whole minutes. */
   setStart(ms: number | null): void {
-    if (!this.state.editable || !this.state.draft) return;
     const at = ms === null ? null : toZonedIso(Math.floor(ms / 60_000) * 60_000, this.tz);
-    this.setDraft({ ...this.state.draft, occurredAt: at }, { date: dateText(at, this.tz), start: timeText(at, this.tz) }, ['date', 'start']);
+    this.setVisitTime('start', at);
   }
 
   /** The worker picks the end; clearing it removes the end time. */
   setEnd(ms: number | null): void {
-    if (!this.state.editable || !this.state.draft) return;
     const at = ms === null ? null : toZonedIso(Math.floor(ms / 60_000) * 60_000, this.tz);
-    this.setDraft({ ...this.state.draft, endedAt: at }, { end: timeText(at, this.tz) }, ['end-time']);
+    this.setVisitTime('end-time', at);
   }
 
   /** The worker corrects the contact date; the start and end keep their times of day. */
@@ -417,6 +412,25 @@ export class VisitForm {
 
   private isMember(personId: string): boolean {
     return !!this.state.caseData?.people.some((p) => p.personId === personId);
+  }
+
+  private setVisitTime(field: 'start' | 'end-time', at: string | null): void {
+    const { editable, draft, inputErrors } = this.state;
+    if (!editable || !draft) return;
+
+    const isStart = field === 'start';
+    const occurredAt = isStart ? at : draft.occurredAt;
+    const endedAt = isStart ? draft.endedAt : at;
+    if (occurredAt && endedAt && Date.parse(endedAt) < Date.parse(occurredAt)) {
+      this.patch({ inputErrors: { ...inputErrors, [field]: [MESSAGES.beforeStart] } });
+      return;
+    }
+
+    const otherField = isStart ? 'end-time' : 'start';
+    const clear: FormField[] = isStart ? ['date', 'start'] : ['end-time'];
+    if (inputErrors[otherField]?.[0] === MESSAGES.beforeStart) clear.push(otherField);
+    const inputs = isStart ? { date: dateText(at, this.tz), start: timeText(at, this.tz) } : { end: timeText(at, this.tz) };
+    this.setDraft({ ...draft, occurredAt, endedAt }, inputs, clear);
   }
 
   private setTimes(change: Partial<Pick<VisitFormState['inputs'], 'date' | 'start' | 'end'>>): void {

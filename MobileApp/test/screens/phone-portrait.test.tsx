@@ -1,6 +1,7 @@
 import './mocks';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { listCaseAssessments } from '@/features/forms/assessments/service';
+import { routes } from '@/features/routes';
 import { openApp, settle, signedIn, size } from './harness';
 
 /** The shell's main screens on a phone portrait (390 x 844), Project Documentation §13. */
@@ -76,6 +77,25 @@ it('opens Alerts from More and announces its unread count', async () => {
   await fireEvent.press(alerts);
   await settle();
   expect(r.getPathname()).toBe('/alerts');
+});
+
+it('hides the bottom navigation during photo and video capture and restores it on return', async () => {
+  const { server } = await signedIn();
+  const c = server.state.cases.find((record) => record.caseLabel === 'Calder family')!;
+  const r = await openApp(routes.media({ kind: c.kind, caseId: c.id, ownerType: 'case', ownerId: c.id }));
+  expect(screen.getByTestId('floating-navigation')).toBeTruthy();
+
+  for (const label of ['Take a photo', 'Record a video']) {
+    await fireEvent.press(await screen.findByRole('button', { name: label }));
+    await settle();
+    expect(r.getPathname()).toBe('/media/camera');
+    expect(screen.queryByTestId('floating-navigation')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Go back' }));
+    await settle();
+    expect(r.getPathname()).toBe('/media');
+    expect(screen.getByTestId('floating-navigation')).toBeTruthy();
+  }
 });
 
 it('returns a drawn signature to the assessment and keeps it when a replacement is cancelled', async () => {

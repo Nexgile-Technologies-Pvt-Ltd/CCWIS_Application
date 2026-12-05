@@ -9,8 +9,9 @@ import { fitBox } from '@/features/media/ui/draw';
 import { actionError, annotationStatus, formatDuration, formatSize, kindIcon, kindLabel, ownerLabel, statusTone } from '@/features/media/ui/format';
 import { useMediaContext, useVaultImage } from '@/features/media/ui/hooks';
 import { DetailsForm, MarksLayer, StatusBadge, categoryText } from '@/features/media/ui/parts';
+import { SavedVideoPreview } from '@/features/media/viewer/SavedVideoPreview';
 import { useLiveQuery, useSyncStatus } from '@/runtime/SessionProvider';
-import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, fixedColors, Icon, KeyValue, LoadingState, makeStyles, Screen, Section, space, Text, useColors, useLayout } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmationCard, EmptyState, fixedColors, Icon, KeyValue, LoadingState, makeStyles, radius, Screen, Section, space, Text, useColors, useLayout } from '@/ui';
 
 /**
  * One file (MOB-ATT-01..08): the photo with its marks, its details and where it is on its way to
@@ -43,8 +44,9 @@ export default function AttachmentScreen() {
   const view = q.data?.view ?? null;
   const a = view?.attachment;
   const isImage = a?.kind === 'photo';
+  const isVideo = a?.kind === 'video';
   const full = useVaultImage(isImage ? a?.id : null, 'full', a?.contentType ?? 'image/jpeg');
-  const preview = useVaultImage(!isImage && a?.previewPath ? a.id : null, 'preview');
+  const preview = useVaultImage(!isImage && !isVideo && a?.previewPath ? a.id : null, 'preview');
 
   if (q.data && !view) {
     return (
@@ -115,17 +117,16 @@ export default function AttachmentScreen() {
           ) : <LoadingState label="Opening the photo…" />}
           {full.uri && ann ? <MarksLayer shapes={ann.shapes} box={box} /> : null}
         </View>
+      ) : isVideo ? (
+        <View style={[styles.video, { height: Math.min(frameW * 0.75, layout.height * 0.5) }]}>
+          <SavedVideoPreview attachmentId={a.id} contentType={a.contentType} />
+        </View>
       ) : preview.uri ? (
         <Image
           source={{ uri: preview.uri }}
-          style={[
-            styles.preview,
-            a.kind === 'video'
-              ? { width: frameW, height: Math.min(frameW * 0.75, layout.height * 0.5) }
-              : { width: Math.min(frameW, 320), height: Math.min(frameW, 320) * 1.3 },
-          ]}
+          style={[styles.preview, { width: Math.min(frameW, 320), height: Math.min(frameW, 320) * 1.3 }]}
           resizeMode="contain"
-          accessibilityLabel={a.kind === 'video' ? `Video preview: ${a.title}` : `First page of ${a.title}`}
+          accessibilityLabel={`First page of ${a.title}`}
         />
       ) : (
         <Card>
@@ -201,8 +202,8 @@ export default function AttachmentScreen() {
                 problems={problems}
               />
               <View style={styles.actions}>
-                <Button label="Save" busy={busy} onPress={() => void saveEdit()} />
-                <Button kind="quiet" label="Cancel" onPress={() => setEditing(false)} disabled={busy} />
+                <Button label="Save" busy={busy} block onPress={() => void saveEdit()} />
+                <Button kind="secondary" label="Cancel" block onPress={() => setEditing(false)} disabled={busy} />
               </View>
             </View>
           ) : (
@@ -236,7 +237,7 @@ export default function AttachmentScreen() {
               onConfirm={() => void discard()}
             />
           ) : (
-            <Button kind="quiet" icon="delete-outline" label="Discard this file" onPress={() => setConfirmDiscard(true)} />
+            <Button kind="danger-outline" icon="delete-outline" label="Discard this file" block disabled={busy} onPress={() => setConfirmDiscard(true)} />
           )}
         </Section>
       ) : null}
@@ -249,8 +250,9 @@ const useStyles = makeStyles((colors) => ({
   gap: { gap: space.sm },
   row: { flexDirection: 'row' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.xs },
+  actions: { gap: space.sm, paddingTop: space.xs },
   photo: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', backgroundColor: '#000' },
+  video: { backgroundColor: '#000', borderRadius: radius.lg, overflow: 'hidden' },
   preview: { alignSelf: 'center', backgroundColor: colors.surface },
   kindCard: { alignItems: 'center', gap: space.sm, paddingVertical: space.lg },
 }));
