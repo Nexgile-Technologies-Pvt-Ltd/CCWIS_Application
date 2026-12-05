@@ -1,7 +1,7 @@
 import * as brief from '@/core/db/repos/briefcase';
 import * as conflicts from '@/core/db/repos/conflicts';
 import * as outbox from '@/core/db/repos/outbox';
-import type { CommandType } from '@/core/api/types';
+import type { CaseKind, CommandType } from '@/core/api/types';
 import { showsReference } from '@/core/sync/engine';
 import { nowIso, type ServiceContext } from './context';
 
@@ -36,7 +36,7 @@ export interface SyncItemView {
   type: CommandType;
   label: string;
   caseText: string | null;
-  caseKind: string | null;
+  caseKind: CaseKind | null;
   caseId: string | null;
   recordId: string | null;
   state: ItemState;
@@ -105,7 +105,7 @@ function referenceOf(i: outbox.OutboxItem): string | null {
 }
 
 export async function listItems(ctx: ServiceContext, opts: { lowBandwidth: boolean; includeAudit?: boolean; limit?: number }): Promise<SyncItemView[]> {
-  const [items, cases] = await Promise.all([outbox.listAll(ctx.db, opts.limit ?? 500), brief.listCases(ctx.db)]);
+  const [items, cases] = await Promise.all([outbox.listWorkItems(ctx.db, opts.limit ?? 500), brief.listCases(ctx.db)]);
   const caseText = new Map(cases.map((c) => [`${c.kind}:${c.id}`, `${c.data.caseNumber} ${c.data.caseLabel}`]));
   return items
     .filter((i) => opts.includeAudit || (i.type !== 'record.viewed' && i.type !== 'ui.event'))

@@ -111,10 +111,15 @@ export class SyncEngine {
   private foreground = true;
   private stopped = false;
   private settingsCache: MobileSettings = DEFAULT_SETTINGS;
+  private readonly stopCounting: () => void;
   /** The batch size CCWIS took after answering 413 (Request too large), kept for later cycles. */
   private batchCap: number | null = null;
 
-  constructor(private readonly deps: SyncDeps) {}
+  constructor(private readonly deps: SyncDeps) {
+    this.stopCounting = deps.db.onChange((tables) => {
+      if (tables.has('outbox') && !this.stopped) void this.refreshCounts().catch(() => undefined);
+    });
+  }
 
   // ----- status -----------------------------------------------------------------------------
 
@@ -135,7 +140,7 @@ export class SyncEngine {
 
   async refreshCounts(): Promise<void> {
     const low = await this.isLowBandwidth();
-    this.set({ counts: await outbox.counts(this.deps.db, low), lowBandwidth: low });
+    this.set({ counts: await outbox.workItemCounts(this.deps.db, low), lowBandwidth: low });
   }
 
   settings(): MobileSettings {
@@ -191,6 +196,7 @@ export class SyncEngine {
 
   stop(): void {
     this.stopped = true;
+    this.stopCounting();
     const clearT = this.deps.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>));
     if (this.timer) clearT(this.timer);
     if (this.debounce) clearT(this.debounce);
@@ -239,6 +245,7 @@ export class SyncEngine {
     this.set({ syncing: true, lastAttemptAt: nowIso() });
     try {
       await outbox.recoverInterrupted(this.deps.db, nowIso());
+      await this.refreshCounts();
       if (!(await this.probe(s))) return this.offline(s);
 
       if (reason === 'sign-in' || Date.now() - this.lastBootstrapAt > BOOTSTRAP_EVERY_MS) {
@@ -370,6 +377,7 @@ export class SyncEngine {
       const correlationId = `batch-${batch[0]!.commandId}`.slice(0, 64);
       const nowIso = new Date(this.deps.clock.now()).toISOString();
       await outbox.markSending(db, batch.map((b) => b.seq), correlationId, nowIso);
+      db.touch('outbox');
       const started = Date.now();
       let response;
       try {

@@ -203,6 +203,30 @@ export async function listAll(db: Sql, limit = 500): Promise<OutboxItem[]> {
   return rows.map(toItem);
 }
 
+// An assessment submission can have a separate save command. Show the submit entry unless its
+// prerequisite save needs attention, in which case the save is the entry the worker can act on.
+const WORK_ITEM = `NOT (
+  (item.type = 'assessment.save' AND item.state IN ('queued', 'sending', 'applied') AND EXISTS (
+    SELECT 1 FROM outbox AS submission
+    WHERE submission.case_kind = item.case_kind AND submission.case_id = item.case_id
+      AND submission.record_id = item.record_id AND submission.type = 'assessment.submit'
+      AND (submission.state IN ('queued', 'sending')
+        OR (item.state = 'applied' AND submission.state IN ('attention', 'applied')))
+      AND EXISTS (SELECT 1 FROM json_each(submission.depends_on) AS dependency WHERE dependency.value = item.command_id)
+  ))
+  OR
+  (item.type = 'assessment.submit' AND item.state IN ('queued', 'sending') AND EXISTS (
+    SELECT 1 FROM json_each(item.depends_on) AS dependency
+    JOIN outbox AS save ON save.command_id = dependency.value
+    WHERE save.record_id = item.record_id AND save.type = 'assessment.save' AND save.state = 'attention'
+  ))
+)`;
+
+export async function listWorkItems(db: Sql, limit = 500): Promise<OutboxItem[]> {
+  const rows = await db.all<Row>(`SELECT item.* FROM outbox AS item WHERE ${WORK_ITEM} ORDER BY item.seq DESC LIMIT ?`, [limit]);
+  return rows.map(toItem);
+}
+
 export async function listForRecord(db: Sql, recordId: string): Promise<OutboxItem[]> {
   const rows = await db.all<Row>('SELECT * FROM outbox WHERE record_id = ? ORDER BY seq', [recordId]);
   return rows.map(toItem);
@@ -281,11 +305,30 @@ export interface OutboxCounts {
   oldestUnsentAt: string | null;
 }
 
-/** Counts for the status bar and the sign-out rule (MOB-SYNC-01, MOB-AUTH-05). Audit events are not "work". */
-export async function counts(db: Sql, lowBandwidth = false): Promise<OutboxCounts> {
+/** Counts actual commands. Audit events are excluded from worker progress. */
+export function counts(db: Sql, lowBandwidth = false): Promise<OutboxCounts> {
+  return countRows(db, lowBandwidth, false);
+}
+
+/** Counts the items shown to the worker in Sync. */
+export function workItemCounts(db: Sql, lowBandwidth = false): Promise<OutboxCounts> {
+  return countRows(db, lowBandwidth, true);
+}
+
+export function workItemsByCase(db: Sql): Promise<{ case_kind: CaseKind; case_id: string; n: number }[]> {
+  return db.all(
+    `SELECT case_kind, case_id, COUNT(*) AS n FROM outbox AS item
+     WHERE state IN ('queued', 'sending', 'attention') AND case_id IS NOT NULL
+       AND type NOT IN ('record.viewed', 'ui.event') AND ${WORK_ITEM}
+     GROUP BY case_kind, case_id`,
+  );
+}
+
+async function countRows(db: Sql, lowBandwidth: boolean, groupSubmissions: boolean): Promise<OutboxCounts> {
   const rows = await db.all<{ state: OutboxState; n: number; media_waiting: number; oldest: string | null }>(
     `SELECT state, COUNT(*) AS n, SUM(CASE WHEN media = 1 AND send_now = 0 THEN 1 ELSE 0 END) AS media_waiting, MIN(created_at) AS oldest
-     FROM outbox WHERE state IN ('queued', 'sending', 'attention') AND type NOT IN ('record.viewed', 'ui.event') GROUP BY state`,
+     FROM outbox AS item WHERE state IN ('queued', 'sending', 'attention') AND type NOT IN ('record.viewed', 'ui.event')
+     ${groupSubmissions ? `AND ${WORK_ITEM}` : ''} GROUP BY state`,
   );
   const by = Object.fromEntries(rows.map((r) => [r.state, r])) as Record<string, (typeof rows)[number] | undefined>;
   const queued = by.queued?.n ?? 0;

@@ -12,7 +12,7 @@ export function useSyncStatusView() {
   const view = barView(status, state.needsSignIn);
   const description = [
     view.label.replace(/\.$/, ''),
-    `${view.unsent} waiting to send`,
+    `${view.waitingCount} waiting to send`,
     status?.lowBandwidth ? 'Low bandwidth' : null,
     status?.clockWarning ? 'Check the device clock' : null,
   ].filter(Boolean).join(', ');
@@ -35,7 +35,7 @@ export function SyncAttentionBanner() {
 
   const signIn = view.action === 'sign-in';
   const label = signingIn ? 'Signing in…' : view.requiresAction ? view.label : 'Check the device clock';
-  const detail = view.detail ?? `${view.unsent} waiting to send`;
+  const detail = view.detail ?? `${view.waitingCount} waiting to send`;
   const { bg, fg } = view.requiresAction
     ? barColours(view.look, colors)
     : { bg: colors.warningLight, fg: colors.warningDark };

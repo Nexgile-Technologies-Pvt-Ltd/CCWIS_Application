@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { formatDateTime } from '@/core/util/time';
 import { featureUnsent } from '@/features/registry';
@@ -12,6 +12,17 @@ import { agoText, plural } from '@/screens/format';
 import { Badge, Banner, Button, Card, EmptyState, Icon, KeyValue, ListGroup, ListRow, LoadingState, makeStyles, radius, Screen, Section, space, Text, Toggle, type Tone, useColors } from '@/ui';
 
 const TONE: Record<SyncItemView['state'], Tone> = { queued: 'info', sending: 'info', applied: 'success', attention: 'error', superseded: 'neutral' };
+
+function assessmentLink(item: SyncItemView, mode?: 'conflict'): string | null {
+  if (!item.type.startsWith('assessment.') || !item.caseKind || !item.caseId || !item.recordId) return null;
+  return routes.assessment(item.caseKind, item.caseId, item.recordId, mode);
+}
+
+function recordLink(item: SyncItemView): string | null {
+  if ((item.type === 'file.attach' || item.type === 'file.complete') && item.recordId) return routes.attachment(item.recordId);
+  if (item.type.startsWith('contact.') && item.recordId) return routes.visit(item.recordId);
+  return assessmentLink(item) ?? (item.caseKind && item.caseId ? routes.case(item.caseKind, item.caseId) : null);
+}
 
 /**
  * The sync center (MOB-SYNC-01..06; Project Documentation §8.1, §8.7): the state, "Sync now",
@@ -26,6 +37,7 @@ export default function SyncCenterScreen() {
   const state = useSessionState();
   const status = useSyncStatus();
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const [showAudit, setShowAudit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: Tone; text: string } | null>(null);
@@ -46,6 +58,8 @@ export default function SyncCenterScreen() {
   const items = q.data?.items ?? [];
   const attention = items.filter((i) => i.state === 'attention');
   const waiting = items.filter((i) => i.state === 'queued' || i.state === 'sending');
+  const attentionAudit = attention.filter((i) => i.audit).length;
+  const waitingAudit = waiting.filter((i) => i.audit).length;
   const done = items.filter((i) => i.state === 'applied').slice(0, 50);
 
   const syncNow = async () => {
@@ -57,68 +71,79 @@ export default function SyncCenterScreen() {
     if (st.reachability !== 'online') setMessage({ tone: 'warning', text: 'Saved on this device. It will send when CCWIS is reachable.' });
   };
 
-  const choose = async (item: SyncItemView) => {
-    if (!item.recordId) return;
-    const k = await prepareConflict(s.ctx, item.recordId);
+  const open = (href: string) => {
+    setMessage(null);
+    router.push(href as Href);
+  };
+
+  const chooseVisitVersion = async (recordId: string) => {
+    setMessage(null);
+    const k = await prepareConflict(s.ctx, recordId);
     if (!k) return setMessage({ tone: 'error', text: 'This conflict could not be opened. Your work is safe on this device.' });
     if (k.state === 'resolved') return setMessage({ tone: 'success', text: 'Only your own changes differed, so they were applied to the CCWIS version and are sending again.' });
     router.push(routes.conflict(k.id) as Href);
   };
 
-  const open = (item: SyncItemView) => {
-    if ((item.type === 'file.attach' || item.type === 'file.complete') && item.recordId) router.push(routes.attachment(item.recordId) as Href);
-    else if (item.type.startsWith('contact.') && item.recordId) router.push(routes.visit(item.recordId) as Href);
-    else if (item.caseKind && item.caseId) router.push(routes.case(item.caseKind === 'cps' ? 'cps' : 'service', item.caseId) as Href);
+  const actionStyle = [styles.action, { flexBasis: 144 * fontScale }];
+  const row = (i: SyncItemView, idx: number, all: SyncItemView[]) => {
+    const href = i.state === 'attention' ? recordLink(i) : null;
+    const assessmentConflict = i.conflict ? assessmentLink(i, 'conflict') : null;
+    const visitConflict = i.conflict && i.type.startsWith('contact.') ? i.recordId : null;
+    const canChoose = !!(assessmentConflict || visitConflict);
+    return (
+      <View key={i.commandId} style={[styles.item, idx < all.length - 1 ? styles.divider : null]}>
+        <View style={styles.itemHead}>
+          <Text variant="label" style={styles.flex}>
+            {i.label}
+          </Text>
+          <Badge label={i.held ? 'Held (low bandwidth)' : i.stateLabel} tone={i.held ? 'warning' : TONE[i.state]} />
+        </View>
+        {i.caseText ? (
+          <Text variant="small" muted>
+            {i.caseText}
+          </Text>
+        ) : null}
+        <Text variant="caption" muted>
+          {`Saved ${formatDateTime(Date.parse(i.capturedAt), tz)}${i.ccwisId ? ` · CCWIS ID ${i.ccwisId}` : ''}${i.attempts > 0 && i.state !== 'applied' ? ` · ${plural(i.attempts, 'attempt')}` : ''}`}
+        </Text>
+        {i.message ? (
+          <Text variant="small" color={i.state === 'attention' ? colors.error : colors.text}>
+            {i.message}
+          </Text>
+        ) : null}
+        {i.details.map((d, k) => (
+          <Text key={k} variant="small" color={colors.error}>
+            {d.field ? `${d.field}: ${d.message}` : d.message}
+          </Text>
+        ))}
+        {i.reference ? (
+          <Text variant="caption" muted selectable>
+            {`Reference for support: ${i.reference}`}
+          </Text>
+        ) : null}
+        {canChoose || href || i.held ? (
+          <View style={styles.actions}>
+            {canChoose ? (
+              <Button
+                label="Choose a version"
+                style={actionStyle}
+                onPress={() => {
+                  if (assessmentConflict) open(assessmentConflict);
+                  else if (visitConflict) void chooseVisitVersion(visitConflict);
+                }}
+              />
+            ) : null}
+            {href ? (
+              <Button kind={canChoose ? 'secondary' : 'primary'} icon="arrow-right" label="Open" style={actionStyle} onPress={() => open(href)} />
+            ) : null}
+            {i.held ? (
+              <Button kind="secondary" label="Send now" style={actionStyle} onPress={() => void sendHeldNow(s.ctx, [i.commandId])} />
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    );
   };
-
-  const row = (i: SyncItemView, idx: number, all: SyncItemView[]) => (
-    <View key={i.commandId} style={[styles.item, idx < all.length - 1 ? styles.divider : null]}>
-      <View style={styles.itemHead}>
-        <Text variant="label" style={styles.flex}>
-          {i.label}
-        </Text>
-        <Badge label={i.held ? 'Held (low bandwidth)' : i.stateLabel} tone={i.held ? 'warning' : TONE[i.state]} />
-      </View>
-      {i.caseText ? (
-        <Text variant="small" muted>
-          {i.caseText}
-        </Text>
-      ) : null}
-      <Text variant="caption" muted>
-        {`Saved ${formatDateTime(Date.parse(i.capturedAt), tz)}${i.ccwisId ? ` · CCWIS ID ${i.ccwisId}` : ''}${i.attempts > 0 && i.state !== 'applied' ? ` · ${plural(i.attempts, 'attempt')}` : ''}`}
-      </Text>
-      {i.message ? (
-        <Text variant="small" color={i.state === 'attention' ? colors.error : colors.text}>
-          {i.message}
-        </Text>
-      ) : null}
-      {i.details.map((d, k) => (
-        <Text key={k} variant="small" color={colors.error}>
-          {d.field ? `${d.field}: ${d.message}` : d.message}
-        </Text>
-      ))}
-      {i.reference ? (
-        <Text variant="caption" muted selectable>
-          {`Reference for support: ${i.reference}`}
-        </Text>
-      ) : null}
-      <View style={styles.actions}>
-        {i.conflict ? (
-          <Button kind="primary" label="Choose a version" onPress={() => void choose(i)} />
-        ) : null}
-        {i.state === 'attention' && (i.type.startsWith('contact.') || i.caseId) ? (
-          <Button
-            kind={i.conflict ? 'secondary' : 'primary'}
-            icon="arrow-right"
-            label="Open"
-            style={styles.openAction}
-            onPress={() => open(i)}
-          />
-        ) : null}
-        {i.held ? <Button kind="secondary" label="Send now" onPress={() => void sendHeldNow(s.ctx, [i.commandId])} /> : null}
-      </View>
-    </View>
-  );
 
   return (
     <Screen scrollKey={q.data ? 'tab:sync' : undefined} refreshing={busy} onRefresh={() => void syncNow()}>
@@ -129,7 +154,7 @@ export default function SyncCenterScreen() {
             {v.label}
           </Text>
         </View>
-        <KeyValue label="Waiting to send" value={String((status?.counts.queued ?? 0) + (status?.counts.sending ?? 0))} />
+        <KeyValue label="Waiting to send" value={String(v.waitingCount)} />
         {q.data?.files ? <KeyValue label="Files not sent" value={String(q.data.files)} /> : null}
         <KeyValue label="Last sync" value={status?.lastSyncAt ? `${agoText(status.lastSyncAt, now)} (${formatDateTime(Date.parse(status.lastSyncAt), tz)})` : 'Not yet'} />
         {status?.nextAttemptAt && status.reachability !== 'online' ? (
@@ -181,7 +206,8 @@ export default function SyncCenterScreen() {
 
       {q.loading ? <LoadingState /> : (
         <>
-          <Section title={`Needs attention (${attention.length})`}>
+          <Section title={`Needs attention (${v.attentionCount})`}>
+            {attentionAudit ? <Text variant="small" muted>{`${plural(attentionAudit, 'audit event')} also shown`}</Text> : null}
             {attention.length === 0 ? (
               <EmptyState icon="check-circle-outline" title="Nothing needs your attention." compact />
             ) : (
@@ -189,8 +215,11 @@ export default function SyncCenterScreen() {
             )}
           </Section>
 
-          <Section title={`Waiting to send (${waiting.length})`}>
-            {waiting.length === 0 ? <EmptyState icon="tray-arrow-up" title="Everything has been sent." compact /> : <Card style={styles.list}>{waiting.map(row)}</Card>}
+          <Section title={`Waiting to send (${v.waitingCount})`}>
+            {waitingAudit ? <Text variant="small" muted>{`${plural(waitingAudit, 'audit event')} also shown`}</Text> : null}
+            {waiting.length === 0 ? (
+              <EmptyState icon="tray-arrow-up" title={v.attentionCount || q.data?.files ? 'No work waiting to send.' : 'Everything has been sent.'} compact />
+            ) : <Card style={styles.list}>{waiting.map(row)}</Card>}
           </Section>
 
           <Section title="Sent to CCWIS">
@@ -213,7 +242,7 @@ const useStyles = makeStyles((colors) => ({
   list: { padding: 0 },
   item: { padding: space.lg, gap: space.xxs },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  openAction: { width: '100%' },
+  action: { flexGrow: 1 },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
 }));

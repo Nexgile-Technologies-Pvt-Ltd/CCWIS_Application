@@ -146,7 +146,18 @@ describe('assessments against the stand-in CCWIS (MOB-FORM-01, MOB-FORM-02, MOB-
     const again = await forms.submitAssessment(worker.ctx, id);
     // A revise of the answers, then the submit that depends on it.
     expect(again.ok && again.commandIds).toHaveLength(2);
+    if (!again.ok) throw new Error('Could not queue the assessment.');
+    const queued = (await outbox.listForRecord(worker.db, id)).filter((item) => again.commandIds.includes(item.commandId));
+    expect(await outbox.counts(worker.db)).toMatchObject({ queued: 2 });
+    expect(await outbox.workItemCounts(worker.db)).toMatchObject({ queued: 1 });
+    expect(await outbox.workItemsByCase(worker.db)).toContainEqual({ case_kind: 'cps', case_id: calder.id, n: 1 });
+    await outbox.markSending(worker.db, queued.map((item) => item.seq), 'test-batch', new Date().toISOString());
+    expect(await outbox.workItemCounts(worker.db)).toMatchObject({ sending: 1, unsent: 1 });
+
     await worker.engine.syncNow('submit');
+    expect((await outbox.listWorkItems(worker.db)).filter((item) => again.commandIds.includes(item.commandId))).toMatchObject([
+      { type: 'assessment.submit', state: 'applied' },
+    ]);
     expect(assessmentsOf(server.state)[id]).toMatchObject({ status: 'submitted', version: 3, answers: expect.objectContaining({ threatNotes: 'Left alone for the afternoon.' }) });
     expect(server.state.approvals.filter((a) => a.subjectId === id && a.status === 'pending')).toHaveLength(1);
     expect((await repo.getAssessment(worker.db, id))!).toMatchObject({ state: 'synced', serverStatus: 'submitted', serverVersion: 3 });
@@ -195,6 +206,39 @@ describe('assessments against the stand-in CCWIS (MOB-FORM-01, MOB-FORM-02, MOB-
     expect(rec).toMatchObject({ state: 'synced', serverVersion: 1 });
     expect(rec.answers).toMatchObject({ threatNotes: 'Changed in CCWIS.', threatSupervision: true });
     expect(rec.answers['threatBasicNeeds']).toBeUndefined();
+  });
+
+  it.each(['when keeping changes', 'when reopening an older draft'])('clears a submission blocked by a superseded save %s', async (when) => {
+    const calder = caseOf(server, 'cps', 'Calder');
+    const [draft] = await forms.listCaseAssessments(worker.ctx, 'cps', calder.id);
+    const { record } = await forms.openAssessment(worker.ctx, 'cps', calder.id, draft!.id);
+    const id = record.id;
+    const answers = { ...record.answers, decision: 'safe-with-plan' };
+    await sw(server, `/forms/assessments/${id}/edit`, { answers: { threatNotes: 'Changed in CCWIS.' } });
+    await forms.saveAnswers(worker.ctx, id, answers);
+    const submitted = await forms.submitAssessment(worker.ctx, id);
+    if (!submitted.ok) throw new Error('Could not queue test assessment.');
+    const [saveId, submitId] = submitted.commandIds;
+    await worker.engine.syncNow('submit');
+    expect(await outbox.listForRecord(worker.db, id)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ commandId: saveId, state: 'attention', reason: 'conflict' }),
+      expect.objectContaining({ commandId: submitId, state: 'queued', dependsOn: [saveId] }),
+    ]));
+    expect(await outbox.workItemCounts(worker.db)).toMatchObject({ queued: 0, attention: 1, unsent: 1 });
+    expect((await outbox.listWorkItems(worker.db)).find((item) => item.commandId === submitId)).toBeUndefined();
+
+    if (when === 'when keeping changes') {
+      await forms.keepMyChanges(worker.ctx, id);
+      expect(await outbox.listForRecord(worker.db, id)).toContainEqual(expect.objectContaining({ commandId: submitId, state: 'superseded' }));
+    } else {
+      const now = new Date().toISOString();
+      await outbox.markSuperseded(worker.db, saveId!, now);
+      await repo.setState(worker.db, id, 'draft', now);
+    }
+
+    expect(await forms.openAssessment(worker.ctx, 'cps', calder.id, id)).toMatchObject({ status: 'draft', editable: true, record: { answers } });
+    expect(await outbox.listForRecord(worker.db, id)).toContainEqual(expect.objectContaining({ commandId: submitId, state: 'superseded' }));
+    expect(assessmentsOf(server.state)[id]).toMatchObject({ status: 'draft' });
   });
 
   it('a per-child assessment needs its child; CCWIS’s own refusals land in Needs attention with its message', async () => {

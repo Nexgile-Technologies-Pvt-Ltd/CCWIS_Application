@@ -244,6 +244,32 @@ describe('the sync center (MOB-SYNC-04, -05)', () => {
     expect((await contacts.getContact(s.db, id))!.state).toBe('synced');
   });
 
+  it('opens a conflicted assessment and its version choices from Sync', async () => {
+    const { server, s } = await signedInAs();
+    const c = await caseOnDevice(s, 'cps', 'Calder');
+    const [draft] = await forms.listCaseAssessments(s.ctx, 'cps', c.id);
+    const { record } = await forms.openAssessment(s.ctx, 'cps', c.id, draft!.id);
+    await admin(server, `/forms/assessments/${record.id}/edit`, { answers: { threatNotes: 'Changed in CCWIS.' } });
+    await forms.saveAnswers(s.ctx, record.id, { ...record.answers, threatNotes: 'Changed on the device.' });
+    expect((await forms.saveDraftToCcwis(s.ctx, record.id)).ok).toBe(true);
+    await s.engine.syncNow('submit');
+
+    const r = await openApp('/sync');
+    expect(await screen.findByText('Needs attention (1)')).toBeTruthy();
+    const path = `/forms/assessments/${record.id}`;
+    await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+    await settle();
+    expect(r.getPathname()).toBe(path);
+
+    await act(async () => router.back());
+    await settle();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Choose a version' }));
+    await settle();
+    expect(r.getPathname()).toBe(path);
+    expect(await screen.findByRole('button', { name: 'Keep my changes' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Take CCWIS’s copy' })).toBeTruthy();
+  });
+
   it('low-bandwidth mode holds a photo, and "Send held files now" uploads it (MOB-SYNC-06, MOB-ATT-08)', async () => {
     const { server, s } = await signedInAs();
     const c = await caseOnDevice(s, 'service', 'Okafor');

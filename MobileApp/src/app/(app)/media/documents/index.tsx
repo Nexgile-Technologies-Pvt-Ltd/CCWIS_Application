@@ -153,6 +153,7 @@ export default function CaseDocumentsScreen() {
             const kept = keptIds.has(row.id);
             const mine = data?.mine.has(row.id) ?? false;
             const checking = row.scanStatus !== 'clean';
+            const openHref = mine ? routes.attachment(row.id) : kept ? routes.keptDocument(row.id) : null;
             const detail = [label(row.categoryKey), row.createdAt ? formatDate(Date.parse(row.createdAt), ctx.timeZone) : null, documentTypeLabel(row.contentType)]
               .filter(Boolean)
               .join(' · ');
@@ -169,10 +170,7 @@ export default function CaseDocumentsScreen() {
                     </View>
                   </View>
                   {mine ? (
-                    <View style={styles.actions}>
-                      <Badge label="Sent from this device" tone="info" />
-                      <Button kind="quiet" label="Open" icon="eye-outline" onPress={() => open(routes.attachment(row.id))} />
-                    </View>
+                    <Badge label="Sent from this device" tone="info" />
                   ) : (
                     <>
                       {checking ? <Badge label="Being checked for viruses" tone="warning" /> : null}
@@ -184,13 +182,11 @@ export default function CaseDocumentsScreen() {
                         disabled={!!busy[row.id] || checking || (!kept && (offline || !row.remote))}
                       />
                       {rowError[row.id] ? <Banner tone="error">{rowError[row.id]!}</Banner> : null}
-                      {kept ? (
-                        <View style={styles.actions}>
-                          <Button kind="secondary" label="Open" icon="eye-outline" onPress={() => open(routes.keptDocument(row.id))} />
-                        </View>
-                      ) : null}
                     </>
                   )}
+                  {openHref ? (
+                    <Button kind="secondary" label="Open" icon="eye-outline" block style={styles.openButton} onPress={() => open(openHref)} />
+                  ) : null}
                 </View>
               </Card>
             );
@@ -206,5 +202,5 @@ const useStyles = makeStyles((colors) => ({
   document: { flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.divider, paddingBottom: space.sm },
   icon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
   name: { flex: 1, gap: space.xxs },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  openButton: { minHeight: 48 },
 }));

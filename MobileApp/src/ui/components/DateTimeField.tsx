@@ -25,6 +25,7 @@ export function DateTimeField({
   minimumDate,
   maximumDate,
   clearable,
+  stackActions = false,
 }: {
   label: string;
   value: number | null;
@@ -37,6 +38,7 @@ export function DateTimeField({
   minimumDate?: Date;
   maximumDate?: Date;
   clearable?: boolean;
+  stackActions?: boolean;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -71,6 +73,21 @@ export function DateTimeField({
     });
   };
 
+  const buttons = (
+    <>
+      <Button
+        kind={stackActions ? 'secondary' : 'quiet'}
+        label={value === null ? 'Set' : 'Change'}
+        hint={`Choose ${label.toLowerCase()}`}
+        style={stackActions ? styles.stackedButton : undefined}
+        onPress={pick}
+      />
+      {clearable && value !== null ? (
+        <Button kind="quiet" label="Clear" style={stackActions ? styles.stackedButton : undefined} onPress={() => onChange(null)} />
+      ) : null}
+    </>
+  );
+
   return (
     <View style={styles.wrap}>
       <Text variant="label">
@@ -87,12 +104,11 @@ export function DateTimeField({
           {error}
         </Text>
       ) : null}
-      <View style={[styles.box, error ? styles.boxError : null]}>
-        <Text style={styles.value} accessibilityLabel={`${label}: ${shown}`}>
+      <View style={[styles.box, stackActions && styles.stackedBox, error && styles.boxError]}>
+        <Text style={stackActions ? styles.stackedValue : styles.value} accessibilityLabel={`${label}: ${shown}`}>
           {shown}
         </Text>
-        <Button kind="quiet" label={value === null ? 'Set' : 'Change'} hint={`Choose ${label.toLowerCase()}`} onPress={pick} />
-        {clearable && value !== null ? <Button kind="quiet" label="Clear" onPress={() => onChange(null)} /> : null}
+        {stackActions ? <View style={styles.stackedActions}>{buttons}</View> : buttons}
       </View>
       {open && Platform.OS !== 'android' ? (
         <View>
@@ -107,7 +123,7 @@ export function DateTimeField({
               onChange(d.getTime());
             }}
           />
-          <Button kind="secondary" label="Done" onPress={() => setOpen(false)} />
+          <Button kind="secondary" label="Done" block={stackActions} onPress={() => setOpen(false)} />
         </View>
       ) : null}
     </View>
@@ -130,4 +146,8 @@ const useStyles = makeStyles((colors) => ({
   },
   boxError: { borderColor: colors.error, borderWidth: 2, paddingStart: space.md - 1 },
   value: { flexBasis: 120, flexGrow: 1, paddingVertical: space.sm },
+  stackedBox: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', padding: space.md, gap: space.sm },
+  stackedValue: { fontWeight: '600' },
+  stackedActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  stackedButton: { flexBasis: 96, flexGrow: 1 },
 }));

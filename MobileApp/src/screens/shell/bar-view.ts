@@ -5,7 +5,7 @@ import type { Tone } from '@/ui/components/Badge';
 
 /**
  * What the sync status bar says (MOB-SYNC-01; Project Documentation §8.1): Online, Offline, Syncing
- * ("Sending 3 of 7") or Needs attention, with the count of unsent items. Pure, for tests.
+ * or Needs attention, with the queued work and conflicts counted separately.
  */
 export type BarLook = 'sign-in' | 'update' | 'revoked' | 'attention' | 'syncing' | 'offline' | 'online' | 'checking';
 
@@ -15,7 +15,9 @@ export interface BarView {
   compactLabel: string;
   compactTone: Tone;
   requiresAction: boolean;
-  unsent: number;
+  waitingCount: number;
+  attentionCount: number;
+  badgeCount: number;
   icon: IconName;
   look: BarLook;
   action: 'sync-center' | 'sign-in';
@@ -46,9 +48,11 @@ export function barColours(look: BarLook, c: Palette): { bg: string; fg: string 
 }
 
 export function barView(s: SyncStatus | null, needsSignIn: boolean): BarView {
-  const unsent = s?.counts.unsent ?? 0;
-  const waiting = unsent > 0 ? `${unsent} waiting to send` : 'All work sent';
-  const routine = { unsent, requiresAction: false, action: 'sync-center' } as const;
+  const waitingCount = (s?.counts.queued ?? 0) + (s?.counts.sending ?? 0);
+  const attentionCount = s?.counts.attention ?? 0;
+  const waiting = `${waitingCount} waiting to send`;
+  const readyDetail = waitingCount || attentionCount ? waiting : 'All work sent';
+  const routine = { waitingCount, attentionCount, badgeCount: waitingCount, requiresAction: false, action: 'sync-center' } as const;
   const attention = { ...routine, requiresAction: true } as const;
   if (needsSignIn || s?.blocked === 'auth-required')
     return {
@@ -56,7 +60,7 @@ export function barView(s: SyncStatus | null, needsSignIn: boolean): BarView {
       compactLabel: 'Sign in',
       compactTone: 'warning',
       label: 'Sign in to send your work.',
-      detail: unsent ? `${unsent} waiting` : null,
+      detail: waiting,
       icon: 'account-key',
       look: 'sign-in',
       action: 'sign-in',
@@ -81,12 +85,13 @@ export function barView(s: SyncStatus | null, needsSignIn: boolean): BarView {
       icon: 'cancel',
       look: 'revoked',
     };
-  if (s && s.counts.attention > 0)
+  if (attentionCount > 0)
     return {
       ...attention,
       compactLabel: 'Attention',
       compactTone: 'error',
-      label: `Needs attention: ${s.counts.attention}`,
+      label: `Needs attention: ${attentionCount}`,
+      badgeCount: attentionCount,
       detail: waiting,
       icon: 'alert-circle',
       look: 'attention',
@@ -96,14 +101,14 @@ export function barView(s: SyncStatus | null, needsSignIn: boolean): BarView {
       ...routine,
       compactLabel: 'Syncing',
       compactTone: 'info',
-      label: s.progress && s.progress.total > 0 ? `Sending ${Math.min(s.progress.sent + 1, s.progress.total)} of ${s.progress.total}` : 'Syncing',
-      detail: null,
+      label: 'Syncing',
+      detail: waiting,
       icon: 'sync',
       look: 'syncing',
     };
   if (s?.reachability === 'offline')
-    return { ...routine, label: 'Offline', compactLabel: 'Offline', compactTone: 'warning', detail: waiting, icon: 'cloud-off-outline', look: 'offline' };
+    return { ...routine, label: 'Offline', compactLabel: 'Offline', compactTone: 'warning', detail: readyDetail, icon: 'cloud-off-outline', look: 'offline' };
   if (s?.reachability === 'online')
-    return { ...routine, label: 'Online', compactLabel: 'Online', compactTone: 'success', detail: waiting, icon: 'cloud-check-outline', look: 'online' };
-  return { ...routine, label: 'Checking CCWIS…', compactLabel: 'Checking', compactTone: 'neutral', detail: waiting, icon: 'cloud-sync-outline', look: 'checking' };
+    return { ...routine, label: 'Online', compactLabel: 'Online', compactTone: 'success', detail: readyDetail, icon: 'cloud-check-outline', look: 'online' };
+  return { ...routine, label: 'Checking CCWIS…', compactLabel: 'Checking', compactTone: 'neutral', detail: readyDetail, icon: 'cloud-sync-outline', look: 'checking' };
 }

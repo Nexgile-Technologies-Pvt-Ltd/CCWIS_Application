@@ -136,12 +136,15 @@ function Input({
     case 'select':
     case 'radio':
     case 'decision':
-    case 'rating':
+    case 'rating': {
+      const choiceError = field.type === 'radio' && field.codeTable === 'yes-no' && error === `${field.label} is required`
+        ? 'Select Yes or No.'
+        : error;
       return (
         <SingleChoice
           label={field.label}
           required={field.required}
-          error={error}
+          error={choiceError}
           readOnly={ro}
           options={optionsFor(field, props)}
           value={value as string | number | null | undefined}
@@ -155,6 +158,7 @@ function Input({
           onChange={(v) => set(v === null ? undefined : field.type === 'rating' ? Number(v) : v)}
         />
       );
+    }
     case 'multiselect':
       return (
         <MultiChoice
@@ -180,6 +184,7 @@ function Input({
           timeZone={tz}
           value={dateToMs(value, tz)}
           clearable
+          stackActions
           onChange={(ms) => set(ms === null ? undefined : msToDate(ms, tz, field.type === 'datetime'))}
         />
       );
@@ -230,6 +235,7 @@ function Input({
             state={dictate.state}
             field={path.join('.')}
             label={field.label}
+            block
             onHeard={(t) => dictate.append(path, t, field.maxLength)}
           />
         </View>
@@ -262,7 +268,7 @@ function SignatureField({
   }, [readOnly, set]);
 
   return (
-    <View style={styles.block}>
+    <View style={styles.signature}>
       <Text variant="label">
         {field.label}
         {field.required ? <Text color={colors.error}> *</Text> : null}
@@ -272,7 +278,7 @@ function SignatureField({
       {!readOnly ? (
         <View style={styles.signatureActions}>
           <Button
-            kind={value ? 'secondary' : 'primary'}
+            kind="secondary"
             icon="draw"
             label={value ? 'Sign again' : 'Sign'}
             block
@@ -374,7 +380,14 @@ function Grid({ field, value, set, error, props }: { field: FieldDefinition; val
           </Card>
         );
       })}
-      {!props.readOnly && !from ? <Button kind="secondary" icon="plus" label={field.addLabel ?? 'Add a row'} onPress={() => write([...rows, {}])} /> : null}
+      {!props.readOnly && !from ? (
+        <Button
+          kind="secondary"
+          icon="plus"
+          label={field.addLabel?.replace(/^\s*\+\s*/, '') || 'Add a row'}
+          onPress={() => write([...rows, {}])}
+        />
+      ) : null}
     </View>
   );
 }
@@ -541,6 +554,7 @@ const useStyles = makeStyles((colors) => ({
   form: { gap: space.lg },
   dictated: { gap: space.sm },
   block: { gap: space.sm },
+  signature: { gap: space.sm, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted, padding: space.md },
   signatureActions: { gap: space.sm },
   guidance: { gap: space.xs, padding: space.md, backgroundColor: colors.infoLight, borderRadius: radius.md },
   table: { gap: space.xxs, paddingTop: space.xs },

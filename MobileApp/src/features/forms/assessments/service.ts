@@ -79,6 +79,18 @@ async function openCommands(db: Sql, id: string): Promise<outbox.OutboxItem[]> {
   return (await outbox.listForRecord(db, id)).filter((i) => i.state === 'queued' || i.state === 'sending' || i.state === 'attention');
 }
 
+/** A submission cannot reach CCWIS once the save it requires has been replaced. */
+function submissionsWithSupersededSave(items: readonly outbox.OutboxItem[]): outbox.OutboxItem[] {
+  const superseded = new Set(items.filter((i) => i.type === 'assessment.save' && i.state === 'superseded').map((i) => i.commandId));
+  return items.filter((i) => i.type === 'assessment.submit' && i.state === 'queued' && i.dependsOn.some((id) => superseded.has(id)));
+}
+
+async function supersedeBlockedSubmissions(tx: Sql, id: string, now: string): Promise<boolean> {
+  const blocked = submissionsWithSupersededSave(await outbox.listForRecord(tx, id));
+  for (const item of blocked) await outbox.markSuperseded(tx, item.commandId, now);
+  return blocked.length > 0;
+}
+
 /** A submit waiting to send: the submit route, or a create that sends at once (no `draft`). */
 function isSubmit(i: outbox.OutboxItem): boolean {
   if (i.type === 'assessment.submit') return true;
@@ -304,7 +316,20 @@ function serverCopy(p: BriefcaseAssessment, def: FormDefinition | null) {
 
 /** Opens an assessment (MOB-FORM-01): definition, pre-fill context, option lists, read-only or not. */
 export async function openAssessment(ctx: ServiceContext, kind: CaseKind, caseId: string, id: string): Promise<OpenAssessment> {
-  const record = await ensureLocal(ctx, kind, caseId, id);
+  let record = await ensureLocal(ctx, kind, caseId, id);
+  // Older clients could leave a submit command queued when the worker kept their changes.
+  if (submissionsWithSupersededSave(await outbox.listForRecord(ctx.db, id)).length) {
+    const now = nowIso(ctx);
+    const repaired = await ctx.db.transaction(async (tx) => {
+      if (!(await supersedeBlockedSubmissions(tx, id, now))) return false;
+      if ((await repo.getAssessment(tx, id))?.state === 'queued') await repo.setState(tx, id, 'draft', now);
+      return true;
+    });
+    if (repaired) {
+      record = (await repo.getAssessment(ctx.db, id)) ?? record;
+      ctx.db.touch('assessment', 'outbox');
+    }
+  }
   const c = await caseOf(ctx.db, kind, caseId);
   const definition = await definitionOf(ctx.db, record.formKey);
   const today = agencyNow(ctx.clock.now(), ctx.timeZone).slice(0, 10);
@@ -580,6 +605,7 @@ export async function keepMyChanges(ctx: ServiceContext, id: string): Promise<vo
   const now = nowIso(ctx);
   await ctx.db.transaction(async (tx) => {
     for (const i of await openCommands(tx, id)) if (i.state === 'attention') await outbox.markSuperseded(tx, i.commandId, now);
+    await supersedeBlockedSubmissions(tx, id, now);
     await tx.run(`UPDATE assessment SET server_version = ?, server_status = ?, base_answers = ?, state = 'draft', errors = NULL, updated_at = ? WHERE id = ?`, [
       p.version,
       p.status,

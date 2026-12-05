@@ -110,7 +110,7 @@ export default function MyDayScreen() {
               <StatTile
                 label="Waiting to send"
                 icon="cloud-upload-outline"
-                value={f.unsent}
+                value={f.unsent - f.needsAttention}
                 detail={f.needsAttention ? `${f.needsAttention} need attention` : undefined}
                 tone={f.needsAttention ? 'error' : undefined}
               />

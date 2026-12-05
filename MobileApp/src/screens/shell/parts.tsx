@@ -160,7 +160,7 @@ export function CaseRow({
       onPress={onPress}
       accent={accent}
       style={selected ? styles.selected : undefined}
-      accessibilityLabel={`${c.caseNumber}, ${c.caseLabel}, ${caseTypeLabel(c.kind)}, ${c.statusLabel}. ${due}. ${offline}${c.unsent ? `. ${plural(c.unsent, 'item')} waiting to send` : ''}`}
+      accessibilityLabel={`${c.caseNumber}, ${c.caseLabel}, ${caseTypeLabel(c.kind)}, ${c.statusLabel}. ${due}. ${offline}${c.unsent ? `. ${plural(c.unsent, 'item')} not yet sent` : ''}`}
     >
       <View style={styles.head}>
         <Text variant="subheading" style={styles.flex}>

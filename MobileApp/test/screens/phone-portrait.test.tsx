@@ -1,6 +1,6 @@
 import './mocks';
 import { act, fireEvent, screen } from 'expo-router/testing-library';
-import { listCaseAssessments } from '@/features/forms/assessments/service';
+import * as assessments from '@/features/forms/assessments/service';
 import { routes } from '@/features/routes';
 import { openApp, settle, signedIn, size } from './harness';
 
@@ -38,15 +38,19 @@ it('shows offline work in the tab and reserves a banner for sync problems that n
   const { p } = await signedIn();
   const engine = p.session.backgroundEngine()!;
   const original = engine.getStatus();
-  const offline = { ...original, reachability: 'offline' as const, counts: { ...original.counts, unsent: 3 } };
+  const offline = { ...original, reachability: 'offline' as const, counts: { ...original.counts, unsent: 1, queued: 1 } };
   const getStatus = jest.spyOn(engine, 'getStatus').mockReturnValue(offline);
   const r = await openApp('/');
-  expect(screen.getByLabelText('Sync, Offline, 3 waiting to send')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Offline. 3 waiting to send' })).toBeNull();
+  expect(screen.getByLabelText('Sync, Offline, 1 waiting to send')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Offline. 1 waiting to send' })).toBeNull();
 
-  getStatus.mockReturnValue({ ...offline, counts: { ...offline.counts, attention: 1 } });
+  getStatus.mockReturnValue({ ...offline, syncing: true, counts: { ...offline.counts, queued: 0, sending: 1 } });
   await act(() => engine.refreshCounts());
-  const banner = await screen.findByRole('button', { name: 'Needs attention: 1. 3 waiting to send' });
+  expect(screen.getByLabelText('Sync, Syncing, 1 waiting to send')).toBeTruthy();
+
+  getStatus.mockReturnValue({ ...offline, counts: { ...offline.counts, unsent: 2, attention: 1 } });
+  await act(() => engine.refreshCounts());
+  const banner = await screen.findByRole('button', { name: 'Needs attention: 1. 1 waiting to send' });
   await fireEvent.press(banner);
   await settle();
   expect(r.getPathname()).toBe('/sync');
@@ -98,12 +102,52 @@ it('hides the bottom navigation during photo and video capture and restores it o
   }
 });
 
+it('shows progress only on the draft action and requires an edit before saving again', async () => {
+  const { server, p } = await signedIn();
+  const session = p.session.session()!;
+  const caseId = server.state.cases.find((c) => c.kind === 'cps' && c.caseLabel === 'Calder family')!.id;
+  const [draft] = await assessments.listCaseAssessments(session.ctx, 'cps', caseId);
+  const realSave = assessments.saveDraftToCcwis;
+  let finish!: () => void;
+  const pause = new Promise<void>((resolve) => { finish = resolve; });
+  const save = jest.spyOn(assessments, 'saveDraftToCcwis').mockImplementationOnce(async (...args) => {
+    await pause;
+    return realSave(...args);
+  });
+
+  try {
+    await openApp(routes.assessment('cps', caseId, draft!.id));
+    const draftButton = () => screen.getByRole('button', { name: 'Save as a draft in CCWIS' });
+    const submitButton = () => screen.getByRole('button', { name: 'Submit for approval' });
+    const notes = await screen.findByLabelText('Describe the threats observed');
+
+    expect(draftButton()).toBeDisabled();
+    expect(submitButton()).toBeEnabled();
+    await fireEvent.changeText(notes, 'Updated draft notes.');
+    expect(draftButton()).toBeEnabled();
+
+    await fireEvent.press(draftButton());
+    expect(draftButton().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(submitButton().props.accessibilityState).toMatchObject({ busy: false, disabled: true });
+
+    finish();
+    await screen.findByText('Saved. The draft is sent to CCWIS at the next sync.');
+    expect(draftButton()).toBeDisabled();
+    expect(submitButton()).toBeEnabled();
+    await fireEvent.changeText(screen.getByLabelText('Describe the threats observed'), 'Another update to the draft.');
+    expect(draftButton()).toBeEnabled();
+  } finally {
+    finish();
+    save.mockRestore();
+  }
+});
+
 it('returns a drawn signature to the assessment and keeps it when a replacement is cancelled', async () => {
   const { server, p } = await signedIn();
   const session = p.session.session()!;
   const caseId = server.state.cases.find((c) => c.kind === 'service' && c.caseLabel === 'Okafor family')!.id;
-  const assessments = await listCaseAssessments(session.ctx, 'service', caseId);
-  const { id } = assessments.find((a) => a.template === 'shelter-care-authorization')!;
+  const items = await assessments.listCaseAssessments(session.ctx, 'service', caseId);
+  const { id } = items.find((a) => a.template === 'shelter-care-authorization')!;
   const path = `/forms/assessments/${id}`;
   const r = await openApp(`${path}?kind=service&caseId=${caseId}`);
   expect(screen.queryByLabelText(/^Sync status,/)).toBeNull();

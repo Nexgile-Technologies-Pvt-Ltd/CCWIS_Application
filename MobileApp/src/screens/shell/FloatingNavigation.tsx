@@ -80,7 +80,7 @@ export function FloatingNavigation() {
                 <Icon name={icon} size={24} color={color} />
                 {isSync ? (
                   <View style={[styles.badge, { backgroundColor: statusTone.bg }]}>
-                    <Text variant="caption" weight="600" color={statusTone.fg} style={styles.count}>{view.unsent}</Text>
+                    <Text variant="caption" weight="600" color={statusTone.fg} style={styles.count}>{view.badgeCount}</Text>
                   </View>
                 ) : null}
               </View>

@@ -139,11 +139,7 @@ export function compareDue(a: DueItem, b: DueItem): number {
 }
 
 async function unsentByCase(ctx: ServiceContext): Promise<Map<string, number>> {
-  const rows = await ctx.db.all<{ case_kind: CaseKind; case_id: string; n: number }>(
-    `SELECT case_kind, case_id, COUNT(*) AS n FROM outbox
-     WHERE state IN ('queued', 'sending', 'attention') AND case_id IS NOT NULL AND type NOT IN ('record.viewed', 'ui.event')
-     GROUP BY case_kind, case_id`,
-  );
+  const rows = await outbox.workItemsByCase(ctx.db);
   return new Map(rows.map((r) => [caseKey(r.case_kind, r.case_id), r.n]));
 }
 
@@ -155,7 +151,7 @@ export async function myDay(ctx: ServiceContext): Promise<MyDay> {
     unsentByCase(ctx),
     contacts.listUnsentContacts(ctx.db),
     brief.listApprovals(ctx.db),
-    outbox.counts(ctx.db),
+    outbox.workItemCounts(ctx.db),
   ]);
   const draftsByCase = new Map<string, number>();
   for (const n of unsentNotes) {

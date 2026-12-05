@@ -4,6 +4,7 @@ import { VisitsPlatformProvider, type VisitsPlatform } from '@/features/visits/h
 import type { SpeechEvents, SpeechToTextEngine } from '@/features/visits/speech/types';
 import type { FormResponse } from '@/core/shared';
 import { SAFETY_ASSESSMENT } from '../../../../../SourceCode/packages/model/src/defaults/cps-ir.forms';
+import { SAFE_C } from '../../../../../SourceCode/packages/model/src/defaults/assessments-safe-c';
 import { placeholderForm } from '../../../../../SourceCode/packages/model/src/defaults/assessments-templates';
 import { FormRenderer, type RendererProps } from './FormRenderer';
 
@@ -60,6 +61,25 @@ describe('the form renderer (MOB-FORM-01)', () => {
   it('shows CCWIS’s message beside the question it names', async () => {
     await setup({ errors: [{ field: 'decision', code: 'REQUIRED', message: 'Safety decision is required' }] });
     expect(screen.getByText('Safety decision is required')).toBeTruthy();
+  });
+
+  it('shows a short required hint and a single add affordance in the safety assessment', async () => {
+    const dangers = SAFE_C.sections.find((section) => section.key === 'dangers')!;
+    const plan = SAFE_C.sections.find((section) => section.key === 'plan')!;
+    const question = dangers.fields.find((field) => field.key === 'd6')!;
+    const repeatedMessage = `${question.label} is required`;
+    const changes = await setup({
+      definition: { ...SAFE_C, sections: [dangers, plan] },
+      answers: { d1: 'yes' },
+      errors: [{ field: question.key, code: 'REQUIRED', message: repeatedMessage }],
+      options: { 'yes-no': [{ key: 'yes', label: 'Yes' }, { key: 'no', label: 'No' }] },
+    });
+
+    expect(screen.getByText('Select Yes or No.')).toBeTruthy();
+    expect(screen.queryByText(repeatedMessage)).toBeNull();
+    expect(screen.queryByText('+ ADD ANOTHER')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'ADD ANOTHER' }));
+    expect(changes.at(-1)).toMatchObject({ signers: [{}] });
   });
 
   it('read-only shows the answers without inputs', async () => {

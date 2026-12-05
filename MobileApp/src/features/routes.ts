@@ -48,7 +48,8 @@ export const routes = {
   // Forms (MOB-FORM, MOB-APPR, MOB-SIG)
   assessments: (kind: CaseKind, caseId: string) => `/forms/assessments?${q({ kind, caseId })}`,
   startAssessment: (kind: CaseKind, caseId: string) => `/forms/assessments/start?${q({ kind, caseId })}`,
-  assessment: (kind: CaseKind, caseId: string, id: string) => `/forms/assessments/${encodeURIComponent(id)}?${q({ kind, caseId })}`,
+  assessment: (kind: CaseKind, caseId: string, id: string, mode?: 'conflict') =>
+    `/forms/assessments/${encodeURIComponent(id)}?${q({ kind, caseId, mode })}`,
   approvals: () => '/forms/approvals',
   approval: (id: string) => `/forms/approvals/${encodeURIComponent(id)}`,
   signatures: (caseId: string) => `/forms/signatures?${q({ caseId })}`,

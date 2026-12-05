@@ -108,7 +108,7 @@ export default function KeptDocumentScreen() {
       onConfirm={() => void remove()}
     />
   ) : (
-    <Button kind="quiet" icon="delete-outline" label="Remove from this device" onPress={() => setConfirm(true)} />
+    <Button kind="danger-outline" icon="delete-outline" label="Remove from this device" block onPress={() => setConfirm(true)} />
   );
 
   const details = (
